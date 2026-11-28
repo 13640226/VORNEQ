@@ -8,7 +8,7 @@ Stand: 2026-11-28 · Basis: `main` @ `436a83331e03c790afbc269ab65c3619317c4cd3`
 |---|---|---|---|
 | `test (3.11/3.12/3.14)` | – (SQLite) | 3.11, 3.12, 3.14 | unverändert |
 | `test-postgres (3.11/3.12/3.14)` | 16 (Digest-gepinnt) | 3.11, 3.12, 3.14 | unverändert |
-| `test-postgres-18 (3.11/3.12/3.14)` | 18 (`18-bookworm`, Digest-gepinnt) | 3.11, 3.12, 3.14 | neu, informativ |
+| `test-postgres-18 (3.11/3.12/3.14)` | 18.7 (`18.7-bookworm`, Digest-gepinnt) | 3.11, 3.12, 3.14 | neu, informativ |
 
 Hintergrund: Der Betrieb wurde historisch mit PostgreSQL 18 gemeldet, die CI prüfte bisher nur 16.
 Die tatsächliche Live-Version ist in diesem Dokument **nicht** verifiziert.
@@ -21,7 +21,7 @@ Die tatsächliche Live-Version ist in diesem Dokument **nicht** verifiziert.
 - Netzwerk: `docker network create --internal ci-db`. Der Testcontainer erreicht nur die Wegwerf-Datenbank,
   kein Internet. `--network none` wird hier bewusst nicht verwendet, weil die Datenbank erreichbar sein muss.
 - `scripts/ci_offline_tests.sh` prüft Host-Alias `postgres`, Datenbank-/Benutzeridentität und private Job-Netz-Adresse.
-- Zusätzlich prüft der Job vor den Tests, dass der Server tatsächlich Version 18 meldet.
+- Zusätzlich prüft der Job vor den Tests, dass `server_version_num` numerisch ist und die Hauptversion exakt 18 ergibt (`num / 10000 = 18`).
 - Aufräumen mit `if: always()`, auch bei fehlgeschlagenen Tests.
 - Keine Produktionsdaten, keine Produktions-Credentials, keine externen KI-Anbieter, keine kostenpflichtigen Anfragen.
 
@@ -41,3 +41,14 @@ PostgreSQL 18 als verpflichtendes Release-Gate (Aufnahme in `REQUIRED_MAIN_CHECK
 ist **nicht** Teil dieser Änderung und erfordert eine ausdrückliche Owner-Freigabe.
 
 Offener Befund für eine spätere Phase: `REQUIRED_MAIN_CHECKS` enthält weder die PostgreSQL-16-Jobs noch `test (3.14)`.
+
+## Image-Herkunft
+
+| Tag | PG_VERSION | Index-Digest | Status |
+|---|---|---|---|
+| `18.7-bookworm` | 18.7-1.pgdg12+5 (erstellt 2026-11-24) | `sha256:e742a2668255221388004f3a42b6150a2103f5054ab3a4a93ae9e4f01e551c35` | verwendet |
+| `18-bookworm` (früherer Stand) | 18.6-1.pgdg12+2 (erstellt 2026-10-06) | `sha256:afc7e2d441324c0388fa80c3d24f733b4194a4eb7f47dd8ee2b08eb1a24a647c` | ersetzt |
+
+Beide Digests wurden am 2026-11-28 mit `docker buildx imagetools inspect` gegen die offizielle Registry geprüft.
+Der Wechsel auf 18.7 folgt der historisch gemeldeten Betriebsversion 18.7; die Live-Version selbst ist nicht verifiziert.
+Aktualisierungen des Digests erfolgen nur als ausdrückliche, geprüfte Änderung.

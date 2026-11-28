@@ -139,9 +139,10 @@ jobs:
           - python-version: "3.14"
             image: python:3.14.3-bookworm@sha256:084a6aca614be8c886f856f671010adeb3658b1bf64b76bbcb81eeca28bf46e0
     env:
-      # Official image, multi-arch index digest of tag 18-bookworm (Docker Hub,
-      # last_updated 2026-10-06). A wrong or moved digest fails the pull (fail closed).
-      PG18_IMAGE: postgres:18-bookworm@sha256:afc7e2d441324c0388fa80c3d24f733b4194a4eb7f47dd8ee2b08eb1a24a647c
+      # Official image, multi-arch OCI index digest of tag 18.7-bookworm
+      # (PG_VERSION 18.7-1.pgdg12+5, created 2026-11-24; verified with
+      # docker buildx imagetools inspect). A wrong digest fails the pull (fail closed).
+      PG18_IMAGE: postgres:18.7-bookworm@sha256:e742a2668255221388004f3a42b6150a2103f5054ab3a4a93ae9e4f01e551c35
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -167,7 +168,10 @@ jobs:
             sleep 2
           done
           test "$(docker inspect -f '{{.State.Health.Status}}' ci-postgres)" = "healthy"
-          docker exec ci-postgres psql -U vorneq -d vorneq -tAc "SHOW server_version_num" | grep -q '^18'
+          num="$(docker exec ci-postgres psql -U vorneq -d vorneq -tAc "SHOW server_version_num" | tr -d '[:space:]')"
+          echo "server_version_num=$num"
+          case "$num" in ''|*[!0-9]*) echo "invalid server_version_num"; exit 1 ;; esac
+          test "$((num / 10000))" -eq 18
       - name: Run checks and tests without internet (CI-02)
         run: |
           docker run --rm --network ci-db --user 1001:1001 \
