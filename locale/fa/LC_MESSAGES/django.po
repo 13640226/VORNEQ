@@ -2662,3 +2662,35 @@ msgstr "ایمیل تأیید جدیدی ارسال نشد. نشانی انتخ�
 
 msgid "Choose an email address before sending verification."
 msgstr "پیش از ارسال تأییدیه، یک نشانی ایمیل انتخاب کنید."
+
+#: templates/home/v10
+msgid "Search, discover, create and continue your work in one workspace."
+msgstr "جست‌وجو کنید، کشف کنید، بیافرینید و کارهایتان را در یک فضای کاری یکپارچه ادامه دهید."
+
+#: templates/home/v10
+msgid "Continue your work"
+msgstr "ادامهٔ کارها"
+
+#: templates/home/v10
+msgid "All documents"
+msgstr "همهٔ اسناد"
+
+#: templates/home/v10
+msgid "All notes"
+msgstr "همهٔ یادداشت‌ها"
+
+#: templates/home/v10
+msgid "Sign in to see your recent documents and notes."
+msgstr "برای دیدن اسناد و یادداشت‌های اخیرتان وارد شوید."
+
+#: templates/home/v10
+msgid "Intelligence"
+msgstr "هوش"
+
+#: templates/home/v10
+msgid "Creation"
+msgstr "آفرینش"
+
+#: templates/home/v10
+msgid "Workspace and marketplace"
+msgstr "فضای کار و بازارچه"

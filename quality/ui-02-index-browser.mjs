@@ -1,4 +1,4 @@
-// UI-02: real Index browser and axe audit; no provider calls.
+// UI-02 / VIS-02: real Index (V10) browser and axe audit; no provider calls.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 const BASE = process.env.BASE_URL || 'http://127.0.0.1:8766';
@@ -30,7 +30,7 @@ try {
    check(label+'-overflow', await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth));
    check(label+'-guest-gate', await page.locator('a[href*="/ai/"]').count()===0);
    const input = page.locator('#vq-ix-question');
-   const submit = page.locator('.vq-ix-send');
+   const submit = page.locator('.vq-ix10-send');
    check(label+'-empty', await submit.isDisabled());
    await page.locator('[data-vq-example]').first().click();
    check(label+'-example', (await input.inputValue()).length>0 && !(await submit.isDisabled()));

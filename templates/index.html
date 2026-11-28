@@ -1,7 +1,7 @@
 {% extends "shell/app_base.html" %}
 {% load i18n static %}
 
-{# UI-02: Index Workspace on the App Shell V8 (header, sidebar, drawer, bottom navigation and command palette #}
+{# VIS-02: Index Workspace V10 on the App Shell V8 (header, sidebar, drawer, bottom navigation and command palette #}
 {# come from shell/app_base.html). No inference, no private queries and no API calls are made from this page. #}
 {% block title %}VORNEQ — {% trans "AI workspace" %}{% endblock %}
 
@@ -18,10 +18,10 @@
 <meta name="twitter:card" content="summary">
 {% endblock %}
 
-{% block body_class %}vq-index-v8{% endblock %}
+{% block body_class %}vq-index-v10{% endblock %}
 
 {% block extra_head %}
-<link rel="stylesheet" href="{% static 'css/index-workspace-v8.css' %}">
+<link rel="stylesheet" href="{% static 'css/index-workspace-v10.css' %}">
 {% endblock %}
 
 {# Navigation follows the real gates of this page: AI links only when the server gates allow them, #}
@@ -31,12 +31,13 @@
 {% block bottomnav_items %}{% include "shell/_workspace_bottomnav.html" %}{% endblock %}
 
 {% block content %}
+{# The shared V8 icon sprite (vq-ix-*) is reused unchanged; search, chat, studio and knowledge pages include it too. #}
 {% include "home/v8/_icons.html" %}
-<div class="vq-ix" data-vq-ai-workspace data-vq-index-v8>
-  {% include "home/v8/_hero.html" %}
-  {% include "home/v8/_quick_actions.html" %}
-  {% include "home/v8/_apps.html" %}
-  {% include "home/v8/_activity.html" %}
+<div class="vq-ix10" data-vq-ai-workspace data-vq-index-v10>
+  {% include "home/v10/_hero.html" %}
+  {% include "home/v10/_quick_actions.html" %}
+  {% include "home/v10/_activity.html" %}
+  {% include "home/v10/_apps.html" %}
 </div>
 {% endblock %}
 

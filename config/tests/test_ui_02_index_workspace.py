@@ -57,7 +57,7 @@ class IndexWorkspaceTests(NoProviderMixin, TestCase):
         for attrs in doc.select("use"):
             self.assertIn(attrs["href"].removeprefix("#"), ids)
         self.assertIn('href="#vq-main"', html)
-        self.assertIn('data-vq-index-v8', html)
+        self.assertIn('data-vq-index-v10', html)
 
     def test_guest_privacy_and_no_queries(self):
         with CaptureQueriesContext(connection) as queries:
@@ -100,13 +100,13 @@ class IndexWorkspaceTests(NoProviderMixin, TestCase):
         for _, attrs in doc.tags:
             self.assertNotIn("style", attrs)
             self.assertFalse(any(k.startswith("on") for k in attrs))
-        self.assertIn("css/index-workspace-v8", html)
+        self.assertIn("css/index-workspace-v10", html)
         self.assertNotIn("css/v6-workspace", html)
         self.assertNotIn("/api/ai/", html)
 
     def test_all_index_strings_translated(self):
         root = Path(settings.BASE_DIR)
-        files = [root / "templates/index.html", *(root / "templates/home/v8").glob("*.html")]
+        files = [root / "templates/index.html", *(root / "templates/home/v10").glob("*.html")]
         strings = {m.group(2) for p in files for m in re.finditer(
             r"""{%\s*trans\s+(['"])(.*?)\1\s*%}""", p.read_text(encoding="utf-8")
         )}
@@ -120,7 +120,7 @@ class IndexWorkspaceTests(NoProviderMixin, TestCase):
                         self.assertNotEqual(translation.gettext(msg), msg, (lang, msg))
 
     def test_v8_css_contract(self):
-        css = (Path(settings.BASE_DIR) / "assets/css/index-workspace-v8.css").read_text(encoding="utf-8")
+        css = (Path(settings.BASE_DIR) / "assets/css/index-workspace-v10.css").read_text(encoding="utf-8")
         for value in ("prefers-reduced-motion", "var(--vq-target)", "minmax(0, 1fr)", "overflow-wrap: anywhere"):
             self.assertIn(value, css)
         self.assertNotRegex(css, r"@import|@font-face|100vw|url\(\s*['\"]?https?:")
