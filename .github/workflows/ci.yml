@@ -115,3 +115,79 @@ jobs:
         run: |
           docker rm -f ci-postgres || true
           docker network rm ci-db || true
+
+  # PG18-01: additive PostgreSQL 18 compatibility coverage. Same security model as
+  # test-postgres (digest-pinned images, hash-pinned wheels, uid 1001, no
+  # capabilities, --internal network that only reaches the disposable database).
+  # Informational: the job names are NOT part of REQUIRED_MAIN_CHECKS in
+  # scripts/deploy_control.py, so deploy preflight is unchanged. A failure is still
+  # visible as a red check and makes the CI workflow conclusion "failure".
+  # Making it a release gate requires an explicit owner decision
+  # (docs/operations/POSTGRESQL_VERSION_COVERAGE.md).
+  test-postgres-18:
+    name: test-postgres-18 (${{ matrix.python-version }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - python-version: "3.11"
+            image: python:3.11-bookworm@sha256:84fa927127b46670e768371d1ad1be271d57ba93a6fbb3479045c7c6c452432f
+          - python-version: "3.12"
+            image: python:3.12-bookworm@sha256:a5bab0ff300f91231c2e68bf73a8a8d60762ac39ce1c50eaf6803e4c38a9062b
+          - python-version: "3.14"
+            image: python:3.14.3-bookworm@sha256:084a6aca614be8c886f856f671010adeb3658b1bf64b76bbcb81eeca28bf46e0
+    env:
+      # Official image, multi-arch OCI index digest of tag 18.7-bookworm
+      # (PG_VERSION 18.7-1.pgdg12+5, created 2026-11-24; verified with
+      # docker buildx imagetools inspect). A wrong digest fails the pull (fail closed).
+      PG18_IMAGE: postgres:18.7-bookworm@sha256:e742a2668255221388004f3a42b6150a2103f5054ab3a4a93ae9e4f01e551c35
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Download hash-pinned wheels (network; no project code runs)
+        run: |
+          mkdir -p "$RUNNER_TEMP/wheels"
+          chmod 0777 "$RUNNER_TEMP/wheels"
+          docker run --rm --user 1001:1001 -e HOME=/tmp \
+            -v "$RUNNER_TEMP/wheels:/w" \
+            -v "$GITHUB_WORKSPACE/requirements-ci.lock:/lock:ro" \
+            "${{ matrix.image }}" \
+            python -m pip download --no-cache-dir --only-binary=:all: --require-hashes -r /lock -d /w
+      - name: Start disposable PostgreSQL 18 on an internal network
+        run: |
+          docker network create --internal ci-db
+          docker run -d --name ci-postgres --network ci-db --network-alias postgres \
+            -e POSTGRES_USER=vorneq -e POSTGRES_PASSWORD=vorneq -e POSTGRES_DB=vorneq \
+            --health-cmd "pg_isready -U vorneq -d vorneq" --health-interval 2s --health-retries 30 \
+            "$PG18_IMAGE"
+          for i in $(seq 1 60); do
+            [ "$(docker inspect -f '{{.State.Health.Status}}' ci-postgres)" = "healthy" ] && break
+            sleep 2
+          done
+          test "$(docker inspect -f '{{.State.Health.Status}}' ci-postgres)" = "healthy"
+          num="$(docker exec ci-postgres psql -U vorneq -d vorneq -tAc "SHOW server_version_num" | tr -d '[:space:]')"
+          echo "server_version_num=$num"
+          case "$num" in ''|*[!0-9]*) echo "invalid server_version_num"; exit 1 ;; esac
+          test "$((num / 10000))" -eq 18
+      - name: Run checks and tests without internet (CI-02)
+        run: |
+          docker run --rm --network ci-db --user 1001:1001 \
+            --cap-drop ALL --security-opt no-new-privileges \
+            -e VORNEQ_ENV=development \
+            -e DJANGO_SECRET_KEY=ci-only-secret \
+            -e DJANGO_DEBUG=1 \
+            -e DJANGO_ALLOWED_HOSTS=localhost,127.0.0.1,testserver \
+            -e DJANGO_CSRF_TRUSTED_ORIGINS=http://localhost,http://127.0.0.1 \
+            -e DATABASE_URL=postgres://vorneq:vorneq@postgres:5432/vorneq \
+            -v "$GITHUB_WORKSPACE:/src:ro" \
+            -v "$RUNNER_TEMP/wheels:/w:ro" \
+            -v "$GITHUB_WORKSPACE/requirements-ci.lock:/lock:ro" \
+            "${{ matrix.image }}" sh /src/scripts/ci_offline_tests.sh
+      - name: Remove disposable PostgreSQL 18
+        if: always()
+        run: |
+          docker rm -f ci-postgres || true
+          docker network rm ci-db || true
