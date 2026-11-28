@@ -32,7 +32,7 @@ jobs:
     timeout-minutes: 5
     permissions:
       contents: read
-      checks: read
+      actions: read
       deployments: read
       issues: read
     outputs:
@@ -71,7 +71,7 @@ jobs:
     permissions:
       contents: read
       deployments: write
-      checks: read
+      actions: read
       issues: read
     env:
       GH_TOKEN: ${{ github.token }}

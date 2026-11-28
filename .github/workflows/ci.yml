@@ -119,11 +119,8 @@ jobs:
   # PG18-01: additive PostgreSQL 18 compatibility coverage. Same security model as
   # test-postgres (digest-pinned images, hash-pinned wheels, uid 1001, no
   # capabilities, --internal network that only reaches the disposable database).
-  # Informational: the job names are NOT part of REQUIRED_MAIN_CHECKS in
-  # scripts/deploy_control.py, so deploy preflight is unchanged. A failure is still
-  # visible as a red check and makes the CI workflow conclusion "failure".
-  # Making it a release gate requires an explicit owner decision
-  # (docs/operations/POSTGRESQL_VERSION_COVERAGE.md).
+  # MAIN-GATE-01: all nine CI jobs are required by deploy_control.py after
+  # its authorized merge. Live branch protection is a separate owner decision.
   test-postgres-18:
     name: test-postgres-18 (${{ matrix.python-version }})
     runs-on: ubuntu-latest

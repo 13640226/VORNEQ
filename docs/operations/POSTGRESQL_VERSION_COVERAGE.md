@@ -8,7 +8,7 @@ Stand: 2026-11-28 · Basis: `main` @ `436a83331e03c790afbc269ab65c3619317c4cd3`
 |---|---|---|---|
 | `test (3.11/3.12/3.14)` | – (SQLite) | 3.11, 3.12, 3.14 | unverändert |
 | `test-postgres (3.11/3.12/3.14)` | 16 (Digest-gepinnt) | 3.11, 3.12, 3.14 | unverändert |
-| `test-postgres-18 (3.11/3.12/3.14)` | 18.7 (`18.7-bookworm`, Digest-gepinnt) | 3.11, 3.12, 3.14 | neu, informativ |
+| `test-postgres-18 (3.11/3.12/3.14)` | 18.7 (`18.7-bookworm`, Digest-gepinnt) | 3.11, 3.12, 3.14 | neu, Release-Gate nach MAIN-GATE-01 |
 
 Hintergrund: Der Betrieb wurde historisch mit PostgreSQL 18 gemeldet, die CI prüfte bisher nur 16.
 Die tatsächliche Live-Version ist in diesem Dokument **nicht** verifiziert.
@@ -30,17 +30,19 @@ Die tatsächliche Live-Version ist in diesem Dokument **nicht** verifiziert.
 | Bereich | Wirkung |
 |---|---|
 | CI-Workflow-Ergebnis | Ein Fehlschlag von `test-postgres-18` macht den Workflow `CI` rot (sichtbar, nicht verborgen). |
-| Deploy-Preflight | Keine Änderung: `scripts/deploy_control.py` (`REQUIRED_MAIN_CHECKS`) prüft nur `test (3.11)`, `test (3.12)` und `dependencies` nach Check-Namen. |
+| Deploy-Preflight | MAIN-GATE-01: alle neun CI-Jobs und dependencies aus den offiziellen Main-Workflow-Runs fuer den Ziel-SHA. |
 | Merge Authorization | Keine Änderung: Bewertung über Owner-Kommentar und SHA, unabhängig von diesem Job. |
 | Security Audit | Keine Änderung (eigener Workflow). |
 | Required Status Checks | Laut externer Prüfung ist `main` nicht geschützt und es gibt keine Rulesets; daher derzeit keine Pflicht-Checks. |
 
 ## Entscheidung des Owners erforderlich
 
-PostgreSQL 18 als verpflichtendes Release-Gate (Aufnahme in `REQUIRED_MAIN_CHECKS` oder in Branch-Protection)
-ist **nicht** Teil dieser Änderung und erfordert eine ausdrückliche Owner-Freigabe.
+MAIN-GATE-01 macht PostgreSQL 18 zusammen mit allen bisherigen CI-Jobs zum
+verpflichtenden Release-Gate im Code. Live-Branch-Protection bleibt eine
+separate Owner-Entscheidung. Siehe MAIN_RELEASE_GATE_AND_PROTECTION_PROPOSAL.md.
 
-Offener Befund für eine spätere Phase: `REQUIRED_MAIN_CHECKS` enthält weder die PostgreSQL-16-Jobs noch `test (3.14)`.
+Historischer Befund von PG18-01: REQUIRED_MAIN_CHECKS enthielt weder die
+PostgreSQL-16-Jobs noch test (3.14).
 
 ## Image-Herkunft
 
