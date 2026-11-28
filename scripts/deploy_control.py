@@ -37,7 +37,19 @@ from dataclasses import dataclass
 
 DEFAULT_OWNER_LOGIN = "13640226"
 ENVIRONMENTS = ("staging", "production")
-REQUIRED_MAIN_CHECKS = frozenset({"test (3.11)", "test (3.12)", "dependencies"})
+PYTHON_VERSIONS = ("3.11", "3.12", "3.14")
+CI_MAIN_CHECKS = frozenset(
+    f"{job} ({version})"
+    for job in ("test", "test-postgres", "test-postgres-18")
+    for version in PYTHON_VERSIONS
+)
+SECURITY_MAIN_CHECKS = frozenset({"dependencies"})
+REQUIRED_MAIN_CHECKS = CI_MAIN_CHECKS | SECURITY_MAIN_CHECKS
+# Paths and event types are trusted configuration, not PR-supplied check names.
+REQUIRED_MAIN_WORKFLOWS = (
+    ("ci.yml", CI_MAIN_CHECKS, frozenset({"push"})),
+    ("security.yml", SECURITY_MAIN_CHECKS, frozenset({"push", "schedule"})),
+)
 # Render service IDs are not secrets; pinning them here (reviewed via the merge
 # control) prevents a hook of the wrong service from being used (2026-11-05).
 EXPECTED_SERVICE_IDS = {
@@ -152,17 +164,20 @@ def sha_contained_in_main(compare_status: object) -> bool:
 def required_checks_green(check_runs: object, required: frozenset = REQUIRED_MAIN_CHECKS) -> tuple[bool, str]:
     if not isinstance(check_runs, list):
         return False, "check runs unavailable"
-    latest: dict[str, dict] = {}
+    found: dict[str, dict] = {}
     for run in check_runs:
-        name = run.get("name") if isinstance(run, dict) else None
+        if not isinstance(run, dict) or not isinstance(run.get("name"), str):
+            return False, "malformed check runs"
+        name = run["name"]
         if name in required:
-            previous = latest.get(name)
-            if previous is None or (run.get("completed_at") or "") > (previous.get("completed_at") or ""):
-                latest[name] = run
-    missing = sorted(required - latest.keys())
+            if name in found:
+                return False, "ambiguous duplicate check: " + name
+            found[name] = run
+    missing = sorted(required - found.keys())
     if missing:
         return False, "missing checks: " + ", ".join(missing)
-    failed = sorted(n for n, r in latest.items() if r.get("status") != "completed" or r.get("conclusion") != "success")
+    failed = sorted(n for n, r in found.items()
+                    if r.get("status") != "completed" or r.get("conclusion") != "success")
     if failed:
         return False, "checks not green: " + ", ".join(failed)
     return True, "required checks green"
@@ -225,9 +240,65 @@ class GitHub:
             if page > 50:
                 raise DeployRejected("too many comment pages")
 
+    @staticmethod
+    def _complete_page(data: object, key: str) -> list:
+        # A truncated page must never conceal a newer run or duplicate job.
+        if not isinstance(data, dict):
+            raise DeployRejected("malformed Actions response")
+        items, total = data.get(key), data.get("total_count")
+        if (not isinstance(items, list) or type(total) is not int
+                or total != len(items) or total > 100
+                or any(not isinstance(item, dict) for item in items)):
+            raise DeployRejected("incomplete or malformed Actions response")
+        return items
+
+    def _workflow_jobs(self, sha: str, workflow: str, required: frozenset,
+                       events: frozenset) -> list:
+        query = {"head_sha": sha, "branch": "main", "per_page": 100}
+        if events == {"push"}:
+            query["event"] = "push"
+        path = f"/actions/workflows/{workflow}/runs?" + urllib.parse.urlencode(query)
+        runs = self._complete_page(self.request("GET", path), "workflow_runs")
+        if not runs:
+            raise DeployRejected(f"{workflow}: no main workflow run for requested sha")
+        for run in runs:
+            if (run.get("head_sha") != sha or run.get("head_branch") != "main"
+                    or run.get("path") != f".github/workflows/{workflow}"
+                    or run.get("event") not in events
+                    or any(type(run.get(k)) is not int or run[k] <= 0
+                           for k in ("id", "run_number", "run_attempt"))):
+                raise DeployRejected(f"{workflow}: unexpected workflow identity")
+        if not any(run["event"] == "push" for run in runs):
+            raise DeployRejected(f"{workflow}: missing main push run")
+        if len({run["run_number"] for run in runs}) != len(runs):
+            raise DeployRejected(f"{workflow}: ambiguous workflow runs")
+        latest = max(runs, key=lambda run: run["run_number"])
+        if latest.get("status") != "completed" or latest.get("conclusion") != "success":
+            raise DeployRejected(f"{workflow}: latest main run is not successful")
+
+        # Fetch only the exact attempt. A partial rerun that does not contain
+        # all required jobs is deliberately denied; use Re-run all jobs.
+        run_id, attempt = latest["id"], latest["run_attempt"]
+        jobs_path = f"/actions/runs/{run_id}/attempts/{attempt}/jobs?per_page=100"
+        jobs = self._complete_page(self.request("GET", jobs_path), "jobs")
+        for job in jobs:
+            if (job.get("head_sha") != sha or job.get("run_id") != run_id
+                    or job.get("run_attempt") != attempt):
+                raise DeployRejected(f"{workflow}: unexpected job identity")
+        ok, reason = required_checks_green(jobs, required)
+        if not ok:
+            raise DeployRejected(f"{workflow}: {reason}")
+        return [job for job in jobs if job["name"] in required]
+
     def check_runs(self, sha: str) -> list:
-        data = self.request("GET", f"/commits/{sha}/check-runs?per_page=100")
-        return (data or {}).get("check_runs")
+        """Return verified jobs from the latest official main workflow attempts."""
+        if not is_full_sha(sha):
+            raise DeployRejected("invalid sha for required checks")
+        return [
+            job
+            for workflow, required, events in REQUIRED_MAIN_WORKFLOWS
+            for job in self._workflow_jobs(sha, workflow, required, events)
+        ]
 
     def compare_status(self, sha: str) -> str:
         try:

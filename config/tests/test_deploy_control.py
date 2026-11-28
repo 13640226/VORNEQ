@@ -95,7 +95,7 @@ class HelperTests(TestCase):
         red = green[:-1] + [{**green[-1], "conclusion": "failure"}]
         self.assertFalse(dc.required_checks_green(red)[0])
         rerun = red + [{**green[-1], "completed_at": T1}]
-        self.assertTrue(dc.required_checks_green(rerun)[0])
+        self.assertFalse(dc.required_checks_green(rerun)[0])
         self.assertFalse(dc.required_checks_green(None)[0])
 
     def test_deployment_succeeded_uses_newest_status(self):
@@ -110,6 +110,159 @@ class HelperTests(TestCase):
         self.assertFalse(dc.watch_verdict("staging", "unknown", SHA)[0])
         self.assertFalse(dc.watch_verdict("staging", None, SHA)[0])
         self.assertFalse(dc.watch_verdict("staging", SHA, None)[0])
+
+
+class MainWorkflowGateTests(TestCase):
+    def setUp(self):
+        self.gh = dc.GitHub("synthetic", "o/r")
+        self.ci = self.run_record("ci.yml", 101, 20)
+        self.security = self.run_record("security.yml", 102, 30)
+        self.ci_jobs = self.job_records(self.ci, dc.CI_MAIN_CHECKS)
+        self.security_jobs = self.job_records(self.security, dc.SECURITY_MAIN_CHECKS)
+        self.ci_runs = [self.ci]
+        self.security_runs = [self.security]
+
+    @staticmethod
+    def run_record(workflow, run_id, number, **overrides):
+        result = dict(id=run_id, run_number=number, run_attempt=1,
+                      head_sha=SHA, head_branch="main", event="push",
+                      path=f".github/workflows/{workflow}",
+                      status="completed", conclusion="success")
+        result.update(overrides)
+        return result
+
+    @staticmethod
+    def job_records(run, names):
+        return [dict(name=name, head_sha=SHA, run_id=run["id"],
+                     run_attempt=run["run_attempt"], status="completed",
+                     conclusion="success") for name in sorted(names)]
+
+    @staticmethod
+    def page(key, items):
+        return {key: items, "total_count": len(items)}
+
+    def api(self, method, path):
+        self.assertEqual(method, "GET")
+        if path.startswith("/actions/workflows/ci.yml/runs?"):
+            self.assertIn("event=push", path)
+            self.assertIn("head_sha=" + SHA, path)
+            self.assertIn("branch=main", path)
+            return self.page("workflow_runs", self.ci_runs)
+        if path.startswith("/actions/workflows/security.yml/runs?"):
+            self.assertIn("head_sha=" + SHA, path)
+            self.assertIn("branch=main", path)
+            return self.page("workflow_runs", self.security_runs)
+        if path == f"/actions/runs/{self.ci['id']}/attempts/{self.ci['run_attempt']}/jobs?per_page=100":
+            return self.page("jobs", self.ci_jobs)
+        if path == f"/actions/runs/{self.security['id']}/attempts/{self.security['run_attempt']}/jobs?per_page=100":
+            return self.page("jobs", self.security_jobs)
+        self.fail(f"unexpected API path {path}")
+
+    def check(self):
+        with mock.patch.object(self.gh, "request", side_effect=self.api):
+            return self.gh.check_runs(SHA)
+
+    def test_exact_ten_checks(self):
+        self.assertEqual(dc.REQUIRED_MAIN_CHECKS, frozenset({
+            "test (3.11)", "test (3.12)", "test (3.14)",
+            "test-postgres (3.11)", "test-postgres (3.12)", "test-postgres (3.14)",
+            "test-postgres-18 (3.11)", "test-postgres-18 (3.12)", "test-postgres-18 (3.14)",
+            "dependencies",
+        }))
+        self.assertEqual(len(self.check()), 10)
+
+    def test_each_required_job_missing_or_red_denies(self):
+        for job in self.ci_jobs + self.security_jobs:
+            with self.subTest(job=job["name"]):
+                for status, conclusion in (("completed", "failure"), ("queued", None),
+                                           ("in_progress", None), ("completed", "cancelled"),
+                                           ("completed", "skipped"), ("completed", "neutral")):
+                    before = job.copy()
+                    job.update(status=status, conclusion=conclusion)
+                    try:
+                        with self.assertRaises(dc.DeployRejected):
+                            self.check()
+                    finally:
+                        job.update(before)
+                group = self.ci_jobs if job in self.ci_jobs else self.security_jobs
+                group.remove(job)
+                try:
+                    with self.assertRaises(dc.DeployRejected):
+                        self.check()
+                finally:
+                    group.append(job)
+
+    def test_newer_pending_run_cannot_reuse_old_success(self):
+        self.ci_runs.append(self.run_record("ci.yml", 201, 21, status="queued", conclusion=None))
+        with self.assertRaisesRegex(dc.DeployRejected, "latest main run"):
+            self.check()
+
+    def test_newer_failed_scheduled_audit_blocks(self):
+        self.security_runs.append(self.run_record("security.yml", 202, 31, event="schedule",
+                                                 conclusion="failure"))
+        with self.assertRaisesRegex(dc.DeployRejected, "latest main run"):
+            self.check()
+
+    def test_schedule_cannot_replace_missing_main_push(self):
+        self.security["event"] = "schedule"
+        with self.assertRaisesRegex(dc.DeployRejected, "missing main push"):
+            self.check()
+
+    def test_workflow_identity_mismatch_denies(self):
+        for field, value in (("head_sha", OTHER), ("head_branch", "feature"),
+                             ("event", "pull_request"), ("path", ".github/workflows/other.yml"),
+                             ("run_number", None), ("run_attempt", 0)):
+            with self.subTest(field=field):
+                before = self.ci[field]
+                self.ci[field] = value
+                try:
+                    with self.assertRaisesRegex(dc.DeployRejected, "workflow identity"):
+                        self.check()
+                finally:
+                    self.ci[field] = before
+
+    def test_job_identity_mismatch_denies(self):
+        for field, value in (("head_sha", OTHER), ("run_id", 999), ("run_attempt", 2)):
+            with self.subTest(field=field):
+                before = self.ci_jobs[0][field]
+                self.ci_jobs[0][field] = value
+                try:
+                    with self.assertRaisesRegex(dc.DeployRejected, "job identity"):
+                        self.check()
+                finally:
+                    self.ci_jobs[0][field] = before
+
+    def test_duplicate_jobs_denied_even_if_both_green(self):
+        self.ci_jobs.append(self.ci_jobs[0].copy())
+        with self.assertRaisesRegex(dc.DeployRejected, "duplicate check"):
+            self.check()
+
+    def test_partial_rerun_cannot_borrow_old_jobs(self):
+        self.ci["run_attempt"] = 2
+        self.ci_jobs = self.job_records(self.ci, {"test (3.11)"})
+        with self.assertRaisesRegex(dc.DeployRejected, "missing checks"):
+            self.check()
+
+    def test_complete_rerun_accepted(self):
+        self.ci["run_attempt"] = 2
+        self.ci_jobs = self.job_records(self.ci, dc.CI_MAIN_CHECKS)
+        self.assertEqual(len(self.check()), 10)
+
+    def test_missing_workflow_and_truncated_response_deny(self):
+        self.ci_runs = []
+        with self.assertRaisesRegex(dc.DeployRejected, "no main workflow"):
+            self.check()
+        for data in (None, {}, {"total_count": 101, "workflow_runs": [self.ci]},
+                     {"total_count": 2, "workflow_runs": [self.ci]}):
+            with mock.patch.object(self.gh, "request", return_value=data):
+                with self.assertRaises(dc.DeployRejected):
+                    self.gh.check_runs(SHA)
+
+    def test_security_job_cannot_be_substituted_by_same_name_in_ci(self):
+        self.security_jobs = []
+        self.ci_jobs.extend(self.job_records(self.ci, {"dependencies"}))
+        with self.assertRaisesRegex(dc.DeployRejected, "missing checks"):
+            self.check()
 
 
 class PreflightTests(TestCase):
@@ -454,7 +607,10 @@ class TriggerTimeRevalidationTests(TestCase):
                          '--expect-auth-id "$AUTH_ID"', '--deployment-id "$DEPLOYMENT_ID"'):
             self.assertIn(required, step)
         permissions = deploy_job[:record]
-        self.assertIn("checks: read", permissions)
+        self.assertIn("actions: read", permissions)
+        preflight_job = workflow[:workflow.index("\n  deploy:\n")]
+        self.assertIn("actions: read", preflight_job)
+        self.assertNotIn("actions: write", workflow)
         self.assertIn("issues: read", permissions)
         self.assertNotIn("issues: write", permissions)
         self.assertNotIn("checks: write", permissions)
