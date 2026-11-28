@@ -52,7 +52,7 @@ class _Collector(HTMLParser):
 
 
 def home_fragment(html):
-    start = html.index('<div class="vq-ix"')
+    start = html.index('<div class="vq-ix10"')
     end = html.index("</main>")
     return html[start:end]
 
@@ -96,7 +96,7 @@ class HomepageShellTests(NoProviderMixin, TestCase):
     def test_anonymous_shell_components_and_public_navigation_only(self):
         html = self.get()
         # V6-02 shell: app header, sidebar, stage (composer, quick actions, apps, trust).
-        for marker in ('class="vq-header"', 'class="vq-sidebar"', 'class="vq-ix"', 'class="vq-ix-section vq-ix-apps"', 'class="vq-ix-section vq-ix-trust"'):
+        for marker in ('class="vq-header"', 'class="vq-sidebar"', 'class="vq-ix10"', 'class="vq-ix10-section vq-ix10-apps"', 'class="vq-ix10-section vq-ix10-panel vq-ix10-trust"'):
             self.assertIn(marker, html)
         for name in ("search_page", "discover", "marketplace:index", "orientation", "inspect_entry",
                      "discover_knowledge", "account_login", "account_signup"):
@@ -117,7 +117,7 @@ class HomepageShellTests(NoProviderMixin, TestCase):
         self.assertIn("Welcome back", html)  # V6-02 greeting replaces the status panel
         self.assertIn("Quick actions", html)
         self.assertNotIn("Sign in required", html)
-        self.assertIn('class="vq-ix-status vq-ix-status--private"', html)
+        self.assertIn('class="vq-ix10-status vq-ix10-status--private"', html)
 
     def test_search_form_destination_and_submission(self):
         html = self.get()

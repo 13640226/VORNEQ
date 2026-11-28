@@ -46,7 +46,7 @@ class HomepageV6Tests(NoProviderMixin, TestCase):
     # --- rendering -------------------------------------------------------
     def test_guest_renders_200_with_v6_shell(self):
         html = self.get()
-        for marker in ('data-vq-index-v8', 'class="vq-sprite"', 'data-vq-drawer', 'class="vq-bottomnav"'):  # V6-02 sidebar
+        for marker in ('data-vq-index-v10', 'class="vq-sprite"', 'data-vq-drawer', 'class="vq-bottomnav"'):  # V6-02 sidebar
             self.assertIn(marker, html)
 
     def test_authenticated_renders_200_with_private_bottom_nav_entry(self):

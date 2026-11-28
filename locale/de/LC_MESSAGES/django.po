@@ -2964,3 +2964,35 @@ msgstr "Es wurde keine neue Bestätigungs-E-Mail gesendet. Prüfen Sie die ausge
 
 msgid "Choose an email address before sending verification."
 msgstr "Wählen Sie vor dem Senden eine E-Mail-Adresse aus."
+
+#: templates/home/v10
+msgid "Search, discover, create and continue your work in one workspace."
+msgstr "Suchen, entdecken, erstellen und weiterarbeiten – in einem gemeinsamen Arbeitsbereich."
+
+#: templates/home/v10
+msgid "Continue your work"
+msgstr "Weiterarbeiten"
+
+#: templates/home/v10
+msgid "All documents"
+msgstr "Alle Dokumente"
+
+#: templates/home/v10
+msgid "All notes"
+msgstr "Alle Notizen"
+
+#: templates/home/v10
+msgid "Sign in to see your recent documents and notes."
+msgstr "Melden Sie sich an, um Ihre letzten Dokumente und Notizen zu sehen."
+
+#: templates/home/v10
+msgid "Intelligence"
+msgstr "Intelligenz"
+
+#: templates/home/v10
+msgid "Creation"
+msgstr "Kreativität"
+
+#: templates/home/v10
+msgid "Workspace and marketplace"
+msgstr "Arbeitsbereich und Marktplatz"

@@ -49,7 +49,7 @@ class HomepageAIWorkspaceTests(TestCase):
         self.assertIn("data-vq-example", html)
         # V6-02: the homepage stylesheet is now design system + workspace layout.
         self.assertIn(static("css/shell.css"), html)
-        self.assertIn(static("css/index-workspace-v8.css"), html)
+        self.assertIn(static("css/index-workspace-v10.css"), html)
         self.assertNotIn("homepage-ai-cloud-v2.css", html)
         self.assertIn(static("js/homepage-ai-workspace-v1.js"), html)
         self.assertEqual(html.count("<h1"), 1)

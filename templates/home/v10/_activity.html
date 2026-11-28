@@ -1,0 +1,66 @@
+{% load i18n %}
+{# VIS-02 "Continue your work" + evidence. Recent items come only from config.views._recent_work_for (owner-scoped domain services). #}
+{# Guests get a static sign-in hint: no query and no private data on the public homepage. #}
+<div class="vq-ix10-split">
+  {% if request.user.is_authenticated %}
+  <section class="vq-ix10-section vq-ix10-panel vq-ix10-continue" aria-labelledby="vq-ix10-continue-title">
+    <div class="vq-ix10-section__head">
+      <h2 class="vq-ix10-section__title" id="vq-ix10-continue-title">{% trans "Continue your work" %}</h2>
+      <p class="vq-ix10-section__links">
+        <a href="{% url 'documents:list' %}">{% trans "All documents" %}</a>
+        <a href="{% url 'notes:list' %}">{% trans "All notes" %}</a>
+      </p>
+    </div>
+    {% if recent_documents or recent_notes %}
+    <ul class="vq-ix10-recent">
+      {% for document in recent_documents %}
+      <li><a class="vq-ix10-recent__item" href="{% url 'documents:detail' document.pk %}">
+        <span class="vq-ix10-icontile vq-ix-tone-3"><svg class="vq-icon" aria-hidden="true" focusable="false"><use href="#vq-i-doc"></use></svg></span>
+        <span class="vq-ix10-recent__body"><span class="vq-ix10-recent__name">{{ document.title }}</span>
+        <span class="vq-ix10-recent__meta">{% trans "Document" %} · <time datetime="{{ document.updated_at|date:'c' }}">{{ document.updated_at|date:"SHORT_DATE_FORMAT" }}</time></span></span>
+        <svg class="vq-icon vq-ix10-recent__go vq-ix10-flip" aria-hidden="true" focusable="false"><use href="#vq-ix-arrow"></use></svg></a></li>
+      {% endfor %}
+      {% for note in recent_notes %}
+      <li><a class="vq-ix10-recent__item" href="{% url 'notes:detail' note.pk %}">
+        <span class="vq-ix10-icontile vq-ix-tone-4"><svg class="vq-icon" aria-hidden="true" focusable="false"><use href="#vq-i-note"></use></svg></span>
+        <span class="vq-ix10-recent__body"><span class="vq-ix10-recent__name">{{ note.title }}</span>
+        <span class="vq-ix10-recent__meta">{% trans "Note" %} · <time datetime="{{ note.updated_at|date:'c' }}">{{ note.updated_at|date:"SHORT_DATE_FORMAT" }}</time></span></span>
+        <svg class="vq-icon vq-ix10-recent__go vq-ix10-flip" aria-hidden="true" focusable="false"><use href="#vq-ix-arrow"></use></svg></a></li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <div class="vq-ix10-empty">
+      <svg class="vq-icon vq-ix10-empty__icon" aria-hidden="true" focusable="false"><use href="#vq-ix-sparkle"></use></svg>
+      <p class="vq-ix10-empty__title">{% trans "Nothing here yet" %}</p>
+      <p class="vq-ix10-empty__copy">{% trans "Your newest documents and notes will appear here." %}</p>
+      <p class="vq-ix10-empty__actions">
+        <a class="vq-ix10-btn" href="{% url 'documents:create' %}">{% trans "New document" %}</a>
+        <a class="vq-ix10-btn" href="{% url 'notes:create' %}">{% trans "New note" %}</a>
+      </p>
+    </div>
+    {% endif %}
+  </section>
+  {% else %}
+  <section class="vq-ix10-section vq-ix10-panel vq-ix10-continue vq-ix10-continue--guest" aria-labelledby="vq-ix10-continue-title">
+    <h2 class="vq-ix10-section__title" id="vq-ix10-continue-title">{% trans "Continue your work" %}</h2>
+    <p class="vq-ix10-empty__copy">{% trans "Sign in to see your recent documents and notes." %}</p>
+    <p class="vq-ix10-empty__actions">
+      <a class="vq-ix10-btn vq-ix10-btn--primary" href="{% url 'account_login' %}">{% trans "Sign in" %}</a>
+      <a class="vq-ix10-btn" href="{% url 'account_signup' %}">{% trans "Create an account" %}</a>
+    </p>
+  </section>
+  {% endif %}
+
+  <section class="vq-ix10-section vq-ix10-panel vq-ix10-trust" aria-labelledby="vq-ix-trust-title">
+    <h2 class="vq-ix10-section__title" id="vq-ix-trust-title">
+      <svg class="vq-icon" aria-hidden="true" focusable="false"><use href="#vq-ix-shield"></use></svg>
+      {% trans "Evidence and sources" %}
+    </h2>
+    <p class="vq-ix10-trust__copy">{% trans "A citation is not a guarantee of truth." %}</p>
+    <ul class="vq-ix10-trust__links">
+      <li><a href="{% url 'orientation' %}">{% trans "Evidence vocabulary" %}<svg class="vq-icon vq-ix10-flip" aria-hidden="true" focusable="false"><use href="#vq-ix-arrow"></use></svg></a></li>
+      <li><a href="{% url 'inspect_entry' %}">{% trans "Inspect an artifact" %}<svg class="vq-icon vq-ix10-flip" aria-hidden="true" focusable="false"><use href="#vq-ix-arrow"></use></svg></a></li>
+      <li><a href="{% url 'discover_knowledge' %}">{% trans "Public knowledge" %}<svg class="vq-icon vq-ix10-flip" aria-hidden="true" focusable="false"><use href="#vq-ix-arrow"></use></svg></a></li>
+    </ul>
+  </section>
+</div>

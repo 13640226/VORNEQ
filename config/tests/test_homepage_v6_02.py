@@ -70,14 +70,14 @@ class HomepageV602RenderingTests(NoProviderMixin, TestCase):
     # --- structure ------------------------------------------------------------
     def test_guest_gets_product_shell_not_landing_page(self):
         html = self.get()
-        for marker in ('class="vq-header"', 'class="vq-sidebar"', 'class="vq-ix"', 'class="vq-ix-hero"',
-                       'class="vq-ix-section vq-ix-quick"', 'class="vq-ix-section vq-ix-apps"', 'class="vq-bottomnav"'):
+        for marker in ('class="vq-header"', 'class="vq-sidebar"', 'class="vq-ix10"', 'class="vq-ix10-hero"',
+                       'class="vq-ix10-section vq-ix10-quick"', 'class="vq-ix10-section vq-ix10-apps"', 'class="vq-bottomnav"'):
             self.assertIn(marker, html)
         for removed in ("vq-global-hero", "vq-v5-sections", "vq-rail", "One Platform. Many Applications.",
                         "Platform Philosophy", 'class="standalone-nav'):
             self.assertNotIn(removed, html)
         fragment = home_fragment(html)
-        self.assertLess(fragment.index('id="vq-ix-title"'), fragment.index('class="vq-ix-section vq-ix-apps"'))
+        self.assertLess(fragment.index('id="vq-ix-title"'), fragment.index('class="vq-ix10-section vq-ix10-apps"'))
 
     def test_guest_homepage_has_no_private_data_and_no_queries(self):
         with CaptureQueriesContext(connection) as ctx:
@@ -156,7 +156,7 @@ class HomepageV602RenderingTests(NoProviderMixin, TestCase):
         self.client.force_login(self.user)
         for overrides in ({}, DEV_AI):
             html = self.get(**overrides)
-            form = section(html, '<form class="vq-ix-composer"', "</form>")
+            form = section(html, '<form class="vq-ix10-composer"', "</form>")
             self.assertIn(f'method="get" action="{reverse("search_page")}" role="search"', form)
             self.assertNotIn('method="post"', form)
             self.assertNotIn("csrfmiddlewaretoken", form)
@@ -169,8 +169,9 @@ class HomepageV602RenderingTests(NoProviderMixin, TestCase):
     def test_every_app_card_is_a_real_link_or_disabled(self):
         self.client.force_login(self.user)
         html = self.get()
-        grid = section(html, '<ul class="vq-ix-apps__grid">', "</ul>")
-        cards = re.findall(r'<(a|div) class="vq-ix-app[^"]*"([^>]*)>', grid)
+        # VIS-02: the launcher is grouped; it is the last block of the Index workspace.
+        grid = section(html, '<div class="vq-ix10-groups">', "</main>")
+        cards = re.findall(r'<(a|div) class="vq-ix10-app[^"]*"([^>]*)>', grid)
         self.assertGreaterEqual(len(cards), 9)
         for tag, attrs in cards:
             if tag == "a":
@@ -178,7 +179,7 @@ class HomepageV602RenderingTests(NoProviderMixin, TestCase):
             else:
                 self.assertIn('aria-disabled="true"', attrs)
                 self.assertNotIn("href", attrs)
-        self.assertEqual(grid.count('class="vq-ix-status'), len(cards))
+        self.assertEqual(grid.count('class="vq-ix10-status'), len(cards))
 
     # --- recent work (privacy) ----------------------------------------------------
     def test_recent_work_uses_owner_scoped_services(self):
@@ -271,14 +272,14 @@ class HomepageV602RenderingTests(NoProviderMixin, TestCase):
 
     # --- design system and assets -------------------------------------------------
     def test_assets_exist_and_load_in_order(self):
-        for path in ("css/tokens.css", "css/theme-palettes.css", "css/shell.css", "css/index-workspace-v8.css",
+        for path in ("css/tokens.css", "css/theme-palettes.css", "css/shell.css", "css/index-workspace-v10.css",
                      "js/theme-bootstrap.js", "js/shell.js", "js/homepage-ai-workspace-v1.js"):
             self.assertIsNotNone(finders.find(path), path)
         html = self.get()
         self.assertLess(html.index("css/theme-palettes"), html.index("css/shell"))
-        self.assertLess(html.index("css/shell"), html.index("css/index-workspace-v8"))
+        self.assertLess(html.index("css/shell"), html.index("css/index-workspace-v10"))
         self.assertLess(html.index("js/theme-bootstrap"), html.index("css/shell"))
-        self.assertIn('<body class="vq-shell-body vq-index-v8">', html)
+        self.assertIn('<body class="vq-shell-body vq-index-v10">', html)
         self.assertNotIn("css/v6-workspace", html)
 
 

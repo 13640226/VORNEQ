@@ -54,6 +54,6 @@ class HomepageV5HeroTests(TestCase):
         self.assertNotIn("data-vq-activate-ai", html)
 
     def test_existing_composer_source_unchanged(self):
-        composer = (Path(settings.BASE_DIR) / "templates/home/v8/_hero.html").read_text(encoding="utf-8")
+        composer = (Path(settings.BASE_DIR) / "templates/home/v10/_hero.html").read_text(encoding="utf-8")
         self.assertIn('maxlength="200"', composer)
         self.assertIn("phase_c_chat_enabled", composer)

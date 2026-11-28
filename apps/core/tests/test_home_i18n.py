@@ -10,7 +10,7 @@ class HomeTranslationTests(TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, 'lang="de"')
-        self.assertContains(response, 'data-vq-index-v8')
+        self.assertContains(response, 'data-vq-index-v10')
         # UI-02: the Index workspace retains localized title and applications.
         self.assertContains(response, "Was möchten Sie heute erstellen?")
         self.assertContains(response, "Anwendungen")
@@ -26,7 +26,7 @@ class HomeTranslationTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, 'lang="fa"')
         self.assertContains(response, 'dir="rtl"')
-        self.assertContains(response, 'data-vq-index-v8')
+        self.assertContains(response, 'data-vq-index-v10')
         # UI-02: the Index workspace retains localized title and applications.
         self.assertContains(response, "امروز چه چیزی می‌خواهید بسازید؟")
         self.assertContains(response, "برنامه‌ها")
