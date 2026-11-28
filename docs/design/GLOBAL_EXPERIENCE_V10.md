@@ -55,3 +55,7 @@ kein Letter-Spacing, keine Großschreibung der Gruppentitel.
 VIS-03 App Shell, VIS-04 Mobile, VIS-05 KI-Chat, VIS-06 Bildstudio, VIS-07 Discover/Wissen,
 VIS-08 Dokumente/Notizen, VIS-09 Marktplatz, VIS-10 Qualität. Neue Backend-Funktionen
 (Gedächtnis, Projekte, Dateien, Sprache, Multi-Provider, Agenten) sind nicht Teil von V10.
+
+## VIS-02.1 ? Premium Visual Polish
+
+Compact hero and composer, refined responsive typography, 44px interactive chips and earlier quick actions. Search/AI explanations remain fully present after quick actions; the privacy notice remains next to the search form. DOM order matches visual and keyboard order. No global tokens, JavaScript, backend or gate changes.

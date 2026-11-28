@@ -14,7 +14,7 @@
   --vq10-composer-width: 800px;
   --vq10-card-radius: 14px;
   --vq10-control-radius: 12px;
-  --vq10-section-gap: clamp(28px, 3.5vw, 44px);
+  --vq10-section-gap: clamp(20px, 2.4vw, 32px);
   --vq10-tight-gap: 12px;
   --vq10-ease: var(--vq-ease, cubic-bezier(0.2, 0, 0, 1));
   --vq10-speed: 160ms;
@@ -31,7 +31,7 @@
                  0 12px 32px -18px color-mix(in srgb, #000 45%, transparent);
 
   /* Typography: system stacks only (no font assets are shipped). */
-  --vq10-fs-display: clamp(1.875rem, 1.25rem + 2.2vw, 2.875rem);
+  --vq10-fs-display: clamp(1.625rem, 1.35rem + 1.25vw, 2.375rem);
   --vq10-fs-section: clamp(1.0625rem, 1rem + 0.3vw, 1.25rem);
   --vq10-fs-body: 1rem;
   --vq10-fs-support: 0.875rem;
@@ -82,8 +82,8 @@ html[lang="fa"] .vq-ix10 {
 /* ---------- Hero ---------- */
 .vq-ix10-hero {
   position: relative;
-  display: grid; justify-items: center; gap: 14px;
-  padding-block: clamp(8px, 3vw, 36px) 0;
+  display: grid; justify-items: center; gap: 10px;
+  padding-block: clamp(4px, 1.5vw, 20px) 0;
   text-align: center;
   isolation: isolate;
 }
@@ -92,7 +92,7 @@ html[lang="fa"] .vq-ix10 {
   content: "";
   position: absolute; z-index: -1;
   inset-block-start: -24px; inset-inline: 8%;
-  height: 340px;
+  height: 260px;
   border-radius: 50%;
   background: radial-gradient(closest-side, var(--vq10-canvas-tint), transparent);
   pointer-events: none;
@@ -106,12 +106,12 @@ html[lang="fa"] .vq-ix10 {
 }
 .vq-ix10-led { width: 7px; height: 7px; border-radius: 50%; background: var(--color-success); }
 .vq-ix10-title {
-  max-width: 22ch;
+  max-width: 32ch;
   font-size: var(--vq10-fs-display); font-weight: 700; line-height: 1.15;
   letter-spacing: -0.02em;
   text-wrap: balance; overflow-wrap: anywhere;
 }
-html[lang="fa"] .vq-ix10-title { line-height: 1.45; letter-spacing: normal; font-weight: 700; }
+html[lang="fa"] .vq-ix10-title { max-width: 34ch; line-height: 1.4; letter-spacing: normal; font-weight: 650; }
 .vq-ix10-lead {
   max-width: 54ch;
   color: var(--vq-text-2); font-size: var(--vq10-fs-body); line-height: var(--vq10-lh-body);
@@ -121,7 +121,7 @@ html[lang="fa"] .vq-ix10-title { line-height: 1.45; letter-spacing: normal; font
 /* ---------- Composer (Search form, never an AI call) ---------- */
 .vq-ix10-composer {
   width: 100%; max-width: var(--vq10-composer-width);
-  margin-block-start: 8px; text-align: start;
+  margin-block-start: 4px; text-align: start;
   background: var(--vq10-composer-surface);
   border: 1px solid var(--vq10-line-strong);
   border-radius: 18px;
@@ -134,7 +134,7 @@ html[lang="fa"] .vq-ix10-title { line-height: 1.45; letter-spacing: normal; font
 }
 .vq-ix10-composer__field {
   display: flex; align-items: flex-start; gap: 12px;
-  padding: 18px 20px 6px;
+  padding: 14px 18px 4px;
 }
 .vq-ix10-composer__glyph { margin-block-start: 3px; color: var(--vq-muted); }
 .vq-ix10-composer__input {
@@ -147,7 +147,7 @@ html[lang="fa"] .vq-ix10-title { line-height: 1.45; letter-spacing: normal; font
 .vq-ix10 .vq-ix10-composer__input:focus-visible { outline: none; }
 .vq-ix10-composer__bar {
   display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
-  padding-block: 8px 12px;
+  padding-block: 4px 8px;
   padding-inline: 14px 12px;
 }
 .vq-ix10-hint { display: inline-flex; gap: 4px; color: var(--vq-muted); font-size: 12px; }
@@ -176,7 +176,7 @@ html[lang="fa"] .vq-ix10-title { line-height: 1.45; letter-spacing: normal; font
 }
 .vq-ix10-ai, .vq-ix10-chip {
   display: inline-flex; align-items: center; gap: 8px;
-  min-height: 40px; padding-inline: 14px;
+  min-height: var(--vq-target); padding-inline: 12px;
   border: 1px solid var(--vq10-line); border-radius: 999px;
   background: var(--vq10-panel); color: var(--vq-text);
   font: inherit; font-size: var(--vq10-fs-support); text-decoration: none;
@@ -191,13 +191,13 @@ a.vq-ix10-ai:hover, .vq-ix10-chip:hover { background: var(--vq-hover); border-co
 .vq-ix10-chip:hover { color: var(--vq-text); }
 
 .vq-ix10-note {
-  max-width: 64ch;
+  max-width: var(--vq10-composer-width);
   color: var(--vq-text-2); font-size: var(--vq10-fs-caption); line-height: var(--vq10-lh-body);
 }
 
 .vq-ix10-modes {
   display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px;
-  width: 100%; max-width: var(--vq10-composer-width); text-align: start;
+  width: 100%; text-align: start;
 }
 .vq-ix10-mode {
   display: grid; gap: 8px; align-content: start; justify-items: start; min-width: 0;
@@ -341,18 +341,23 @@ a.vq-ix10-app:hover { background: var(--vq-hover); }
   .vq-ix10-split { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 719px) {
-  .vq-ix10 { --vq10-section-gap: 28px; }
-  .vq-ix10-hero { justify-items: stretch; text-align: start; gap: 12px; }
+  .vq-ix10 { --vq10-section-gap: 18px; }
+  .vq-ix10-hero { justify-items: stretch; text-align: start; gap: 8px; padding-block-start: 0; }
   .vq-ix10-eyebrow { justify-self: start; }
-  .vq-ix10-title, .vq-ix10-lead { max-width: none; text-wrap: pretty; }
-  .vq-ix10-hero::before { inset-inline: 0; height: 260px; }
-  .vq-ix10-composer__field { padding: 14px 14px 4px; gap: 10px; }
-  .vq-ix10-composer__bar { padding-inline: 12px 10px; }
+  .vq-ix10-title, .vq-ix10-lead, html[lang="fa"] .vq-ix10-title { max-width: none; text-wrap: pretty; }
+  .vq-ix10-lead { font-size: 0.9375rem; }
+  .vq-ix10-hero::before { inset-inline: 0; height: 200px; }
+  .vq-ix10-composer__field { padding: 10px 12px 2px; gap: 8px; }
+  .vq-ix10-composer__bar { padding-inline: 10px 8px; }
+  .vq-ix10-composer__input { font-size: 1rem; }
   .vq-ix10-hint { display: none; }
-  .vq-ix10-assist { justify-content: flex-start; }
+  .vq-ix10-assist { justify-content: flex-start; gap: 4px 6px; }
+  .vq-ix10-ai, .vq-ix10-chip { font-size: var(--vq10-fs-caption); padding-inline: 10px; }
+  .vq-ix10-ai--off { min-height: 30px; }
   .vq-ix10-modes { grid-template-columns: minmax(0, 1fr); }
   .vq-ix10-quick__list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-  .vq-ix10-action { min-height: 58px; gap: 10px; }
+  .vq-ix10-action { min-height: 54px; gap: 8px; padding-block: 6px; padding-inline: 8px; }
+  .vq-ix10-action .vq-ix10-icontile { width: 34px; height: 34px; }
   .vq-ix10-panel, .vq-ix10-group { padding: 14px; }
   .vq-ix10-app { min-height: 58px; }
 }

@@ -44,7 +44,8 @@ class IndexV10Tests(NoProviderMixin, TestCase):
         self.client.force_login(self.user)
         html = self.home()
         order = [html.index(marker) for marker in (
-            'id="vq-ix-title"', 'id="vq-ix-quick-title"', 'id="vq-ix10-continue-title"',
+            'id="vq-ix-title"', 'id="vq-ix-quick-title"', 'id="vq-ix-compare-title"',
+            'id="vq-ix10-continue-title"',
             'id="vq-ix-trust-title"', 'id="vq-ix-apps-title"')]
         self.assertEqual(order, sorted(order))
 
