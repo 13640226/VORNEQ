@@ -296,8 +296,58 @@ jobs:
             --clean --if-exists --exit-on-error --single-transaction /tmp/preconsume.dump
           lab restore-check
           echo "HOSTED_INTEGRATION_CI_PASS LIVE_RELEASE_HOLD"
+      - name: Verify signed external anchor and double-database plus anchor rollback offline
+        run: |
+          mkdir -p "$RUNNER_TEMP/anchor-state"
+          chmod 0777 "$RUNNER_TEMP/anchor-state"
+          docker network create --internal ci-anchor-cutover
+          test "$(docker network inspect -f '{{.Internal}}' ci-anchor-cutover)" = true
+          for role in receipts witness; do
+            docker run -d --platform linux/amd64 --name "ci-anchor-$role" \
+              --network ci-anchor-cutover --network-alias "$role" \
+              -e POSTGRES_USER=c3_lab_admin -e POSTGRES_PASSWORD=disposable-c3-admin-only \
+              -e "POSTGRES_DB=c3_${role}_lab" "$PG18_IMAGE"
+            ready=false
+            for i in $(seq 1 60); do
+              if docker exec -e PGPASSWORD=disposable-c3-admin-only "ci-anchor-$role" \
+                psql -h 127.0.0.1 -U c3_lab_admin -d "c3_${role}_lab" -tAc 'SELECT 1'; then
+                ready=true
+                break
+              fi
+              sleep 2
+            done
+            test "$ready" = true
+            test "$(docker exec "ci-anchor-$role" psql -U c3_lab_admin -d "c3_${role}_lab" -tAc 'SHOW server_version_num')" = 180007
+          done
+          anchor_lab() {
+            docker run --rm --platform linux/amd64 --network "$2" --user 1001:1001 \
+              --cap-drop ALL --security-opt no-new-privileges \
+              -e VORNEQ_C3_HOSTED_LAB=C3_TWO_CLUSTER_DISPOSABLE_ONLY \
+              -e VORNEQ_C3_ANCHOR_LAB=C3_EXTERNAL_ANCHOR_DISPOSABLE_ONLY \
+              -v "$GITHUB_WORKSPACE:/src:ro" \
+              -v "$GITHUB_WORKSPACE/requirements-ci.lock:/lock:ro" \
+              -v "$RUNNER_TEMP/hosted-wheels:/w:ro" -v "$RUNNER_TEMP/anchor-state:/state" \
+              "$HOSTED_PYTHON_IMAGE" sh /src/scripts/ci_worker_hosted_offline.sh "$1"
+          }
+          anchor_lab anchor-unit none
+          anchor_lab anchor-setup ci-anchor-cutover
+          for role in receipts witness; do
+            docker exec "ci-anchor-$role" pg_dump -U c3_lab_admin -d "c3_${role}_lab" \
+              -Fc --schema=worker_hosted_lab -f /tmp/preconsume.dump
+            docker exec "ci-anchor-$role" pg_restore -l /tmp/preconsume.dump
+            docker exec "ci-anchor-$role" sh -c 'sha256sum /tmp/preconsume.dump > /tmp/preconsume.sha256'
+          done
+          anchor_lab anchor-consume ci-anchor-cutover
+          for role in receipts witness; do
+            docker exec "ci-anchor-$role" sha256sum -c /tmp/preconsume.sha256
+            docker exec "ci-anchor-$role" pg_restore -U c3_lab_admin -d "c3_${role}_lab" \
+              --clean --if-exists --exit-on-error --single-transaction /tmp/preconsume.dump
+            echo "ACTUAL_PG_RESTORE_PASS=c3_${role}_lab"
+          done
+          anchor_lab anchor-restore-check ci-anchor-cutover
+          echo "EXTERNAL_ANCHOR_CI_PASS LIVE_RELEASE_HOLD"
       - name: Remove disposable clusters and network
         if: always()
         run: |
-          docker rm -fv ci-hosted-receipts ci-hosted-witness || true
-          docker network rm ci-hosted-cutover || true
+          docker rm -fv ci-hosted-receipts ci-hosted-witness ci-anchor-receipts ci-anchor-witness || true
+          docker network rm ci-hosted-cutover ci-anchor-cutover || true
