@@ -6,7 +6,13 @@ export PYTHONDONTWRITEBYTECODE=1
 unset PYTHONOPTIMIZE PYTHONPATH PYTHONHOME
 test "$(id -u)" = 1001
 test "${VORNEQ_C3_HOSTED_LAB:-}" = C3_TWO_CLUSTER_DISPOSABLE_ONLY
-case "${1:-}" in setup|consume|restore-check) phase="$1" ;; *) exit 2 ;; esac
+case "${1:-}" in
+    setup|consume|restore-check) phase="$1"; module=scripts.worker_hosted_receipt_lab ;;
+    anchor-unit|anchor-setup|anchor-consume|anchor-restore-check)
+        test "${VORNEQ_C3_ANCHOR_LAB:-}" = C3_EXTERNAL_ANCHOR_DISPOSABLE_ONLY
+        phase="${1#anchor-}"; module=scripts.worker_external_anchor_pg_lab ;;
+    *) exit 2 ;;
+esac
 test "$#" = 1
 
 python - <<'PY'
@@ -27,4 +33,7 @@ python -m venv /tmp/hosted-venv
     --no-index --find-links /w --require-hashes --only-binary=:all: -r /lock
 /tmp/hosted-venv/bin/python -m pip check
 cd /src
-exec /tmp/hosted-venv/bin/python -m scripts.worker_hosted_receipt_lab "$phase"
+if [ "$phase" = unit ]; then
+    exec /tmp/hosted-venv/bin/python -m unittest config.tests.test_worker_external_anchor_lab -v
+fi
+exec /tmp/hosted-venv/bin/python -m "$module" "$phase"
