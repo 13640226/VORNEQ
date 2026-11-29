@@ -146,20 +146,38 @@ class WorkerLoopTests(SimpleTestCase):
 
 
 class WorkerDependencyTests(SimpleTestCase):
+    def test_worker_lock_rejects_unpinned_unhashed_duplicate_and_direct_urls(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+
+        good = "openai==3.49.0 --hash=sha256:" + "a" * 64
+        with TemporaryDirectory() as temp:
+            path = Path(temp, "worker.lock")
+            path.write_text(good + "\n", encoding="utf-8")
+            self.assertEqual(w.read_worker_lock(path)["openai"], ("3.49.0", "a" * 64))
+            for bad in ("", "openai>=3.49.0", "openai==3.49.0",
+                        "openai==3.49.0 --hash=sha256:bad",
+                        "openai @ https://example.invalid/openai.whl",
+                        good + "\n" + good, good + "\n--extra-index-url https://example.invalid"):
+                with self.subTest(bad=bad):
+                    path.write_text(bad + "\n", encoding="utf-8")
+                    with self.assertRaises(ValueError):
+                        w.read_worker_lock(path)
+
     def test_runtime_and_dependency_drift_are_rejected(self):
         from pathlib import Path
-        import re
         from django.conf import settings
-        lock = Path(settings.BASE_DIR, "requirements-ci.lock").read_text(encoding="utf-8")
-        pins = dict(re.findall(r"^([A-Za-z0-9_.-]+)==([^\s\\]+)", lock, re.M))
-        pins["openai"] = "3.49.0"
+        pins = {name: pin[0] for name, pin in w.read_worker_lock(
+            Path(settings.BASE_DIR, "requirements-worker.lock")).items()}
         self.assertIn("django", pins)
         self.assertIn("boto3", pins)
+        self.assertIn("httpx2", pins)
+        self.assertIn("openai", pins)
         with (patch.object(w.sys, "version_info", (3, 14, 3)),
               patch.object(w.django, "get_version", return_value="5.2.19"),
               patch.object(w, "version", side_effect=pins.__getitem__)):
             w.check_dependencies()
-            pins["boto3"] = "0.0.0"
+            pins["httpx2"] = "0.0.0"
             # Installed version differs from the repository's immutable pin.
             with self.assertRaisesMessage(CommandError, "IMAGE_WORKER_DEPENDENCY_DRIFT"):
                 w.check_dependencies()
