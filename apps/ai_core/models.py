@@ -157,6 +157,19 @@ class AIImageJob(models.Model):
         STATUS_FAILED, STATUS_UNCERTAIN,
     )]
 
+    LEDGER_NONE = "none"
+    LEDGER_RESERVING = "reserving"
+    LEDGER_RESERVED = "reserved"
+    LEDGER_FINALIZED = "finalized"
+    LEDGER_UNCERTAIN = "uncertain"
+    LEDGER_RELEASED = "released"
+    LEDGER_REFUSED = "refused"
+    LEDGER_UNACKNOWLEDGED = "unacknowledged"
+    LEDGER_STATES = [(state, state) for state in (
+        LEDGER_NONE, LEDGER_RESERVING, LEDGER_RESERVED, LEDGER_FINALIZED,
+        LEDGER_UNCERTAIN, LEDGER_RELEASED, LEDGER_REFUSED, LEDGER_UNACKNOWLEDGED,
+    )]
+
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     owner = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.CASCADE,
@@ -168,6 +181,16 @@ class AIImageJob(models.Model):
     image_size = models.CharField(max_length=16, default="1024x1024")
     provider = models.CharField(max_length=10, default="mock")
     status = models.CharField(max_length=12, choices=STATES, default=STATUS_QUEUED)
+    # DB defaults permit legacy inserts during additive schema rollout only.
+    # Legacy consumers must be quiesced before any fenced claims are enabled.
+    worker_id = models.CharField(max_length=64, blank=True, default="", db_default="")
+    fencing_token = models.PositiveBigIntegerField(default=0, db_default=0)
+    lease_until = models.DateTimeField(null=True, blank=True)
+    heartbeat_at = models.DateTimeField(null=True, blank=True)
+    claimed_at = models.DateTimeField(null=True, blank=True)
+    ledger_state = models.CharField(max_length=16, choices=LEDGER_STATES,
+                                    default=LEDGER_NONE, db_default=LEDGER_NONE)
+    dispatch_intent_at = models.DateTimeField(null=True, blank=True)
     reservation_id = models.UUIDField(null=True, blank=True)
     storage_key = models.CharField(max_length=255, blank=True)
     image_digest = models.CharField(max_length=64, blank=True)
@@ -182,6 +205,18 @@ class AIImageJob(models.Model):
         indexes = [
             models.Index(fields=["owner", "created_at"], name="ai_image_owner_day_idx"),
             models.Index(fields=["status", "created_at"], name="ai_image_queue_idx"),
+            models.Index(fields=["status", "lease_until"], name="ai_image_lease_idx"),
+        ]
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(ledger_state__in=["none", "reserving", "reserved", "finalized",
+                                              "uncertain", "released", "refused", "unacknowledged"]),
+                name="ai_image_ledger_state_valid"),
+            # Legacy RUNNING rows have token zero and are not auto-recovered.
+            models.CheckConstraint(
+                condition=(~Q(status="running") | Q(fencing_token=0)
+                           | (Q(lease_until__isnull=False) & ~Q(worker_id=""))),
+                name="ai_image_running_has_lease"),
         ]
 
 

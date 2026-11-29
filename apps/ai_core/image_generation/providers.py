@@ -108,7 +108,7 @@ class OpenAIImageProvider:
     """
 
     def generate(self, *, prompt: str, model: str, size: str,
-                 safety_identifier: str | None = None) -> ImageResult:
+                 safety_identifier: str | None = None, before_dispatch=None) -> ImageResult:
         from .policy import MODELS, SIZES, paid_provider_enabled, paid_worker_enabled
         from apps.ai_ledger.call_authorization import UnauthorizedPaidCall, require_authorized_paid_call
         # V4-01 Aufrufgrenze: nur innerhalb einer Ledger-Reservierung des Workers.
@@ -153,6 +153,10 @@ class OpenAIImageProvider:
         if flagged:
             raise ImageProviderError("content not allowed", code="prompt_moderated",
                                      request_sent=False)
+        # Run the worker's lease/gate guard after moderation. A stale lease
+        # must not be classified as an SDK outcome or trigger a retry.
+        if before_dispatch is not None:
+            before_dispatch()
         try:
             response = client.images.generate(
                 model=model, prompt=prompt, n=1, size=size,

@@ -51,11 +51,12 @@ class ImageWorkerLedgerClientTests(TransactionTestCase):
         self.chat_before = self.accounts.filter(pk=self.chat.pk).values().get()
         self.image = h.provision(3, ledger_id=IMAGE_ID, allowed_environments="staging")
 
-    def reserve(self, ledger_id=IMAGE_ID, *, environment="staging", service_id=WORKER, git_sha=h.SHA):
+    def reserve(self, ledger_id=IMAGE_ID, *, environment="staging", service_id=WORKER, git_sha=h.SHA, reservation_id=None):
         config = LedgerConfig(ledger_id, connections[LEDGER_ALIAS].settings_dict["NAME"])
         return reserve_with_config(
             config, environment=environment, service_id=service_id, git_sha=git_sha, actor_id=7,
-            model=h.MODEL, input_bytes=h.INPUT_BYTES, max_output_tokens=h.MAX_OUT)
+            model=h.MODEL, input_bytes=h.INPUT_BYTES, max_output_tokens=h.MAX_OUT,
+            reservation_id=reservation_id)
 
     def assert_refused(self, **kwargs):
         before = BudgetReservation.objects.using(LEDGER_ALIAS).count()
@@ -71,6 +72,19 @@ class ImageWorkerLedgerClientTests(TransactionTestCase):
         row = BudgetReservation.objects.using(LEDGER_ALIAS).get(pk=res.id)
         self.assertEqual((row.account_id, row.environment, row.service_id),
                          (self.image.pk, "staging", WORKER))
+        self.assert_chat_unchanged()
+
+    def test_preallocated_reservation_id_is_correlated_and_duplicate_rolls_back(self):
+        rid = uuid.uuid4()
+        first = self.reserve(reservation_id=rid)
+        self.assertEqual(first.id, rid)
+        self.image.refresh_from_db(using=LEDGER_ALIAS)
+        before = self.image.reserved_micro
+        with self.assertRaises(LedgerUnavailable):
+            self.reserve(reservation_id=rid)
+        self.image.refresh_from_db(using=LEDGER_ALIAS)
+        self.assertEqual(self.image.reserved_micro, before)
+        self.assertEqual(BudgetReservation.objects.using(LEDGER_ALIAS).filter(pk=rid).count(), 1)
         self.assert_chat_unchanged()
 
     def test_worker_can_never_reserve_on_the_chat_account(self):

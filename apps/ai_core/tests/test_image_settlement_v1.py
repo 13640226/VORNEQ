@@ -69,7 +69,7 @@ class ImageSettlementWorkerTests(TestCase):
             ))
             reserve = patches.enter_context(patch(
                 "apps.ai_ledger.service.reserve_with_config",
-                return_value=Reservation(uuid.uuid4(), 1000, 5, 30)
+                side_effect=lambda *args, **kwargs: Reservation(kwargs["reservation_id"], 1000, 5, 30)
             ))
             settle = patches.enter_context(patch("apps.ai_ledger.service.settle",
                                                  return_value="finalized"))

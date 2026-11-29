@@ -70,7 +70,10 @@ class PostgresRunnerTests(TransactionTestCase):
         self.old = MigrationExecutor(connection).loader.project_state([OLD]).apps
 
     def restore_schema(self):
-        MigrationExecutor(connection).migrate([runner.TARGET])
+        # This test intentionally verifies the exact 0006 boundary. Restore
+        # the current test schema before Django flushes or runs another test.
+        executor = MigrationExecutor(connection)
+        executor.migrate(executor.loader.graph.leaf_nodes("ai_core"))
 
     def invoke(self, mode):
         return runner.run(connection, SHA, source_sha=lambda: SHA, mode=mode, environ=ENV)

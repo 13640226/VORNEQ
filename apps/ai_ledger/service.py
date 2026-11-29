@@ -277,7 +277,7 @@ def reservation_still_open(reservation: Reservation) -> bool:
 
 
 def reserve_prepaid_image(config: LedgerConfig, *, service_id, git_sha, actor_id, model,
-                          input_bytes, max_output_tokens) -> Reservation:
+                          input_bytes, max_output_tokens, reservation_id=None) -> Reservation:
     """Paid Staging image account only; no independent daily ceiling."""
     import os
     from apps.ai_core.deploy_authorization import image_release_allowed
@@ -311,6 +311,7 @@ def reserve_prepaid_image(config: LedgerConfig, *, service_id, git_sha, actor_id
         config, environment="staging", service_id=service_id, git_sha=git_sha,
         actor_id=actor_id, model=model, input_bytes=input_bytes,
         max_output_tokens=max_output_tokens, staging_daily=None, image_only=True,
+        reservation_id=reservation_id,
     )
 
 

@@ -145,7 +145,7 @@ class PaidWorkerQueueTests(TestCase):
                                   return_value=SimpleNamespace(ledger_id=uuid.uuid4())))
         self.reserve = stack.enter_context(patch(
             "apps.ai_ledger.service.reserve_with_config",
-            return_value=Reservation(uuid.uuid4(), 50_000, 5, 30)))
+            side_effect=lambda *args, **kwargs: Reservation(kwargs["reservation_id"], 50_000, 5, 30)))
         self.settle = stack.enter_context(patch("apps.ai_ledger.service.settle",
                                                 return_value="finalized"))
         self.release = stack.enter_context(patch("apps.ai_ledger.service.release",
