@@ -1,5 +1,6 @@
 """Test-only Ed25519 checkpoints and rollback detection."""
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import closing
 from pathlib import Path
 import os
 import shutil
@@ -86,7 +87,7 @@ class AnchorTests(TestCase):
 
     def test_signature_tamper(self):
         self.anchor.reserve(B)
-        with sqlite3.connect(self.anchor.anchor) as db:
+        with closing(sqlite3.connect(self.anchor.anchor)) as db, db:
             db.execute("DROP TRIGGER no_update")
             db.execute("UPDATE checkpoint SET sig=zeroblob(64) WHERE seq=1")
         with self.assertRaises(Hold):
@@ -96,7 +97,7 @@ class AnchorTests(TestCase):
         self.anchor.reserve(B)
         body, sig = a.make(self.anchor.key, 2, a.ZERO, B)
         for path in (self.anchor.anchor, self.anchor.offline):
-            with sqlite3.connect(path) as db:
+            with closing(sqlite3.connect(path)) as db, db:
                 db.execute("INSERT INTO checkpoint VALUES(2,?,?)", (body, sig))
         with self.assertRaisesRegex(Hold, "CHAIN_INVALID"):
             self.anchor.current()
@@ -104,7 +105,7 @@ class AnchorTests(TestCase):
     def test_valid_signature_sequence_gap(self):
         body, sig = a.make(self.anchor.key, 2, a.ZERO, B)
         for path in (self.anchor.anchor, self.anchor.offline):
-            with sqlite3.connect(path) as db:
+            with closing(sqlite3.connect(path)) as db, db:
                 db.execute("INSERT INTO checkpoint VALUES(2,?,?)", (body, sig))
         with self.assertRaisesRegex(Hold, "SEQUENCE_INVALID"):
             self.anchor.current()
@@ -116,7 +117,7 @@ class AnchorTests(TestCase):
         body = a.canonical(record)
         sig = a.sign(self.anchor.key, body)
         for path in (self.anchor.anchor, self.anchor.offline):
-            with sqlite3.connect(path) as db:
+            with closing(sqlite3.connect(path)) as db, db:
                 db.execute("INSERT INTO checkpoint VALUES(1,?,?)", (body, sig))
         with self.assertRaisesRegex(Hold, "CHAIN_INVALID"):
             self.anchor.current()
@@ -126,7 +127,7 @@ class AnchorTests(TestCase):
         for path in (self.anchor.anchor, self.anchor.offline):
             for sql in ("UPDATE checkpoint SET sig=zeroblob(64) WHERE seq=1",
                         "DELETE FROM checkpoint WHERE seq=1"):
-                with sqlite3.connect(path) as db, self.assertRaises(sqlite3.IntegrityError):
+                with closing(sqlite3.connect(path)) as db, db, self.assertRaises(sqlite3.IntegrityError):
                     db.execute(sql)
         self.assertEqual(self.anchor.current()[0], 1)
 
