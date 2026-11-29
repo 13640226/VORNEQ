@@ -356,6 +356,16 @@ class GatewayAstBoundaryTests(SimpleTestCase):
         self.assertGreater(scanned, 100)
         self.assertEqual(violations, [])
 
+    def test_sdk_smoke_import_does_not_construct_client(self):
+        from apps.ai_core.image_generation.providers import verify_openai_sdk_import
+
+        client = mock.Mock()
+        with mock.patch.dict(sys.modules, {"openai": SimpleNamespace(OpenAI=client)}):
+            verify_openai_sdk_import()
+        client.assert_not_called()
+        with mock.patch.dict(sys.modules, {"openai": None}), self.assertRaises(ImportError):
+            verify_openai_sdk_import()
+
     def test_guard_detects_violations(self):
         bad = "def f():\n    p = MockImageProvider()\n    resolve(1)\n"
         self.assertTrue(gateway_violations(bad, "apps/x.py"))

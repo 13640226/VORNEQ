@@ -99,6 +99,14 @@ def classify_provider_exception(exc):
     return "provider_outcome_uncertain"
 
 
+def verify_openai_sdk_import():
+    """Smoke-check SDK import inside the adapter; never construct a client."""
+    from openai import OpenAI
+
+    if not callable(OpenAI):
+        raise ImportError("OpenAI client class unavailable")
+
+
 class OpenAIImageProvider:
     """Paid OpenAI Images API call. Exactly one attempt, never retried.
 

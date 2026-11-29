@@ -37,7 +37,8 @@ def verify():
     installed.pop("pip", None)
     if installed != {name: pin[0] for name, pin in pins.items()}:
         raise SystemExit("WORKER_INSTALLED_SET_MISMATCH")
-    from openai import OpenAI
+    from apps.ai_core.image_generation.providers import verify_openai_sdk_import
+    verify_openai_sdk_import()
     import django
     if django.get_version() != "5.2.19":
         raise SystemExit("WORKER_DJANGO_VERSION_MISMATCH")
