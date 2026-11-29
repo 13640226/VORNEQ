@@ -192,6 +192,7 @@ CATALOG: tuple[Var, ...] = (
     _v("VORNEQ_AI_IMAGE_OWNER_AUTH", "reference", "staging"),
     _v("VORNEQ_AI_IMAGE_STAGING_PREPAID_ONLY", "flag", "staging"),
     _v("VORNEQ_AI_IMAGE_WORKER_SERVICE_ID", "host", "staging"),
+    _v("VORNEQ_IMAGE_WORKER_RELEASE_SHA", "pin", "staging"),
     _v("VORNEQ_AI_IMAGE_PAID_WORKER_ENABLED", "flag", "staging"),
     _v("VORNEQ_AI_IMAGE_PAID_WORKER_OWNER_AUTH", "reference", "staging"),
     _v("VORNEQ_AI_IMAGE_PRODUCTION_UI_ENABLED", "flag", "production"),

@@ -43,6 +43,23 @@ class CatalogTests(SimpleTestCase):
         missing = sorted(_code_variables() - set(parity.CATALOG_BY_NAME) - {"VORNEQ_RELEASE", "DJANGO_SETTINGS_MODULE"})
         self.assertEqual(missing, [], "Neue Umgebungsvariable ohne Katalogeintrag (Drift-Schutz)")
 
+    def test_worker_release_pin_is_staging_only_and_redacted(self):
+        name = "VORNEQ_IMAGE_WORKER_RELEASE_SHA"
+        var = parity.CATALOG_BY_NAME[name]
+        self.assertEqual((var.kind, var.scope, var.parity),
+                         ("pin", "staging", "allowed_difference"))
+        for raw, expected in ((RELEASE, "MATCHES_RELEASE"),
+                              (OTHER, "MISMATCH"),
+                              ("invalid-worker-pin", "INVALID")):
+            with self.subTest(expected=expected):
+                entry = parity.describe_variable(var, {name: raw}, RELEASE)
+                self.assertEqual(entry["state"], "PRESENT")
+                self.assertEqual(entry["value"], expected)
+                self.assertNotIn(raw, json.dumps(entry))
+        missing = parity.describe_variable(var, {}, RELEASE)
+        self.assertEqual(missing["state"], "MISSING")
+        self.assertNotIn("value", missing)
+
     def test_catalog_has_no_dead_entries(self):
         dead = sorted(set(parity.CATALOG_BY_NAME) - _code_variables())
         self.assertEqual(dead, [], "Katalogeintrag ohne Verwendung im Code")
