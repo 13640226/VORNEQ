@@ -457,12 +457,16 @@ class WorkerCommandTests(JobFixture, TestCase):
 class MigrationTests(TransactionTestCase):
     def test_forward_and_reverse(self):
         executor = MigrationExecutor(connection)
-        executor.migrate([("ai_core", "0004_image_generation_job_v1")])
-        self.assertNotIn("ai_core_aichatjob", connection.introspection.table_names())
-        executor = MigrationExecutor(connection)
-        executor.loader.build_graph()
-        executor.migrate([("ai_core", "0005_chat_job_v1")])
-        self.assertIn("ai_core_aichatjob", connection.introspection.table_names())
+        try:
+            executor.migrate([("ai_core", "0004_image_generation_job_v1")])
+            self.assertNotIn("ai_core_aichatjob", connection.introspection.table_names())
+            executor = MigrationExecutor(connection)
+            executor.loader.build_graph()
+            executor.migrate([("ai_core", "0005_chat_job_v1")])
+            self.assertIn("ai_core_aichatjob", connection.introspection.table_names())
+        finally:
+            executor = MigrationExecutor(connection)
+            executor.migrate(executor.loader.graph.leaf_nodes("ai_core"))
 
 
 @skipUnless(connection.vendor == "postgresql", "echte Nebenläufigkeit nur auf PostgreSQL")

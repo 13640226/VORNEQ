@@ -72,7 +72,7 @@ class PaidWorkerOutcomeTests(ImageSettlementWorkerTests):
     def test_reservation_over_request_cap_is_released_before_any_call(self):
         job = self.make_job()
         with self.isolated_worker() as (reserve, settle, provider):
-            reserve.return_value = Reservation(uuid.uuid4(), 100_001, 5, 30)
+            reserve.side_effect = lambda *args, **kwargs: Reservation(kwargs["reservation_id"], 100_001, 5, 30)
             service.process_next_image_job()
             job.refresh_from_db()
             self.assertEqual((job.status, job.error_code),

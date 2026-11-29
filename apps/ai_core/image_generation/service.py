@@ -12,6 +12,7 @@ from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.cache import cache
 from django.db import connection, transaction
+from django.db.models.functions import Now
 from django.utils import timezone
 
 from apps.ai_core.models import AIImageDailyQuota, AIImageJob
@@ -20,6 +21,7 @@ from .policy import (
     prepaid_only_requested, min_interval_seconds, max_active_jobs_per_user, max_active_jobs_global,
 )
 from .providers import ImageProviderError, MockImageProvider, OpenAIImageProvider
+from .leases import ImageLease, StaleImageLease, recover_expired
 from .storage import image_storage, store_image
 
 
@@ -182,8 +184,14 @@ def process_next_image_job():
     feature_on = bool(enabled() or worker_mode)
     if not feature_on:
         return None
+    # Recovery never claims expired jobs or writes the Ledger. Respect worker mode.
+    recover_expired(provider="mock" if mock_worker else "openai" if paid_worker else None)
     with transaction.atomic():
-        qs = AIImageJob.objects.filter(status=AIImageJob.STATUS_QUEUED).order_by("created_at")
+        qs = AIImageJob.objects.filter(
+            status=AIImageJob.STATUS_QUEUED, attempts=0, fencing_token=0,
+            reservation_id__isnull=True, dispatch_intent_at__isnull=True,
+            ledger_state=AIImageJob.LEDGER_NONE,
+        ).order_by("created_at", "pk")
         # A mock-only Worker MUST NOT claim paid provider jobs.
         if mock_worker:
             qs = qs.filter(provider="mock")
@@ -204,156 +212,186 @@ def process_next_image_job():
             job.finished_at = timezone.now()
             job.save(update_fields=["status", "error_code", "prompt", "finished_at", "updated_at"])
             return job.pk
-        job.status = AIImageJob.STATUS_RUNNING
-        job.attempts += 1
-        job.save(update_fields=["status", "attempts", "updated_at"])
+        lease = ImageLease.claim(job)
         job_id = job.pk
     reservation = None
-    provider_called = False
+    reservation_intent = None
     settlement_attempted = False
     safety_id = None
+    J = AIImageJob
     try:
-        # Storage must exist before any model/ledger work.
-        image_storage()
-        if job.provider == "openai":
-            from apps.ai_ledger.service import reserve_with_config, reserve_prepaid_image, settle
-            from .policy import image_ledger_config, max_request_micro, safety_identifier
-            if (not _paid_gate(paid_worker) or not actor_allowed(job.owner, worker=worker_mode)
-                    or job.model_id != getattr(
-                        settings, "VORNEQ_AI_IMAGE_MODEL", "")):
-                raise ImageQueueError("paid provider disabled")
-            per_request_cap = max_request_micro()
-            safety_id = safety_identifier(job.owner_id)
-            if per_request_cap is None or safety_id is None:
-                raise ImageQueueError("paid provider controls unavailable")
-            daily = image_ledger_daily_limit()
-            config = image_ledger_config()
-            kwargs = dict(
-                service_id=os.environ.get("RENDER_SERVICE_ID", ""),
-                git_sha=os.environ.get("RENDER_GIT_COMMIT", ""),
-                actor_id=job.owner_id, model=job.model_id,
-                input_bytes=len(job.prompt.encode("utf-8")),
-                max_output_tokens=getattr(settings, "VORNEQ_AI_IMAGE_OUTPUT_TOKENS_BOUND", 0),
-            )
-            if daily is None:
-                reservation = reserve_prepaid_image(config, **kwargs)
-            else:
-                reservation = reserve_with_config(config, environment="staging", staging_daily=daily, **kwargs)
-            # Store ledger reservation ID before the irreversible provider call.
-            AIImageJob.objects.filter(pk=job_id, status=AIImageJob.STATUS_RUNNING).update(
-                reservation_id=reservation.id
-            )
-            if reservation.amount_micro > per_request_cap:
-                # Worst-case cost exceeds the per-request ceiling: provably not sent.
-                raise ImageProviderError("request over cost ceiling",
-                                         code="cost_ceiling_exceeded", request_sent=False)
-            if not _paid_gate(paid_worker) or not actor_allowed(job.owner, worker=worker_mode):
-                raise ImageProviderError("paid provider gate closed", code="paid_disabled",
-                                         request_sent=False)
-            from apps.ai_ledger.service import reservation_still_open
-            if not reservation_still_open(reservation):
-                # Owner stop (or any ledger doubt) after reserving: provably not sent.
-                raise ImageProviderError("ledger stopped before call", code="ledger_stopped",
-                                         request_sent=False)
-            _resolve_image_provider(job, "openai-image", ledger_bound=True, feature_enabled=feature_on)
-            provider = OpenAIImageProvider()
-        else:
-            _resolve_image_provider(job, "mock-image", ledger_bound=None, feature_enabled=feature_on)
-            provider = MockImageProvider()
-        provider_called = True
-        if reservation is not None:
-            # V4-01 Aufrufgrenze: der bezahlte Adapter verlangt diese Freigabe.
-            from apps.ai_ledger.call_authorization import authorized_paid_call
-            with authorized_paid_call(reservation, kind="image"):
-                output = provider.generate(prompt=job.prompt, model=job.model_id, size=job.image_size,
-                                           safety_identifier=safety_id)
-        else:
-            output = provider.generate(prompt=job.prompt, model=job.model_id, size=job.image_size,
-                                       safety_identifier=safety_id)
-        key, digest = store_image(job=job, content=output.content)
-        if reservation is not None:
-            usage = None
-            if type(output.input_tokens) is int and type(output.output_tokens) is int:
-                usage = (output.input_tokens, output.output_tokens)
-            settlement_attempted = True
-            ledger_state = settle(reservation, usage=usage, outcome="image_generated")
-            bound = getattr(settings, "VORNEQ_AI_IMAGE_OUTPUT_TOKENS_BOUND", 0)
-            over_bound = usage is not None and usage[1] > bound
-            if ledger_state != "finalized" or over_bound:
-                # No verified ledger commit (or usage beyond the reserved bound)
-                # means no completed, downloadable image. Keep the private object
-                # reference for manual reconciliation.
-                AIImageJob.objects.filter(pk=job_id, status=AIImageJob.STATUS_RUNNING).update(
-                    status=AIImageJob.STATUS_UNCERTAIN,
-                    prompt="", storage_key=key, image_digest=digest,
-                    is_mock=output.is_mock,
-                    error_code=("usage_exceeded_bound" if ledger_state == "finalized"
-                                else "ledger_settlement_unconfirmed"),
-                    finished_at=timezone.now(),
-                )
-                return job_id
-        AIImageJob.objects.filter(pk=job_id, status=AIImageJob.STATUS_RUNNING).update(
-            status=AIImageJob.STATUS_COMPLETED,
-            prompt="", storage_key=key,
-            image_digest=digest,
-            is_mock=output.is_mock, finished_at=timezone.now(),
-        )
-    except ImageProviderError as exc:
-        _finish_after_provider_error(job_id, reservation, exc,
-                                     settlement_attempted=settlement_attempted)
-    except Exception as exc:
-        # Provider may have billed before returning/raising. Never silently retry.
-        from apps.ai_core.engine.budget import BudgetExceeded
-        error_code = ("ledger_refused" if reservation is None and isinstance(exc, BudgetExceeded)
-                      else "provider_or_storage_unavailable")
-        if error_code == "ledger_refused":
-            from apps.ai_ledger.service import (
-                BudgetExhausted, EmergencyStop, LedgerUnavailable, StagingDailyCapReached,
-            )
-            reason = ("daily_cap" if isinstance(exc, StagingDailyCapReached) else
-                      "emergency_stop" if isinstance(exc, EmergencyStop) else
-                      "allowance" if isinstance(exc, BudgetExhausted) else
-                      "identity_or_unavailable" if isinstance(exc, LedgerUnavailable) else
-                      "other_budget_refusal")
-            _logger.warning("image_ledger_reservation_refused reason=%s", reason)
-        if reservation is not None and not settlement_attempted:
-            from apps.ai_ledger.service import settle
+        with lease.keepalive():
             try:
-                settle(reservation, usage=None, outcome="image_uncertain")
-            except Exception:
-                # Never strand the image job just because a ledger error escaped.
-                # The reserved allowance remains held for manual reconciliation.
-                pass
-        AIImageJob.objects.filter(pk=job_id, status=AIImageJob.STATUS_RUNNING).update(
-            status=AIImageJob.STATUS_UNCERTAIN if reservation is not None and provider_called
-                   else AIImageJob.STATUS_FAILED,
-            prompt="", error_code=error_code,
-            finished_at=timezone.now(),
-        )
+                # Storage must exist before any model/ledger work.
+                lease.require_current()
+                image_storage()
+                if job.provider == "openai":
+                    from apps.ai_ledger.service import reserve_with_config, reserve_prepaid_image, settle
+                    from .policy import image_ledger_config, max_request_micro, safety_identifier
+                    if (not _paid_gate(paid_worker) or not actor_allowed(job.owner, worker=worker_mode)
+                            or job.model_id != getattr(settings, "VORNEQ_AI_IMAGE_MODEL", "")):
+                        raise ImageQueueError("paid provider disabled")
+                    per_request_cap = max_request_micro()
+                    safety_id = safety_identifier(job.owner_id)
+                    if per_request_cap is None or safety_id is None:
+                        raise ImageQueueError("paid provider controls unavailable")
+                    daily = image_ledger_daily_limit()
+                    config = image_ledger_config()
+                    # Persist correlation BEFORE crossing the separate DB boundary.
+                    reservation_intent = uuid.uuid4()
+                    lease.write(reservation_id=reservation_intent, ledger_state=J.LEDGER_RESERVING)
+                    kwargs = dict(
+                        service_id=os.environ.get("RENDER_SERVICE_ID", ""),
+                        git_sha=os.environ.get("RENDER_GIT_COMMIT", ""),
+                        actor_id=job.owner_id, model=job.model_id,
+                        input_bytes=len(job.prompt.encode("utf-8")),
+                        max_output_tokens=getattr(settings, "VORNEQ_AI_IMAGE_OUTPUT_TOKENS_BOUND", 0),
+                        reservation_id=reservation_intent,
+                    )
+                    with lease.lock_current():
+                        if daily is None:
+                            candidate = reserve_prepaid_image(config, **kwargs)
+                        else:
+                            candidate = reserve_with_config(config, environment="staging", staging_daily=daily, **kwargs)
+                        if candidate.id != reservation_intent:
+                            raise ImageQueueError("reservation correlation mismatch")
+                        reservation = candidate
+                        lease.write(ledger_state=J.LEDGER_RESERVED)
+                    if reservation.amount_micro > per_request_cap:
+                        raise ImageProviderError("request over cost ceiling",
+                                                 code="cost_ceiling_exceeded", request_sent=False)
+                    if not _paid_gate(paid_worker) or not actor_allowed(job.owner, worker=worker_mode):
+                        raise ImageProviderError("paid provider gate closed", code="paid_disabled",
+                                                 request_sent=False)
+                    from apps.ai_ledger.service import reservation_still_open
+                    if not reservation_still_open(reservation):
+                        raise ImageProviderError("ledger stopped before call", code="ledger_stopped",
+                                                 request_sent=False)
+                    _resolve_image_provider(job, "openai-image", ledger_bound=True, feature_enabled=feature_on)
+                    provider = OpenAIImageProvider()
+                else:
+                    _resolve_image_provider(job, "mock-image", ledger_bound=None, feature_enabled=feature_on)
+                    provider = MockImageProvider()
+                # Persist intent before an external operation. No automatic replay.
+                lease.write(dispatch_intent_at=Now())
+                lease.require_current()
+                if reservation is not None:
+                    from apps.ai_ledger.call_authorization import authorized_paid_call
+                    def before_dispatch():
+                        # Moderation is a separate blocking request. Recheck just
+                        # before the irreversible image request as well.
+                        lease.require_current()
+                        if not _paid_gate(paid_worker) or not actor_allowed(job.owner, worker=worker_mode):
+                            raise ImageProviderError("paid provider gate closed", code="paid_disabled",
+                                                     request_sent=False)
+                        if not reservation_still_open(reservation):
+                            raise ImageProviderError("ledger stopped before call", code="ledger_stopped",
+                                                     request_sent=False)
+                        lease.require_current()
+
+                    with authorized_paid_call(reservation, kind="image"):
+                        output = provider.generate(prompt=job.prompt, model=job.model_id, size=job.image_size,
+                                                   safety_identifier=safety_id, before_dispatch=before_dispatch)
+                else:
+                    output = provider.generate(prompt=job.prompt, model=job.model_id, size=job.image_size,
+                                               safety_identifier=safety_id)
+                lease.require_current()
+                key, digest = store_image(job=job, content=output.content)
+                # Private storage evidence is retained even if settlement is ambiguous.
+                lease.write(storage_key=key, image_digest=digest, is_mock=output.is_mock)
+                if reservation is not None:
+                    usage = None
+                    if type(output.input_tokens) is int and type(output.output_tokens) is int:
+                        usage = (output.input_tokens, output.output_tokens)
+                    settlement_attempted = True
+                    with lease.lock_current():
+                        ledger_state = settle(reservation, usage=usage, outcome="image_generated")
+                        state = (J.LEDGER_FINALIZED if ledger_state == "finalized" else
+                                 J.LEDGER_UNCERTAIN if ledger_state == "uncertain" else J.LEDGER_UNACKNOWLEDGED)
+                        bound = getattr(settings, "VORNEQ_AI_IMAGE_OUTPUT_TOKENS_BOUND", 0)
+                        over_bound = usage is not None and usage[1] > bound
+                        if ledger_state != "finalized" or over_bound:
+                            lease.finish(
+                                J.STATUS_UNCERTAIN, ledger_state=state, storage_key=key,
+                                image_digest=digest, is_mock=output.is_mock,
+                                error_code=("usage_exceeded_bound" if ledger_state == "finalized"
+                                            else "ledger_settlement_unconfirmed"),
+                            )
+                            return job_id
+                        lease.finish(J.STATUS_COMPLETED, ledger_state=state, storage_key=key,
+                                     image_digest=digest, is_mock=output.is_mock)
+                else:
+                    lease.finish(J.STATUS_COMPLETED, storage_key=key,
+                                 image_digest=digest, is_mock=output.is_mock)
+            except StaleImageLease:
+                raise
+            except ImageProviderError as exc:
+                _finish_after_provider_error(lease, reservation, exc,
+                                             settlement_attempted=settlement_attempted,
+                                             reservation_intent=reservation_intent)
+            except Exception as exc:
+                # Distinguish proven transactional refusals from lost commit ACKs.
+                from apps.ai_core.engine.budget import BudgetExceeded
+                from apps.ai_ledger.service import (
+                    BudgetExhausted, EmergencyStop, LedgerUnavailable, StagingDailyCapReached,
+                )
+                refused = reservation is None and isinstance(exc, BudgetExceeded)
+                error_code = "ledger_refused" if refused else "provider_or_storage_unavailable"
+                if refused:
+                    reason = ("daily_cap" if isinstance(exc, StagingDailyCapReached) else
+                              "emergency_stop" if isinstance(exc, EmergencyStop) else
+                              "allowance" if isinstance(exc, BudgetExhausted) else
+                              "identity_or_unavailable" if isinstance(exc, LedgerUnavailable) else
+                              "other_budget_refusal")
+                    _logger.warning("image_ledger_reservation_refused reason=%s", reason)
+                definite = isinstance(exc, (StagingDailyCapReached, EmergencyStop, BudgetExhausted))
+                if reservation is None and (reservation_intent is None or definite):
+                    lease.finish(J.STATUS_FAILED, error_code=error_code,
+                                 ledger_state=J.LEDGER_REFUSED if reservation_intent else J.LEDGER_NONE)
+                else:
+                    state = J.LEDGER_UNACKNOWLEDGED
+                    with lease.lock_current():
+                        if reservation is not None and not settlement_attempted:
+                            from apps.ai_ledger.service import settle
+                            try:
+                                result = settle(reservation, usage=None, outcome="image_uncertain")
+                            except Exception:
+                                result = None
+                            if result == "uncertain":
+                                state = J.LEDGER_UNCERTAIN
+                        lease.finish(J.STATUS_UNCERTAIN, ledger_state=state, error_code=error_code)
+    except StaleImageLease:
+        # The reaper (or later reconciliation) owns the outcome. Never replay.
+        _logger.warning("image_worker_stale_lease")
+        return None
     return job_id
 
 
-def _finish_after_provider_error(job_id, reservation, exc, *, settlement_attempted):
+def _finish_after_provider_error(lease, reservation, exc, *, settlement_attempted,
+                                 reservation_intent):
     """Release ONLY provably-unsent paid requests; everything else stays UNCERTAIN."""
+    J = AIImageJob
     code = getattr(exc, "code", "provider_error") or "provider_error"
-    status = AIImageJob.STATUS_FAILED
-    if reservation is not None and not settlement_attempted:
-        from apps.ai_ledger.service import RELEASED, release, settle
-        if exc.request_sent is False:
-            try:
-                released = release(reservation, reason=code[:30])
-            except Exception:
-                released = None
-            if released != RELEASED:
-                status, code = AIImageJob.STATUS_UNCERTAIN, "ledger_release_unconfirmed"
-        else:
-            try:
-                settle(reservation, usage=None, outcome=("uncertain:" + code)[:40])
-            except Exception:
-                pass
-            status = AIImageJob.STATUS_UNCERTAIN
-    elif reservation is not None:
-        status = AIImageJob.STATUS_UNCERTAIN
-    AIImageJob.objects.filter(pk=job_id, status=AIImageJob.STATUS_RUNNING).update(
-        status=status, prompt="", error_code=code[:40], finished_at=timezone.now(),
-    )
+    status, state = J.STATUS_FAILED, J.LEDGER_NONE
+    with lease.lock_current():
+        if reservation is not None and not settlement_attempted:
+            from apps.ai_ledger.service import RELEASED, release, settle
+            if exc.request_sent is False:
+                try:
+                    released = release(reservation, reason=code[:30])
+                except Exception:
+                    released = None
+                if released == RELEASED:
+                    state = J.LEDGER_RELEASED
+                else:
+                    status, state, code = J.STATUS_UNCERTAIN, J.LEDGER_UNACKNOWLEDGED, "ledger_release_unconfirmed"
+            else:
+                try:
+                    result = settle(reservation, usage=None, outcome=("uncertain:" + code)[:40])
+                except Exception:
+                    result = None
+                status = J.STATUS_UNCERTAIN
+                state = J.LEDGER_UNCERTAIN if result == "uncertain" else J.LEDGER_UNACKNOWLEDGED
+        elif reservation_intent is not None:
+            status, state = J.STATUS_UNCERTAIN, J.LEDGER_UNACKNOWLEDGED
+        lease.finish(status, ledger_state=state, error_code=code[:40])

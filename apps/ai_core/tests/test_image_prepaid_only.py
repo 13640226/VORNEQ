@@ -49,7 +49,10 @@ class PrepaidPolicyTests(SimpleTestCase):
         kwargs = dict(service_id=web, git_sha="a"*40, actor_id=3,
                       model=FLAGS["VORNEQ_AI_IMAGE_MODEL"], input_bytes=100, max_output_tokens=200)
         with patch.dict(os.environ, {"RENDER_SERVICE_ID": web, "RENDER_GIT_COMMIT": "a"*40}), patch.object(ledger, "ledger_configuration", return_value=ledger.LedgerConfig(CHAT, "test_db")), patch.object(ledger, "reserve_with_config") as reserve:
-            ledger.reserve_prepaid_image(ledger.LedgerConfig(IMAGE, "test_db"), **kwargs)
+            reservation_id = uuid.uuid4()
+            ledger.reserve_prepaid_image(ledger.LedgerConfig(IMAGE, "test_db"),
+                                         reservation_id=reservation_id, **kwargs)
+            self.assertEqual(reserve.call_args.kwargs["reservation_id"], reservation_id)
             self.assertIsNone(reserve.call_args.kwargs["staging_daily"])
             self.assertTrue(reserve.call_args.kwargs["image_only"])
             reserve.reset_mock()

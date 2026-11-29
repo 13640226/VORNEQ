@@ -120,6 +120,21 @@ class PaidProviderTests(SimpleTestCase):
             output_format="png", moderation="auto", complexity="low",
             safety_identifier=SAFETY)])
 
+    def test_before_dispatch_guard_after_moderation_can_block_image_request(self):
+        from apps.ai_core.image_generation.leases import StaleImageLease
+        sdk = FakeSDK()
+        def guard():
+            self.assertEqual([name for name, _ in sdk.calls], ["moderations"])
+            raise StaleImageLease("synthetic stale lease")
+        with (patch.dict(sys.modules, {"openai": sdk.module()}),
+              patch.dict("os.environ", {"VORNEQ_OPENAI_IMAGE_API_KEY": "synthetic-never-live"}),
+              patch.object(policy, "paid_provider_enabled", return_value=True)):
+            with self.assertRaises(StaleImageLease):
+                OpenAIImageProvider().generate(
+                    prompt="Offline guard test", model=MODEL, size="1024x1024",
+                    safety_identifier=SAFETY, before_dispatch=guard)
+        self.assertEqual(sdk.image_calls(), [])
+
     def test_real_provider_adapter_accepts_separately_authorized_paid_worker(self):
         sdk = FakeSDK()
         with (patch.dict(sys.modules, {"openai": sdk.module()}),
