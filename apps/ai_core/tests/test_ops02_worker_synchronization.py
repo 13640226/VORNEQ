@@ -90,6 +90,7 @@ class WorkerLoopTests(SimpleTestCase):
         self.addCleanup(stack.close)
         self.hosted = stack.enter_context(patch(CMD + ".hosted_loop", return_value=True))
         self.pre = stack.enter_context(patch(CMD + ".preflight"))
+        self.release = stack.enter_context(patch(CMD + ".require_live_release"))
         self.web = stack.enter_context(patch(CMD + ".enabled", return_value=True))
         self.mock = stack.enter_context(patch(CMD + ".worker_enabled", return_value=True))
         self.paid = stack.enter_context(patch(CMD + ".paid_worker_enabled", return_value=False))
@@ -107,6 +108,16 @@ class WorkerLoopTests(SimpleTestCase):
             self.run_loop()
         self.pre.assert_called_once_with(SHA)
         self.process.assert_not_called()
+
+    def test_release_hold_blocks_loop_and_dedicated_one_shot(self):
+        self.release.side_effect = w.require_live_release
+        with self.assertRaisesMessage(CommandError, "IMAGE_WORKER_RELEASE_GOVERNANCE_HOLD"):
+            self.run_loop()
+        with patch(CMD + ".dedicated_service", return_value=True):
+            with self.assertRaisesMessage(CommandError, "IMAGE_WORKER_RELEASE_GOVERNANCE_HOLD"):
+                call_command("run_image_jobs", stdout=self.out)
+        self.process.assert_not_called()
+        self.web.assert_not_called()
 
     def test_web_gate_cannot_enable_hosted_loop(self):
         self.mock.return_value = False
