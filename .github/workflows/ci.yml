@@ -188,3 +188,30 @@ jobs:
         run: |
           docker rm -f ci-postgres || true
           docker network rm ci-db || true
+
+  worker-dependencies:
+    name: worker-dependencies (3.14)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      WORKER_IMAGE: python:3.14.3-bookworm@sha256:084a6aca614be8c886f856f671010adeb3658b1bf64b76bbcb81eeca28bf46e0
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Download hash-pinned Worker wheels (no project code)
+        run: |
+          mkdir -p "$RUNNER_TEMP/worker-wheels"
+          chmod 0777 "$RUNNER_TEMP/worker-wheels"
+          docker run --rm --platform linux/amd64 --user 1001:1001 \
+            --cap-drop ALL --security-opt no-new-privileges -e HOME=/tmp \
+            -v "$GITHUB_WORKSPACE/requirements-worker.lock:/lock:ro" \
+            -v "$RUNNER_TEMP/worker-wheels:/w" "$WORKER_IMAGE" \
+            python -m pip --isolated download --index-url https://pypi.org/simple --disable-pip-version-check --no-cache-dir --only-binary=:all: --require-hashes -r /lock -d /w
+      - name: Offline Worker dependency parity and tamper rejection
+        run: |
+          docker run --rm --platform linux/amd64 --network none --user 1001:1001 \
+            --cap-drop ALL --security-opt no-new-privileges \
+            -v "$GITHUB_WORKSPACE:/src:ro" \
+            -v "$RUNNER_TEMP/worker-wheels:/w:ro" "$WORKER_IMAGE" \
+            sh /src/scripts/worker_dependency_offline.sh

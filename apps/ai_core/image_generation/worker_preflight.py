@@ -12,6 +12,7 @@ from django.core.management.base import CommandError
 
 from apps.core.management.commands.audit_runtime import readonly, migrations
 from .storage import durable_storage_ready
+from .worker_dependency_lock import read_worker_lock
 
 SERVICE = "srv-dc0gruuk1f9s739482p0"
 TARGET = ("ai_core", "0007_image_job_lease_recovery")
@@ -49,18 +50,17 @@ def check_identity(expected_sha):
 
 
 def check_dependencies():
-    # The existing CI lock excludes the provider SDK and its extra dependency
-    # closure. Check only actual pinned entries; do not claim full parity.
+    # Version checks at startup are not an attestation of installed file hashes.
     if sys.version_info[:3] != (3, 14, 3) or django.get_version() != "5.2.19":
         raise CommandError("IMAGE_WORKER_RUNTIME_VERSION_MISMATCH")
-    lock = Path(settings.BASE_DIR) / "requirements-ci.lock"
-    pins = re.findall(r"^([A-Za-z0-9_.-]+)==([^\s\\]+)", lock.read_text(encoding="utf-8"), re.M)
-    # Babel is a CI-only dependency. All other lock pins must match.
-    pins = [(name, wanted) for name, wanted in pins if name.lower() != "babel"]
-    if not pins or any(version(name) != wanted for name, wanted in pins):
-        raise CommandError("IMAGE_WORKER_DEPENDENCY_DRIFT")
-    if version("openai") != "3.49.0":
-        raise CommandError("IMAGE_WORKER_SDK_DRIFT")
+    try:
+        pins = read_worker_lock(Path(settings.BASE_DIR) / "requirements-worker.lock")
+        if pins.get("openai", (None,))[0] != "3.49.0":
+            raise ValueError("SDK pin mismatch")
+        if any(version(name) != wanted for name, (wanted, _) in pins.items()):
+            raise ValueError("installed dependency drift")
+    except Exception:
+        raise CommandError("IMAGE_WORKER_DEPENDENCY_DRIFT") from None
 
 
 def check_migrations(conn, target):
@@ -139,4 +139,5 @@ def preflight(expected_sha):
     return {"schema": "PASS", "runtime_pins": "PASS",
             "ledger": "PASS" if paid else "NOT_REQUIRED_MOCK",
             "storage": "CONFIG_ONLY", "process_health": "NOT_VERIFIED",
-            "sdk_transitive_parity": "NOT_VERIFIED", "old_process_quiescence": "NOT_VERIFIED"}
+            "sdk_transitive_parity": "VERSION_PINS_ONLY", "hash_install_proof": "NOT_VERIFIED",
+            "old_process_quiescence": "NOT_VERIFIED"}
