@@ -215,3 +215,89 @@ jobs:
             -v "$GITHUB_WORKSPACE:/src:ro" \
             -v "$RUNNER_TEMP/worker-wheels:/w:ro" "$WORKER_IMAGE" \
             sh /src/scripts/worker_dependency_offline.sh
+
+  # C3 hosted candidate: independent PostgreSQL clusters and actual stale restore.
+  # No project code executes on the runner or in the networked download step.
+  worker-hosted-integration:
+    name: worker-hosted-integration (3.14)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      HOSTED_PYTHON_IMAGE: python:3.14.3-bookworm@sha256:084a6aca614be8c886f856f671010adeb3658b1bf64b76bbcb81eeca28bf46e0
+      PG18_IMAGE: postgres:18.7-bookworm@sha256:e742a2668255221388004f3a42b6150a2103f5054ab3a4a93ae9e4f01e551c35
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Download hash-pinned lab wheels (no project code)
+        run: |
+          mkdir -p "$RUNNER_TEMP/hosted-wheels"
+          chmod 0777 "$RUNNER_TEMP/hosted-wheels"
+          docker run --rm --platform linux/amd64 --user 1001:1001 \
+            --cap-drop ALL --security-opt no-new-privileges -e HOME=/tmp \
+            -v "$GITHUB_WORKSPACE/requirements-ci.lock:/lock:ro" \
+            -v "$RUNNER_TEMP/hosted-wheels:/w" "$HOSTED_PYTHON_IMAGE" \
+            python -m pip --isolated download --index-url https://pypi.org/simple --disable-pip-version-check --no-cache-dir --only-binary=:all: --require-hashes -r /lock -d /w
+      - name: Start two independent disposable PostgreSQL 18 clusters
+        run: |
+          docker network create --internal ci-hosted-cutover
+          test "$(docker network inspect -f '{{.Internal}}' ci-hosted-cutover)" = true
+          for role in receipts witness; do
+            docker run -d --platform linux/amd64 --name "ci-hosted-$role" \
+              --network ci-hosted-cutover --network-alias "$role" \
+              -e POSTGRES_USER=c3_lab_admin -e POSTGRES_PASSWORD=disposable-c3-admin-only \
+              -e "POSTGRES_DB=c3_${role}_lab" "$PG18_IMAGE"
+            ready=false
+            for i in $(seq 1 60); do
+              if docker exec -e PGPASSWORD=disposable-c3-admin-only "ci-hosted-$role" \
+                psql -h 127.0.0.1 -U c3_lab_admin -d "c3_${role}_lab" -tAc 'SELECT 1'; then
+                ready=true
+                break
+              fi
+              sleep 2
+            done
+            test "$ready" = true
+            num="$(docker exec "ci-hosted-$role" psql -U c3_lab_admin -d "c3_${role}_lab" -tAc 'SHOW server_version_num')"
+            test "$num" = 180007
+          done
+      - name: Rehearse ACLs, atomic witness reservation, restart and stale backup restore offline
+        run: |
+          lab() {
+            docker run --rm --platform linux/amd64 --network ci-hosted-cutover --user 1001:1001 \
+              --cap-drop ALL --security-opt no-new-privileges \
+              -e VORNEQ_C3_HOSTED_LAB=C3_TWO_CLUSTER_DISPOSABLE_ONLY \
+              -v "$GITHUB_WORKSPACE:/src:ro" \
+              -v "$GITHUB_WORKSPACE/requirements-ci.lock:/lock:ro" \
+              -v "$RUNNER_TEMP/hosted-wheels:/w:ro" "$HOSTED_PYTHON_IMAGE" \
+              sh /src/scripts/ci_worker_hosted_offline.sh "$1"
+          }
+          lab setup
+          docker exec ci-hosted-receipts pg_dump -U c3_lab_admin -d c3_receipts_lab \
+            -Fc --schema=worker_hosted_lab -f /tmp/preconsume.dump
+          docker exec ci-hosted-receipts pg_restore -l /tmp/preconsume.dump
+          before="$(docker exec ci-hosted-receipts sha256sum /tmp/preconsume.dump)"
+          lab consume
+          witness_id="$(docker exec ci-hosted-witness psql -U c3_lab_admin -d c3_witness_lab -tAc 'SELECT system_identifier FROM pg_control_system()')"
+          test -n "$witness_id"
+          docker restart ci-hosted-witness
+          ready=false
+          for i in $(seq 1 60); do
+            if docker exec -e PGPASSWORD=disposable-c3-admin-only ci-hosted-witness \
+              psql -h 127.0.0.1 -U c3_lab_admin -d c3_witness_lab -tAc 'SELECT 1'; then
+              ready=true
+              break
+            fi
+            sleep 2
+          done
+          test "$ready" = true
+          test "$witness_id" = "$(docker exec ci-hosted-witness psql -U c3_lab_admin -d c3_witness_lab -tAc 'SELECT system_identifier FROM pg_control_system()')"
+          test "$before" = "$(docker exec ci-hosted-receipts sha256sum /tmp/preconsume.dump)"
+          docker exec ci-hosted-receipts pg_restore -U c3_lab_admin -d c3_receipts_lab \
+            --clean --if-exists --exit-on-error --single-transaction /tmp/preconsume.dump
+          lab restore-check
+          echo "HOSTED_INTEGRATION_CI_PASS LIVE_RELEASE_HOLD"
+      - name: Remove disposable clusters and network
+        if: always()
+        run: |
+          docker rm -fv ci-hosted-receipts ci-hosted-witness || true
+          docker network rm ci-hosted-cutover || true
