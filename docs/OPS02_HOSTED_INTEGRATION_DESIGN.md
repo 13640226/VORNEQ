@@ -89,5 +89,25 @@ pre-consumption schema is restored only to the primary; witness remains
 untouched and rejects old and new authorizations. The test is not a
 production disaster-recovery or independent witness provisioning procedure.
 
+## Official CI coverage
+
+The additive `worker-hosted-integration (3.14)` job in `.github/workflows/ci.yml`
+runs on the existing PR/main triggers. It uses the same pinned Python 3.14.3
+and PostgreSQL 18.7 image digests as the CI matrix, downloads binary wheels
+with the existing requirements-ci.lock hashes, and installs offline.
+The project runs as UID 1001 with all capabilities dropped, no Docker socket,
+read-only source/wheel mounts and an internal network reaching only the two
+disposable clusters. It checks actual SQL readiness, independently initialized
+cluster identities, ACLs, atomic singleton witness reservation, a witness
+container restart with unchanged cluster identity, a checksummed pre-consumption
+pg_dump, transactional pg_restore of the primary alone and replay refusal.
+Every phase must exit successfully; cleanup runs even on failure. No secrets,
+service credentials, deploy permissions or live endpoints are used.
+
+This new CI job does not change repository rulesets or existing deployment
+authorization requirements; separately making it a branch-protection required
+context would need a repository settings decision. The existing CI workflow
+conclusion includes it. No operational readiness is implied by passing the job.
+
 No external IP allowlist changes, no live LOGIN, DDL, deploy, paid request,
 or migration. Hosted operational readiness remains HOLD.
