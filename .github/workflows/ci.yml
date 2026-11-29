@@ -346,6 +346,15 @@ jobs:
           done
           anchor_lab anchor-restore-check ci-anchor-cutover
           echo "EXTERNAL_ANCHOR_CI_PASS LIVE_RELEASE_HOLD"
+      - name: Verify protected Git anchor, signing key, CAS and rollback offline
+        run: |
+          docker run --rm --platform linux/amd64 --network none --user 1001:1001 \
+            --cap-drop ALL --security-opt no-new-privileges \
+            -e HOME=/tmp -e PYTHONDONTWRITEBYTECODE=1 \
+            -e VORNEQ_C3_ANCHOR_LAB=C3_EXTERNAL_ANCHOR_DISPOSABLE_ONLY \
+            -e VORNEQ_C3_OPERATIONAL_ANCHOR_LAB=C3_OPERATIONAL_ANCHOR_DISPOSABLE_ONLY \
+            -v "$GITHUB_WORKSPACE:/src:ro" -w /src "$HOSTED_PYTHON_IMAGE" \
+            python -m scripts.ci_worker_operational_anchor_offline
       - name: Remove disposable clusters and network
         if: always()
         run: |

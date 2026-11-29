@@ -9,6 +9,7 @@ import hashlib
 import json
 import re
 import sqlite3
+from contextlib import closing
 from dataclasses import asdict, dataclass
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -185,7 +186,7 @@ class LabJournal:
     """
     def __init__(self, path):
         self.path = Path(path)
-        with sqlite3.connect(self.path) as db:
+        with closing(sqlite3.connect(self.path)) as db, db:
             db.execute("CREATE TABLE IF NOT EXISTS receipt ("
                        "auth TEXT PRIMARY KEY, service TEXT NOT NULL UNIQUE, "
                        "sha TEXT NOT NULL, evidence TEXT NOT NULL, "
@@ -198,7 +199,7 @@ class LabJournal:
                 or type(comment_id) is not int or comment_id <= 0):
             raise Hold("WORKER_RECEIPT_INVALID")
         try:
-            with sqlite3.connect(self.path, timeout=5) as db:
+            with closing(sqlite3.connect(self.path, timeout=5)) as db, db:
                 db.execute("BEGIN IMMEDIATE")
                 db.execute("INSERT INTO receipt VALUES (?, ?, ?, ?, ?)",
                            (auth_id, SERVICE, sha, digest, comment_id))
