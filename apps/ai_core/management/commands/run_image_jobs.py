@@ -14,7 +14,9 @@ from django.db import InterfaceError, OperationalError, close_old_connections, c
 
 from apps.ai_core.image_generation.policy import enabled, paid_worker_enabled, worker_enabled
 from apps.ai_core.image_generation.service import process_next_image_job
-from apps.ai_core.image_generation.worker_preflight import dedicated_service, hosted_loop, preflight
+from apps.ai_core.image_generation.worker_preflight import (
+    dedicated_service, hosted_loop, preflight, require_live_release,
+)
 
 
 POLL_HEALTH_SECONDS = 30
@@ -61,6 +63,7 @@ class Command(BaseCommand):
         if dedicated:
             preflight(os.getenv("VORNEQ_IMAGE_WORKER_RELEASE_SHA", ""))
             self.stdout.write("IMAGE_WORKER_STARTUP_PREFLIGHT_PASS")
+            require_live_release()
         with drain_signal(options["loop"]) as stopping:
             self.run_polls(options, delay, max_errors, max_backoff, dedicated, stopping)
 

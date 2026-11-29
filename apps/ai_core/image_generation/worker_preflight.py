@@ -49,6 +49,15 @@ def check_identity(expected_sha):
         raise CommandError("IMAGE_WORKER_IDENTITY_REFUSED")
 
 
+def require_live_release():
+    """No hosted admission until the trusted cutover barrier is integrated.
+
+    This cannot be unlocked by an environment variable or an owner comment.
+    Read-only preflight remains available for diagnosis.
+    """
+    raise CommandError("IMAGE_WORKER_RELEASE_GOVERNANCE_HOLD")
+
+
 def check_dependencies():
     # Version checks at startup are not an attestation of installed file hashes.
     if sys.version_info[:3] != (3, 14, 3) or django.get_version() != "5.2.19":
