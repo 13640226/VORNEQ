@@ -224,6 +224,7 @@ def configuration(environment):
     from apps.ai_core.image_generation.storage import durable_storage_ready
     from apps.ai_core.voice.config import load_config, emergency_stop_active
     from apps.ai_core.management.commands.ai_gateway_report import _chat_limits_section
+    from apps.ai_core.release_diagnostics import chat_configuration
 
     flags = {name: getattr(settings, name, False) is True for name in FLAGS}
     follow_chat = flags["VORNEQ_AI_CHAT_FOLLOW_OWNER_DEPLOYMENTS"]
@@ -284,6 +285,8 @@ def configuration(environment):
         "resend_key_present": bool(os.getenv("RESEND_API_KEY")),
         "text_key_present": bool(os.getenv("OPENAI_API_KEY")),
         "image_key_present": bool(os.getenv("VORNEQ_OPENAI_IMAGE_API_KEY")),
+        # CONFIG-01A: same section as ai_gateway_report; offline, secret-free.
+        "chat_configuration": chat_configuration(),
         "official_release_evidence": UNKNOWN,
         "worker_process_health": UNKNOWN,
         "provider_delivery": UNKNOWN,

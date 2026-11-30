@@ -97,7 +97,14 @@ def build_report():
         "chat_limits": _chat_limits_section(),
         "streaming": _streaming_section(),
         "chat_jobs": _chat_jobs_section(),
+        # CONFIG-01A: one effective Chat view built from the runtime predicates.
+        "chat_configuration": _chat_configuration_section(),
     }
+
+
+def _chat_configuration_section():
+    from apps.ai_core.release_diagnostics import chat_configuration
+    return chat_configuration()
 
 
 def _chat_jobs_section():
