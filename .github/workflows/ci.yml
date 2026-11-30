@@ -43,8 +43,9 @@ jobs:
           docker run --rm --user 1001:1001 -e HOME=/tmp \
             -v "$RUNNER_TEMP/wheels:/w" \
             -v "$GITHUB_WORKSPACE/requirements-ci.lock:/lock:ro" \
+            -v "$GITHUB_WORKSPACE/requirements-file-intake.lock:/file-lock:ro" \
             "${{ matrix.image }}" \
-            python -m pip download --no-cache-dir --only-binary=:all: --require-hashes -r /lock -d /w
+            python -m pip download --no-cache-dir --only-binary=:all: --require-hashes -r /lock -r /file-lock -d /w
       - name: Run checks and tests without network (CI-02)
         run: |
           docker run --rm --network none --user 1001:1001 \
@@ -82,8 +83,9 @@ jobs:
           docker run --rm --user 1001:1001 -e HOME=/tmp \
             -v "$RUNNER_TEMP/wheels:/w" \
             -v "$GITHUB_WORKSPACE/requirements-ci.lock:/lock:ro" \
+            -v "$GITHUB_WORKSPACE/requirements-file-intake.lock:/file-lock:ro" \
             "${{ matrix.image }}" \
-            python -m pip download --no-cache-dir --only-binary=:all: --require-hashes -r /lock -d /w
+            python -m pip download --no-cache-dir --only-binary=:all: --require-hashes -r /lock -r /file-lock -d /w
       - name: Start disposable PostgreSQL on an internal network
         run: |
           docker network create --internal ci-db
@@ -151,8 +153,9 @@ jobs:
           docker run --rm --user 1001:1001 -e HOME=/tmp \
             -v "$RUNNER_TEMP/wheels:/w" \
             -v "$GITHUB_WORKSPACE/requirements-ci.lock:/lock:ro" \
+            -v "$GITHUB_WORKSPACE/requirements-file-intake.lock:/file-lock:ro" \
             "${{ matrix.image }}" \
-            python -m pip download --no-cache-dir --only-binary=:all: --require-hashes -r /lock -d /w
+            python -m pip download --no-cache-dir --only-binary=:all: --require-hashes -r /lock -r /file-lock -d /w
       - name: Start disposable PostgreSQL 18 on an internal network
         run: |
           docker network create --internal ci-db

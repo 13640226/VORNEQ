@@ -505,6 +505,8 @@ VORNEQ_AI_EMERGENCY_STOP = env_bool("VORNEQ_AI_EMERGENCY_STOP", False)
 VORNEQ_AI_CONVERSATIONS_ENABLED = env_bool("VORNEQ_AI_CONVERSATIONS_ENABLED", False)
 # New pins default OFF; schema 0008 must exist before deployment.
 VORNEQ_AI_MODEL_SELECTION_ENABLED = env_bool("VORNEQ_AI_MODEL_SELECTION_ENABLED", False)
+# Local-only extracted file intake; hosted runtimes refuse independently.
+VORNEQ_AI_FILE_INTAKE_ENABLED = env_bool("VORNEQ_AI_FILE_INTAKE_ENABLED", False)
 # Owner-only feedback; new table must exist before enabling.
 VORNEQ_AI_FEEDBACK_ENABLED = env_bool("VORNEQ_AI_FEEDBACK_ENABLED", False)
 # Pilot access is controlled independently of the flag: "allowlist" (default,

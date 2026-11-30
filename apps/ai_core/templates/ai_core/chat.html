@@ -150,6 +150,18 @@
         <a href="#" data-vq-conv-export download>{{ chat_labels.conv_export }}</a>
         <button type="button" data-vq-conv-delete>{{ chat_labels.conv_delete }}</button>
       </div>
+      {% if chat_file_intake_enabled %}
+      <details class="vq-chat__attachments" data-vq-attachments hidden data-error="{{ chat_file_labels.error }}" data-remove="{{ chat_file_labels.remove }}" data-inspect="{{ chat_file_labels.inspect }}" data-empty="{{ chat_file_labels.empty }}" data-working="{{ chat_file_labels.working }}">
+        <summary>{{ chat_file_labels.title }}</summary>
+        <p>{{ chat_file_labels.notice }}</p>
+        <label for="vq-chat-file">{{ chat_file_labels.choose }}</label>
+        <input id="vq-chat-file" type="file" accept=".pdf,.docx,.xlsx,.png,.jpg,.jpeg" data-vq-file-input>
+        <button type="button" data-vq-file-upload>{{ chat_file_labels.upload }}</button>
+        <p role="status" data-vq-file-status></p>
+        <ul data-vq-file-list></ul>
+        <pre data-vq-file-preview hidden dir="auto"></pre>
+      </details>
+      {% endif %}
     </div>
     {% endif %}
   </header>

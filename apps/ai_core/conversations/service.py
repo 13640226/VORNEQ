@@ -311,7 +311,10 @@ def export(owner, conversation_id):
         for message, data in zip(messages, serialized):
             if feedback.eligible(message):
                 data["feedback"] = ratings.get(message.pk)
+    from apps.ai_core.file_intake import list_for as list_attachments
+    attachments = list_attachments(owner, conversation_id, content=True, include_deleted=True)
     return {
+        **({"attachments": attachments} if attachments else {}),
         "format": "vorneq.ai.conversation.v1",
         "id": str(conversation.id),
         "title": conversation.title,

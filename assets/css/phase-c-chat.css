@@ -350,3 +350,12 @@
 .vq-chat__model-picker small { flex: 1 1 100%; font-size: .78rem; opacity: .8; }
 .vq-chat__model-capabilities { font-size: .78rem; overflow-wrap: anywhere; }
 @media (max-width: 600px) { .vq-chat__model-picker select { flex: 1 1 100%; width: 100%; } }
+
+/* Private local file attachments: text-only preview, no HTML rendering. */
+.vq-chat__attachments { margin-block: .6rem; padding: .65rem; border: 1px solid currentColor; border-radius: .65rem; min-width: 0; }
+.vq-chat__attachments summary { font-weight: 650; cursor: pointer; }
+.vq-chat__attachments input { max-width: 100%; }
+.vq-chat__attachments button { min-height: 40px; margin-inline: .25rem; }
+.vq-chat__attachments li { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; }
+.vq-chat__attachments li span { overflow-wrap: anywhere; flex: 1 1 10rem; }
+.vq-chat__attachments pre { max-height: 18rem; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
