@@ -210,21 +210,27 @@ def _instructions_for(environment, with_history):
 
 def prepare_paid_text(request, prior_turns=()):
     """HTTP-Variante: Akteur ist der angemeldete Nutzer der Anfrage."""
+    pinned = getattr(request, "_vq_selected_model", "")
+    if pinned:
+        return prepare_paid_text_for_actor(request.user, prior_turns, expected_model=pinned)
     return prepare_paid_text_for_actor(request.user, prior_turns)
 
 
-def prepare_paid_text_for_actor(actor, prior_turns=()):
+def prepare_paid_text_for_actor(actor, prior_turns=(), *, expected_model=""):
     """Gemeinsame Vorbereitung jedes bezahlten Text-Aufrufs (Pipeline und V7-03-Stream).
 
     Reihenfolge unverändert: Ledger-Pflicht/Not-Aus -> Quote -> Ausgabe-Policy ->
     einziger zulässiger Provider über ``paid_text_provider`` (gehostet: BudgetedProvider).
     Ausnahmen (BudgetExceeded, GatewayError) gehen unverändert an den Aufrufer.
     """
+    model_name = os.environ.get("VORNEQ_AI_PHASE_B_MODEL", "")
+    if expected_model:
+        from apps.ai_core.model_selection import require_dispatch_model
+        require_dispatch_model(actor, expected_model, model_name)
     shared_budget = require_paid_text_ledger(ledger_check=ledger_enabled)
     reserve_global_request(actor.pk, burst_only=shared_budget)
     stage2 = response_engine_v3.stage2_enabled(settings)
     output_budget = configured_output_budget() if stage2 else None
-    model_name = os.environ.get("VORNEQ_AI_PHASE_B_MODEL", "")
     # V7-02.1 (COR-08): Ohne Stage 2 (u. a. Production) galt bisher immer der
     # feste Deckel 2048 Tokens / 1000 Zeichen, unabhängig von ModelLimits.
     # Mit vollständiger Policy (Production: exaktes Opt-in + Ledger + Recovery)

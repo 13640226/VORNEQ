@@ -101,6 +101,38 @@
     const recoveryKey = "vq-ai-chat-recovery-v1";
     let busy = false;
     let recoveryBlocked = false;
+    const modelSelect = root.querySelector("[data-vq-model-select]");
+    const modelCapabilities = root.querySelector("[data-vq-model-capabilities]");
+    let modelLocked = false;
+    let modelStale = false;
+    let modelLoading = false;
+    function paintModel() {
+      if (!modelSelect) return;
+      modelSelect.disabled = historyOnly || busy || modelLocked || modelLoading;
+      if (modelCapabilities) modelCapabilities.textContent = modelStale ? modelSelect.dataset.changed :
+        (modelSelect.selectedOptions[0]?.dataset.capabilities || "");
+    }
+    function setModelForConversation(conversation) {
+      if (!modelSelect) return;
+      modelSelect.querySelectorAll("[data-vq-stored-model]").forEach(option => option.remove());
+      const pin = conversation && typeof conversation.selected_model === "string" ? conversation.selected_model : "";
+      modelLocked = Boolean(conversation);
+      modelStale = false;
+      if (pin) {
+        const existing = Array.from(modelSelect.options).find(option => option.value === pin && !option.disabled);
+        if (!existing) {
+          const option = document.createElement("option");
+          option.value = pin;
+          option.textContent = modelSelect.dataset.stored + " · " + pin;
+          option.dataset.vqStoredModel = "true";
+          modelSelect.appendChild(option);
+          modelStale = true;
+        }
+      }
+      modelSelect.value = pin;
+      update();
+    }
+    if (modelSelect) modelSelect.addEventListener("change", paintModel);
 
     function resizeComposer() {
       input.style.height = "auto";
@@ -114,8 +146,9 @@
         count.textContent = String(used) + "/" + capacity + (byteLimit ? " B" : "");
         count.classList.toggle("vq-chat__count--quiet", used < Math.ceil(capacity * 0.9));
       }
-      send.disabled = historyOnly || busy || recoveryBlocked || !input.value.trim() || !fitsQuestion(input.value);
-      clear.disabled = historyOnly || busy;
+      send.disabled = historyOnly || busy || recoveryBlocked || modelStale || modelLoading || !input.value.trim() || !fitsQuestion(input.value);
+      paintModel();
+      clear.disabled = historyOnly || busy || modelLoading;
       input.disabled = historyOnly || busy;
       root.classList.toggle("vq-chat--busy", busy);
     }
@@ -480,6 +513,7 @@
     // reason text, prompt, model output or exception messages in failure bubbles.
     function rejectionMessage(data) {
       if (!data || typeof data !== "object") return labels.error || "Request failed";
+      if (data.error === "model_selection_unavailable") return root.dataset.vqModelChanged || labels.error;
       if (data.error === "output_limit_reached") return labels.outputLimited || labels.error;
       if (data.error === "context_limit_reached") return labels.contextLimited || labels.error;
       if (data.reason === "INPUT_TOO_LARGE") return labels.inputTooLarge || labels.error;
@@ -870,6 +904,7 @@
       }
       function showBar(conversation) {
         current = conversation;
+        setModelForConversation(conversation);
         bar.hidden = !conversation;
         if (!conversation) return;
         titleEl.textContent = conversation.title || root.dataset.vqConvUntitled || "";
@@ -1015,7 +1050,9 @@
         } catch (_error) { /* the list is a convenience; the chat keeps working */ }
       }
       async function openConversation(id) {
-        if (!uuidPattern.test(String(id))) return false;
+        if (!uuidPattern.test(String(id)) || modelLoading) return false;
+        modelLoading = Boolean(modelSelect);
+        update();
         try {
           const result = await api("GET", detailUrl(id));
           if (!result.ok || !result.data || !Array.isArray(result.data.messages)) {
@@ -1033,6 +1070,9 @@
         } catch (_error) {
           status.textContent = root.dataset.vqConvLoadError || labels.error || "";
           return false;
+        } finally {
+          modelLoading = false;
+          update();
         }
       }
       function startNew() {
@@ -1047,10 +1087,14 @@
       async function ensure(question) {
         if (historyOnly) return false;
         if (activeId) return true;
-        const result = await api("POST", endpoint, { language: questionLanguage(question), title: question });
+        const payload = { language: questionLanguage(question), title: question };
+        if (modelSelect) payload.selected_model = modelSelect.value;
+        const result = await api("POST", endpoint, payload);
         if (!result.ok || !result.data || !result.data.conversation ||
             !uuidPattern.test(String(result.data.conversation.id))) {
-          appendMessage(result.status === 409 ? (root.dataset.vqConvFull || labels.error) : (labels.error || ""), "assistant");
+          appendMessage(result.data?.error === "model_selection_unavailable" ?
+            (modelSelect?.dataset.changed || labels.error) :
+            result.status === 409 ? (root.dataset.vqConvFull || labels.error) : (labels.error || ""), "assistant");
           return false;
         }
         activeId = result.data.conversation.id;
@@ -1058,7 +1102,7 @@
         showBar(result.data.conversation);
         return true;
       }
-      newButton.addEventListener("click", () => { if (!historyOnly && !busy) { startNew(); input.focus(); } });
+      newButton.addEventListener("click", () => { if (!historyOnly && !busy && !modelLoading) { startNew(); input.focus(); } });
       if (search) search.addEventListener("input", () => {
         window.clearTimeout(searchTimer);
         searchTimer = window.setTimeout(refreshList, 250);
@@ -1263,7 +1307,7 @@
 
     form.addEventListener("submit", async (event) => {
       event.preventDefault();
-      if (historyOnly || busy || recoveryBlocked) return;
+      if (historyOnly || busy || recoveryBlocked || modelStale || modelLoading) return;
       const question = input.value.trim();
       if (!question || !fitsQuestion(input.value)) { input.focus(); return; }
       // Conversation mode: create the (cost-free) conversation before any billable request.
@@ -1398,7 +1442,7 @@
       }
     });
     clear.addEventListener("click", () => {
-      if (historyOnly || busy) return;
+      if (historyOnly || busy || modelLoading) return;
       if (conv) { clearRecovery(); recoveryBlocked = false; input.value = ""; status.textContent = "";
         conv.startNew(); update(); input.focus(); return; }
       log.replaceChildren();

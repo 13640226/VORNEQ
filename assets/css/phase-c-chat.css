@@ -332,3 +332,21 @@
 /* History mode retains CSRF and DOM hooks without exposing a composer. */
 [data-vq-history-only] [data-vq-chat-form],
 .vq-chat__history-new[hidden] { display: none; }
+
+/* AI-10-04: native, keyboard-accessible model picker. */
+.vq-chat__model-picker {
+  display: flex; flex-wrap: wrap; align-items: center; gap: .45rem .75rem;
+  padding: .65rem .85rem; margin-block: .5rem; border: 1px solid currentColor;
+  border-color: color-mix(in srgb, currentColor 18%, transparent); border-radius: .85rem;
+  min-width: 0;
+}
+.vq-chat__model-picker label { font-weight: 650; font-size: .85rem; }
+.vq-chat__model-picker select {
+  max-width: 100%; min-width: 0; min-height: 44px; padding: .5rem .65rem; border-radius: .55rem;
+  border: 1px solid currentColor; color: inherit; background: transparent; font: inherit;
+}
+.vq-chat__model-picker select option { color: CanvasText; background: Canvas; }
+.vq-chat__model-picker select:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+.vq-chat__model-picker small { flex: 1 1 100%; font-size: .78rem; opacity: .8; }
+.vq-chat__model-capabilities { font-size: .78rem; overflow-wrap: anywhere; }
+@media (max-width: 600px) { .vq-chat__model-picker select { flex: 1 1 100%; width: 100%; } }

@@ -419,7 +419,12 @@ def run_claimed(lease, *, provider_factory=None, clock=None):
 
 def _default_provider(job, turns):
     from apps.ai_core.views_global import prepare_paid_text_for_actor
-    _shared, provider, _stage2, _budget, answer_chars = prepare_paid_text_for_actor(job.owner, turns)
+    pinned = job.conversation.selected_model
+    if pinned:
+        _shared, provider, _stage2, _budget, answer_chars = prepare_paid_text_for_actor(
+            job.owner, turns, expected_model=pinned)
+    else:
+        _shared, provider, _stage2, _budget, answer_chars = prepare_paid_text_for_actor(job.owner, turns)
     provider._vq_answer_chars = answer_chars
     return provider
 
