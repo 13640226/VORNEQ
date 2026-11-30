@@ -57,6 +57,10 @@ their domain, witness binding and fixed phase count are worker-specific.
 Reuse the witness-first / CAS / signed append-only pattern, not the worker
 authorization or key. New provider-specific domain and separate account
 identity. No existing runtime paths changed. No migration.
+The local-only VORNEQ_PROVIDER_RESTORE_WITNESS_LAB mode is catalogued as
+informational tooling; parity snapshots report presence only. Do not set it
+in Render or either hosted environment. The disposable PostgreSQL guard
+remains mandatory independently of the mode.
 
 A fixture identity pins journal UUID, account UUID, full-reserve lifetime cap
 and Ed25519 public key. Two independent local SQLite files are created only

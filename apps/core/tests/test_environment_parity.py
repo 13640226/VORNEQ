@@ -43,6 +43,17 @@ class CatalogTests(SimpleTestCase):
         missing = sorted(_code_variables() - set(parity.CATALOG_BY_NAME) - {"VORNEQ_RELEASE", "DJANGO_SETTINGS_MODULE"})
         self.assertEqual(missing, [], "Neue Umgebungsvariable ohne Katalogeintrag (Drift-Schutz)")
 
+    def test_provider_restore_witness_is_local_tooling_and_redacted(self):
+        name = "VORNEQ_PROVIDER_RESTORE_WITNESS_LAB"
+        var = parity.CATALOG_BY_NAME[name]
+        self.assertEqual((var.kind, var.scope, var.parity),
+                         ("tooling", "local", "informational"))
+        raw = "PROVIDER_RESTORE_WITNESS_DISPOSABLE_ONLY"
+        self.assertEqual(parity.describe_variable(var, {name: raw}, RELEASE),
+                         {"kind": "tooling", "scope": "local",
+                          "parity": "informational", "state": "PRESENT"})
+        self.assertEqual(parity.describe_variable(var, {}, RELEASE)["state"], "MISSING")
+
     def test_worker_release_pin_is_staging_only_and_redacted(self):
         name = "VORNEQ_IMAGE_WORKER_RELEASE_SHA"
         var = parity.CATALOG_BY_NAME[name]
