@@ -66,7 +66,7 @@ def _identity(plan, request_id, actor_id, account_id):
     if type(account_id) is not uuid.UUID or account_id.version != 4:
         raise BindingRefused("invalid account identity")
     try:
-        return validate_fixture_plan(plan, request_id=request_id, actor_id=actor_id)
+        return validate_fixture_plan(plan, request_id=request_id, actor_id=actor_id, allow_stream=True)
     except LabRefused:
         raise BindingRefused("invalid request identity") from None
 
@@ -226,6 +226,8 @@ def _settle(plan, *, account_id, request_id, actor_id, usage):
 
 def dispatch_fixture(plan, *, account_id, request_id, actor_id, raw):
     """A fixed offline decoder, never an externally supplied transport."""
+    if claude_offline.stream_mode(plan):
+        raise BindingRefused("stream plan requires streaming dispatch")
     kwargs = dict(account_id=account_id, request_id=request_id, actor_id=actor_id)
     _consume(plan, **kwargs)
     try:
