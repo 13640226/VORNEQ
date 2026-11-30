@@ -76,12 +76,12 @@ def _valid_actor(actor) -> bool:
                 and type(getattr(actor, "pk", None)) is int and actor.pk > 0)
 
 
-def _select_provider(capability, provider_id):
+def _select_provider(capability, provider_id, registry):
     if not isinstance(capability, Capability):
         raise CapabilityMissing("unknown capability")
     if provider_id is not None:
-        return CATALOG.provider(provider_id, capability)
-    candidates = [p for p in CATALOG.providers_for(capability) if p.enabled]
+        return registry.provider(provider_id, capability)
+    candidates = [p for p in registry.providers_for(capability) if p.enabled]
     if not candidates:
         raise CapabilityMissing("no provider offers this capability")
     if len(candidates) > 1:
@@ -90,14 +90,14 @@ def _select_provider(capability, provider_id):
     return candidates[0]
 
 
-def _select_model(provider: ProviderSpec, capability, model_id):
+def _select_model(provider: ProviderSpec, capability, model_id, registry, *, allow_legacy):
     if model_id is None:
         return None
     spec = None
     try:
-        spec = CATALOG.model(provider.provider_id, model_id)
+        spec = registry.model(provider.provider_id, model_id)
     except ModelUnavailable as exc:
-        legacy_env = (provider.provider_id in LEGACY_ENV_MODEL_PROVIDERS
+        legacy_env = (allow_legacy and provider.provider_id in LEGACY_ENV_MODEL_PROVIDERS
                       and type(exc) is ModelUnavailable
                       and isinstance(model_id, str) and model_id
                       and model_id == os.environ.get("VORNEQ_AI_PHASE_B_MODEL", ""))
@@ -122,6 +122,15 @@ def resolve(capability, *, actor, environment, model_id=None, provider_id=None,
     (z. B. ``image_generation.policy.enabled``/Worker-Gates) gerade selbst
     ausgewertet hat; ohne Angabe gilt das Settings-Flag aus ``FEATURE_FLAGS``.
     """
+    return _resolve(capability, actor=actor, environment=environment, model_id=model_id,
+                    provider_id=provider_id, ledger_bound=ledger_bound,
+                    feature_enabled=feature_enabled, scope=scope, registry=CATALOG,
+                    allow_legacy=True)
+
+
+def _resolve(capability, *, actor, environment, model_id, provider_id, ledger_bound,
+             feature_enabled, scope, registry, allow_legacy):
+    """Internal shared resolution engine; registry is trusted server code only."""
     if scope not in SCOPES:
         raise InvalidConfiguration("unsupported scope")
     actual = getattr(settings, "VORNEQ_ENV", None)
@@ -130,7 +139,7 @@ def resolve(capability, *, actor, environment, model_id=None, provider_id=None,
     if getattr(settings, "VORNEQ_AI_EMERGENCY_STOP", False):
         raise EmergencyStopActive("emergency stop active")
 
-    provider = _select_provider(capability, provider_id)
+    provider = _select_provider(capability, provider_id, registry)
     flag = FEATURE_FLAGS.get(capability)
     if feature_enabled is not None:
         if feature_enabled is not True:
@@ -138,7 +147,7 @@ def resolve(capability, *, actor, environment, model_id=None, provider_id=None,
         flag = f"{flag or 'LEGACY_CALL_SITE'} (evaluated by call site)"
     elif flag is not None and not getattr(settings, flag, False):
         raise ProviderDisabled("feature flag off")
-    model = _select_model(provider, capability, model_id)
+    model = _select_model(provider, capability, model_id, registry, allow_legacy=allow_legacy)
 
     if provider.paid:
         if not _valid_actor(actor):

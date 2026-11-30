@@ -256,6 +256,9 @@ class Registry:
         spec = self._models.get((provider_id, model_id))
         if spec is None:
             raise ModelUnavailable("unknown model")
+        # A model cannot be used independently of its provider's enablement.
+        if not self.provider_spec(provider_id).enabled:
+            raise ProviderDisabled("provider disabled")
         if not spec.enabled:
             raise ModelDisabled("model disabled")
         return spec
