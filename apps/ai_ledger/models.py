@@ -109,3 +109,126 @@ class ProductionImageUsage(models.Model):
             models.CheckConstraint(condition=Q(observed_micro__gte=0) | Q(observed_micro__isnull=True), name="ai_ledger_prod_img_obs_nonneg"),
             models.CheckConstraint(condition=Q(status__in=["reserved", "finalized", "uncertain"]), name="ai_ledger_prod_img_state_valid"),
         ]
+
+
+
+class ProviderTariff(models.Model):
+    """Versioned tariff; no external provider is approved by creating a row."""
+    id = models.UUIDField(primary_key=True)
+    provider_id = models.CharField(max_length=64)
+    model_id = models.CharField(max_length=100)
+    version = models.CharField(max_length=64)
+    input_price_micro_per_mtok = models.BigIntegerField()
+    output_price_micro_per_mtok = models.BigIntegerField()
+    max_input_tokens = models.PositiveIntegerField()
+    max_output_tokens = models.PositiveIntegerField()
+    evidence_ref = models.CharField(max_length=300)
+    # This slice accepts fixture tariffs ONLY, even if a future operator inserts
+    # a verified row. Commercial pricing/approval is a separate release.
+    verification = models.CharField(max_length=16, default="fixture")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["provider_id", "model_id", "version"],
+                                    name="ai_bound_tariff_version_unique"),
+            models.CheckConstraint(condition=Q(input_price_micro_per_mtok__gt=0,
+                                                input_price_micro_per_mtok__lte=10**12,
+                                                output_price_micro_per_mtok__gt=0,
+                                                output_price_micro_per_mtok__lte=10**12),
+                                   name="ai_bound_tariff_prices"),
+            models.CheckConstraint(condition=Q(max_input_tokens__gt=0, max_input_tokens__lte=10**7,
+                                                max_output_tokens__gt=0, max_output_tokens__lte=10**7),
+                                   name="ai_bound_tariff_limits"),
+            models.CheckConstraint(condition=Q(verification__in=["fixture", "verified"]),
+                                   name="ai_bound_tariff_verification"),
+        ]
+
+
+class ProviderBudgetAccount(models.Model):
+    """Separate allowance namespace; legacy BudgetAccount is never touched."""
+    id = models.UUIDField(primary_key=True)
+    provider_id = models.CharField(max_length=64)
+    model_id = models.CharField(max_length=100)
+    active_tariff = models.ForeignKey(ProviderTariff, on_delete=models.PROTECT)
+    currency = models.CharField(max_length=3, default="USD")
+    total_allowance_micro = models.BigIntegerField()
+    safety_reserve_micro = models.BigIntegerField(default=0)
+    reserved_micro = models.BigIntegerField(default=0)
+    finalized_micro = models.BigIntegerField(default=0)
+    uncertain_micro = models.BigIntegerField(default=0)
+    emergency_stop = models.BooleanField(default=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(condition=Q(currency="USD", total_allowance_micro__gt=0,
+                                                total_allowance_micro__lte=10**15),
+                                   name="ai_bound_account_currency_cap"),
+            models.CheckConstraint(condition=Q(safety_reserve_micro__gte=0, reserved_micro__gte=0,
+                                                finalized_micro__gte=0, uncertain_micro__gte=0),
+                                   name="ai_bound_account_nonnegative"),
+            models.CheckConstraint(condition=Q(total_allowance_micro__gte=F("safety_reserve_micro")
+                                                + F("reserved_micro") + F("finalized_micro")
+                                                + F("uncertain_micro")),
+                                   name="ai_bound_account_within_cap"),
+        ]
+
+    def remaining_micro(self):
+        return (self.total_allowance_micro - self.safety_reserve_micro - self.reserved_micro
+                - self.finalized_micro - self.uncertain_micro)
+
+
+class ProviderBoundReservation(models.Model):
+    """Persist exact binding and tariff snapshot before one-time consumption."""
+    RESERVED, DISPATCHED, FINALIZED, UNCERTAIN = "reserved", "dispatched", "finalized", "uncertain"
+    id = models.UUIDField(primary_key=True)
+    account = models.ForeignKey(ProviderBudgetAccount, on_delete=models.PROTECT, related_name="reservations")
+    tariff = models.ForeignKey(ProviderTariff, on_delete=models.PROTECT)
+    actor_id = models.BigIntegerField()
+    provider_id = models.CharField(max_length=64)
+    model_id = models.CharField(max_length=100)
+    tariff_version = models.CharField(max_length=64)
+    environment = models.CharField(max_length=20)
+    purpose = models.CharField(max_length=32)
+    body_sha256 = models.CharField(max_length=64)
+    binding_sha256 = models.CharField(max_length=64)
+    input_price_micro_per_mtok = models.BigIntegerField()
+    output_price_micro_per_mtok = models.BigIntegerField()
+    input_token_bound = models.PositiveIntegerField()
+    max_output_tokens = models.PositiveIntegerField()
+    reserved_micro = models.BigIntegerField()
+    observed_micro = models.BigIntegerField(null=True)
+    input_tokens = models.PositiveIntegerField(null=True)
+    output_tokens = models.PositiveIntegerField(null=True)
+    state = models.CharField(max_length=12, default=RESERVED)
+    created_at = models.DateTimeField(auto_now_add=True)
+    dispatched_at = models.DateTimeField(null=True)
+    settled_at = models.DateTimeField(null=True)
+
+    class Meta:
+        indexes = [models.Index(fields=["account", "state"], name="ai_bound_res_account_state")]
+        constraints = [
+            models.CheckConstraint(condition=Q(actor_id__gt=0, reserved_micro__gt=0,
+                                                input_price_micro_per_mtok__gt=0,
+                                                output_price_micro_per_mtok__gt=0,
+                                                input_token_bound__gt=0, max_output_tokens__gt=0),
+                                   name="ai_bound_res_positive"),
+            models.CheckConstraint(condition=Q(environment__in=["development", "staging", "production"],
+                                                purpose="text_fixture"),
+                                   name="ai_bound_res_scope"),
+            models.CheckConstraint(condition=(
+                Q(state="reserved", dispatched_at__isnull=True, settled_at__isnull=True,
+                  observed_micro__isnull=True, input_tokens__isnull=True, output_tokens__isnull=True)
+                | Q(state="dispatched", dispatched_at__isnull=False, settled_at__isnull=True,
+                    observed_micro__isnull=True, input_tokens__isnull=True, output_tokens__isnull=True)
+                | Q(state="uncertain", dispatched_at__isnull=False, settled_at__isnull=False,
+                    observed_micro__isnull=True, input_tokens__isnull=True, output_tokens__isnull=True)
+                | Q(state="finalized", dispatched_at__isnull=False, settled_at__isnull=False,
+                    observed_micro__isnull=False, observed_micro__gte=0,
+                    observed_micro__lte=F("reserved_micro"), input_tokens__isnull=False,
+                    input_tokens__gt=0, input_tokens__lte=F("input_token_bound"),
+                    output_tokens__isnull=False, output_tokens__gt=0,
+                    output_tokens__lte=F("max_output_tokens"))),
+                                   name="ai_bound_res_state_shape"),
+        ]
