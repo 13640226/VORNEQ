@@ -2,7 +2,7 @@
 from django.contrib.auth.models import AnonymousUser
 
 from apps.ai_core.gateway import validate, retrieve_public
-from apps.ai_core.sanitization import UnsafePrompt, screen_and_redact
+from apps.ai_core.sanitization import UnsafePrompt
 from apps.ai_core.providers.exceptions import ProviderUnavailable
 from .citation import EvidenceRejected, authorized_context, validate_generated
 
@@ -21,7 +21,7 @@ def ask_grounded(question, language, *, actor, provider=None, retrieval=None, en
     budget = input_budget or LEGACY
     question, language = validate(question, language, input_budget=budget)
     try:
-        safe_question = screen_and_redact(question, limit=budget.question_chars)
+        safe_question = budget.screen_question(question)
         query = question
         if budget.question_utf8_bytes:
             from apps.ai_core.chat_search_query import bounded_query

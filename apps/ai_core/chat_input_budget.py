@@ -6,30 +6,39 @@ payload and max_output_tokens. No provider, citation or output gate changes.
 """
 from dataclasses import dataclass
 
-from django.conf import settings
+from apps.ai_core.model_limits import LEGACY_MESSAGE_CHARS, LEGACY_REQUEST_BYTES, PILOT_MAX_INPUT_TOKENS
 
 
 @dataclass(frozen=True)
 class InputBudget:
-    question_chars: int = 200
+    question_chars: int = LEGACY_MESSAGE_CHARS
     question_utf8_bytes: int = 0
-    body_bytes: int = 2048
+    body_bytes: int = LEGACY_REQUEST_BYTES
 
     def accepts(self, question):
-        if len(question) > self.question_chars:
+        if not isinstance(question, str) or len(question) > self.question_chars:
             return False
-        if not self.question_utf8_bytes:
-            return True
         try:
-            return len(question.encode("utf-8")) <= self.question_utf8_bytes
+            size = len(question.encode("utf-8"))
         except UnicodeEncodeError:
             return False
+        return not self.question_utf8_bytes or size <= self.question_utf8_bytes
+
+    def screen_question(self, question):
+        """Recheck the active budget at dispatch, including redaction expansion."""
+        from apps.ai_core.sanitization import UnsafePrompt, screen_and_redact
+        if not self.accepts(question):
+            raise UnsafePrompt("input exceeds current budget")
+        clean = screen_and_redact(question, limit=self.question_chars)
+        if not self.accepts(clean):
+            raise UnsafePrompt("screened input exceeds current budget")
+        return clean
 
 
 LEGACY = InputBudget()
 # Historische Pilot-Obergrenze; V7-02: größere Budgets nur mit Kontextfenster
 # über ``apps.ai_core.model_limits`` (zentrale Policy).
-MAX_PILOT_BUDGET = 8192
+MAX_PILOT_BUDGET = PILOT_MAX_INPUT_TOKENS
 
 
 def global_budget():

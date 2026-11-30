@@ -85,6 +85,7 @@ class CentralPolicyTests(ModelEnvMixin, SimpleTestCase):
         with override_settings(VORNEQ_AI_CHAT_INPUT_TOKEN_BUDGET=""):
             self.assertEqual(global_budget(), LEGACY)
             self.assertEqual(ml.chat_limits().max_message_characters, 200)
+            self.assertIn("input_budget_missing", ml.chat_limits().conflicts)
 
     def test_production_requires_exact_opt_in_ledger_and_recovery(self):
         with override_settings(VORNEQ_ENV="production"):
@@ -139,6 +140,14 @@ class CentralPolicyTests(ModelEnvMixin, SimpleTestCase):
             limits = ml.chat_limits()
         self.assertEqual(limits.source, ml.SOURCE_PILOT)
         self.assertIn("context_too_small_for_reservations", limits.conflicts)
+        self.assertLessEqual(limits.max_input_tokens, ml.PILOT_MAX_INPUT_TOKENS)
+
+    def test_disabled_catalog_model_cannot_widen_input(self):
+        from apps.ai_core.provider_registry import ModelDisabled
+        with patch.object(ml.CATALOG, "model", side_effect=ModelDisabled("disabled")):
+            limits = ml.chat_limits()
+        self.assertFalse(limits.widened_input)
+        self.assertIn("budget_model_disabled", limits.conflicts)
 
     def test_output_is_bounded_by_hard_maximum(self):
         with override_settings(VORNEQ_AI_CHAT_OUTPUT_TOKEN_BUDGET=str(ml.HARD_MAX_OUTPUT_TOKENS + 1),
@@ -228,7 +237,8 @@ class HttpContractTests(ModelEnvMixin, SimpleTestCase):
         response, run = self.call(self.request("a" * 120001))
         self.assertEqual(response.status_code, 400)
         self.assertEqual(json.loads(response.content),
-                         {"error": "invalid_input", "reason": INPUT_TOO_LARGE, "limit_chars": 120000})
+                         {"error": "invalid_input", "reason": INPUT_TOO_LARGE, "limit_chars": 120000,
+                          "limit_utf8_bytes": 120000})
         run.assert_not_called()
 
     def test_huge_declared_body_rejected_before_reading(self):

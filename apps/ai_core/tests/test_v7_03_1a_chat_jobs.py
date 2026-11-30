@@ -320,6 +320,19 @@ class RunAndLedgerTests(JobFixture, TestCase):
                 self.assertNotEqual(job.assistant_message.status, AIMessage.STATUS_COMPLETED
                                     if job_status != J.COMPLETED else "x")
 
+    def test_policy_drift_rejects_queued_utf8_before_provider_construction(self):
+        from unittest.mock import Mock
+        with override_settings(VORNEQ_AI_CHAT_INPUT_TOKEN_BUDGET="2048"):
+            lease = self.claimed(question="\u0633" * 400)
+        factory = Mock()
+        with override_settings(VORNEQ_AI_CHAT_INPUT_TOKEN_BUDGET="512"):
+            self.assertEqual(chat_jobs.run_claimed(lease, provider_factory=factory), J.FAILED)
+        factory.assert_not_called()
+        job = J.objects.get(pk=lease.job_id)
+        self.assertIsNone(job.reservation_id)
+        self.assertEqual(job.ledger_state, J.LEDGER_NONE)
+        self.assertFalse(job.provider_request_sent)
+
     def test_ledger_failure_means_no_provider_call(self):
         from apps.ai_ledger.service import LedgerUnavailable
         lease = self.claimed()

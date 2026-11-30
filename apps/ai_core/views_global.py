@@ -28,6 +28,7 @@ from apps.ai_core.gateway import InputError, InputTooLarge, validate
 from apps.ai_core.chat_input_budget import global_budget
 from apps.ai_core.global_budget import reserve_global_request
 from apps.ai_core.global_router import UNSUPPORTED, route_question
+from apps.ai_core.sanitization import UnsafePrompt
 from apps.ai_core.providers.exceptions import (GatewayError, ProviderContextLimited,
                                                ProviderInvalidResponse, ProviderOutputLimited,
                                                ProviderTimeout)
@@ -174,7 +175,8 @@ def ask_global_view(request):
             return JsonResponse({"error": "invalid_fields"}, status=400)
         question, language = validate(body.get("question"), body.get("language", "fa"), input_budget=budget)
     except InputTooLarge:
-        return JsonResponse(input_too_large("invalid_input", limit_chars=budget.question_chars), status=400)
+        return JsonResponse(input_too_large("invalid_input", limit_chars=budget.question_chars,
+                                               limit_utf8_bytes=budget.question_utf8_bytes), status=400)
     except (ValueError, TypeError, UnicodeDecodeError, InputError):
         return JsonResponse({"error": "invalid_input"}, status=400)
     # Bind the request ID before routing, including deterministic cost-free 422s,
@@ -279,7 +281,7 @@ def run_global_pipeline(request, question, language, *, prior_turns=(), search_q
                               **({"output_budget": output_budget} if output_budget else {}))
     except BudgetExceeded as exc:
         return {"error": "rate_limited", "reason": budget_reason(exc)}, 429, meta
-    except GlobalUnsupported:
+    except (GlobalUnsupported, UnsafePrompt):
         return {"error": "UNSUPPORTED_QUESTION"}, 422, meta
     except (EvidenceRejected, PhaseBDisabled) as exc:
         reason_code = _evidence_rejection_code(exc)

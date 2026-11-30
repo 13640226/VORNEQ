@@ -29,7 +29,7 @@ from dataclasses import dataclass, field
 
 from django.conf import settings
 
-from apps.ai_core.provider_registry import CATALOG, NOT_VERIFIED, ModelUnavailable
+from apps.ai_core.provider_registry import CATALOG, NOT_VERIFIED, ModelDisabled, ModelUnavailable
 
 # --------------------------------------------------------------- Konstanten
 LEGACY_MESSAGE_CHARS = 200          # bisherige Produktgrenze (Fallback)
@@ -214,8 +214,8 @@ def chat_limits() -> ModelLimits:
     if environment not in ("development", "staging", "production"):
         return _legacy(environment, ["invalid_environment"])
     raw_input = getattr(settings, "VORNEQ_AI_CHAT_INPUT_TOKEN_BUDGET", "")
-    if not raw_input:
-        return _legacy(environment)
+    if raw_input == "":
+        return _legacy(environment, ["input_budget_missing"])
     conflicts = []
     if environment == "production" and getattr(settings, "VORNEQ_AI_CHAT_PRODUCTION_EXTENDED_INPUT", False) is not True:
         return _legacy(environment, ["production_opt_in_missing"])
@@ -242,6 +242,8 @@ def chat_limits() -> ModelLimits:
     pricing, status, verified_at = None, NOT_VERIFIED, None
     try:
         spec = CATALOG.model(provider_id, model)
+    except ModelDisabled:
+        return _legacy(environment, ["budget_model_disabled"])
     except ModelUnavailable:
         spec = None
     if spec is not None:
@@ -261,9 +263,9 @@ def chat_limits() -> ModelLimits:
     retrieval_reserve = retrieval_reserve_tokens()
     available_input = context - output - SYSTEM_PROMPT_RESERVE_TOKENS - retrieval_reserve - margin
     if available_input < MIN_INPUT_TOKENS:
-        # Zu kleines Fenster für die volle Planung: bisheriger Pilot (die
-        # Provider-Kontextprüfung bleibt wie zuvor die harte Grenze).
-        return _pilot(environment, max_input, ["context_too_small_for_reservations"])
+        # Preserve the bounded legacy pilot and its existing provider context
+        # checks; do not guess a larger window or discard diagnostic conflicts.
+        return _pilot(environment, max_input, conflicts + ["context_too_small_for_reservations"])
     if max_input > available_input:
         conflicts.append("input_budget_above_context")
         max_input = available_input
