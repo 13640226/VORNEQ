@@ -11,11 +11,20 @@ const a=src.indexOf("    function resizeComposer()"),b=src.indexOf("    function
 assert(a>=0&&b>a);
 let quiet=false;
 const input={style:{},scrollHeight:108,value:"",disabled:false},count={textContent:"",classList:{toggle:(key,flag)=>{assert.equal(key,"vq-chat__count--quiet");quiet=flag}}},send={},clear={};
-const state=vm.createContext({input,count,send,clear,byteLimit:8192,limit:8192,historyOnly:false,busy:false,recoveryBlocked:false,root:{classList:{toggle(){}}},inputCount:v=>Buffer.byteLength(v,"utf8"),fitsQuestion:v=>Buffer.byteLength(v,"utf8")<=8192});
+const state=vm.createContext({input,count,send,clear,byteLimit:8192,limit:8192,historyOnly:false,busy:false,recoveryBlocked:false,modelStale:false,modelLoading:false,paintModel(){},root:{classList:{toggle(){}}},inputCount:v=>Buffer.byteLength(v,"utf8"),fitsQuestion:v=>Buffer.byteLength(v,"utf8")<=8192});
 vm.runInContext(src.slice(a,b),state);
 for(const [value,expectedQuiet,expectedDisabled,display] of [["",true,true,"0/8192 B"],["a".repeat(7372),true,false,"7372/8192 B"],["a".repeat(7373),false,false,"7373/8192 B"],["آ".repeat(4097),false,true,"8194/8192 B"]]){
  input.value=value;state.update();assert.equal(quiet,expectedQuiet);assert.equal(send.disabled,expectedDisabled);assert.equal(count.textContent,display);assert.equal(input.style.height,"108px");
 }
+state.modelStale=true;
+input.value="valid";
+state.update();
+assert.equal(send.disabled,true);
+state.modelStale=false;
+state.modelLoading=true;
+state.update();
+assert.equal(send.disabled,true);
+state.modelLoading=false;
 state.historyOnly=true;
 input.value="a valid question";
 state.update();

@@ -94,6 +94,10 @@ def chat_page(request):
     from .conversations.feedback import enabled as feedback_enabled
     from .streaming import enabled as streaming_enabled
     conversations_on = history_on
+    from . import model_selection
+    selection_on = conversations_on and model_selection.enabled()
+    model_data, model_labels = (model_selection.localized_inventory(request.user, language)
+                                if selection_on else ({}, model_selection.LABELS.get(language, model_selection.LABELS["en"])))
     with override(language):
         response = render(request, "ai_core/chat.html", {
             "chat_labels": chat_labels(language, environment=settings.VORNEQ_ENV),
@@ -116,6 +120,9 @@ def chat_page(request):
             "chat_recovery_enabled": global_ai and recovery_enabled(),
             "chat_recovery_endpoint": reverse("ai_core:request-status"),
             "chat_conversations_enabled": conversations_on,
+            "chat_model_selection_enabled": selection_on,
+            "chat_model_options": model_data.get("models", []),
+            "chat_model_labels": model_labels,
             "chat_feedback_enabled": bool(conversations_on and feedback_enabled()),
             # V7-03: Streaming nur mit Unterhaltungen (serverseitige Persistenz/Recovery).
             "chat_streaming_enabled": bool(global_ai and conversations_on and streaming_enabled()),

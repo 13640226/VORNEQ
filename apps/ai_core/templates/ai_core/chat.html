@@ -53,6 +53,7 @@
   data-vq-rejected-output="{{ chat_labels.rejectedOutput }}"
   data-vq-output-limited="{{ chat_labels.outputLimited }}"
   data-vq-context-limited="{{ chat_labels.contextLimited }}"
+  data-vq-model-changed="{{ chat_model_labels.changed }}"
   data-vq-input-too-large="{{ chat_labels.inputTooLarge }}"
   data-vq-citation-identity="{{ chat_labels.citationIdentity }}"
   data-vq-citation-digest="{{ chat_labels.citationDigest }}"
@@ -123,6 +124,16 @@
     </div>
     {% if chat_image_studio_enabled %}
     <p class="vq-chat__image-entry"><a href="{{ chat_image_studio_url }}">{% if chat_staging %}VORNEQ Image Studio · Staging{% else %}{% trans "Image Studio" %}{% endif %}</a></p>
+    {% endif %}
+    {% if chat_model_selection_enabled %}
+    <div class="vq-chat__model-picker">
+      <label for="vq-chat-model">{{ chat_model_labels.title }}</label>
+      <select id="vq-chat-model" data-vq-model-select aria-describedby="vq-chat-model-hint" data-changed="{{ chat_model_labels.changed }}" data-stored="{{ chat_model_labels.stored }}"{% if chat_history_only %} disabled{% endif %}>
+        {% for option in chat_model_options %}<option value="{{ option.model_id }}" data-capabilities="{{ option.capability_labels|join:' · ' }}"{% if not option.selectable %} disabled{% endif %}>{{ option.label }}</option>{% endfor %}
+      </select>
+      <small id="vq-chat-model-hint">{{ chat_model_labels.hint }}</small>
+      <span class="vq-chat__model-capabilities" data-vq-model-capabilities aria-live="polite"></span>
+    </div>
     {% endif %}
     {% if chat_conversations_enabled %}
     <div class="vq-chat__conv-bar" data-vq-conv-bar hidden>

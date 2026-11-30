@@ -27,7 +27,8 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.csrf import csrf_protect
 from django.views.decorators.http import require_http_methods, require_POST
 
-from apps.ai_core import request_recovery
+from apps.ai_core import request_recovery, model_selection
+from apps.ai_core.providers.exceptions import ProviderUnavailable
 from apps.ai_core.conversations import context, feedback, repository, service
 from apps.ai_core.conversations.repository import ConversationNotFound
 from apps.ai_core.conversations.service import ConversationLimit, ConversationNotInTrash
@@ -91,6 +92,20 @@ def _may_ask(user):
 
 
 @never_cache
+@require_http_methods(["GET"])
+def model_catalog_view(request):
+    if not model_selection.enabled():
+        raise Http404("model selection disabled")
+    user = _enabled_user(request)
+    if user is None:
+        return _json({"error": "authentication_required"}, 401)
+    if not may_start(user):
+        return _json({"error": "forbidden"}, 403)
+    data, _ = model_selection.localized_inventory(user, request.GET.get("lang", "en"))
+    return _json(data)
+
+
+@never_cache
 @csrf_protect
 @require_http_methods(["GET", "POST"])
 def conversations_view(request):
@@ -110,8 +125,11 @@ def conversations_view(request):
     if not may_start(user):
         return _json({"error": "forbidden"}, 403)
     try:
-        body = _body(request, {"language", "title"})
-        conversation = service.create(user, language=body.get("language", "fa"), title=body.get("title", ""))
+        body = _body(request, {"language", "title", "selected_model"})
+        conversation = service.create(user, language=body.get("language", "fa"), title=body.get("title", ""),
+                                      selected_model=body.get("selected_model", ""))
+    except model_selection.ModelSelectionRefused:
+        return _json({"error": "model_selection_unavailable"}, 409)
     except (ValueError, TypeError, UnicodeDecodeError):
         return _json({"error": "invalid_input"}, 400)
     except ConversationLimit:
@@ -281,6 +299,9 @@ def _prepare_message(request, conversation_id):
     try:
         conversation = repository.get_conversation(user, conversation_id)
         service.ensure_capacity(conversation)
+        model_selection.require_dispatch_model(user, conversation.selected_model, model_selection.configured_model())
+    except ProviderUnavailable:
+        return _json({"error": "model_selection_unavailable"}, 409), None
     except ConversationNotFound:
         return _json({"error": "not_found"}, 404), None
     except ConversationLimit:
@@ -313,6 +334,7 @@ def _prepare_message(request, conversation_id):
                 return _json(body, status), None
             return _json({"status": prior["status"], "request_id": request_id},
                          202 if prior["status"] == "running" else 409), None
+    request._vq_selected_model = conversation.selected_model
     return None, (user, conversation, question, language, request_id)
 
 

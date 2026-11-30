@@ -30,12 +30,14 @@ def _title_from(text):
     return (text[:TITLE_LIMIT - 1] + "…") if len(text) > TITLE_LIMIT else text
 
 
-def create(owner, *, language="fa", title=""):
+def create(owner, *, language="fa", title="", selected_model=""):
+    from apps.ai_core.model_selection import validate_new
+    selected_model = validate_new(owner, selected_model)
     repository._owned(owner)
     if repository.count_live(owner) >= settings.VORNEQ_AI_CONVERSATIONS_PER_USER:
         raise ConversationLimit("conversation limit reached")
     return AIConversation.objects.create(owner=owner, language=language if language in ("fa", "de", "en") else "fa",
-                                         title=_title_from(title))
+                                         title=_title_from(title), selected_model=selected_model)
 
 
 def rename(owner, conversation_id, title):
@@ -314,6 +316,7 @@ def export(owner, conversation_id):
         "id": str(conversation.id),
         "title": conversation.title,
         "language": conversation.language,
+        "selected_model": conversation.selected_model,
         "created_at": conversation.created_at.isoformat(),
         "messages": serialized,
     }
@@ -324,6 +327,7 @@ def serialize_conversation(conversation):
         "id": str(conversation.id),
         "title": conversation.title,
         "language": conversation.language,
+        "selected_model": conversation.selected_model,
         "message_count": conversation.message_count,
         "last_message_at": conversation.last_message_at.isoformat(),
         "archived": conversation.archived_at is not None,

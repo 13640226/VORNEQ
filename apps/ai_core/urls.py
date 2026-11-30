@@ -11,7 +11,7 @@ from .views_global import ask_global_view, recovery_status_view
 from .views_streaming import conversation_message_cancel_view, conversation_message_stream_view
 from .views_conversations import (
     conversation_detail_view, conversation_export_view, conversation_feedback_view, conversation_message_view,
-    conversation_restore_view, conversations_view,
+    conversation_restore_view, conversations_view, model_catalog_view,
 )
 
 app_name = "ai_core"
@@ -31,6 +31,7 @@ urlpatterns = [
     path("voice/sessions/<uuid:session_id>/close/", voice_session_close_view, name="voice-session-close"),
     path("ask-global/", ask_global_view, name="ask-global"),
     path("request-status/", recovery_status_view, name="request-status"),
+    path("models/", model_catalog_view, name="model-catalog"),
     path("conversations/", conversations_view, name="conversations"),
     path("conversations/<uuid:conversation_id>/", conversation_detail_view, name="conversation-detail"),
     path("conversations/<uuid:conversation_id>/messages/", conversation_message_view,

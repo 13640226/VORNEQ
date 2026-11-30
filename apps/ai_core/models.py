@@ -70,6 +70,8 @@ class AIConversation(models.Model):
                               related_name="ai_conversations")
     title = models.CharField(max_length=120)
     language = models.CharField(max_length=2, default="fa")
+    # Explicit immutable OpenAI model pin; blank preserves legacy server selection.
+    selected_model = models.CharField(max_length=100, blank=True, default="", db_default="")
     message_count = models.PositiveIntegerField(default=0)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
