@@ -45,10 +45,12 @@ def registry_reason(exc):
     return mapping.get(str(code).lower(), INVALID_CONFIGURATION)
 
 
-def input_too_large(error, *, limit_chars=None, limit_bytes=None):
+def input_too_large(error, *, limit_chars=None, limit_bytes=None, limit_utf8_bytes=None):
     body = {"error": error, "reason": INPUT_TOO_LARGE}
     if type(limit_chars) is int and limit_chars > 0:
         body["limit_chars"] = limit_chars
     if type(limit_bytes) is int and limit_bytes > 0:
         body["limit_bytes"] = limit_bytes
+    if type(limit_utf8_bytes) is int and limit_utf8_bytes > 0:
+        body["limit_utf8_bytes"] = limit_utf8_bytes
     return body

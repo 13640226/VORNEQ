@@ -120,6 +120,10 @@ def ask_global(question, fallback_language, *, actor, provider, retriever, enabl
     if route.kind != GENERAL_PUBLIC:
         raise GlobalUnsupported(route.reason)
     language = route.language
+    try:
+        safe_question = budget.screen_question(question)
+    except UnsafePrompt as exc:
+        raise GlobalUnsupported("unsafe or over-budget question") from exc
     from apps.ai_core.general_knowledge_policy import general_knowledge_candidate
     if general_knowledge_candidate(question, fallback_language):
         if provider is None:
@@ -175,14 +179,14 @@ def ask_global(question, fallback_language, *, actor, provider, retriever, enabl
             ]}
             for source in sources
         ]
-        output = provider.generate(question=screen_and_redact(question, limit=budget.question_chars),
+        output = provider.generate(question=safe_question,
                                    language=language, sources=with_passages, mode="sectioned", **extra)
         result = validate_sectioned(output, passages=passages, sources=sources, language=language,
                                     question=question,
                                     max_chars=(output_budget.answer_chars if output_budget else max_answer_chars),
                                     **({"output_budget": output_budget} if output_budget else {}))
     else:
-        output = provider.generate(question=screen_and_redact(question, limit=budget.question_chars),
+        output = provider.generate(question=safe_question,
                                    language=language, sources=sources, **extra)
         result = validate_generated(output, sources=sources, language=language,
                                     max_answer_chars=max_answer_chars)

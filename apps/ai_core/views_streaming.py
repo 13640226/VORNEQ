@@ -92,10 +92,10 @@ def conversation_message_stream_view(request, conversation_id):
     # Wissensroute: Ledger/Not-Aus/Quote/Provider VOR dem ersten Byte (Ablehnung = JSON).
     from apps.ai_core.chat_input_budget import global_budget
     from apps.ai_core.global_router import route_question
-    from apps.ai_core.sanitization import UnsafePrompt, screen_and_redact
+    from apps.ai_core.sanitization import UnsafePrompt
     route = route_question(question, language)
     try:
-        clean = screen_and_redact(question, limit=global_budget().question_chars)
+        clean = global_budget().screen_question(question)
     except UnsafePrompt:
         body, _persisted = persist_turn(request, user, conversation, pending, request_id,
                                         {"error": "UNSUPPORTED_QUESTION"}, 422)

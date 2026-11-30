@@ -364,6 +364,18 @@ def run_claimed(lease, *, provider_factory=None, clock=None):
     from apps.ai_ledger.service import emergency_stop_active
     if emergency_stop_active() is True:
         return _finish(lease, job, J.FAILED, {"error": "rate_limited", "reason": "EMERGENCY_STOP_ACTIVE"}, 429)
+    from apps.ai_core.chat_input_budget import global_budget
+    from apps.ai_core.sanitization import UnsafePrompt
+    budget = global_budget()
+    if not budget.accepts(question):
+        from apps.ai_core.error_contracts import input_too_large
+        return _finish(lease, job, J.FAILED, input_too_large(
+            "invalid_input", limit_chars=budget.question_chars,
+            limit_utf8_bytes=budget.question_utf8_bytes), 400)
+    try:
+        budget.screen_question(question)
+    except UnsafePrompt:
+        return _finish(lease, job, J.FAILED, {"error": "UNSUPPORTED_QUESTION"}, 422)
     turns = context.prior_turns(job.conversation, question=question)
     try:
         provider = (provider_factory or _default_provider)(job, turns)
@@ -428,12 +440,12 @@ class _JobStream:
     def run(self):
         from apps.ai_core.engine.budget import BudgetExceeded
         from apps.ai_core.providers.exceptions import GatewayError, ProviderTimeout
-        from apps.ai_core.sanitization import UnsafePrompt, screen_and_redact
+        from apps.ai_core.sanitization import UnsafePrompt
         from apps.ai_core.chat_input_budget import global_budget
         from apps.ai_ledger.service import emergency_stop_active
         from apps.ai_core.uncited_answer_guard import find_violation
         try:
-            clean = screen_and_redact(self.question, limit=global_budget().question_chars)
+            clean = global_budget().screen_question(self.question)
         except UnsafePrompt:
             return "UNSUPPORTED_QUESTION", None
         deadline = self.clock() + deadline_seconds()

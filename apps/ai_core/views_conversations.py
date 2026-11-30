@@ -269,7 +269,8 @@ def _prepare_message(request, conversation_id):
         body = _body(request, {"question", "language"}, max_body=budget.body_bytes)
         question, language = validate(body.get("question"), body.get("language", "fa"), input_budget=budget)
     except InputTooLarge:
-        return _json(input_too_large("invalid_input", limit_chars=budget.question_chars), 400), None
+        return _json(input_too_large("invalid_input", limit_chars=budget.question_chars,
+                                     limit_utf8_bytes=budget.question_utf8_bytes), 400), None
     except ValueError as exc:
         code = str(exc) if str(exc) in ("json_only", "request_too_large", "invalid_fields") else "invalid_input"
         if code == "request_too_large":
