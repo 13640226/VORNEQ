@@ -24,7 +24,9 @@ SYSTEM = "Answer in the requested language. Do not claim verification or cite so
 LANGUAGES = frozenset({"fa", "de", "en"})
 
 
-def prepare(*, model_id, question, language, max_output_tokens=OUTPUT_TOKENS):
+def prepare(*, model_id, question, language, max_output_tokens=OUTPUT_TOKENS, stream=False):
+    if type(stream) is not bool:
+        raise ProviderUnavailable("invalid offline stream mode")
     if model_id != MODEL_ID or not isinstance(language, str) or language not in LANGUAGES:
         raise ProviderUnavailable("unsupported offline model or language")
     if type(max_output_tokens) is not int or not 1 <= max_output_tokens <= OUTPUT_TOKENS:
@@ -39,7 +41,7 @@ def prepare(*, model_id, question, language, max_output_tokens=OUTPUT_TOKENS):
         "model": MODEL_ID, "max_tokens": max_output_tokens,
         "system": SYSTEM + " Language: " + language,
         "messages": [{"role": "user", "content": question}],
-        "stream": False,
+        "stream": stream,
     }, ensure_ascii=False, separators=(",", ":"), allow_nan=False).encode("utf-8")
     return WirePlan(PROVIDER_ID, MODEL_ID, body, max_output_tokens)
 
@@ -57,7 +59,22 @@ def _constant(_value):
     raise ProviderInvalidResponse("invalid JSON constant")
 
 
+def stream_mode(plan):
+    """Read the exact serialized mode; canonical validation is the ledger boundary."""
+    try:
+        if type(plan) is not WirePlan or type(plan.body) is not bytes or len(plan.body) > 4096:
+            raise ValueError
+        mode = json.loads(plan.body)["stream"]
+        if type(mode) is not bool:
+            raise ValueError
+        return mode
+    except (ValueError, KeyError, TypeError, RecursionError):
+        raise ProviderUnavailable("invalid offline stream mode") from None
+
+
 def decode(plan, raw):
+    if stream_mode(plan):
+        raise ProviderUnavailable("stream plan requires streaming decoder")
     if (type(plan) is not WirePlan or plan.provider_id != PROVIDER_ID
             or plan.model_id != MODEL_ID or type(plan.max_output_tokens) is not int
             or not 1 <= plan.max_output_tokens <= OUTPUT_TOKENS):

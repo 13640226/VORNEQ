@@ -41,7 +41,7 @@ class BoundRequest:
     reserved_units: int
 
 
-def _canonical_plan(plan):
+def _canonical_plan(plan, *, allow_stream=False):
     if (type(plan) is not WirePlan or type(plan.body) is not bytes
             or not 1 <= len(plan.body) <= 4096
             or plan.provider_id != TARIFF.provider_id or plan.model_id != TARIFF.model_id):
@@ -49,9 +49,12 @@ def _canonical_plan(plan):
     try:
         body = json.loads(plan.body)
         language = body["system"].removeprefix(claude_offline.SYSTEM + " Language: ")
+        stream = body["stream"]
+        if type(stream) is not bool or (stream and not allow_stream):
+            raise LabRefused("unsupported fixture stream mode")
         canonical = claude_offline.prepare(
             model_id=plan.model_id, question=body["messages"][0]["content"],
-            language=language, max_output_tokens=plan.max_output_tokens)
+            language=language, max_output_tokens=plan.max_output_tokens, stream=stream)
     except (ValueError, RuntimeError, TypeError, KeyError, IndexError, AttributeError):
         raise LabRefused("invalid fixture body") from None
     if canonical != plan:
@@ -59,13 +62,13 @@ def _canonical_plan(plan):
     return canonical
 
 
-def bind(plan, *, request_id, actor_id, tariff=TARIFF):
+def bind(plan, *, request_id, actor_id, tariff=TARIFF, allow_stream=False):
     """Only the fixed synthetic tariff is accepted; no caller-supplied rate."""
     if (type(request_id) is not uuid.UUID or request_id.version != 4
             or type(actor_id) is not int or not 1 <= actor_id <= 2**63 - 1
             or type(tariff) is not FixtureTariff or tariff != TARIFF):
         raise LabRefused("invalid fixture identity or tariff")
-    plan = _canonical_plan(plan)
+    plan = _canonical_plan(plan, allow_stream=allow_stream)
     body_hash = hashlib.sha256(plan.body).hexdigest()
     fields = ["VORNEQ_OFFLINE_DISPATCH_V1", str(request_id), actor_id,
               plan.provider_id, plan.model_id, "text_fixture", tariff.version,
