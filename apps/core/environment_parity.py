@@ -217,6 +217,7 @@ CATALOG: tuple[Var, ...] = (
     _v("VORNEQ_EXPECTED_STAGING_DB_USER", "tooling", "local"),
     _v("VORNEQ_FIXTURE_CLEANUP_LOCAL_TEST", "tooling", "local"),
     _v("VORNEQ_QUARANTINE_CI_DB_TEST_MODE", "tooling", "local"),
+    _v("VORNEQ_PROVIDER_RESTORE_WITNESS_LAB", "tooling", "local"),
     _v("VORNEQ_QUARANTINE_LOCAL_ONLY", "tooling", "local"),
 )
 CATALOG_BY_NAME = {item.name: item for item in CATALOG}
