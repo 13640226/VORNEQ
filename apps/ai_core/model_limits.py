@@ -29,7 +29,8 @@ from dataclasses import dataclass, field
 
 from django.conf import settings
 
-from apps.ai_core.provider_registry import CATALOG, NOT_VERIFIED, ModelDisabled, ModelUnavailable
+from apps.ai_core.provider_registry import (CATALOG, NOT_VERIFIED, ModelDisabled,
+                                            ModelUnavailable, ProviderDisabled)
 
 # --------------------------------------------------------------- Konstanten
 LEGACY_MESSAGE_CHARS = 200          # bisherige Produktgrenze (Fallback)
@@ -242,6 +243,8 @@ def chat_limits() -> ModelLimits:
     pricing, status, verified_at = None, NOT_VERIFIED, None
     try:
         spec = CATALOG.model(provider_id, model)
+    except ProviderDisabled:
+        return _legacy(environment, ["budget_provider_disabled"])
     except ModelDisabled:
         return _legacy(environment, ["budget_model_disabled"])
     except ModelUnavailable:
