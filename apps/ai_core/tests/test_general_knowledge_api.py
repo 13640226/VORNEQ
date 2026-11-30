@@ -7,7 +7,8 @@ class KnowledgePipelineApiTests(SimpleTestCase):
     @override_settings(VORNEQ_ENV="production",
                        VORNEQ_AI_GENERAL_KNOWLEDGE_ENABLED=True)
     def test_pipeline_preserves_ledger_wrapper_and_uncited_mode(self):
-        request = Mock()
+        # This is the legacy non-conversation HTTP path: no explicit model pin.
+        request = Mock(_vq_selected_model="")
         request.user.pk = 1
         with patch("apps.ai_core.views_global.ledger_enabled", return_value=True), \
              patch("apps.ai_core.views_global.reserve_global_request"), \

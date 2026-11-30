@@ -5,10 +5,9 @@ from unittest.mock import Mock, patch
 from django.db import IntegrityError, connection, transaction
 from django.db.migrations.executor import MigrationExecutor
 from django.test import SimpleTestCase, TransactionTestCase, override_settings
-from django.contrib.auth import get_user_model
+from django.conf import settings
 
 from apps.core import c02_message_feedback_0006_runner as runner
-from apps.ai_core.models import AIConversation, AIMessage, AIMessageFeedback
 
 SHA = "a" * 40
 ENV = {"VORNEQ_ENV": "development", "C02_FEEDBACK_0006_LAB": "YES"}
@@ -79,9 +78,17 @@ class PostgresRunnerTests(TransactionTestCase):
         return runner.run(connection, SHA, source_sha=lambda: SHA, mode=mode, environ=ENV)
 
     def synthetic(self):
-        user = get_user_model().objects.create_user(username="c02-lab-user")
-        conversation = AIConversation.objects.create(owner=user, title="Synthetic")
-        message = AIMessage.objects.create(conversation=conversation, sequence=1,
+        # The test deliberately runs at exactly schema 0006. Current ORM
+        # classes may contain later columns (e.g. selected_model in 0008).
+        # Use the historical registry so cascade and constraints are tested
+        # against the actual 0006 runtime model graph.
+        apps = MigrationExecutor(connection).loader.project_state([runner.TARGET]).apps
+        self.new_message = apps.get_model("ai_core", "AIMessage")
+        self.new_feedback = apps.get_model("ai_core", "AIMessageFeedback")
+        user = apps.get_model(settings.AUTH_USER_MODEL).objects.create(username="c02-lab-user")
+        conversation = apps.get_model("ai_core", "AIConversation").objects.create(
+            owner=user, title="Synthetic")
+        message = self.new_message.objects.create(conversation=conversation, sequence=1,
             role="assistant", content="Synthetic")
         return user, conversation, message
 
@@ -105,29 +112,29 @@ class PostgresRunnerTests(TransactionTestCase):
         _, conversation, message = self.synthetic()
         old_message = self.old.get_model("ai_core", "AIMessage")
         old_message.objects.get(pk=message.pk).delete()
-        self.assertFalse(AIMessage.objects.filter(pk=message.pk).exists())
-        new = AIMessage.objects.create(conversation=conversation, sequence=2,
+        self.assertFalse(self.new_message.objects.filter(pk=message.pk).exists())
+        new = self.new_message.objects.create(conversation=conversation, sequence=2,
                                       role="assistant", content="Synthetic")
-        AIMessageFeedback.objects.create(message=new, rating="like")
+        self.new_feedback.objects.create(message=new, rating="like")
         with self.assertRaises(IntegrityError):
             with transaction.atomic():
                 old_message.objects.get(pk=new.pk).delete()
                 connection.check_constraints()
-        self.assertTrue(AIMessageFeedback.objects.filter(message=new).exists())
+        self.assertTrue(self.new_feedback.objects.filter(message=new).exists())
         message_id = new.pk
         new.delete()
-        self.assertFalse(AIMessageFeedback.objects.filter(message_id=message_id).exists())
+        self.assertFalse(self.new_feedback.objects.filter(message_id=message_id).exists())
 
     def test_new_runtime_cascade_and_constraint(self):
         self.invoke("lab_commit")
         user, conversation, message = self.synthetic()
         with self.assertRaises(IntegrityError):
             with transaction.atomic():
-                AIMessageFeedback.objects.create(message=message, rating="invalid")
-        AIMessageFeedback.objects.create(message=message, rating="like")
+                self.new_feedback.objects.create(message=message, rating="invalid")
+        self.new_feedback.objects.create(message=message, rating="like")
         with override_settings(VORNEQ_AI_FEEDBACK_ENABLED=False):
             user.delete()
-        self.assertFalse(AIMessageFeedback.objects.filter(message_id=message.pk).exists())
+        self.assertFalse(self.new_feedback.objects.filter(message_id=message.pk).exists())
 
 
     def test_concurrent_migration_lock_refuses(self):
