@@ -10,6 +10,8 @@ from apps.ai_core.providers.exceptions import GatewayError
 from apps.ai_core.providers.openai_responses import build_request_payload, build_request_payload_v2, build_knowledge_payload
 from apps.ai_ledger import service as ledger
 from apps.ai_ledger.call_authorization import authorized_paid_call
+from apps.ai_ledger import production_pilot
+from django.conf import settings
 
 _logger = logging.getLogger(__name__)
 
@@ -64,13 +66,20 @@ class BudgetedProvider:
 
 
     def generate_knowledge(self, *, question, language, prior_turns=()):
+        pilot_active = (getattr(settings, "VORNEQ_ENV", None) == "production"
+                        and production_pilot.configured())
+        if pilot_active and prior_turns:
+            raise ledger.LedgerUnavailable("pilot requires an empty history")
         payload = build_knowledge_payload(question, language, prior_turns=prior_turns)
         instructions = self.inner.knowledge_instructions(language)
         input_bytes = len(instructions.encode("utf-8")) + len(payload.encode("utf-8"))
         self.inner.check_context_budget(input_bytes)
+        pilot = {}
+        if pilot_active:
+            pilot["pilot_payload_sha256"] = production_pilot.payload_digest(instructions, payload)
         reservation = ledger.reserve(actor_id=self.actor_id, model=self.inner.model,
                                      input_bytes=input_bytes,
-                                     max_output_tokens=self.inner.max_output_tokens)
+                                     max_output_tokens=self.inner.max_output_tokens, **pilot)
         self.last_reservation = reservation
         self.inner.last_usage = None
         try:
