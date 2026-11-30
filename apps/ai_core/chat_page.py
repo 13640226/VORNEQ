@@ -41,6 +41,11 @@ def history_available_for(user):
     if not (getattr(settings, "VORNEQ_AI_CONVERSATIONS_ENABLED", False) is True
             and may_start(user)):
         return False
+    return history_runtime_ready()
+
+
+def history_runtime_ready():
+    """Actor-independent runtime part of the history gate (CONFIG-01A reuses it)."""
     env = settings.VORNEQ_ENV
     if env == "development":
         return not hosted_runtime()

@@ -35,3 +35,29 @@ deployment evidence, use the reviewed new-commit recovery path in
 `scripts/deploy_control.py` and the owner-run official Deploy workflow.
 No diagnostic command performs a deployment, migration, paid request, ledger
 reservation, storage access, or configuration mutation.
+
+## CONFIG-01A: wirksame Chat-Konfiguration
+
+Es gibt keinen neuen Befehl. Die bestehenden Berichte enthalten denselben
+Abschnitt `chat_configuration` (`apps/ai_core/release_diagnostics.py`,
+`chat_configuration()`):
+
+```sh
+python manage.py ai_gateway_report --json          # jede Umgebung, ohne Datenbank
+python manage.py audit_runtime --environment staging --expected-sha FULL_SHA
+```
+
+Der Abschnitt nutzt die echten Laufzeit-Prädikate (`global_ai_available`,
+`_chat_checks`, `streaming.enabled`, `history_runtime_ready`, `chat_limits`
+usw.) und meldet Abweichungen zwischen Diagnose und Gate als
+`DIAGNOSTIC_POLICY_DRIFT` (Status `BLOCKED`). Im Modus
+`VORNEQ_AI_CHAT_FOLLOW_OWNER_DEPLOYMENTS` wird kein netzwerkgebundenes Gate
+aufgerufen; Release und Verfügbarkeit bleiben `NOT_VERIFIED`.
+
+Ebenen je Komponente: `requested` (Variable gesetzt, nie ihr Wert),
+`configured` (Django-Setting), `status` (`ENABLED`, `DISABLED`, `BLOCKED`,
+`NOT_VERIFIED`, `NOT_APPLICABLE`). Grenzen zeigen den Legacy-Fallback
+(200 Zeichen / 2048 Bytes) samt Grund. Akteur, Provider und Schema bleiben
+`NOT_VERIFIED`; der Migrationsstand steht im Abschnitt
+`application_migrations` von `audit_runtime`. Der Bericht ist keine
+Freigabe und erzeugt keine Zahlungs- oder Aufrufberechtigung.
