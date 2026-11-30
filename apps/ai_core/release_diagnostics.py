@@ -315,10 +315,15 @@ def chat_configuration():
                                feedback.enabled() and history_ready,
                                ["CONVERSATIONS_DISABLED"] if not conversations
                                else ["HISTORY_RUNTIME_IDENTITY_INVALID"]),
-        "streaming": depends(streaming.enabled()),
+        "streaming": depends(streaming.enabled(),
+                             conversations and (not hosted_env or request_recovery.enabled()),
+                             [r for r, missing in (
+                                 ("CONVERSATIONS_DISABLED", not conversations),
+                                 ("RECOVERY_DISABLED", hosted_env and not request_recovery.enabled()),
+                             ) if missing]),
         "recovery": (_component(request_recovery.enabled(), request_recovery.enabled())
                      if hosted_env else _component(False, NOT_APPLICABLE)),
-        "chat_jobs": depends(chat_jobs.enabled(), ["WORKER_HEALTH_NOT_VERIFIED"]),
+        "chat_jobs": dict(depends(chat_jobs.enabled()), worker_health=NOT_VERIFIED),
         "general_knowledge": depends(_flag("VORNEQ_AI_GENERAL_KNOWLEDGE_ENABLED")),
         "web_retrieval": dict(depends(True, bool(providers), ["INVALID_PROVIDER_CONFIGURATION"]),
                               providers=providers),
@@ -354,6 +359,8 @@ def chat_configuration():
             "input_byte_limit": limits.get("max_request_bytes"),
             "input_token_budget": limits.get("max_input_tokens"),
             "output_token_budget": limits.get("effective_output_tokens"),
+            "pipeline_output_tokens": limits.get("pipeline_output_tokens"),
+            "pipeline_output_source": limits.get("pipeline_output_source"),
             "context_window": limits.get("context_window"),
             "source": limits.get("source"),
             "legacy_fallback": legacy,

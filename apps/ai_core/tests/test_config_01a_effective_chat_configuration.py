@@ -91,6 +91,15 @@ class DevelopmentTests(SimpleTestCase):
         for key in ("actor", "provider", "schema"):
             self.assertEqual(data["authorization"][key], "NOT_VERIFIED")
 
+    @override_settings(**dict(DEV_READY, VORNEQ_AI_CONVERSATIONS_ENABLED=False,
+                              VORNEQ_AI_CHAT_JOBS_ENABLED=True))
+    def test_streaming_requires_conversations_and_worker_health_is_unverified(self):
+        data = report()
+        self.assertEqual(data["components"]["streaming"]["status"], "BLOCKED")
+        self.assertIn("CONVERSATIONS_DISABLED", data["components"]["streaming"]["reasons"])
+        self.assertEqual(data["components"]["chat_jobs"]["worker_health"], "NOT_VERIFIED")
+        self.assertIsInstance(data["limits"]["pipeline_output_tokens"], int)
+
     @override_settings(**dict(DEV_READY, VORNEQ_AI_EMERGENCY_STOP=True))
     def test_emergency_stop_dominates(self):
         data = report()
