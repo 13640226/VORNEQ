@@ -888,6 +888,90 @@
         return { ok: response.ok, status: response.status, data };
       }
       function detailUrl(id) { return endpoint + id + "/"; }
+      const filesPanel = root.querySelector("[data-vq-attachments]");
+      const fileInput = filesPanel?.querySelector("[data-vq-file-input]");
+      const fileUpload = filesPanel?.querySelector("[data-vq-file-upload]");
+      const fileStatus = filesPanel?.querySelector("[data-vq-file-status]");
+      const fileList = filesPanel?.querySelector("[data-vq-file-list]");
+      const filePreview = filesPanel?.querySelector("[data-vq-file-preview]");
+      let fileGeneration = 0;
+      const fileTypes = {pdf:"application/pdf",docx:"application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        xlsx:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",png:"image/png",jpg:"image/jpeg",jpeg:"image/jpeg"};
+      async function refreshFiles(conversation) {
+        if (!filesPanel) return;
+        const generation = ++fileGeneration;
+        filesPanel.hidden = !conversation;
+        fileInput.value = "";
+        fileInput.disabled = fileUpload.disabled = !conversation || Boolean(conversation.archived);
+        fileList.replaceChildren();
+        filePreview.hidden = true;
+        filePreview.textContent = "";
+        fileStatus.textContent = "";
+        if (!conversation || !uuidPattern.test(String(conversation.id))) return;
+        const url = detailUrl(conversation.id) + "attachments/";
+        try {
+          const result = await api("GET", url);
+          if (generation !== fileGeneration) return;
+          if (!result.ok || !Array.isArray(result.data?.attachments)) throw new Error("file list unavailable");
+          if (!result.data.attachments.length) fileStatus.textContent = filesPanel.dataset.empty;
+          for (const file of result.data.attachments) {
+            if (!uuidPattern.test(String(file.id))) continue;
+            const li = document.createElement("li"), name = document.createElement("span");
+            name.textContent = String(file.filename || "");
+            name.dir = "auto";
+            li.append(name);
+            for (const action of ["inspect","remove"]) {
+              const button = document.createElement("button");
+              button.type = "button";
+              button.textContent = filesPanel.dataset[action];
+              button.addEventListener("click", async () => {
+                if (generation !== fileGeneration) return;
+                button.disabled = true;
+                try {
+                  const item = await api(action === "remove" ? "DELETE" : "GET", url + file.id + "/");
+                  if (generation !== fileGeneration) return;
+                  if (!item.ok) throw new Error("file unavailable");
+                  if (action === "remove") { refreshFiles(current); return; }
+                  if (!Array.isArray(item.data?.sections)) throw new Error("invalid file");
+                  filePreview.textContent = item.data.sections.map(s => s.locator + "\n" + s.text).join("\n\n");
+                  filePreview.hidden = false;
+                } catch (_error) {
+                  if (generation === fileGeneration) fileStatus.textContent = filesPanel.dataset.error;
+                } finally { button.disabled = false; }
+              });
+              li.append(button);
+            }
+            fileList.append(li);
+          }
+        } catch (_error) {
+          if (generation === fileGeneration) fileStatus.textContent = filesPanel.dataset.error;
+        }
+      }
+      if (fileUpload) fileUpload.addEventListener("click", async () => {
+        if (!current || current.archived || !uuidPattern.test(String(current.id)) || fileUpload.disabled) return;
+        const file = fileInput.files?.[0], generation = fileGeneration;
+        const kind = file?.name.split(".").pop().toLowerCase();
+        if (!file || !Object.hasOwn(fileTypes, kind) || !file.size || file.size > 4 * 1024 * 1024) {
+          fileStatus.textContent = filesPanel.dataset.error; return;
+        }
+        fileUpload.disabled = fileInput.disabled = true;
+        fileStatus.textContent = filesPanel.dataset.working;
+        try {
+          const response = await fetch(detailUrl(current.id) + "attachments/", {
+            method:"POST", credentials:"same-origin", cache:"no-store", redirect:"error",
+            headers:{"Accept":"application/json","X-CSRFToken":token.value,
+              "Content-Type":fileTypes[kind],"X-Vorneq-Filename":encodeURIComponent(file.name)}, body:file
+          });
+          if (generation !== fileGeneration) return;
+          if (!response.ok) throw new Error("file refused");
+          refreshFiles(current);
+        } catch (_error) {
+          if (generation === fileGeneration) {
+            fileStatus.textContent = filesPanel.dataset.error;
+            fileUpload.disabled = fileInput.disabled = false;
+          }
+        }
+      });
       function setUrl(id) {
         const url = new URL(window.location.href);
         if (id) url.searchParams.set("c", id); else url.searchParams.delete("c");
@@ -904,6 +988,7 @@
       }
       function showBar(conversation) {
         current = conversation;
+        refreshFiles(conversation);
         setModelForConversation(conversation);
         bar.hidden = !conversation;
         if (!conversation) return;

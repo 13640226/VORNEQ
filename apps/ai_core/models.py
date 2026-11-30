@@ -344,3 +344,19 @@ class AIMessageFeedback(models.Model):
             models.CheckConstraint(condition=Q(rating__in=["like", "dislike"]),
                                    name="ai_msg_feedback_rating_valid"),
         ]
+
+
+class AIConversationAttachment(models.Model):
+    """Private extracted content; authorization derives only from conversation.owner."""
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    conversation = models.ForeignKey(AIConversation, on_delete=models.CASCADE, related_name="attachments")
+    filename = models.CharField(max_length=160)
+    mime_type = models.CharField(max_length=120)
+    byte_size = models.PositiveIntegerField()
+    sha256 = models.CharField(max_length=64)
+    extraction_kind = models.CharField(max_length=20)
+    sections = models.JSONField(default=list)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        indexes = [models.Index(fields=["conversation", "created_at"], name="ai_attach_conv_time_idx")]

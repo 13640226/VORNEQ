@@ -22,7 +22,7 @@ cp -r /src /tmp/app
 cd /tmp/app
 
 python -m venv /tmp/venv
-/tmp/venv/bin/pip install --no-index --find-links /w --require-hashes --only-binary=:all: -r /lock
+/tmp/venv/bin/pip install --no-index --find-links /w --require-hashes --only-binary=:all: -r /lock -r /src/requirements-file-intake.lock
 PATH=/tmp/venv/bin:$PATH
 export PATH
 
