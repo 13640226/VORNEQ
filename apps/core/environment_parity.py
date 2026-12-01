@@ -119,6 +119,11 @@ CATALOG: tuple[Var, ...] = (
     _v("VORNEQ_AI_MODEL_SELECTION_ENABLED", "flag", parity="staging_first"),
     _v("VORNEQ_AI_FILE_INTAKE_ENABLED", "flag", "local"),
     _v("VORNEQ_AI_FEEDBACK_ENABLED", "flag", parity="staging_first"),
+    # MEMORY-01: default OFF; all hosted activation remains separate.
+    _v("VORNEQ_MEMORY_ENABLED", "flag", parity="staging_first"),
+    _v("VORNEQ_MEMORY_RETRIEVAL_ENABLED", "flag", parity="staging_first"),
+    _v("VORNEQ_MEMORY_CONTEXT_ENABLED", "flag", parity="staging_first"),
+    _v("VORNEQ_MEMORY_EMBEDDING_PROVIDER", "config", parity="must_match"),
     _v("VORNEQ_AI_CONVERSATIONS_ACTOR_POLICY", "config", parity="allowed_difference"),
     _v("VORNEQ_AI_CONVERSATIONS_ALLOWED_USER_IDS", "allowlist"),
     _v("VORNEQ_AI_CONTEXT_RETRIEVAL_ENABLED", "flag", parity="staging_first"),
@@ -259,7 +264,15 @@ def describe_variable(var: Var, environ, release):
         return entry
     entry["state"] = "PRESENT"
     if var.kind == "flag":
-        entry["value"] = _flag_value(raw)
+        if var.name in {"VORNEQ_MEMORY_ENABLED", "VORNEQ_MEMORY_RETRIEVAL_ENABLED",
+                        "VORNEQ_MEMORY_CONTEXT_ENABLED"}:
+            # Match the strict settings parser: only literal "true" enables.
+            entry["value"] = True if raw == "true" else False if raw in ("", "false") else "INVALID"
+        else:
+            entry["value"] = _flag_value(raw)
+    elif var.name == "VORNEQ_MEMORY_EMBEDDING_PROVIDER":
+        # No paid provider exists; do not echo arbitrary malformed values.
+        entry["value"] = "mock" if raw == "mock" else "INVALID"
     elif var.kind == "pin":
         value = raw.strip().lower()
         if not _SHA.fullmatch(value):

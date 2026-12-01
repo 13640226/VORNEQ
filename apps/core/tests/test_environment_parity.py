@@ -43,6 +43,25 @@ class CatalogTests(SimpleTestCase):
         missing = sorted(_code_variables() - set(parity.CATALOG_BY_NAME) - {"VORNEQ_RELEASE", "DJANGO_SETTINGS_MODULE"})
         self.assertEqual(missing, [], "Neue Umgebungsvariable ohne Katalogeintrag (Drift-Schutz)")
 
+    def test_memory_catalog_matches_strict_settings_and_redacts_invalid_provider(self):
+        for name in ("VORNEQ_MEMORY_ENABLED", "VORNEQ_MEMORY_RETRIEVAL_ENABLED",
+                     "VORNEQ_MEMORY_CONTEXT_ENABLED"):
+            var = parity.CATALOG_BY_NAME[name]
+            self.assertEqual((var.kind, var.scope, var.parity),
+                             ("flag", "shared", "staging_first"))
+            for raw, expected in (("true", True), ("false", False), ("", False),
+                                  ("TRUE", "INVALID"), ("1", "INVALID"), (" true ", "INVALID")):
+                with self.subTest(name=name, raw=raw):
+                    self.assertEqual(parity.describe_variable(var, {name: raw}, RELEASE)["value"], expected)
+            self.assertEqual(parity.describe_variable(var, {}, RELEASE)["state"], "MISSING")
+        name = "VORNEQ_MEMORY_EMBEDDING_PROVIDER"
+        var = parity.CATALOG_BY_NAME[name]
+        self.assertEqual((var.kind, var.scope, var.parity), ("config", "shared", "must_match"))
+        self.assertEqual(parity.describe_variable(var, {name: "mock"}, RELEASE)["value"], "mock")
+        invalid = parity.describe_variable(var, {name: "synthetic-sensitive-value"}, RELEASE)
+        self.assertEqual(invalid["value"], "INVALID")
+        self.assertNotIn("synthetic-sensitive-value", json.dumps(invalid))
+
     def test_provider_restore_witness_is_local_tooling_and_redacted(self):
         name = "VORNEQ_PROVIDER_RESTORE_WITNESS_LAB"
         var = parity.CATALOG_BY_NAME[name]
