@@ -27,6 +27,7 @@ from django.db.models import Count, F, Q, Sum
 from django.utils import timezone
 
 from apps.ai_core.engine.budget import BudgetExceeded
+from apps.ai_ledger.production_pilot import read_pilot
 
 LEDGER_ALIAS = "ai_ledger"
 INPUT_OVERHEAD_TOKENS = 2000     # message framing + structured-output schema (conservative)
@@ -178,7 +179,7 @@ def _verify_identity(expected_db_name: str):
 
 
 def reserve(*, actor_id: int, model: str, input_bytes: int, max_output_tokens: int,
-            reservation_id=None) -> Reservation:
+            reservation_id=None, pilot_payload_sha256=None) -> Reservation:
     """Reserve for the CURRENT runtime (environment, Render service and SHA).
 
     ``reservation_id`` (V7-03.1a, optional UUIDv4): vom Aufrufer VOR der Reservierung
@@ -205,7 +206,8 @@ def reserve(*, actor_id: int, model: str, input_bytes: int, max_output_tokens: i
         service_id=os.environ.get("RENDER_SERVICE_ID", ""),
         git_sha=os.environ.get("RENDER_GIT_COMMIT", ""), actor_id=actor_id, model=model,
         input_bytes=input_bytes, max_output_tokens=max_output_tokens, staging_daily=staging_daily,
-        reservation_id=reservation_id)
+        reservation_id=reservation_id,
+        **({"pilot_payload_sha256": pilot_payload_sha256} if pilot_payload_sha256 is not None else {}))
 
 
 _WORKER_SERVICE = re.compile(r"srv-[a-z0-9]{20,32}\Z")
@@ -317,7 +319,7 @@ def reserve_prepaid_image(config: LedgerConfig, *, service_id, git_sha, actor_id
 
 def reserve_with_config(config: LedgerConfig, *, environment, service_id, git_sha, actor_id, model,
                         input_bytes, max_output_tokens, staging_daily=None, image_only=False,
-                        reservation_id=None) -> Reservation:
+                        reservation_id=None, pilot_payload_sha256=None) -> Reservation:
     from apps.ai_ledger.models import BudgetAccount, BudgetReservation
 
     if not _approved_client(config, environment, service_id, git_sha):
@@ -352,6 +354,24 @@ def reserve_with_config(config: LedgerConfig, *, environment, service_id, git_sh
                 input_bytes=input_bytes, max_output_tokens=max_output_tokens,
                 input_price=account.input_price_micro_per_mtok,
                 output_price=account.output_price_micro_per_mtok)
+            # Admission, ceiling and one-use receipt share the account lock.
+            if environment == "production":
+                pilot = read_pilot()
+                if pilot is not None:
+                    if image_only or reservation_id is not None:
+                        raise LedgerUnavailable("pilot requires synchronous text reservation")
+                    pilot.verify(git_sha=git_sha, actor_id=actor_id, model=model,
+                                 amount=amount, max_output_tokens=max_output_tokens,
+                                 payload_sha256=pilot_payload_sha256)
+                    if (account.reserved_micro != 0 or
+                            BudgetReservation.objects.using(LEDGER_ALIAS).filter(
+                                account=account, status=BudgetReservation.RESERVED).exists()):
+                        raise LedgerUnavailable("pilot requires an idle account")
+                    reservation_id = pilot.receipt_id
+                    if BudgetReservation.objects.using(LEDGER_ALIAS).filter(pk=reservation_id).exists():
+                        raise LedgerUnavailable("pilot grant already consumed")
+                elif pilot_payload_sha256 is not None:
+                    raise LedgerUnavailable("pilot configuration disappeared")
             if account.remaining_micro() < amount:
                 raise BudgetExhausted("shared prepaid allowance exhausted")
             if staging_daily is not None:
