@@ -108,6 +108,7 @@ INSTALLED_APPS = [
     "apps.search.apps.SearchConfig",
     "apps.ai_core.apps.AICoreConfig",
     "apps.ai_ledger.apps.AILedgerConfig",
+    "apps.memory.apps.MemoryConfig",
 ]
 
 
@@ -547,6 +548,16 @@ VORNEQ_AI_CONVERSATIONS_PER_USER = 200
 VORNEQ_AI_CONVERSATION_TRASH_DAYS = 30
 VORNEQ_AI_CONTEXT_TURNS = 6
 VORNEQ_AI_CONTEXT_MAX_CHARS = 3000
+# MEMORY-01 (docs/ai/MEMORY_01_DESIGN.md): default OFF in every environment, only
+# the exact value "true" enables a layer; each layer requires the previous one
+# (apps/memory/flags.py). Schema memory.0001 must exist before enabling. No flag
+# authorizes a paid provider; the embedding provider is mock-only.
+VORNEQ_MEMORY_ENABLED = os.environ.get("VORNEQ_MEMORY_ENABLED", "") == "true"
+VORNEQ_MEMORY_RETRIEVAL_ENABLED = os.environ.get("VORNEQ_MEMORY_RETRIEVAL_ENABLED", "") == "true"
+VORNEQ_MEMORY_CONTEXT_ENABLED = os.environ.get("VORNEQ_MEMORY_CONTEXT_ENABLED", "") == "true"
+VORNEQ_MEMORY_AUTO_CAPTURE_ENABLED = False  # reserved; not implemented
+VORNEQ_MEMORY_EMBEDDING_PROVIDER = os.environ.get("VORNEQ_MEMORY_EMBEDDING_PROVIDER", "mock")
+VORNEQ_MEMORY_LIMITS = {}
 # V3 response engine: opt-in only for development or staging, never Production.
 VORNEQ_AI_RESPONSE_V3_ENABLED = (
     VORNEQ_ENV in ("development", "staging")

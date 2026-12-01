@@ -184,8 +184,16 @@ class DisposablePostgresRunnerTests(TransactionTestCase):
             self.skipTest("PostgreSQL-only integration")
 
     def _exercise(self, commit):
-        MigrationExecutor(connection).migrate([("ai_core", "0002_aichatrequestguard")])
+        executor = MigrationExecutor(connection)
+        # Reversing 0003 also reverses cross-app dependents (e.g. memory.0001).
+        # Capture the complete initially applied graph, not just ai_core leaves.
+        applied_before = set(executor.loader.applied_migrations)
+        restore_targets = [node for node in executor.loader.graph.leaf_nodes()
+                           if node in applied_before]
+        self.assertIn(("memory", "0001_initial"), restore_targets)
         try:
+            executor.migrate([("ai_core", "0002_aichatrequestguard")])
+            self.assertNotIn("memory_memoryconsent", connection.introspection.table_names())
             with connection.cursor() as cursor:
                 cursor.execute("SELECT current_database(), current_user")
                 dbname, role = cursor.fetchone()
@@ -203,10 +211,16 @@ class DisposablePostgresRunnerTests(TransactionTestCase):
                 self.assertTrue(response["pending"])
                 runner._state(connection, runner.PRE_HISTORY, runner.PRE_TABLES)
         finally:
-            # Restore the newest ai_core schema (not only 0003): later migrations
-            # (e.g. 0004 image tables) must exist for subsequent TransactionTestCases.
+            # Restore every initially applied leaf, including cross-app dependents.
+            # This is Django's disposable test database only, never a live runner.
             executor = MigrationExecutor(connection)
-            executor.migrate(executor.loader.graph.leaf_nodes("ai_core"))
+            executor.migrate(restore_targets)
+            executor = MigrationExecutor(connection)
+            self.assertEqual(set(executor.loader.applied_migrations), applied_before)
+            self.assertFalse(executor.migration_plan(restore_targets))
+            tables = set(connection.introspection.table_names())
+            self.assertIn("memory_memoryconsent", tables)
+            self.assertIn("memory_memoryrecord", tables)
 
     def test_rehearsal_rollback(self):
         self._exercise(commit=False)
