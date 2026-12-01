@@ -27,6 +27,7 @@ def main():
     names = (
         "config.tests.test_worker_github_anchor_adapter_lab",
         "config.tests.test_ops06b_migration_anchor_lab",
+        "config.tests.test_ops06b_github_transport_candidate",
         "config.tests.test_worker_operational_anchor_lab",
         "config.tests.test_worker_external_anchor_lab",
         "config.tests.test_worker_hosted_policy",
@@ -43,7 +44,7 @@ def main():
         for warning in leaks:
             print("RESOURCE_WARNING:", warning.message, file=sys.stderr)
         raise Hold("OPERATIONAL_ANCHOR_RESOURCE_LEAK")
-    if not result.wasSuccessful() or result.skipped or result.testsRun < 85:
+    if not result.wasSuccessful() or result.skipped or result.testsRun < 101:
         raise Hold("OPERATIONAL_ANCHOR_REGRESSION_FAILED")
     print("SQLITE_RESOURCE_WARNINGS_ZERO")
     print("OPERATIONAL_ANCHOR_CI_PASS LIVE_RELEASE_HOLD")
