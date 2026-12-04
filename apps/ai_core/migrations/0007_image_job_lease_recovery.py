@@ -4,6 +4,21 @@ from django.conf import settings
 from django.db import migrations, models
 
 
+def refuse_lease_evidence_rollback(apps, schema_editor):
+    job = apps.get_model("ai_core", "AIImageJob")
+    alias = schema_editor.connection.alias
+    if schema_editor.connection.vendor == "postgresql":
+        schema_editor.execute("LOCK TABLE " + schema_editor.quote_name(job._meta.db_table) + " IN ACCESS EXCLUSIVE MODE")
+    evidence = (
+        models.Q(fencing_token__gt=0) | ~models.Q(worker_id="") |
+        ~models.Q(ledger_state="none") | models.Q(claimed_at__isnull=False) |
+        models.Q(dispatch_intent_at__isnull=False) | models.Q(heartbeat_at__isnull=False) |
+        models.Q(lease_until__isnull=False)
+    )
+    if job.objects.using(alias).filter(evidence).exists():
+        raise RuntimeError("image lease evidence must not be discarded")
+
+
 class Migration(migrations.Migration):
 
     dependencies = [
@@ -59,4 +74,5 @@ class Migration(migrations.Migration):
             model_name='aiimagejob',
             constraint=models.CheckConstraint(condition=models.Q(models.Q(('status', 'running'), _negated=True), ('fencing_token', 0), models.Q(('lease_until__isnull', False), models.Q(('worker_id', ''), _negated=True)), _connector='OR'), name='ai_image_running_has_lease'),
         ),
+        migrations.RunPython(migrations.RunPython.noop, refuse_lease_evidence_rollback),
     ]

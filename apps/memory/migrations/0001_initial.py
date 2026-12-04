@@ -6,6 +6,16 @@ from django.conf import settings
 from django.db import migrations, models
 
 
+def refuse_populated_memory_rollback(apps, schema_editor):
+    alias = schema_editor.connection.alias
+    models_to_check = [apps.get_model("memory", name) for name in ("MemoryConsent", "MemoryRecord")]
+    if schema_editor.connection.vendor == "postgresql":
+        tables = ", ".join(sorted(schema_editor.quote_name(m._meta.db_table) for m in models_to_check))
+        schema_editor.execute("LOCK TABLE " + tables + " IN ACCESS EXCLUSIVE MODE")
+    if any(m.objects.using(alias).exists() for m in models_to_check):
+        raise RuntimeError("populated memory must not be discarded")
+
+
 class Migration(migrations.Migration):
 
     initial = True
@@ -59,4 +69,5 @@ class Migration(migrations.Migration):
                 'constraints': [models.CheckConstraint(condition=models.Q(models.Q(('conversation__isnull', True), ('scope', 'user')), models.Q(('conversation__isnull', False), ('scope', 'conversation')), _connector='OR'), name='memory_scope_conversation_valid'), models.CheckConstraint(condition=models.Q(('importance__lte', 10)), name='memory_importance_range'), models.CheckConstraint(condition=models.Q(('source_type__in', ['manual'])), name='memory_source_type_valid'), models.UniqueConstraint(condition=models.Q(('deleted_at__isnull', True), ('scope', 'user')), fields=('owner', 'content_hash'), name='memory_unique_live_user'), models.UniqueConstraint(condition=models.Q(('deleted_at__isnull', True), ('scope', 'conversation')), fields=('owner', 'conversation', 'content_hash'), name='memory_unique_live_conversation')],
             },
         ),
+        migrations.RunPython(migrations.RunPython.noop, refuse_populated_memory_rollback),
     ]
