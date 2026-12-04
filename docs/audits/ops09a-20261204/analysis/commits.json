@@ -1,0 +1,443 @@
+{
+ "047394392103": {
+  "full_sha": "04739439210350814f9c7e7ffcc3218235296a14",
+  "committed_utc": "2026-11-20T01:06:41Z",
+  "message_first_line": "docs(ai): waive human independent review for staging image 0004 only (#664)",
+  "in_main": true,
+  "compare_status": "ahead"
+ },
+ "08a1cabee221": {
+  "full_sha": "08a1cabee2218c7ad3079a27e780e45052452f93",
+  "committed_utc": "2026-11-22T01:33:17Z",
+  "message_first_line": "Merge pull request #682 from 13640226/feat/image-persistent-prepaid-20261122",
+  "in_main": true,
+  "compare_status": "ahead"
+ },
+ "0cb0c8dc9391": {
+  "full_sha": "0cb0c8dc939138aa196f44ea49e367d18fb08507",
+  "committed_utc": "2026-11-13T22:30:55Z",
+  "message_first_line": "fix(ai): staging-only 2048-token structured grounding and concise instructions (#602)",
+  "in_main": true,
+  "compare_status": "ahead"
+ },
+ "0f3eb4b4841d": {
+  "full_sha": "0f3eb4b4841d03c7eb71722fbeca28cc6fda2e05",
+  "committed_utc": "2026-11-17T20:59:41Z",
+  "message_first_line": "fix(ai): harden model citation source ID instructions and fail-closed tests (#645)",
+  "in_main": true,
+  "compare_status": "ahead"
+ },
+ "1028ac7306ef": {
+  "full_sha": "1028ac7306ef751da4cdab74a1cc08342bc793d8",
+  "committed_utc": "2026-11-23T23:56:01Z",
+  "message_first_line": "fix(nav): compact mobile header into two rows (#724)",
+  "in_main": true,
+  "compare_status": "ahead"
+ },
+ "10563f4f21b9": {
+  "full_sha": "10563f4f21b9a2ffd9500b33fda269b6b88ec409",
+  "committed_utc": "2026-11-20T18:06:58Z",
+  "message_first_line": "fix(image): R2-Signed-URLs mit SigV4 (region auto) statt SigV2 (#669)",
+  "in_main": true,
+  "compare_status": "ahead"
+ },
+ "18793411bdd1": {
+  "full_sha": "18793411bdd1e99583e7de9ca1eeb2f995506807",
+  "committed_utc": "2026-11-23T11:26:14Z",
+  "message_first_line": "Merge pull request #707 from 13640226/fix/image-production-preview-input-20261123",
+  "in_main": true,
+  "compare_status": "ahead"
+ },
+ "18a537ff3766": {
+  "full_sha": "18a537ff3766726a5121cf1fed0d7ce37a396366",
+  "committed_utc": "2026-11-18T12:54:39Z",
+  "message_first_line": "fix(ai): safe provider response parsing and exact citation quote hints (#649)",
+  "in_main": true,
+  "compare_status": "ahead"
+ },
+ "1b533a46c9e0": {
+  "full_sha": "1b533a46c9e0c1eac219dbc8aa6a9a078304567b",
+  "committed_utc": "2026-11-16T10:44:29Z",
+  "message_first_line": "feat(c02): propose strictly guarded one-use production runner enablement (#631)",
+  "in_main": true,
+  "compare_status": "ahead"
+ },
+ "1bcdb92d0f81": {
+  "full_sha": "1bcdb92d0f8114317894c774598450973e0479d5",
+  "committed_utc": "2026-11-20T04:52:37Z",
+  "message_first_line": "feat(image): prepare mock-only staging Worker identity (#667)",
+  "in_main": true,
+  "compare_status": "ahead"
+ },
+ "1c0f38b87130": {
+  "full_sha": "1c0f38b871309b1d48deaf54bf86e81796e320ac",
+  "committed_utc": "2026-11-06T13:33:43Z",
+  "message_first_line": "Merge pull request #538 from 13640226/review/homepage-v3-1-local-evidence-20261106",
+  "in_main": true,
+  "compare_status": "ahead"
+ },
+ "1e2606de3d9a": {
+  "full_sha": "1e2606de3d9ac7035bffcb39cee6bc0eff486596",
+  "committed_utc": "2026-11-10T14:21:51Z",
+  "message_first_line": "feat(capabilities): add fail-closed staging actor binding diagnostic (#570)",
+  "in_main": true,
+  "compare_status": "ahead"
+ },
+ "1f735d8a48e5": {
+  "full_sha": "1f735d8a48e53e3d39028dadd16909741b3d2a89",
+  "committed_utc": "2026-11-17T22:26:01Z",
+  "message_first_line": "fix(ai): Production 60s provider and 100s Gunicorn timeout headroom (#647)",
+  "in_main": true,
+  "compare_status": "ahead"
+ },
+ "22a805a19596": {
+  "full_sha": "22a805a19596100dbd8d7c23bc3a75f489f719ba",
+  "committed_utc": "2026-11-22T22:40:29Z",
+  "message_first_line": "Merge pull request #692 from 13640226/fix/homepage-remove-duplicate-ai-handoff-20261122",
+  "in_main": true,
+  "compare_status": "ahead"
+ },
+ "28672758efdc": {
+  "full_sha": "28672758efdc5fd7a7d49a23fc443eba9a4a7d02",
+  "committed_utc": "2026-11-19T16:31:14Z",
+  "message_first_line": "fix(marketplace): prevent mobile responsive overflow at large text sizes (#659)",
+  "in_main": true,
+  "compare_status": "ahead"
+ },
+ "3236441923eb": {
+  "full_sha": "3236441923eb1a1ea5f78b83d747532c5bb8da99",
+  "committed_utc": "2026-11-14T18:58:48Z",
+  "message_first_line": "fix(ai-ledger): remove legacy 100 USD provisioning ceiling while preserving prepaid checks (#612)",
+  "in_main": true,
+  "compare_status": "ahead"
+ },
+ "32c29b578143": {
+  "full_sha": "32c29b578143655a299a364e18eb51fc119fa6c2",
+  "committed_utc": "2026-11-23T05:34:12Z",
+  "message_first_line": "fix(ai): add safe production chat gate diagnostics (#700)",
+  "in_main": true,
+  "compare_status": "ahead"
+ },
+ "36011a69415d": {
+  "full_sha": "36011a69415d6bd1df1ada4b54f262baaeb7e5b7",
+  "committed_utc": "2026-11-11T17:49:00Z",
+  "message_first_line": "docs(audit): add safe synthetic product provenance audit (#577)",
+  "in_main": true,
+  "compare_status": "ahead"
+ },
+ "37b2ce05ae59": {
+  "full_sha": "37b2ce05ae59f984fd9181aa25395d098d24879f",
+  "committed_utc": "2026-11-15T22:20:54Z",
+  "message_first_line": "feat(c02): add fail-closed Stage C runner and operational URL binding (#629)",
+  "in_main": true,
+  "compare_status": "ahead"
+ },
+ "3a1ca4ef4636": {
+  "full_sha": "3a1ca4ef4636d07e7257e96c08458b0cde57657e",
+  "committed_utc": "2026-11-15T09:16:11Z",
+  "message_first_line": "test(ai-ledger): stabilize C15 concurrent reserve settlement (#618)",
+  "in_main": true,
+  "compare_status": "ahead"
+ },
+ "3c24668cf7eb": {
+  "full_sha": "3c24668cf7eb55c4bb84276a21b5963a815f5ead",
+  "committed_utc": "2026-11-18T22:29:07Z",
+  "message_first_line": "fix(ai): enforce independent Stage 2 staging daily cost cap (#654)",
+  "in_main": true,
+  "compare_status": "ahead"
+ },
+ "3de4f9fa2b3a": {
+  "full_sha": "3de4f9fa2b3a11fd13ba3fd476fa1265481cbbba",
+  "committed_utc": "2026-11-18T16:53:50Z",
+  "message_first_line": "feat(ai): V3 stage 1 bounded intelligent response engine (#651)",
+  "in_main": true,
+  "compare_status": "ahead"
+ },
+ "3f723533623d": {
+  "full_sha": "3f723533623df5c3f932ca44e1384da0c82fdebf",
+  "committed_utc": "2026-11-12T02:54:31Z",
+  "message_first_line": "feat(ai): merge offline-only Global AI public retrieval Phase A",
+  "in_main": true,
+  "compare_status": "ahead"
+ },
+ "48c269549d8e": {
+  "full_sha": "48c269549d8e38a0b6c7748c6225a9691726ae6a",
+  "committed_utc": "2026-11-14T01:54:49Z",
+  "message_first_line": "feat(ai): shared prepaid ledger for staging and production (#608)",
+  "in_main": true,
+  "compare_status": "ahead"
+ },
+ "497280ddd58d": {
+  "full_sha": "497280ddd58d243aea8f1f546f93c866dadbcd1f",
+  "committed_utc": "2026-11-22T21:50:24Z",
+  "message_first_line": "Merge pull request #691 from 13640226/feat/homepage-chat-handoff-20261122",
+  "in_main": true,
+  "compare_status": "ahead"
+ },
+ "500b2c094770": {
+  "full_sha": "500b2c094770465cc0d059c301fe3be0f3a5a87f",
+  "committed_utc": "2026-11-11T12:39:16Z",
+  "message_first_line": "fix(g4): journal changed drift states without duplicate alerts (#574)",
+  "in_main": true,
+  "compare_status": "ahead"
+ },
+ "5975b08ef051": {
+  "full_sha": "5975b08ef051971143f695af3c71202cc5217f54",
+  "committed_utc": "2026-11-22T19:49:00Z",
+  "message_first_line": "Merge pull request #688 from 13640226/feat/voice-core-foundation",
+  "in_main": true,
+  "compare_status": "ahead"
+ },
+ "5b69d2fc8828": {
+  "full_sha": "5b69d2fc8828c3752c7bacb38a7badeaea9ebb82",
+  "committed_utc": "2026-11-28T10:05:47Z",
+  "message_first_line": "Merge pull request #773 from 13640226/fix/chat-history-only-copy",
+  "in_main": true,
+  "compare_status": "ahead"
+ },
+ "5dc8ba48451a": {
+  "full_sha": "5dc8ba48451ac3aa1fc65d36fb30b67982abaadf",
+  "committed_utc": "2026-11-05T22:28:06Z",
+  "message_first_line": "Merge pull request #526 from 13640226/feat/runtime-db-identity-20261105",
+  "in_main": true,
+  "compare_status": "ahead"
+ },
+ "5fb18458fba1": {
+  "full_sha": "5fb18458fba17c00128bc6c1534565507b9c6a32",
+  "committed_utc": "2026-11-26T17:25:44Z",
+  "message_first_line": "Merge pull request #756 from 13640226/feat/vorneq-ui-06-knowledge-workspace-v8",
+  "in_main": true,
+  "compare_status": "ahead"
+ },
+ "6170bc46b9bd": {
+  "full_sha": "6170bc46b9bd798b9828ebde14847f7230d93aaf",
+  "committed_utc": "2026-11-17T13:29:47Z",
+  "message_first_line": "feat(ai): improve Persian Wikipedia keyword retrieval (#641)",
+  "in_main": true,
+  "compare_status": "ahead"
+ },
+ "6a873fcde8bf": {
+  "full_sha": "6a873fcde8bfcf02c65077a9dd862e80f1ca218c",
+  "committed_utc": "2026-11-14T21:59:32Z",
+  "message_first_line": "fix(ai): staging 2048 output and prepaid ledger usage tests (#613)",
+  "in_main": true,
+  "compare_status": "ahead"
+ },
+ "7cd374b0954e": {
+  "full_sha": "7cd374b0954eaf97ae89725e327c7f92eb664585",
+  "committed_utc": "2026-11-11T23:19:31Z",
+  "message_first_line": "fix(g4): revalidate deploy authorization at hook trigger (#580)",
+  "in_main": true,
+  "compare_status": "ahead"
+ },
+ "8083350485a3": {
+  "full_sha": "8083350485a3fa20b9de658884aacadd8fb8d3b3",
+  "committed_utc": "2026-11-23T08:08:05Z",
+  "message_first_line": "Merge pull request #703 from 13640226/test/image-production-preview-authorization-20261123",
+  "in_main": true,
+  "compare_status": "ahead"
+ },
+ "8202b10be4be": {
+  "full_sha": "8202b10be4bed1e58111f842d64bf19f6f7fb7f0",
+  "committed_utc": "2026-11-23T07:19:27Z",
+  "message_first_line": "Merge pull request #702 from 13640226/feat/image-studio-production-readonly-20261123",
+  "in_main": true,
+  "compare_status": "ahead"
+ },
+ "849d5ca3e7b2": {
+  "full_sha": "849d5ca3e7b20ef7d00a98f019fbd48494251c51",
+  "committed_utc": "2026-11-18T20:07:16Z",
+  "message_first_line": "feat(ai): V3 Stage 2 sectioned grounded answers (#653)",
+  "in_main": true,
+  "compare_status": "ahead"
+ },
+ "8b28742979a7": {
+  "full_sha": "8b28742979a7a286bf0b448e7996d1ea8099f8e5",
+  "committed_utc": "2026-11-13T16:57:37Z",
+  "message_first_line": "ci(ai): validate staging SDK installation on PR (G-01) (#594)",
+  "in_main": true,
+  "compare_status": "ahead"
+ },
+ "91c16960de1f": {
+  "full_sha": "91c16960de1f2d07df65a196006def7a32879792",
+  "committed_utc": "2026-11-13T13:57:01Z",
+  "message_first_line": "feat(ai): guarded staging-only AI Core trial with persistent budget (#591)",
+  "in_main": true,
+  "compare_status": "ahead"
+ },
+ "94d67b354c2b": {
+  "full_sha": "94d67b354c2b0b4613349dddcd61464ef748b04b",
+  "committed_utc": "2026-11-16T12:29:46Z",
+  "message_first_line": "fix(c02): enforce durable one-use authorization and TOCTOU fail-closed guards (#632)",
+  "in_main": true,
+  "compare_status": "ahead"
+ },
+ "9541cd04e3f1": {
+  "full_sha": "9541cd04e3f13ea538b51f4d81d1d42ce0041fba",
+  "committed_utc": "2026-11-24T20:18:37Z",
+  "message_first_line": "Merge pull request #735 from 13640226/feat/email-system-v3-professional-design",
+  "in_main": true,
+  "compare_status": "ahead"
+ },
+ "a01154e7bd9d": {
+  "full_sha": "a01154e7bd9d204fc39088208307e5a1a00ba4c8",
+  "committed_utc": "2026-11-14T05:48:24Z",
+  "message_first_line": "feat(home): recover AI-first homepage V3.1 with composer input contract (#611)",
+  "in_main": true,
+  "compare_status": "ahead"
+ },
+ "b135f2663719": {
+  "full_sha": "b135f266371959a26724ea77f6f8a9cac7a6ab42",
+  "committed_utc": "2026-11-15T15:49:47Z",
+  "message_first_line": "test(c02): preserve isolated real PostgreSQL session and migration lifecycle tests (#624)",
+  "in_main": true,
+  "compare_status": "ahead"
+ },
+ "b6473ea5340f": {
+  "full_sha": "b6473ea5340f16f827f9c3970687f3ba500937b4",
+  "committed_utc": "2026-11-26T02:40:01Z",
+  "message_first_line": "Merge pull request #751 from 13640226/feat/vorneq-ui-02-index-workspace",
+  "in_main": true,
+  "compare_status": "ahead"
+ },
+ "b761e3012e76": {
+  "full_sha": "b761e3012e760ea0fcc3de7e297402cec853cbc9",
+  "committed_utc": "2026-11-24T07:49:35Z",
+  "message_first_line": "Merge pull request #734 from 13640226/feat/email-system-v2-localization",
+  "in_main": true,
+  "compare_status": "ahead"
+ },
+ "befd7ea27162": {
+  "full_sha": "befd7ea27162944f13276c0bc90401bbf7193089",
+  "committed_utc": "2026-11-27T01:12:26Z",
+  "message_first_line": "Merge pull request #763 from 13640226/fix/email-verification-feedback",
+  "in_main": true,
+  "compare_status": "ahead"
+ },
+ "c0557e09619f": {
+  "full_sha": "c0557e09619f3144208b062d72472d77f13cd6b9",
+  "committed_utc": "2026-11-14T02:49:53Z",
+  "message_first_line": "test(ai): verify production disabled POST never invokes provider (#610)",
+  "in_main": true,
+  "compare_status": "ahead"
+ },
+ "c09c1ab597bd": {
+  "full_sha": "c09c1ab597bd2d4b9ff6d316279a0d6acdadb6be",
+  "committed_utc": "2026-11-21T19:34:22Z",
+  "message_first_line": "Merge pull request #677 from 13640226/fix/staging-image-ledger-daily-preflight-20261121",
+  "in_main": true,
+  "compare_status": "ahead"
+ },
+ "c7b6def2cbf5": {
+  "full_sha": "c7b6def2cbf5e7a8f481488f0daa0d011e9b7e63",
+  "committed_utc": "2026-11-11T19:37:28Z",
+  "message_first_line": "feat(homepage): AI-first search workspace V1.1 (#578)",
+  "in_main": true,
+  "compare_status": "ahead"
+ },
+ "c92882a39051": {
+  "full_sha": "c92882a39051aa611fc2ba483788077edf90ea31",
+  "committed_utc": "2026-11-17T02:48:24Z",
+  "message_first_line": "feat(ai-chat): V2 responsive UI and protected Production copy (#639)",
+  "in_main": true,
+  "compare_status": "ahead"
+ },
+ "ca0c65300bab": {
+  "full_sha": "ca0c65300babe8d8b999a3dd4a68a4ada0e27d45",
+  "committed_utc": "2026-11-14T22:38:41Z",
+  "message_first_line": "fix(ai-ui): compact mobile chat and source evidence (#614)",
+  "in_main": true,
+  "compare_status": "ahead"
+ },
+ "cbb529c086b6": {
+  "full_sha": "cbb529c086b69e48c8d840310c90cabb74c503b0",
+  "committed_utc": "2026-11-13T18:39:55Z",
+  "message_first_line": "test(ai): PostgreSQL staging budget concurrency regression (#595)",
+  "in_main": true,
+  "compare_status": "ahead"
+ },
+ "ce54f993c1d8": {
+  "full_sha": "ce54f993c1d83ecd5d31fe377629f6ca0ae61e48",
+  "committed_utc": "2026-11-16T21:36:01Z",
+  "message_first_line": "feat(c02): SHA-bound conditional Stage C runner, fail-closed (NO-GO) (#636)",
+  "in_main": true,
+  "compare_status": "ahead"
+ },
+ "d14d178e6bc6": {
+  "full_sha": "d14d178e6bc65de7220a8e7b920747ae0c23d677",
+  "committed_utc": "2026-11-27T02:58:35Z",
+  "message_first_line": "Merge pull request #764 from 13640226/chore/runtime-audit-readonly",
+  "in_main": true,
+  "compare_status": "ahead"
+ },
+ "d77c2e651dee": {
+  "full_sha": "d77c2e651dee2fe661e68513daa843c53c6411d5",
+  "committed_utc": "2026-11-22T20:28:15Z",
+  "message_first_line": "Merge pull request #689 from 13640226/fix/voice-staging-env-wiring",
+  "in_main": true,
+  "compare_status": "ahead"
+ },
+ "da916c73f49c": {
+  "full_sha": "da916c73f49cbfac602b00f7072110af07f90bd8",
+  "committed_utc": "2026-11-23T06:29:46Z",
+  "message_first_line": "Merge pull request #701 from 13640226/fix/chat-deployment-evidence-recovery-20261123",
+  "in_main": true,
+  "compare_status": "ahead"
+ },
+ "e074f8b6949f": {
+  "full_sha": "e074f8b6949f041329f81d00e13893e02c7ba6e1",
+  "committed_utc": "2026-11-19T00:59:33Z",
+  "message_first_line": "feat(marketplace): add audited fail-closed fixture cleanup runner (#656)",
+  "in_main": true,
+  "compare_status": "ahead"
+ },
+ "e153d180504b": {
+  "full_sha": "e153d180504bf38d4615bb1709a7d5e9537d4450",
+  "committed_utc": "2026-11-26T05:58:58Z",
+  "message_first_line": "Merge pull request #753 from 13640226/fix/vorneq-ui-03-image-size-parity",
+  "in_main": true,
+  "compare_status": "ahead"
+ },
+ "e25be5899992": {
+  "full_sha": "e25be58999920a98481d58c15f42bcfb295308d5",
+  "committed_utc": "2026-11-27T08:20:29Z",
+  "message_first_line": "Merge pull request #769 from 13640226/feat/chat-v9-composer-polish",
+  "in_main": true,
+  "compare_status": "ahead"
+ },
+ "e8796d11c5c8": {
+  "full_sha": "e8796d11c5c89644081d2209a95166e405463ecd",
+  "committed_utc": "2026-11-17T23:25:56Z",
+  "message_first_line": "docs(c02): sanitized isolated ai_core.0003 restore evidence (#648)",
+  "in_main": true,
+  "compare_status": "ahead"
+ },
+ "ea82dec80621": {
+  "full_sha": "ea82dec80621c6290b6c84d34035f1c6e7a5e804",
+  "committed_utc": "2026-11-22T23:16:14Z",
+  "message_first_line": "Merge pull request #693 from 13640226/fix/staging-manual-deploy-recovery-20261122",
+  "in_main": true,
+  "compare_status": "ahead"
+ },
+ "f5006784e072": {
+  "full_sha": "f5006784e0728284e4acd4128548b3eda70a3528",
+  "committed_utc": "2026-11-22T07:18:38Z",
+  "message_first_line": "Merge pull request #687 from 13640226/feat/image-studio-configurable-interval",
+  "in_main": true,
+  "compare_status": "ahead"
+ },
+ "f6b44d49f81a": {
+  "full_sha": "f6b44d49f81aac538f90b03522413e35c3ed7b47",
+  "committed_utc": "2026-11-19T12:25:32Z",
+  "message_first_line": "fix(marketplace): shield historical benchmark and smoke fixtures in public views (#655)",
+  "in_main": true,
+  "compare_status": "ahead"
+ },
+ "fcab203983b7": {
+  "full_sha": "fcab203983b73541cd5acaeacc77a36fb142ade4",
+  "committed_utc": "2026-11-19T19:57:27Z",
+  "message_first_line": "feat(ai): guarded image generation V1 with durable ledger settlement (#660)",
+  "in_main": true,
+  "compare_status": "ahead"
+ }
+}
