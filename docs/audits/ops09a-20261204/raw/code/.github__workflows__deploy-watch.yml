@@ -1,0 +1,60 @@
+name: Deploy Watch
+
+# G4 control: detects live releases that do not match the last successful
+# owner-authorized deploy (for example a manual Render dashboard deploy).
+# Read-only towards Render: it only reads the public /health/ endpoint.
+
+on:
+  schedule:
+    # Changed from "41 * * * *": the hourly schedule never fired after PR #519
+    # (cause unknown, 2026-11-05). Verify after merge that scheduled runs appear.
+    - cron: "13 * * * *"
+  workflow_dispatch:
+  # Check the live releases right after every run of the Deploy workflow.
+  workflow_run:
+    workflows: ["Deploy"]
+    types: [completed]
+
+permissions: {}
+
+concurrency:
+  group: deploy-watch
+  cancel-in-progress: true
+
+jobs:
+  watch:
+    name: deploy-watch
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      deployments: read
+      issues: write
+    steps:
+      - name: Checkout deploy control from main only
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0 (node24)
+        with:
+          ref: main
+          persist-credentials: false
+          sparse-checkout: |
+            scripts/deploy_control.py
+            scripts/deploy_watch_alert.py
+          sparse-checkout-cone-mode: false
+
+      - name: Compare live releases with authorized deploys
+        id: watch
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          STAGING_BASE_URL: ${{ vars.STAGING_BASE_URL }}
+          PRODUCTION_BASE_URL: ${{ vars.PRODUCTION_BASE_URL }}
+        run: python3 -I scripts/deploy_control.py watch
+
+      - name: Record each changed drift state in alert issue
+        if: steps.watch.outputs.drift == 'true'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          DRIFT_SUMMARY: ${{ steps.watch.outputs.drift_summary }}
+        run: |
+          set -euo pipefail
+          python3 -I scripts/deploy_watch_alert.py
+          echo "::warning::$DRIFT_SUMMARY"

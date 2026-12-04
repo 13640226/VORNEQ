@@ -1,0 +1,21 @@
+[
+ {
+  "id": 28308775,
+  "name": "VORNEQ-MAIN-PROTECTION-V1",
+  "target": "branch",
+  "source_type": "Repository",
+  "source": "13640226/VORNEQ",
+  "enforcement": "active",
+  "node_id": "RRS_lACqUmVwb3NpdG9yec5QqA6kzgGv9Sc",
+  "_links": {
+   "self": {
+    "href": "https://api.github.com/repos/13640226/VORNEQ/rulesets/28308775"
+   },
+   "html": {
+    "href": "https://github.com/13640226/VORNEQ/rules/28308775"
+   }
+  },
+  "created_at": "2026-11-28T22:24:40.731+01:00",
+  "updated_at": "2026-11-29T05:42:16.357+01:00"
+ }
+]
