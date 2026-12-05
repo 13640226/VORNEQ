@@ -37,6 +37,40 @@ class LedgerReleaseTests(TransactionTestCase):
         self.assertEqual(acc.uncertain_micro, sum(r.reserved_micro for r in rows if r.status == "uncertain"))
         return acc
 
+    def test_terminal_writes_exclude_immutable_reservation_columns(self):
+        from django.test.utils import CaptureQueriesContext
+
+        immutable = ("id", "account_id", "environment", "service_id", "git_sha",
+                     "actor_id", "reserved_micro", "created_at")
+        mutable = {"status", "observed_micro", "input_tokens", "output_tokens",
+                   "outcome", "settled_at"}
+        cases = (
+            (lambda r: settle(r, usage=(10, 20), outcome="complete"), "finalized"),
+            (lambda r: settle(r, usage=None, outcome="uncertain"), "uncertain"),
+            (lambda r: release(r, reason="not_sent"), RELEASED),
+        )
+        for operation, expected in cases:
+            with self.subTest(expected=expected):
+                reservation = do_reserve_explicit("staging")
+                before = self.row(reservation)
+                with CaptureQueriesContext(connections[LEDGER_ALIAS]) as captured:
+                    self.assertEqual(operation(reservation), expected)
+                after = self.row(reservation)
+                self.assertEqual(
+                    tuple(getattr(before, field) for field in immutable),
+                    tuple(getattr(after, field) for field in immutable),
+                )
+                table = BudgetReservation._meta.db_table
+                writes = [q["sql"] for q in captured
+                          if q["sql"].startswith('UPDATE "' + table + '" SET ')]
+                self.assertEqual(len(writes), 1)
+                assignments = writes[0].split(" SET ", 1)[1].split(" WHERE ", 1)[0]
+                columns = {assignment.split("=", 1)[0].strip().strip('"')
+                           for assignment in assignments.split(",")}
+                self.assertEqual(columns, mutable)
+                self.assertIsNone(operation(reservation))
+                self.assert_invariants()
+
     def test_release_returns_allowance_and_is_auditable(self):
         before = account().remaining_micro()
         res = do_reserve_explicit("staging")
