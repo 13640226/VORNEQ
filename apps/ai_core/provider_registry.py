@@ -46,6 +46,14 @@ class Capability(str, Enum):
     VIDEO_GENERATION = "video_generation"
     MUSIC_GENERATION = "music_generation"
     THREE_D_GENERATION = "three_d_generation"
+    IMAGE_ANALYSIS = "image_analysis"
+    VIDEO_ANALYSIS = "video_analysis"
+    AUDIO_ANALYSIS = "audio_analysis"
+    MUSIC_ANALYSIS = "music_analysis"
+    MUSIC_COMPOSITION = "music_composition"
+    VOCAL_GENERATION = "vocal_generation"
+    AUDIO_MIXING = "audio_mixing"
+    AUDIO_MASTERING = "audio_mastering"
     # Interne Fähigkeit des Offline-Voice-Mocks (kein echtes Sprachmodell).
     VOICE_MOCK = "voice_mock"
     # Rückwärtskompatible Aliase aus PR #743 (gleicher Wert = Enum-Alias).
@@ -64,6 +72,7 @@ class Modality(str, Enum):
     AUDIO = "audio"
     VIDEO = "video"
     EVENT = "event"
+    MIDI = "midi"
 
 
 # --------------------------------------------------------------------- Fehler
