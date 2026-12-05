@@ -1,0 +1,14 @@
+# MUSIC-C02B ? Secure MIDI & MusicXML Intake LAB
+
+Base: 9addc372c0645c0ec04192399aaeabcaf0dedd05. C02A final manifest: d75db38f3b67aee4be36e7a6041b6ef2209b18378268066b8b5f071c29ad855f. LIVE_RELEASE_HOLD = PRESERVED.
+
+## Boundary
+Pure bytes-only local synthetic fixtures. Separate scanner; no modification to C01 composition or C02A known-score validation. No file paths, web endpoints, storage, DB, provider, playback, operational grants or external file admission. No new dependency. Every result is non-publishable. QUARANTINED is an immutable logical rejection receipt (fixed reason, size, bounded digest, no raw bytes/parsed content); not durable quarantine storage or an authenticated release ledger. Unexpected runtime failures propagate to the isolated harness; never result in admission.
+
+## Strict allowlist
+MIDI: only explicit-status SMF 0 or restricted SMF 1 conductor+music tracks, PPQ 1..960, <=17 tracks, 100000 notes, 204096 events, 512 meta events, 16 KiB aggregate metadata, 256 four-beat-bar-equivalent ticks, 4 MiB input. Pair note-on/off, reject overlap, cross-track channel reuse, unsupported statuses, SysEx, controllers, running status, invalid/trailing chunks, excessive deltas and malformed VLQs. No expected Score needed. No claim of canonical identity, rights, playback safety, or universal MIDI compatibility.
+
+MusicXML: plain UTF-8 score-partwise versions 3.1/4.0 only, strict sequential monophonic per-part notes/rests, 3/4 or 4/4, full measures, one initial divisions/time and optional key, <=16 parts, <=256 measures, 1 MiB bytes, 16000 element starts, 10 depth, 65536 aggregate text chars, 128 leaf chars. Reject unknown nodes/attributes, namespaces, DTD, entity declarations/external references, processing instructions, comments, CDATA, alternate encodings and invalid semantics. Expat streaming callbacks; no external resolver and no general DOM. Predefined/numeric character references are limited by the same text and semantic constraints. MusicXML summary is not a normalized Score. ZIP/MXL/GZIP denied without archive parsing/decompression. This intentionally rejects ordinary compressed MXL files, conventional MusicXML DOCTYPE and many valid complex scores. C02B is an intentionally narrow synthetic lab, not a general importer.
+
+## Resource model
+Parser cardinality budgets and independent isolated execution: local pinned Python Docker image, no network, read-only filesystem, unprivileged user, no caps, 128 MiB memory, no swap, 1 CPU, PID 64, CPU rlimit and wall timeout. Input is already in memory; no claims about streaming HTTP admission or production limits. Repeated expensive valid inputs require future worker quotas and admission control. Expat/OS/container vulnerabilities and untrusted code remain outside the parser's guarantees. Durable quarantine, authenticated ownership, rights, sandbox review and publication controls are separate prerequisites before any operational input.
