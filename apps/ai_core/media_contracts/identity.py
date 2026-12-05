@@ -21,7 +21,7 @@ from uuid import UUID
 
 from .errors import ContractViolation, IdempotencyConflict
 
-REQUEST_DOMAIN = b"vorneq.mm.request.v1\n"
+REQUEST_DOMAIN = b"vorneq.mm.request.v2\n"
 TARIFF_DOMAIN = b"vorneq.mm.tariff.v1\n"
 _MAX_DEPTH = 16
 
@@ -105,14 +105,26 @@ def classify(prior, key, fingerprint):
     """Compare against caller-supplied ``(IdempotencyKey, fingerprint)`` records."""
     if type(key) is not IdempotencyKey or not is_sha256_hex(fingerprint):
         raise ContractViolation("invalid identity")
+    # Validate the entire supplied inventory before returning a result.
+    # This is not a trusted/durable admission store.
+    seen = {}
     duplicate = False
-    for old_key, old_fp in prior:
+    same = False
+    for record in prior:
+        if type(record) not in (tuple, list) or len(record) != 2:
+            raise ContractViolation("malformed prior record")
+        old_key, old_fp = record
         if type(old_key) is not IdempotencyKey or not is_sha256_hex(old_fp):
             raise ContractViolation("invalid prior record")
+        if old_key in seen and seen[old_key] != old_fp:
+            raise IdempotencyConflict("contradictory prior request records")
+        seen[old_key] = old_fp
         if old_key == key:
             if old_fp != fingerprint:
                 raise IdempotencyConflict("same request uuid with different content")
-            return Admission.SAME_REQUEST
-        if old_fp == fingerprint and old_key.actor_ref == key.actor_ref:
+            same = True
+        elif old_fp == fingerprint and old_key.actor_ref == key.actor_ref:
             duplicate = True
+    if same:
+        return Admission.SAME_REQUEST
     return Admission.POSSIBLE_DUPLICATE if duplicate else Admission.NEW

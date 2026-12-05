@@ -21,6 +21,7 @@ from .rights import Purpose
 from .tariff import SYNTHETIC_SOURCE, TariffStatus, TariffVersion
 
 PROVIDER_V2 = "mock-multimodal-v2"
+SYNTHETIC_MODEL_VERSION = "synthetic-1"
 NONE, OPT, REQ = (InstructionPolicy(InstructionMode.NONE), InstructionPolicy(InstructionMode.OPTIONAL),
                   InstructionPolicy(InstructionMode.REQUIRED))
 LANG = ParamSpec("language", str, maximum=16)
@@ -131,6 +132,6 @@ def synthetic_tariff(operation, *, status=TariffStatus.APPROVED, version=1,
                        for u in sorted(contract.pricing_units, key=lambda u: u.value))
     return TariffVersion(
         tariff_id=f"syn-{operation}", version=version, provider_id=PROVIDER_V2, model_id=model,
-        model_version="synthetic-1", operation=operation, currency="USD", components=components,
+        model_version=SYNTHETIC_MODEL_VERSION, operation=operation, currency="USD", components=components,
         effective_from=effective_from, effective_until=effective_until,
         source_ref=SYNTHETIC_SOURCE, verified_at=SYNTHETIC_EPOCH, status=status)

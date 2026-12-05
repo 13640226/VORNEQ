@@ -63,18 +63,24 @@ class RightsGrant:
     valid_until: datetime | None = None
     revoked_at: datetime | None = None
     commercial_use: bool = False
+    asset_version: int = 1  # V2 synthetic default; callers must bind actual version
 
 
-def check_asset_grant(grant, *, actor_ref, asset_id, asset_version_digest, purpose, now):
+def check_asset_grant(grant, *, actor_ref, asset_id, asset_version_digest, purpose, now, asset_version=1):
     if type(grant) is not RightsGrant:
         raise RightsDenied("rights grant required")
-    if (type(grant.grant_id) is not UUID or type(grant.version) is not int or grant.version < 1
+    if (type(grant.grant_id) is not UUID or grant.grant_id.int == 0
+            or type(grant.version) is not int or grant.version < 1
             or type(grant.basis) is not RightsBasis or not _purposes(grant.purposes)
             or type(grant.commercial_use) is not bool or not is_sha256_hex(grant.asset_version_digest)):
         raise RightsDenied("malformed grant")
-    if grant.actor_ref != actor_ref or type(grant.actor_ref) is not int:
+    if (type(actor_ref) is not int or actor_ref <= 0 or type(grant.actor_ref) is not int
+            or grant.actor_ref != actor_ref or type(purpose) is not Purpose):
         raise RightsDenied("grant belongs to another actor")
-    if grant.asset_id != asset_id or grant.asset_version_digest != asset_version_digest:
+    if (type(asset_version) is not int or asset_version < 1
+            or type(grant.asset_version) is not int or grant.asset_version != asset_version
+            or type(grant.asset_id) is not UUID or grant.asset_id.int == 0
+            or grant.asset_id != asset_id or grant.asset_version_digest != asset_version_digest):
         raise RightsDenied("grant covers another asset version")
     if purpose not in grant.purposes:
         raise RightsDenied("purpose not granted")
@@ -113,15 +119,20 @@ def _voice_id(value):
 
 
 def check_voice(voice, *, actor_ref, request_uuid, now):
+    if type(actor_ref) is not int or actor_ref <= 0 or type(request_uuid) is not UUID or request_uuid.int == 0:
+        raise RightsDenied("invalid actor or request identity")
+    if not _aware(now):
+        raise RightsDenied("timezone-aware clock required")
     if type(voice) is CatalogVoice:
         if not _voice_id(voice.voice_identity) or not _voice_id(voice.license_ref):
             raise RightsDenied("malformed catalog voice")
-        if voice.license_verified is not True:
+        if voice.license_verified is not True or type(voice.commercial_use) is not bool:
             raise RightsDenied("catalog voice license not verified")
         return voice
     if type(voice) is not VoiceConsent:
         raise RightsDenied("voice consent or licensed catalog voice required")
-    if (type(voice.consent_id) is not UUID or type(voice.version) is not int or voice.version < 1
+    if (type(voice.consent_id) is not UUID or voice.consent_id.int == 0
+            or type(voice.version) is not int or voice.version < 1
             or not _voice_id(voice.voice_identity) or not _voice_id(voice.subject_ref)
             or not _purposes(voice.purposes)):
         raise RightsDenied("malformed voice consent")
@@ -129,7 +140,8 @@ def check_voice(voice, *, actor_ref, request_uuid, now):
         raise RightsDenied("consent granted to another actor")
     if Purpose.GENERATE_VOICE not in voice.purposes:
         raise RightsDenied("voice generation not consented")
-    if voice.request_scope is not None and voice.request_scope != request_uuid:
+    if voice.request_scope is not None and (type(voice.request_scope) is not UUID
+            or voice.request_scope != request_uuid):
         raise RightsDenied("consent scoped to another request")
     _active(now, voice.valid_from, voice.valid_until, voice.revoked_at)
     return voice

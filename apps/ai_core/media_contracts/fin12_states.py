@@ -7,6 +7,7 @@ provider evidence (terminal receipt or proof of non-execution) or a recovery
 grant moves it on. A quarantined result is settled but never published.
 """
 from enum import Enum
+from types import MappingProxyType
 
 from .errors import TransitionDenied
 
@@ -34,6 +35,7 @@ class S(str, Enum):
     UNCERTAIN = "uncertain"
     RECOVERY_REQUIRED = "recovery_required"
     RECONCILIATION_REQUIRED = "reconciliation_required"
+    RECONCILIATION_WITHHELD = "reconciliation_withheld"
 
 
 class E(str, Enum):
@@ -86,7 +88,8 @@ _FORWARD = {
     (S.RESULT_VALID, E.SETTLE_OVER_RESERVE): S.RECONCILIATION_REQUIRED,
     (S.RECONCILIATION_REQUIRED, E.RECONCILED): S.SETTLED,
     (S.QUARANTINED_RESULT, E.SETTLE_OK): S.SETTLED_WITHHELD,
-    (S.QUARANTINED_RESULT, E.SETTLE_OVER_RESERVE): S.RECONCILIATION_REQUIRED,
+    (S.QUARANTINED_RESULT, E.SETTLE_OVER_RESERVE): S.RECONCILIATION_WITHHELD,
+    (S.RECONCILIATION_WITHHELD, E.RECONCILED): S.SETTLED_WITHHELD,
     (S.SETTLED, E.PUBLISH): S.PUBLISHED_PRIVATE,
     (S.UNCERTAIN, E.SIGNED_TERMINAL_RECEIPT): S.RESULT_RECEIVED,
     (S.UNCERTAIN, E.SIGNED_NOT_EXECUTED): S.RELEASED,
@@ -96,10 +99,15 @@ _FORWARD = {
     (S.FAILED_BEFORE_DISPATCH, E.RELEASE): S.RELEASED,
     (S.CANCELLED_BEFORE_DISPATCH, E.RELEASE): S.RELEASED,
 }
-TRANSITIONS = dict(_FORWARD)
-for _state in PRE_RESERVATION | RESERVED_PRE_DISPATCH:
-    TRANSITIONS[(_state, E.FAIL)] = S.FAILED_BEFORE_DISPATCH
-    TRANSITIONS[(_state, E.CANCEL)] = S.CANCELLED_BEFORE_DISPATCH
+def _build_transitions():
+    edges = dict(_FORWARD)
+    for state in PRE_RESERVATION | RESERVED_PRE_DISPATCH:
+        edges[(state, E.FAIL)] = S.FAILED_BEFORE_DISPATCH
+        edges[(state, E.CANCEL)] = S.CANCELLED_BEFORE_DISPATCH
+    return MappingProxyType(edges)
+
+
+TRANSITIONS = _build_transitions()
 
 TERMINAL = frozenset({S.PUBLISHED_PRIVATE, S.SETTLED_WITHHELD, S.RELEASED})
 

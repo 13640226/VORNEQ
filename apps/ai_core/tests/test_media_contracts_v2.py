@@ -334,6 +334,66 @@ class EvaluateV2Tests(SimpleTestCase):
         self.assertNotIn(secret, str(self.run_v2(replace(self.request("chat"), instruction=secret))))
 
 
+    def test_r2_full_voice_evidence_bound_to_fingerprint(self):
+        tts = self.request("text_to_speech")
+        consent = VoiceConsent(uuid4(), 1, "subject-1", "voice-own", 1,
+                               frozenset({Purpose.GENERATE_VOICE}), NOW - timedelta(days=1))
+        base = replace(tts, voice=consent)
+        fp = self.run_v2(base)["content_fingerprint"]
+        for changed in (replace(consent, consent_id=uuid4()), replace(consent, subject_ref="subject-2"),
+                        replace(consent, request_scope=tts.request_id)):
+            self.assertNotEqual(fp, self.run_v2(replace(base, voice=changed))["content_fingerprint"])
+        cat = CatalogVoice("v", "license-a", True)
+        self.assertNotEqual(self.run_v2(replace(tts, voice=cat))["content_fingerprint"],
+                            self.run_v2(replace(tts, voice=replace(cat, license_ref="license-b")))["content_fingerprint"])
+        with self.assertRaises(RightsDenied):
+            self.run_v2(replace(base, voice=replace(consent, consent_id=UUID(int=0))))
+
+    def test_r2_unordered_slot_and_grants_are_canonical(self):
+        r = self.request("mix")
+        a1, a2 = self.asset(ev.FIXTURES["audio-fixture"]), self.asset(ev.FIXTURES["audio-fixture"])
+        grants = (self.grant_for(a1, Purpose.TRANSFORM), self.grant_for(a2, Purpose.TRANSFORM))
+        req = replace(r, inputs=(ev.SlotInput("stem", a1), ev.SlotInput("stem", a2)), grants=grants)
+        changed = replace(CONTRACTS["mix"], inputs=(replace(CONTRACTS["mix"].inputs[0], ordered=False),))
+        with patch.object(ev, "CONTRACTS", dict(CONTRACTS, mix=changed)):
+            fp = self.run_v2(req)["content_fingerprint"]
+            self.assertEqual(fp, self.run_v2(replace(req, inputs=req.inputs[::-1], grants=req.grants[::-1]))["content_fingerprint"])
+            self.assertEqual(fp, self.run_v2(replace(req, grants=req.grants[::-1]))["content_fingerprint"])
+        with self.assertRaises(RightsDenied):
+            self.run_v2(replace(req, grants=(grants[0], replace(grants[1], grant_id=grants[0].grant_id))))
+
+    def test_r2_version_and_grant_content_identity(self):
+        r = self.request("image_analyze")
+        a = r.inputs[0].asset
+        changed = replace(r, inputs=(ev.SlotInput("source", replace(a, version=2)),))
+        with self.assertRaises(RightsDenied):
+            self.run_v2(changed)
+        self.run_v2(replace(changed, grants=(replace(r.grants[0], asset_version=2),)))
+        self.assertNotEqual(self.run_v2(r)["content_fingerprint"],
+                            self.run_v2(replace(r, grants=(replace(r.grants[0], commercial_use=True),)))["content_fingerprint"])
+
+    def test_r2_structural_quantity_floors(self):
+        for op, unit, params, n in (
+            ("image_generate", PricingUnit.IMAGE, (("count", 4),), 3),
+            ("image_analyze", PricingUnit.IMAGE, (), 0),
+            ("live_vision", PricingUnit.FRAME, (), 0),
+            ("music_generate", PricingUnit.MILLISECOND_OUT, (("duration_ms", 3000),), 2999),
+            ("video_generate", PricingUnit.GENERATION, (), 0),
+        ):
+            r = self.request(op, parameters=params)
+            q = tuple((u, n if u is unit else v) for u, v in r.max_quantities)
+            with self.subTest(op=op), self.assertRaises(ContractViolation):
+                self.run_v2(replace(r, max_quantities=q))
+
+    def test_r2_tariff_model_version_is_independent(self):
+        r = self.request("chat")
+        for changes in ({"model_version": "synthetic-2"}, {"source_ref": "unverified"},
+                        {"verified_at": NOW + timedelta(seconds=1)}):
+            t = replace(TARIFFS[(r.tariff_id, r.tariff_version)], **changes)
+            with self.subTest(changes=changes), self.assertRaises(TariffRejected):
+                self.run_v2(replace(r, tariff_digest=t.digest), tariffs={(t.tariff_id, t.version): t})
+
+
 class V1CompatibilityTests(SimpleTestCase):
     def test_sealed_v1_module_unchanged(self):
         source = Path(v1.__file__).read_bytes().replace(b"\r\n", b"\n")

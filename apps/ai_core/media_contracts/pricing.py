@@ -54,6 +54,7 @@ class PricingComponent:
     def cost(self, quantity):
         q = checked_int(quantity, "quantity")
         billed = _ceil_div(q, self.billing_increment) * self.billing_increment
+        checked_int(billed, "billed quantity")
         result = _ceil_div(billed * self.numerator, self.denominator)
         if result > MAX_MICRO:
             raise PricingRejected("component cost overflow")

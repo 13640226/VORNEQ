@@ -55,7 +55,7 @@ class TariffVersion:
         if type(self.version) is not int or self.version < 1:
             raise TariffRejected("invalid version")
         if not (type(self.currency) is str and len(self.currency) == 3
-                and self.currency.isascii() and self.currency.isupper()):
+                and self.currency.isascii() and self.currency.isalpha() and self.currency.isupper()):
             raise TariffRejected("invalid currency")
         if (type(self.components) is not tuple or not self.components
                 or not all(type(c) is PricingComponent for c in self.components)
@@ -94,13 +94,18 @@ class TariffVersion:
 
 
 def require_usable(tariff, *, tariff_id, version, pinned_digest, provider_id, model_id,
-                   operation, now, external):
+                   operation, now, external, model_version="synthetic-1"):
     """Reject anything but the exact pinned, approved, in-window, matching tariff."""
     if type(tariff) is not TariffVersion:
         raise TariffRejected("unknown tariff")
+    if (type(version) is not int or type(external) is not bool
+            or not _ident(tariff_id) or not _ident(provider_id) or not _ident(model_id)
+            or not _ident(model_version) or not _ident(operation)):
+        raise TariffRejected("invalid tariff version or execution class")
     if (tariff.tariff_id, tariff.version) != (tariff_id, version) or tariff.digest != pinned_digest:
         raise TariffRejected("tariff pin mismatch")
-    if (tariff.provider_id, tariff.model_id, tariff.operation) != (provider_id, model_id, operation):
+    if (tariff.provider_id, tariff.model_id, tariff.model_version, tariff.operation) != (
+            provider_id, model_id, model_version, operation):
         raise TariffRejected("tariff does not cover this provider/model/operation")
     if tariff.status is not TariffStatus.APPROVED:
         raise TariffRejected("tariff not approved")
@@ -108,6 +113,10 @@ def require_usable(tariff, *, tariff_id, version, pinned_digest, provider_id, mo
         raise TariffRejected("clock must be timezone-aware")
     if now < tariff.effective_from or (tariff.effective_until is not None and now >= tariff.effective_until):
         raise TariffRejected("tariff not effective")
-    if external and tariff.source_ref == SYNTHETIC_SOURCE:
-        raise TariffRejected("synthetic tariff cannot price an external dispatch")
+    if tariff.verified_at > now:
+        raise TariffRejected("verification cannot be in the future")
+    if external:
+        raise TariffRejected("external tariff admission is not implemented in the lab")
+    if tariff.source_ref != SYNTHETIC_SOURCE or tariff.currency != "USD":
+        raise TariffRejected("only synthetic USD tariffs are accepted in the lab")
     return tariff

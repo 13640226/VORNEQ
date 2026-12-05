@@ -7,7 +7,7 @@ real project authorization exists. The result is a labeled synthetic quote:
 no reservation, no ledger write, no provider call, no persistence.
 """
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from uuid import UUID
 
 from django.conf import settings
@@ -21,7 +21,7 @@ from apps.ai_core.staging_policy import hosted_runtime
 
 from . import fin12_states as fin
 from .capability import InstructionMode, assert_dispatch_allowed
-from .catalog import CONTRACTS, REGISTRY_V2
+from .catalog import CONTRACTS, REGISTRY_V2, SYNTHETIC_MODEL_VERSION
 from .errors import ContractViolation, RightsDenied
 from .identity import REQUEST_DOMAIN, IdempotencyKey, classify, digest, is_sha256_hex
 from .pricing import PricingUnit, checked_int, total_cost
@@ -137,7 +137,8 @@ def _inputs(request, contract):
 
 
 def _rights(request, contract, by_role, now):
-    assets = [a for role in by_role for a in by_role[role]]
+    # Canonicalize grants in the same slot order as the input fingerprint.
+    assets = [a for slot in contract.inputs for a in _ordered_assets(slot, by_role)]
     if type(request.grants) is not tuple:
         raise RightsDenied("grants must be a tuple")
     used = []
@@ -147,7 +148,7 @@ def _rights(request, contract, by_role, now):
         for grant in request.grants:
             try:
                 check_asset_grant(grant, actor_ref=request.owner_id, asset_id=asset.asset_id,
-                                  asset_version_digest=asset.content_digest,
+                                  asset_version_digest=asset.content_digest, asset_version=asset.version,
                                   purpose=contract.rights_purpose, now=now)
             except RightsDenied:
                 continue
@@ -155,7 +156,7 @@ def _rights(request, contract, by_role, now):
             break
         else:
             raise RightsDenied("no valid grant for an input asset")
-    if len(request.grants) != len(used) or len(set(map(id, used))) != len(used):
+    if (len(request.grants) != len(used) or len({g.grant_id for g in used}) != len(used)):
         raise RightsDenied("unused, unrelated or shared grant supplied")
     voice = None
     if contract.voice_required:
@@ -164,6 +165,25 @@ def _rights(request, contract, by_role, now):
     elif request.voice is not None:
         raise ContractViolation("operation takes no voice")
     return used, voice
+
+
+def _ordered_assets(slot, by_role):
+    assets = by_role[slot.role]
+    return assets if slot.ordered else sorted(assets, key=lambda a: (a.content_digest, str(a.asset_id)))
+
+
+def _known_quantity_floors(contract, params, by_role):
+    """Synthetic structural floors only; never measured billable usage."""
+    floors = {}
+    if PricingUnit.IMAGE in contract.pricing_units:
+        floors[PricingUnit.IMAGE] = params.get("count", 1) if contract.operation == "image_generate" else sum(len(v) for v in by_role.values())
+    if PricingUnit.FRAME in contract.pricing_units and "frame" in by_role:
+        floors[PricingUnit.FRAME] = len(by_role["frame"])
+    if PricingUnit.GENERATION in contract.pricing_units:
+        floors[PricingUnit.GENERATION] = 1
+    if PricingUnit.MILLISECOND_OUT in contract.pricing_units and "duration_ms" in params:
+        floors[PricingUnit.MILLISECOND_OUT] = params["duration_ms"]
+    return floors
 
 
 def evaluate_v2(request, *, tariffs, now, prior=()):
@@ -182,8 +202,8 @@ def evaluate_v2(request, *, tariffs, now, prior=()):
     if contract is None or request.contract_version != contract.contract_version \
             or type(request.contract_version) is not int:
         raise ContractViolation("unknown operation or contract version")
-    if (request.provider_id, request.model_id) not in contract.allowed_models \
-            or type(request.provider_id) is not str or type(request.model_id) is not str:
+    if (type(request.provider_id) is not str or type(request.model_id) is not str
+            or (request.provider_id, request.model_id) not in contract.allowed_models):
         raise ContractViolation("model not allowed for this operation")
     assert_dispatch_allowed(contract)
 
@@ -211,11 +231,13 @@ def evaluate_v2(request, *, tariffs, now, prior=()):
 
     if not isinstance(tariffs, Mapping):
         raise ContractViolation("tariff mapping required")
+    if type(request.tariff_id) is not str or type(request.tariff_version) is not int:
+        raise ContractViolation("invalid tariff identity")
     tariff = require_usable(tariffs.get((request.tariff_id, request.tariff_version)),
                             tariff_id=request.tariff_id, version=request.tariff_version,
                             pinned_digest=request.tariff_digest, provider_id=request.provider_id,
                             model_id=request.model_id, operation=contract.operation,
-                            now=now, external=False)
+                            now=now, external=False, model_version=SYNTHETIC_MODEL_VERSION)
     if tariff.units != contract.pricing_units:
         raise ContractViolation("tariff units do not match the contract")
     state = fin.transition(state, fin.E.TARIFF_PINNED)
@@ -228,6 +250,9 @@ def evaluate_v2(request, *, tariffs, now, prior=()):
     if len(quantities) != len(request.max_quantities):
         raise ContractViolation("duplicate quantity unit")
     quote = total_cost(tariff.components, quantities)
+    for unit, floor in _known_quantity_floors(contract, params, by_role).items():
+        if quantities[unit] < floor:
+            raise ContractViolation("quantity below known structural minimum")
     if quote > checked_int(request.max_authorized_micro, "authorized maximum"):
         raise ContractViolation("quote exceeds the authorized maximum")
     state = fin.transition(state, fin.E.QUOTED)
@@ -239,12 +264,10 @@ def evaluate_v2(request, *, tariffs, now, prior=()):
         "model": request.model_id, "model_version": tariff.model_version,
         "instruction": instruction, "parameters": params,
         "inputs": [[slot.role, [[a.asset_id, a.version, a.content_digest] for a in (
-            by_role[slot.role] if slot.ordered else
-            sorted(by_role[slot.role], key=lambda a: (a.content_digest, str(a.asset_id))))]]
+            _ordered_assets(slot, by_role))]]
             for slot in contract.inputs],
-        "grants": [[g.grant_id, g.version] for g in grants],
-        "voice": None if voice is None else [type(voice).__name__, voice.voice_identity,
-                                             getattr(voice, "version", None)],
+        "grants": [asdict(g) for g in grants],
+        "voice": None if voice is None else [type(voice).__name__, asdict(voice)],
         "tariff": [tariff.tariff_id, tariff.version, tariff.digest],
         "max_quantities": {u.value: q for u, q in quantities.items()},
         "max_authorized_micro": request.max_authorized_micro,
