@@ -430,7 +430,7 @@ def settle(reservation: Reservation, *, usage=None, outcome: str) -> str | None:
             BudgetAccount.objects.using(LEDGER_ALIAS).filter(pk=row.account_id).update(**updates)
             row.outcome = (outcome or "")[:40]
             row.settled_at = timezone.now()
-            row.save(using=LEDGER_ALIAS)
+            row.save(using=LEDGER_ALIAS, update_fields=["status", "observed_micro", "input_tokens", "output_tokens", "outcome", "settled_at"])
         # Do not return from within atomic(): the DB commit must have succeeded.
         return row.status
     except Exception:
@@ -472,7 +472,7 @@ def release(reservation: Reservation, *, reason: str) -> str | None:
             row.input_tokens, row.output_tokens = 0, 0
             row.outcome = (RELEASE_PREFIX + reason)[:40]
             row.settled_at = timezone.now()
-            row.save(using=LEDGER_ALIAS)
+            row.save(using=LEDGER_ALIAS, update_fields=["status", "observed_micro", "input_tokens", "output_tokens", "outcome", "settled_at"])
         return RELEASED
     except Exception:
         _logger.warning("ai_ledger_release_failed reservation=%s", reservation.id)

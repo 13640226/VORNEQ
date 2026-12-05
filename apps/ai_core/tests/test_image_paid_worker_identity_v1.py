@@ -197,6 +197,50 @@ class PaidWorkerQueueTests(TestCase):
         job.refresh_from_db()
         self.assertEqual((job.status, job.attempts), (AIImageJob.STATUS_QUEUED, 0))
 
+    def test_revoked_actor_after_reserve_never_dispatches(self):
+        job = self.job()
+        # A cached related User would still be active after reserve.
+        original_reserve = self.reserve.side_effect
+
+        def reserve_and_revoke(*args, **kwargs):
+            result = original_reserve(*args, **kwargs)
+            get_user_model().objects.filter(pk=self.owner.pk).update(is_active=False)
+            return result
+
+        self.reserve.side_effect = reserve_and_revoke
+        with patch.object(service, "actor_allowed",
+                          side_effect=lambda user, **kwargs: user.is_active):
+            self.assertEqual(service.process_next_image_job(), job.pk)
+        job.refresh_from_db()
+        self.assertEqual(job.status, AIImageJob.STATUS_FAILED)
+        self.provider.assert_not_called()
+        self.release.assert_called_once()
+        self.settle.assert_not_called()
+
+    def test_worker_actor_projection_is_fresh_and_excludes_password(self):
+        from django.db import connection
+        from django.test.utils import CaptureQueriesContext
+
+        job = self.job()
+        self.assertTrue(job.owner.is_active)  # populate relation cache
+        with patch.object(service, "actor_allowed",
+                          side_effect=lambda user, **kwargs: user.is_active):
+            with CaptureQueriesContext(connection) as captured:
+                self.assertTrue(service._job_actor_allowed(job, worker=True))
+            self.assertEqual(len(captured), 1)
+            sql = captured[0]["sql"].lower()
+            self.assertNotIn('"password"', sql)
+            self.assertIn('"is_active"', sql)
+            get_user_model().objects.filter(pk=self.owner.pk).update(is_active=False)
+            self.assertTrue(job.owner.is_active)  # intentionally stale
+            self.assertFalse(service._job_actor_allowed(job, worker=True))
+
+    def test_missing_actor_is_denied_before_policy(self):
+        missing = SimpleNamespace(owner_id=self.owner.pk + 1000000)
+        with patch.object(service, "actor_allowed") as allowed:
+            self.assertFalse(service._job_actor_allowed(missing, worker=True))
+            allowed.assert_not_called()
+
     def test_gate_closing_after_reservation_releases_without_provider_call(self):
         job = self.job()
         # initial claim, check before reserve, then CLOSED just before the provider call
