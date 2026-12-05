@@ -1,9 +1,10 @@
 """Section layout and accompaniment for the local composer."""
+from types import MappingProxyType
 from .models import Section, Track, Note, PPQ, note_key
 from .harmony import voicing, bass_pitch
 from .rhythm import drums
 
-PROGRAMS={"classical":(0,48,42,46),"pop":(0,4,33,24),"ambient":(73,89,38,10),"jazz":(65,0,32,11)}
+PROGRAMS=MappingProxyType({"classical":(0,48,42,46),"pop":(0,4,33,24),"ambient":(73,89,38,10),"jazz":(65,0,32,11)})
 
 def sections(bars):
     if bars<4:

@@ -1,13 +1,14 @@
 """Deterministic diatonic harmony; no external music corpus."""
+from types import MappingProxyType
 from .models import Chord
 from .scales import key_info, nearest_pitch
 
-PROGRESSIONS={
+PROGRESSIONS=MappingProxyType({
     "classical":((0,3,1,4),(0,5,3,4)),
     "pop":((0,4,5,3),(5,3,0,4)),
     "ambient":((0,5,3,0),(3,0,5,4)),
     "jazz":((1,4,0,5),(3,6,2,5)),
-}
+})
 
 def chords(spec,sections):
     _,_,_,scale=key_info(spec.key)

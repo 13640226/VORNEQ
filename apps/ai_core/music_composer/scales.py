@@ -1,9 +1,10 @@
 """Western key signatures and pitch classes; no audio or imported corpus."""
+from types import MappingProxyType
 from .errors import ComposerError
 
 _MAJOR = ("Cb", "Gb", "Db", "Ab", "Eb", "Bb", "F", "C", "G", "D", "A", "E", "B", "F#", "C#")
 _MINOR = ("Ab", "Eb", "Bb", "F", "C", "G", "D", "A", "E", "B", "F#", "C#", "G#", "D#", "A#")
-_PC = {"C": 0, "D": 2, "E": 4, "F": 5, "G": 7, "A": 9, "B": 11}
+_PC = MappingProxyType({"C": 0, "D": 2, "E": 4, "F": 5, "G": 7, "A": 9, "B": 11})
 KEYS = tuple(k+" major" for k in _MAJOR)+tuple(k+" minor" for k in _MINOR)
 
 def key_info(name):
