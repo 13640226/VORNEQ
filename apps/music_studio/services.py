@@ -18,6 +18,7 @@ from apps.ai_core.music_composer.musicxml import export_musicxml
 from apps.ai_core.music_core import serialize
 from apps.ai_core.music_core.compat import from_c01, to_c01
 from apps.ai_core.music_core.errors import CoreError
+from apps.ai_core.music_core.events import NoteEvent
 from apps.ai_core.music_core.score import Score, ScoreVersion, new_version
 from apps.ai_core.music_core.taxonomy import core_registry
 from apps.ai_core.music_core.ownership import OwnerRef, Provenance
@@ -103,9 +104,19 @@ def _checked_version(row):
     return version
 
 
-def create_project(user, title):
-    _require_enabled()
-    _owner(user)
+class LimitReached(Exception):
+    """A per-user product resource limit (MUSIC-STUDIO-02A) was reached."""
+
+
+def max_projects():
+    return int(getattr(settings, "VORNEQ_MUSIC_STUDIO_MAX_PROJECTS", 100))
+
+
+def max_versions():
+    return int(getattr(settings, "VORNEQ_MUSIC_STUDIO_MAX_VERSIONS", 200))
+
+
+def clean_title(title):
     if type(title) is not str or not title.strip() or len(title.strip()) > 120:
         raise ValueError("invalid title")
     # XML 1.0-invalid control characters and surrogates must not reach exporters.
@@ -113,7 +124,119 @@ def create_project(user, title):
                 0xE000 <= ord(c) <= 0xFFFD or 0x10000 <= ord(c) <= 0x10FFFF)
            for c in title):
         raise ValueError("invalid title")
-    return MusicProject.objects.create(owner=user, title=title.strip())
+    return title.strip()
+
+
+def create_project(user, title):
+    _require_enabled()
+    _owner(user)
+    title = clean_title(title)
+    if MusicProject.objects.filter(owner_id=user.pk).count() >= max_projects():
+        raise LimitReached("project limit reached")
+    return MusicProject.objects.create(owner=user, title=title)
+
+
+# ------------------------------------------------------------ workspace (MUSIC-STUDIO-02A)
+def list_projects(user):
+    """The caller's projects, newest first. Never loads score payloads."""
+    _require_enabled()
+    _owner(user)
+    return list(MusicProject.objects.filter(owner_id=user.pk).order_by("-updated_at", "-created_at"))
+
+
+def get_project(user, project_id):
+    _require_enabled()
+    return _project(user, project_id)
+
+
+def rename_project(user, project_id, title):
+    """Changes the project title only. Stored versions keep their export title snapshot."""
+    _require_enabled()
+    title = clean_title(title)
+    with transaction.atomic():
+        project = MusicProject.objects.select_for_update().filter(pk=project_id, owner_id=user.pk).first()
+        if project is None:
+            raise NotFound("project not found")
+        project.title = title
+        project.save(update_fields=["title", "updated_at"])
+    return project
+
+
+def delete_project(user, project_id):
+    """Erase the project with all versions and artifacts (owner only, irreversible)."""
+    _require_enabled()
+    with transaction.atomic():
+        project = MusicProject.objects.select_for_update().filter(pk=project_id, owner_id=user.pk).first()
+        if project is None:
+            raise NotFound("project not found")
+        project.delete()
+
+
+def project_versions(user, project_id):
+    """Version history, newest first, without the (up to 64 MiB) score payload."""
+    project = get_project(user, project_id)
+    return list(project.versions.defer("score_json", "spec").order_by("-number"))
+
+
+def get_version_row(user, version_id):
+    _require_enabled()
+    _owner(user)
+    row = (MusicScoreVersion.objects.select_related("project").defer("score_json")
+           .filter(pk=version_id, project__owner_id=user.pk).first())
+    if row is None:
+        raise NotFound("version not found")
+    return row
+
+
+def version_artifacts(row):
+    """Artifact registry entries of one version, without their content bytes."""
+    return list(row.artifacts.defer("content", "provenance", "license").order_by("kind"))
+
+
+@dataclass(frozen=True)
+class TrackSummary:
+    track_id: str
+    name: str
+    channel: object
+    program: object
+    percussion: bool
+    notes: int
+    automation_lanes: int
+
+
+@dataclass(frozen=True)
+class ScoreSummary:
+    title: str
+    tracks: tuple
+    notes: int
+    events: int
+    tempo_bpm: str
+    meter: str
+    key: str
+    length_quarters: str
+    sections: int
+
+
+def score_summary(version):
+    """Read-only facts of a canonical V2 score for display (no export, no mutation)."""
+    score = version.score
+    tracks, notes, events = [], 0, 0
+    for tr in score.tracks:
+        n = sum(1 for ev in tr.events if type(ev.payload) is NoteEvent)
+        notes += n
+        events += len(tr.events)
+        tracks.append(TrackSummary(tr.track_id, tr.name, tr.instrument.channel, tr.instrument.program,
+                                   bool(tr.instrument.percussion), n, len(tr.automation)))
+    tempo = score.tempo_map.points[0].bpm_milli
+    meter = score.meter_map.points[0]
+    length = score.length
+    return ScoreSummary(
+        title=score.title, tracks=tuple(tracks), notes=notes, events=events,
+        tempo_bpm=f"{tempo // 1000}" if tempo % 1000 == 0 else f"{tempo / 1000:g}",
+        meter=f"{meter.numerator}/{meter.denominator}",
+        key=score.key_map.points[0].label,
+        length_quarters=str(length.num) if length.den == 1 else f"{length.num}/{length.den}",
+        sections=len(score.sections))
 
 
 def save_score_version(user, project_id, score, *, generator="music-core-v2", spec=None):
@@ -137,6 +260,8 @@ def save_score_version(user, project_id, score, *, generator="music-core-v2", sp
         if existing is not None:
             _checked_version(existing)
             return existing
+        if project.versions.count() >= max_versions():
+            raise LimitReached("version limit reached")
         last = project.versions.order_by("-number").first()
         parent = _checked_version(last) if last else None
         version = new_version(score, parent)

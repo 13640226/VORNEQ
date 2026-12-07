@@ -16,6 +16,7 @@
 <li><a class="vq-nav__link" href="{% url 'platform_shell:personal_home' %}"><svg class="vq-icon" aria-hidden="true"><use href="#vq-ix-layers"/></svg><span>{% trans "My workspace" %}</span></a></li>
 <li><a class="vq-nav__link" href="{% url 'documents:list' %}"><svg class="vq-icon" aria-hidden="true"><use href="#vq-i-doc"/></svg><span>{% trans "Documents" %}</span></a></li>
 <li><a class="vq-nav__link" href="{% url 'notes:list' %}"><svg class="vq-icon" aria-hidden="true"><use href="#vq-i-note"/></svg><span>{% trans "Notes" %}</span></a></li>
+{% include "shell/_music_studio_nav.html" %}
 <li><a class="vq-nav__link" href="{% url 'profile' %}"><svg class="vq-icon" aria-hidden="true"><use href="#vq-i-user"/></svg><span>{% trans "Profile" %}</span></a></li>
 <li><a class="vq-nav__link" href="{% url 'profile_edit' %}"><svg class="vq-icon" aria-hidden="true"><use href="#vq-i-user"/></svg><span>{% trans "Account settings" %}</span></a></li>
 <li><a class="vq-nav__link" href="{% url 'account_logout' %}"><svg class="vq-icon" aria-hidden="true"><use href="#vq-i-user"/></svg><span>{% trans "Sign out" %}</span></a></li>

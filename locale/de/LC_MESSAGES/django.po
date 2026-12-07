@@ -2996,3 +2996,192 @@ msgstr "Kreativität"
 #: templates/home/v10
 msgid "Workspace and marketplace"
 msgstr "Arbeitsbereich und Marktplatz"
+
+#. MUSIC-STUDIO-02A
+msgid "All projects"
+msgstr "Alle Projekte"
+
+msgid "Ambient"
+msgstr "Ambient"
+
+msgid "Automation"
+msgstr "Automation"
+
+msgid "Bars"
+msgstr "Takte"
+
+msgid "Classical"
+msgstr "Klassik"
+
+msgid "Compose a new version"
+msgstr "Neue Version komponieren"
+
+msgid "Compose and save"
+msgstr "Komponieren und speichern"
+
+msgid "Create project"
+msgstr "Projekt erstellen"
+
+msgid "Created"
+msgstr "Erstellt"
+
+msgid "Delete permanently"
+msgstr "Endgültig löschen"
+
+msgid "Delete project"
+msgstr "Projekt löschen"
+
+msgid "Drums"
+msgstr "Schlagzeug"
+
+msgid "Export"
+msgstr "Export"
+
+msgid "Fingerprint"
+msgstr "Fingerabdruck"
+
+msgid "Generator"
+msgstr "Generator"
+
+msgid "Jazz"
+msgstr "Jazz"
+
+msgid "Key"
+msgstr "Tonart"
+
+msgid "Length (quarters)"
+msgstr "Länge (Viertel)"
+
+msgid "MIDI channel"
+msgstr "MIDI-Kanal"
+
+msgid "Meter"
+msgstr "Taktart"
+
+msgid "Music Studio"
+msgstr "Music Studio"
+
+msgid "Music Studio — VORNEQ"
+msgstr "Music Studio — VORNEQ"
+
+msgid "Music project"
+msgstr "Musikprojekt"
+
+msgid "My music projects"
+msgstr "Meine Musikprojekte"
+
+msgid "New project"
+msgstr "Neues Projekt"
+
+msgid "No music projects yet. Create your first one above."
+msgstr "Noch keine Musikprojekte. Erstellen Sie oben Ihr erstes."
+
+msgid "No versions yet. Compose the first one."
+msgstr "Noch keine Versionen. Komponieren Sie die erste."
+
+msgctxt "music notes"
+msgid "Notes"
+msgstr "Noten"
+
+msgid "Please enter a valid title (1–120 characters)."
+msgstr "Bitte geben Sie einen gültigen Titel ein (1–120 Zeichen)."
+
+msgid "Pop"
+msgstr "Pop"
+
+msgid "Private projects. Every saved version is immutable and can be exported."
+msgstr "Private Projekte. Jede gespeicherte Version ist unveränderlich und exportierbar."
+
+msgid "Program"
+msgstr "Programm"
+
+msgid "Project deleted."
+msgstr "Projekt gelöscht."
+
+msgid "Project saved."
+msgstr "Projekt gespeichert."
+
+msgid "Project settings"
+msgstr "Projekteinstellungen"
+
+msgid "Project title"
+msgstr "Projekttitel"
+
+msgid "Projects"
+msgstr "Projekte"
+
+msgid "Renaming does not change files of versions already saved."
+msgstr "Umbenennen ändert die Dateien bereits gespeicherter Versionen nicht."
+
+msgid "Rights status: not verified — private export only."
+msgstr "Rechtestatus: nicht geprüft – nur privater Export."
+
+msgid "Save project"
+msgstr "Projekt speichern"
+
+msgid "Saved version"
+msgstr "Gespeicherte Version"
+
+msgid "Seed"
+msgstr "Seed"
+
+msgid "Style"
+msgstr "Stil"
+
+msgid "Tempo (BPM)"
+msgstr "Tempo (BPM)"
+
+msgid "The same settings and seed always produce the same piece."
+msgstr "Gleiche Einstellungen und gleicher Seed ergeben immer dasselbe Stück."
+
+msgid "These settings cannot be composed. Please use fewer bars."
+msgstr "Diese Einstellungen können nicht komponiert werden. Bitte weniger Takte wählen."
+
+msgid "This permanently deletes the project, all versions and all exported files. Type the project title to confirm."
+msgstr "Dies löscht das Projekt, alle Versionen und alle exportierten Dateien endgültig. Geben Sie zur Bestätigung den Projekttitel ein."
+
+msgid "This project has reached the maximum number of versions."
+msgstr "Dieses Projekt hat die maximale Anzahl an Versionen erreicht."
+
+msgid "This version contains data that %(format)s cannot represent without loss. Download V2 JSON to keep everything."
+msgstr "Diese Version enthält Daten, die %(format)s nicht verlustfrei darstellen kann. Laden Sie V2 JSON herunter, um alles zu behalten."
+
+msgid "To delete, type the exact project title."
+msgstr "Zum Löschen den exakten Projekttitel eingeben."
+
+msgid "Track"
+msgstr "Spur"
+
+msgid "Tracks"
+msgstr "Spuren"
+
+msgid "V2 JSON keeps the complete score. MIDI and MusicXML are refused rather than silently dropping data they cannot represent (e.g. microtones or automation)."
+msgstr "V2 JSON bewahrt die vollständige Partitur. MIDI und MusicXML werden verweigert, statt nicht darstellbare Daten (z. B. Mikrotöne oder Automation) stillschweigend zu verwerfen."
+
+msgid "Version %(number)s saved."
+msgstr "Version %(number)s gespeichert."
+
+msgid "Version %(number)s"
+msgstr "Version %(number)s"
+
+msgid "Version history"
+msgstr "Versionsverlauf"
+
+msgid "You have reached the maximum number of music projects."
+msgstr "Sie haben die maximale Anzahl an Musikprojekten erreicht."
+
+msgid "stored"
+msgstr "gespeichert"
+
+msgid "Uses the built-in deterministic composer. Up to %(max_versions)s versions per project."
+msgstr "Verwendet den eingebauten deterministischen Komponisten. Bis zu %(max_versions)s Versionen pro Projekt."
+
+msgid "%(counter)s of %(max_projects)s project"
+msgid_plural "%(counter)s of %(max_projects)s projects"
+msgstr[0] "%(counter)s von %(max_projects)s Projekt"
+msgstr[1] "%(counter)s von %(max_projects)s Projekten"
+
+msgid "%(counter)s version"
+msgid_plural "%(counter)s versions"
+msgstr[0] "%(counter)s Version"
+msgstr[1] "%(counter)s Versionen"

@@ -1,0 +1,15 @@
+from django.urls import path
+
+from . import views
+
+app_name = "music_studio"
+
+urlpatterns = [
+    path("", views.project_list, name="list"),
+    path("projects/<uuid:project_id>/", views.project_detail, name="project"),
+    path("projects/<uuid:project_id>/rename/", views.project_rename, name="rename"),
+    path("projects/<uuid:project_id>/compose/", views.project_compose, name="compose"),
+    path("projects/<uuid:project_id>/delete/", views.project_delete, name="delete"),
+    path("versions/<uuid:version_id>/", views.version_detail, name="version"),
+    path("versions/<uuid:version_id>/download/<slug:kind>/", views.version_download, name="download"),
+]

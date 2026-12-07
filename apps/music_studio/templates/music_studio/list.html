@@ -1,0 +1,39 @@
+{% extends "shell/app_base.html" %}
+{% load static i18n %}
+{% block title %}{% trans "Music Studio — VORNEQ" %}{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'music_studio/studio.css' %}">{% endblock %}
+{% block body_class %}vq-music-studio{% endblock %}
+{% block content %}
+<section class="ms" aria-labelledby="ms-title">
+    <header class="ms__header">
+        <div>
+            <p class="ms__eyebrow">{% trans "Music Studio" %}</p>
+            <h1 id="ms-title">{% trans "My music projects" %}</h1>
+            <p class="ms__sub">{% trans "Private projects. Every saved version is immutable and can be exported." %}</p>
+        </div>
+    </header>
+    {% include "music_studio/_messages.html" %}
+    <div class="ms-stack">
+        <form class="ms-card ms-form ms-form--inline" method="post" action="{% url 'music_studio:list' %}" aria-labelledby="ms-new">
+            {% csrf_token %}
+            <h2 id="ms-new" hidden>{% trans "New project" %}</h2>
+            {% if form.non_field_errors %}<ul class="ms-errors" role="alert">{% for e in form.non_field_errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+            {% include "music_studio/_field.html" with field=form.title %}
+            <button class="ms-btn" type="submit">{% trans "Create project" %}</button>
+        </form>
+        {% if projects %}
+        <ul class="ms-projects" aria-label="{% trans 'Projects' %}">
+            {% for project in projects %}
+            <li class="ms-card ms-project">
+                <a href="{% url 'music_studio:project' project_id=project.pk %}"><bdi>{{ project.title }}</bdi></a>
+                <p class="ms-meta">{% trans "Updated" %} <time datetime="{{ project.updated_at|date:'c' }}">{{ project.updated_at|date:"Y-m-d H:i" }}</time></p>
+            </li>
+            {% endfor %}
+        </ul>
+        <p class="ms-meta">{% blocktrans count counter=projects|length %}{{ counter }} of {{ max_projects }} project{% plural %}{{ counter }} of {{ max_projects }} projects{% endblocktrans %}</p>
+        {% else %}
+        <p class="ms-card ms-empty">{% trans "No music projects yet. Create your first one above." %}</p>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}
