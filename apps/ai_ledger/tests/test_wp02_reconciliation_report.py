@@ -8,7 +8,7 @@ from django.core.management.base import CommandError
 from django.db.models import F
 from django.test import TransactionTestCase, override_settings
 
-from apps.ai_ledger.management.commands.ledger_reconciliation_report import build_report
+from apps.ai_ledger.management.commands.ledger_reconciliation_report import build_report, snapshot_report
 from apps.ai_ledger.models import BudgetAccount, BudgetReservation
 from apps.ai_ledger.service import release, settle
 from apps.ai_ledger.tests import helpers as h
@@ -43,14 +43,14 @@ class ReconciliationReportTests(TransactionTestCase):
     def test_open_reservation_blocks_move(self):
         do_reserve_explicit()
         report, code = self.run_cmd()
-        self.assertIn("OPEN_RESERVED_OR_UNCERTAIN", code)
-        self.assertEqual(report["open_rows"], 1)
+        self.assertIn("OPEN_RESERVED_DISPATCHED_OR_UNCERTAIN", code)
+        self.assertEqual(report["environments"]["production"]["open_rows"], 1)
         self.assertTrue(report["accounts"][0]["consistent"])
 
     def test_uncertain_blocks_finalized_and_released_do_not(self):
         settle(do_reserve_explicit(), usage=None, outcome="timeout")        # UNCERTAIN
         report, _ = self.run_cmd()
-        self.assertEqual(report["blockers"], ["OPEN_RESERVED_OR_UNCERTAIN"])
+        self.assertEqual(report["blockers"], ["OPEN_RESERVED_DISPATCHED_OR_UNCERTAIN"])
         BudgetReservation.objects.using(LEDGER_ALIAS).all().delete()
         BudgetAccount.objects.using(LEDGER_ALIAS).update(uncertain_micro=0)
         settle(do_reserve_explicit(), usage=(100, 50), outcome="ok")        # FINALIZED
@@ -68,13 +68,47 @@ class ReconciliationReportTests(TransactionTestCase):
 
     def test_digest_is_stable_and_sensitive(self):
         settle(do_reserve_explicit(), usage=(100, 50), outcome="ok")
-        first = build_report(LEDGER_ALIAS)["digest"]
-        self.assertEqual(first, build_report(LEDGER_ALIAS)["digest"])
+        first = build_report(LEDGER_ALIAS)["global_digest"]
+        self.assertEqual(first, build_report(LEDGER_ALIAS)["global_digest"])
         BudgetReservation.objects.using(LEDGER_ALIAS).update(observed_micro=F("observed_micro") + 1)
-        self.assertNotEqual(first, build_report(LEDGER_ALIAS)["digest"])
+        self.assertNotEqual(first, build_report(LEDGER_ALIAS)["global_digest"])
 
     def test_report_writes_nothing(self):
         settle(do_reserve_explicit(), usage=(100, 50), outcome="ok")
         before = list(BudgetAccount.objects.using(LEDGER_ALIAS).values())
         self.run_cmd()
         self.assertEqual(before, list(BudgetAccount.objects.using(LEDGER_ALIAS).values()))
+
+    def test_snapshot_is_repeatable_read_read_only(self):
+        report = snapshot_report(LEDGER_ALIAS)
+        self.assertEqual(report["snapshot"], {"isolation": "repeatable read", "read_only": True})
+
+    def test_per_environment_digests_are_independent(self):
+        settle(do_reserve_explicit("staging"), usage=(100, 50), outcome="ok")
+        settle(do_reserve_explicit("production"), usage=(100, 50), outcome="ok")
+        before = build_report(LEDGER_ALIAS)["environments"]
+        BudgetReservation.objects.using(LEDGER_ALIAS).filter(environment="staging").update(
+            observed_micro=F("observed_micro") + 1)
+        after = build_report(LEDGER_ALIAS)["environments"]
+        self.assertNotEqual(before["staging"]["digest"], after["staging"]["digest"])
+        self.assertEqual(before["production"]["digest"], after["production"]["digest"])
+
+    def test_identity_fields_are_covered_by_digest(self):
+        settle(do_reserve_explicit("production"), usage=(100, 50), outcome="ok")
+        before = build_report(LEDGER_ALIAS)["environments"]["production"]["digest"]
+        BudgetReservation.objects.using(LEDGER_ALIAS).update(actor_id=F("actor_id") + 1)
+        self.assertNotEqual(before, build_report(LEDGER_ALIAS)["environments"]["production"]["digest"])
+
+    def test_split_adds_up_and_allowance_is_reported_once(self):
+        settle(do_reserve_explicit("staging"), usage=(100, 50), outcome="ok")
+        settle(do_reserve_explicit("production"), usage=(300, 50), outcome="ok")
+        acc = build_report(LEDGER_ALIAS)["accounts"][0]
+        self.assertTrue(acc["split_conserved"])
+        split = acc["split_by_environment"]
+        self.assertEqual(split["staging"]["finalized_micro"] + split["production"]["finalized_micro"],
+                         acc["stored"]["finalized_micro"])
+        self.assertGreater(split["staging"]["finalized_micro"], 0)
+        self.assertNotIn("total_allowance_micro", split["staging"])
+        self.assertEqual(acc["shared_allowance_micro"],
+                         BudgetAccount.objects.using(LEDGER_ALIAS).get().total_allowance_micro)
+

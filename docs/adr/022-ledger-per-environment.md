@@ -1,37 +1,64 @@
 # ADR-022 — Ledger pro Umgebung in der Anwendungsdatenbank (Architecture B)
 
-Status: **Angenommen (Architektur)** — Owner-Entscheidung 2026-12-07. Die Umsetzung erfolgt schrittweise. Jeder Schritt mit Live-Wirkung braucht eine Owner-Freigabe.
+Status: **Angenommen** — Owner-Entscheidungen vom 2026-12-07 (Review von PR #820). Die Umsetzung erfolgt in Schritten. Jeder Schritt mit Live-Wirkung braucht eine Owner-Freigabe.
 
-## Entscheidung (Owner)
-- Staging und Production haben je eine eigene PostgreSQL-Datenbank. Darin liegt der Ledger, getrennt durch eine eigene DB-Rolle.
-- **Budget getrennt pro Umgebung.** Das bisherige gemeinsame Budget (Shared Ledger DB) entfällt.
-- Anwendung und Ledger nutzen dieselbe DB. Dadurch können `AIChatRequestGuard`, Job und Reservierung in **einer** Transaktion geschrieben werden.
-- Bestehende Mechanismen bleiben unverändert: `AIChatRequestGuard`/Idempotenz, `UNCERTAIN`, Provider-Reconciliation, kein Retry nach Dispatch, Emergency Stop.
-- Production-Chat bleibt geschlossen, bis eine ausdrückliche Freigabe erteilt wird.
-- Für jede Umgebung wird möglichst ein eigenes Provider-Projekt mit eigenem API-Key genutzt. Die Summe der Umgebungsbudgets bleibt unter dem Limit beim Provider.
+## Owner-Entscheidungen
+1. Architecture B mit **getrenntem Budget für Staging und Production**.
+2. Eine eigene DB-Rolle statt eines separaten PostgreSQL-Schemas. Voraussetzung: Eigentum und Rechte sind wirklich getrennt (siehe unten).
+3. Die App-Rolle ist **nicht** Eigentümer der Ledger-Tabellen. Sie hat **kein DDL, kein DELETE und kein TRUNCATE**.
+4. `UPDATE` ist auf gültige finanzielle Übergänge beschränkt. Ein reines DELETE-Verbot gilt **nicht** als vollständiges Append-only.
+5. Erhalten bleiben: `AIChatRequestGuard`/Idempotenz, `UNCERTAIN`, Provider-Reconciliation und Emergency Stop. Nach einem Dispatch gibt es keinen Retry.
+6. Es werden keine neuen kostenpflichtigen Dienste oder Datenbanken angelegt. Ziel sind die **bestehenden** Datenbanken von Staging und Production.
+7. Production-Chat bleibt geschlossen, bis die Bereitschaft geprüft und die Freigabe erteilt ist.
 
-## Abweichung vom Vorschlag „eigenes Financial Schema“
-Django unterstützt PostgreSQL-Schemas pro App nicht nativ (Workarounds über `search_path` oder `db_table`-Tricks). Die gleiche Isolation entsteht ohne diese Workarounds durch zwei Maßnahmen:
-1. Die Ledger-Tabellen (`ai_ledger_*`) gehören einer eigenen Rolle `vorneq_ledger_owner`.
-2. Die App-Rolle erhält nur `SELECT, INSERT, UPDATE` auf diese Tabellen, kein `DELETE` und kein `TRUNCATE`. Append-only wird zusätzlich durch einen Trigger erzwungen, der `DELETE` auf Reservierungen verbietet.
+## Rechte- und Integritätsmodell (Schritt 2, als Migration)
+| Rolle | Rechte auf `ai_ledger_*` |
+|---|---|
+| `vorneq_ledger_owner` (NOLOGIN) | Eigentümer. Nur für Migrationen, ausgeführt durch den Owner. |
+| App-Rolle | `SELECT, INSERT, UPDATE`. Kein `DELETE`, `TRUNCATE` oder `REFERENCES`. Kein DDL, da die Rolle nicht Eigentümer ist. |
 
-Ein separates Schema ist später ohne Datenverlust nachrüstbar.
+Trigger (`BEFORE UPDATE` / `BEFORE DELETE`) erzwingen in der Datenbank:
+- **Reservierung:**
+  - Identitäts- und Preisfelder sind unveränderlich: `id, account, environment, service_id, git_sha, actor_id, reserved_micro, created_at`.
+  - Erlaubte Übergänge: `reserved → finalized`, `reserved → uncertain`, sowie `uncertain → finalized` nur mit einem `outcome` mit Präfix `reconciled:`.
+  - `finalized` ist endgültig. `observed_micro ≥ 0` gilt nur beim Übergang nach `finalized`.
+- **Konto:**
+  - Nur die Beträge `reserved/finalized/uncertain` und `emergency_stop` sind veränderbar; alle Beträge bleiben ≥ 0.
+  - `total_allowance_micro` ändert nur die Owner-Rolle.
+- **DELETE** ist für alle Ledger-Tabellen verboten, auch für den Eigentümer. Ausnahme ist eine ausdrücklich gesetzte Owner-Session-Variable.
 
-## Schritte
+Das entspricht „Append-only für Fakten, kontrollierte Zustandsübergänge für Status“. Es ist kein vollständig unveränderliches Journal. Ein reines Event-Journal bleibt eine optionale spätere Verbesserung.
+
+## Schritt 1 (PR #820): Abgleichsbericht
+`ledger_reconciliation_report`:
+- Eine einzige Transaktion `REPEATABLE READ, READ ONLY` (erste Anweisung). Isolation und Read-only-Modus werden ausgelesen und geprüft; ohne sie bricht der Bericht ab.
+- **Je ein Digest für Staging und Production** über alle geldrelevanten Zeilen mit Identitätsfeldern (Actor, Service, SHA, Zeitstempel, Tokens, Outcome), dazu ein globaler Digest.
+- **Erhaltung:** Die Summe der Aufteilung nach Umgebungen muss den Kontosummen entsprechen. Zeilen mit unbekannter Umgebung blockieren.
+- Das **gemeinsame Allowance wird nur einmal berichtet und nie kopiert.** Jedes Ziel erhält ein neues, vom Owner festgelegtes Allowance. Die Summe beider Allowances darf das bisherige Gesamtlimit nicht überschreiten.
+- Exit 0 nur, wenn kein Eintrag in `reserved`, `dispatched` oder `uncertain` offen ist und alle Tabellen vorhanden sind.
+
+## Schritte 2–5
 | Schritt | Inhalt | Live-Wirkung |
 |---|---|---|
-| 1 (dieser PR) | `ledger_reconciliation_report`: nur lesend (READ ONLY-Transaktion). Prüft Kontosummen gegen Zeilen, offene `RESERVED`/`UNCERTAIN`-Einträge und einen SHA-256-Digest | keine |
-| 2 | Code-Modus `VORNEQ_AI_LEDGER_MODE=local`: Ledger-Modelle auf `default`, Migrationen auf `default`. Default bleibt `shared`. Ein gemeinsamer Transaktionspfad für Guard + Reservierung | keine (Default aus) |
-| 3 | Befehl `ledger_copy_to_local`: kopiert die Daten **einer** Umgebung. Bricht ab, wenn der Bericht `move_ready=false` meldet. Vergleicht den Digest vor und nach dem Import. Beim Import werden keine Daten gelöscht | Owner-Freigabe |
-| 4 | Staging umstellen (`mode=local`) + Smoke-Test + Bericht in der neuen DB | Owner-Freigabe |
-| 5 | Production analog. Erst danach wird der alte Ledger auf schreibgeschützt gesetzt. Gelöscht wird er frühestens nach 30 Tagen und nur mit Freigabe | Owner-Freigabe |
+| 2 | `VORNEQ_AI_LEDGER_MODE=local` (Default `shared`): Ledger-Modelle auf `default`, Migration mit Rollen und Triggern, gemeinsamer Transaktionspfad für Guard und Reservierung | keine (Default aus) |
+| 3 | `ledger_copy_to_local --environment X`: Voraussetzung ist ein `move_ready`-Bericht. Kopiert nur die Zeilen von X. Legt das Zielkonto mit Owner-Allowance an und übernimmt den bisherigen Verbrauch von X als `consumed_before_micro` mit Herkunftsvermerk. Vergleicht danach den Umgebungs-Digest von Quelle und Ziel. Bei Abweichung erfolgen Abbruch und Rollback der Zieltransaktion. | Owner-Freigabe |
+| 4 | Staging auf `local`, Smoke-Test, Bericht auf der Ziel-DB | Owner-Freigabe |
+| 5 | Production analog. Danach wird der gemeinsame Ledger **nur schreibgeschützt**. Löschung frühestens nach 30 Tagen und nur mit Freigabe | Owner-Freigabe |
 
-## Voraussetzungen vor Schritt 3
-- Der Bericht auf der heutigen Ledger-DB meldet `move_ready: true`. Offene `RESERVED`-/`UNCERTAIN`-Einträge werden vorher mit den Provider-Abrechnungen abgeglichen (manuell, protokolliert).
-- Migrationsstand und Backup jeder Ziel-DB sind geprüft. Ein Restore wurde einmal getestet.
-- Rollback: `VORNEQ_AI_LEDGER_MODE=shared`. Der alte Ledger bleibt bis Schritt 5 unverändert, und zwar ab dem Moment des Kopierens nur noch lesbar.
+Gesamtabgleich nach Schritt 5: Für jede Umgebung gilt Digest(Quelle, Umgebung) = Digest(Ziel). Außerdem gilt: Verbrauch(Staging-Ziel) + Verbrauch(Production-Ziel) = Verbrauch(gemeinsamer Ledger).
 
-## Gemeinsame Kostenkontrolle beider Umgebungen
-- Pro Umgebung gibt es ein internes Budget mit Tageslimit (`staging_policy.budget_config_valid`).
-- Beim Provider gilt ein hartes Limit pro Projekt bzw. Key, falls der Provider das anbietet. Sonst gibt es dort nur eine Warnschwelle, und die interne Grenze bleibt maßgeblich.
-- Regel: Budget(Staging) + Budget(Production) ≤ Gesamtlimit des Owners.
+## Rollback (gilt auch nach neuen Buchungen)
+Nur den Modus auf `shared` zurückzustellen **reicht nicht**, sobald im lokalen Ledger neue Buchungen entstanden sind. Ablauf:
+1. Emergency Stop im lokalen Konto setzen. Danach entstehen keine neuen Reservierungen.
+2. Offene `reserved`/`uncertain`-Einträge im lokalen Ledger mit dem Provider abgleichen und abschließen.
+3. Bericht auf der lokalen DB erstellen. Neue Buchungen seit dem Cutover lassen sich über den Zeitstempel und das Fehlen in der Quelle eindeutig erkennen.
+4. Deren Summe (`finalized` plus abgeglichenes `uncertain`) im gemeinsamen Ledger als `ExternalUsageRecord` mit Vermerk `rollback:<env>:<cutover-ts>` buchen und `consumed_before_micro` entsprechend erhöhen. Das geschieht in einer Transaktion mit vorherigem und nachfolgendem Bericht.
+5. Erst dann den Modus auf `shared` stellen. Der lokale Ledger bleibt schreibgeschützt erhalten.
+
+Der gemeinsame Ledger bleibt bis zum Abschluss von Schritt 5 und dem vollständigen Abgleich unverändert und erhalten.
+
+## Kostenkontrolle über beide Umgebungen
+- Allowance(Staging) + Allowance(Production) ≤ Gesamtlimit des Owners.
+- Wenn möglich, gibt es pro Umgebung ein eigenes Provider-Projekt mit eigenem API-Key und eigenem Limit.
+- Die interne Ledger-Grenze bleibt maßgeblich, weil Provider-Budgets teils nur warnen.
+- Startwerte für das Staging-Budget: 50 Requests pro Tag, Reserve 100 000 µUSD, Tageslimit 5 000 000 µUSD.
