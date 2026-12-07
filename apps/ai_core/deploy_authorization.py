@@ -153,13 +153,25 @@ def _tested_main_reason(sha, token):
     if not isinstance(rows, list):
         return "WORKFLOW_RESPONSE_INVALID"
     for name in REQUIRED_MAIN_WORKFLOWS:
-        ok = any(isinstance(r, dict) and r.get("name") == name and r.get("head_sha") == sha
-                 and r.get("head_branch") == "main" and r.get("event") == "push"
-                 and r.get("status") == "completed" and r.get("conclusion") == "success"
-                 for r in rows)
-        if not ok:
+        latest = _latest_run(rows, name, sha)
+        # Only the LATEST run (highest run_number, then run_attempt) counts: an
+        # older green run never outweighs a newer red, cancelled or unfinished one.
+        if latest is None or latest.get("status") != "completed" or latest.get("conclusion") != "success":
             return "MAIN_CHECKS_NOT_GREEN"
     return "VERIFIED"
+
+
+def _latest_run(rows, name, sha):
+    candidates = []
+    for r in rows:
+        if not (isinstance(r, dict) and r.get("name") == name and r.get("head_sha") == sha
+                and r.get("head_branch") == "main" and r.get("event") == "push"):
+            continue
+        number, attempt = r.get("run_number"), r.get("run_attempt", 1)
+        if type(number) is not int or type(attempt) is not int:
+            return None  # malformed evidence: fail closed
+        candidates.append(((number, attempt), r))
+    return max(candidates, key=lambda c: c[0])[1] if candidates else None
 
 
 TESTED_POSITIVE_TTL_SECONDS = 600

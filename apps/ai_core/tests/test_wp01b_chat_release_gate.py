@@ -89,6 +89,11 @@ class StagingBudgetConfigTests(SimpleTestCase):
         self.assertFalse(self._valid(50, 100_000.0, 5_000_000))
 
 
+def _run(name, number=10, attempt=1, status="completed", conclusion="success", event="push"):
+    return {"name": name, "head_sha": LIVE, "head_branch": "main", "event": event,
+            "status": status, "conclusion": conclusion, "run_number": number, "run_attempt": attempt}
+
+
 @override_settings(VORNEQ_ENV="staging", DEBUG=False, VORNEQ_AI_CHAT_TRUST_RENDER_DEPLOYMENT=True)
 class TestedMainCommitTests(SimpleTestCase):
     """Trust mode must not enable Chat for an untested or non-main commit."""
@@ -99,9 +104,7 @@ class TestedMainCommitTests(SimpleTestCase):
 
     def _github(self, compare_status="ahead", runs=None):
         if runs is None:
-            runs = [{"name": n, "head_sha": LIVE, "head_branch": "main", "event": "push",
-                     "status": "completed", "conclusion": "success"}
-                    for n in proof.REQUIRED_MAIN_WORKFLOWS]
+            runs = [_run(n) for n in proof.REQUIRED_MAIN_WORKFLOWS]
 
         def fake_get(path, token):
             if path.startswith("/compare/"):
@@ -125,10 +128,7 @@ class TestedMainCommitTests(SimpleTestCase):
                 self.assertFalse(self._allowed())
 
     def test_red_or_missing_ci_refused(self):
-        red = [{"name": "CI", "head_sha": LIVE, "head_branch": "main", "event": "push",
-                "status": "completed", "conclusion": "failure"},
-               {"name": "Security Audit", "head_sha": LIVE, "head_branch": "main", "event": "push",
-                "status": "completed", "conclusion": "success"}]
+        red = [_run("CI", conclusion="failure"), _run("Security Audit")]
         only_ci = red[1:]
         for runs in (red, only_ci, []):
             proof._tested_cache.clear()
@@ -136,8 +136,7 @@ class TestedMainCommitTests(SimpleTestCase):
                 self.assertFalse(self._allowed())
 
     def test_pull_request_run_does_not_count(self):
-        runs = [{"name": n, "head_sha": LIVE, "head_branch": "main", "event": "pull_request",
-                 "status": "completed", "conclusion": "success"} for n in proof.REQUIRED_MAIN_WORKFLOWS]
+        runs = [_run(n, event="pull_request") for n in proof.REQUIRED_MAIN_WORKFLOWS]
         with self._github(runs=runs):
             self.assertFalse(self._allowed())
 
@@ -168,8 +167,35 @@ class TestedMainCommitTests(SimpleTestCase):
         with patch.object(proof.time, "monotonic", return_value=1000.0):
             with self._github():
                 self.assertTrue(self._allowed())
-        red = [{"name": n, "head_sha": LIVE, "head_branch": "main", "event": "push",
-                "status": "completed", "conclusion": "failure"} for n in proof.REQUIRED_MAIN_WORKFLOWS]
+        red = [_run(n, conclusion="failure") for n in proof.REQUIRED_MAIN_WORKFLOWS]
         with patch.object(proof.time, "monotonic", return_value=1000.0 + proof.TESTED_POSITIVE_TTL_SECONDS + 1):
             with self._github(runs=red):
                 self.assertFalse(self._allowed())
+
+    def test_newer_failed_run_beats_older_green_run(self):
+        runs = [_run("CI", number=10), _run("CI", number=11, conclusion="failure"), _run("Security Audit")]
+        with self._github(runs=runs):
+            self.assertFalse(self._allowed())
+
+    def test_newer_failed_attempt_of_same_run_beats_green_attempt(self):
+        runs = [_run("CI", attempt=1), _run("CI", attempt=2, conclusion="failure"), _run("Security Audit")]
+        with self._github(runs=runs):
+            self.assertFalse(self._allowed())
+
+    def test_newer_unfinished_or_cancelled_run_refused(self):
+        for latest in (_run("CI", number=11, status="in_progress", conclusion=None),
+                       _run("CI", number=11, conclusion="cancelled")):
+            proof._tested_cache.clear()
+            with self.subTest(latest=latest["status"] + str(latest["conclusion"])), \
+                    self._github(runs=[_run("CI", number=10), latest, _run("Security Audit")]):
+                self.assertFalse(self._allowed())
+
+    def test_newer_green_run_after_old_failure_is_accepted(self):
+        runs = [_run("CI", number=10, conclusion="failure"), _run("CI", number=11), _run("Security Audit")]
+        with self._github(runs=runs):
+            self.assertTrue(self._allowed())
+
+    def test_malformed_run_number_fails_closed(self):
+        bad = dict(_run("CI"), run_number="11")
+        with self._github(runs=[bad, _run("Security Audit")]):
+            self.assertFalse(self._allowed())
