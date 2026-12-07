@@ -49,13 +49,38 @@ def check_identity(expected_sha):
         raise CommandError("IMAGE_WORKER_IDENTITY_REFUSED")
 
 
-def require_live_release():
-    """No hosted admission until the trusted cutover barrier is integrated.
+def release_hold_active():
+    """True unless the owner explicitly enabled hosted job processing (WP-01A).
 
-    This cannot be unlocked by an environment variable or an owner comment.
-    Read-only preflight remains available for diagnosis.
+    Liveness and processing authorization are separate:
+
+    * Liveness (loop + heartbeat) needs no authorization.
+    * Claiming a job requires ALL of:
+      1. this owner switch (default closed);
+      2. the startup ``preflight``, which still binds the process to the
+         owner-set ``VORNEQ_IMAGE_WORKER_RELEASE_SHA == RENDER_GIT_COMMIT``
+         and checks schema, PostgreSQL 18, lease schema, no legacy RUNNING
+         job and ledger independence (a failed preflight exits non-zero);
+      3. the per-poll ``cutover_barrier_clear`` (no legacy RUNNING job);
+      4. the existing worker/paid gates and, for paid jobs, the ledger's own
+         worker-client check (paid grant, service ID, authorized SHA).
+
+    The switch therefore lifts only the former *unconditional* hold; it does
+    not bypass admission or the trusted cutover binding.
     """
-    raise CommandError("IMAGE_WORKER_RELEASE_GOVERNANCE_HOLD")
+    return getattr(settings, "VORNEQ_AI_IMAGE_WORKER_PROCESSING_ENABLED", False) is not True
+
+
+def cutover_barrier_clear():
+    """Per-poll barrier: no job still RUNNING under the pre-lease (legacy) protocol."""
+    from apps.ai_core.models import AIImageJob as J
+    return not J.objects.filter(status=J.STATUS_RUNNING, fencing_token=0).exists()
+
+
+def require_live_release():
+    """One-shot commands in the dedicated Worker still refuse while the hold is active."""
+    if release_hold_active():
+        raise CommandError("IMAGE_WORKER_RELEASE_GOVERNANCE_HOLD")
 
 
 def check_dependencies():

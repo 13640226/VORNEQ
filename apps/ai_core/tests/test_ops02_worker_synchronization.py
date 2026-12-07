@@ -91,6 +91,8 @@ class WorkerLoopTests(SimpleTestCase):
         self.hosted = stack.enter_context(patch(CMD + ".hosted_loop", return_value=True))
         self.pre = stack.enter_context(patch(CMD + ".preflight"))
         self.release = stack.enter_context(patch(CMD + ".require_live_release"))
+        self.hold = stack.enter_context(patch(CMD + ".release_hold_active", return_value=False))
+        self.barrier = stack.enter_context(patch(CMD + ".cutover_barrier_clear", return_value=True))
         self.web = stack.enter_context(patch(CMD + ".enabled", return_value=True))
         self.mock = stack.enter_context(patch(CMD + ".worker_enabled", return_value=True))
         self.paid = stack.enter_context(patch(CMD + ".paid_worker_enabled", return_value=False))
@@ -109,20 +111,51 @@ class WorkerLoopTests(SimpleTestCase):
         self.pre.assert_called_once_with(SHA)
         self.process.assert_not_called()
 
-    def test_release_hold_blocks_loop_and_dedicated_one_shot(self):
-        self.release.side_effect = w.require_live_release
-        with self.assertRaisesMessage(CommandError, "IMAGE_WORKER_RELEASE_GOVERNANCE_HOLD"):
+    def _stop_on_wait(self):
+        def stop(command, dedicated, stopping, seconds):
+            signal.raise_signal(signal.SIGTERM)
+        return patch(CMD + ".Command.wait", autospec=True, side_effect=stop)
+
+    def test_release_hold_idles_loop_and_blocks_dedicated_one_shot(self):
+        # WP-01A: the hosted loop stays alive and IDLE under the hold instead of exiting.
+        self.hold.return_value = True
+        with self._stop_on_wait():
             self.run_loop()
-        with patch(CMD + ".dedicated_service", return_value=True):
+        self.assertIn("IMAGE_WORKER_IDLE reason=RELEASE_HOLD", self.out.getvalue())
+        self.release.side_effect = w.require_live_release
+        with patch.object(w.settings, "VORNEQ_AI_IMAGE_WORKER_PROCESSING_ENABLED", False, create=True), \
+                patch(CMD + ".dedicated_service", return_value=True):
             with self.assertRaisesMessage(CommandError, "IMAGE_WORKER_RELEASE_GOVERNANCE_HOLD"):
                 call_command("run_image_jobs", stdout=self.out)
         self.process.assert_not_called()
         self.web.assert_not_called()
 
+    def test_owner_switch_does_not_bypass_cutover_barrier(self):
+        # Switch on, but a legacy RUNNING job exists: liveness yes, claiming no.
+        self.barrier.return_value = False
+        with self._stop_on_wait():
+            self.run_loop()
+        self.assertIn("IMAGE_WORKER_IDLE reason=CUTOVER_BARRIER", self.out.getvalue())
+        self.process.assert_not_called()
+
+    def test_owner_switch_does_not_bypass_preflight(self):
+        self.pre.side_effect = CommandError("IMAGE_WORKER_IDENTITY_REFUSED")
+        with self.assertRaisesMessage(CommandError, "IMAGE_WORKER_IDENTITY_REFUSED"):
+            self.run_loop()
+        self.process.assert_not_called()
+
+    def test_owner_switch_lifts_release_hold(self):
+        with patch.object(w.settings, "VORNEQ_AI_IMAGE_WORKER_PROCESSING_ENABLED", True, create=True):
+            self.assertFalse(w.release_hold_active())
+            w.require_live_release()
+        with patch.object(w.settings, "VORNEQ_AI_IMAGE_WORKER_PROCESSING_ENABLED", "true", create=True):
+            self.assertTrue(w.release_hold_active())  # only a real boolean True lifts it
+
     def test_web_gate_cannot_enable_hosted_loop(self):
         self.mock.return_value = False
-        with self.assertRaisesMessage(CommandError, "image generation gate is closed"):
+        with self._stop_on_wait():
             self.run_loop()
+        self.assertIn("IMAGE_WORKER_IDLE reason=GATE_CLOSED", self.out.getvalue())
         self.process.assert_not_called()
         self.web.assert_not_called()
 
