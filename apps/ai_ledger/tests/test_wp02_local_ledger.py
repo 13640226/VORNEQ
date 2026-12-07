@@ -239,7 +239,12 @@ class CopyAndRollbackTests(LocalTablesMixin, TransactionTestCase):
         BudgetAccount.objects.using(LEDGER_ALIAS).filter(pk=self.src.pk).update(
             allowed_environments=",".join(envs) or "staging")
 
-    def copy(self, env="production", allowance=10_000_000, confirm=True):
+    def default_allowance(self):
+        src = BudgetAccount.objects.using(LEDGER_ALIAS).get(pk=self.src.pk)
+        return (src.total_allowance_micro - src.safety_reserve_micro - src.consumed_before_micro) // 2
+
+    def copy(self, env="production", allowance=None, confirm=True):
+        allowance = self.default_allowance() if allowance is None else allowance
         args = ["--environment", env, "--source-ledger-id", str(h.LEDGER_ID), "--ledger-id",
                 str(self.DEST_ID), "--allowance-micro", str(allowance)]
         return run("ledger_copy_to_local", *args + (["--confirm"] if confirm else []))
@@ -262,7 +267,7 @@ class CopyAndRollbackTests(LocalTablesMixin, TransactionTestCase):
         src_rows = R.objects.using(LEDGER_ALIAS).filter(environment="production")
         history = sum(r.observed_micro for r in src_rows)
         self.assertEqual((dst.finalized_micro, dst.consumed_before_micro), (history, 0))
-        self.assertEqual(dst.remaining_micro(), 10_000_000 - history)        # counted exactly once
+        self.assertEqual(dst.remaining_micro(), self.default_allowance() - history)  # counted exactly once
         self.assertTrue(dst.emergency_stop)
         self.assertEqual(dst.allowed_environments, "production")
         self.assertNotEqual(dst.total_allowance_micro, self.src.total_allowance_micro)
@@ -326,3 +331,134 @@ class CopyAndRollbackTests(LocalTablesMixin, TransactionTestCase):
         BudgetAccount.objects.using("default").update(emergency_stop=False)
         with self.assertRaisesMessage(CommandError, "HOLD_LOCAL_EMERGENCY_STOP_NOT_SET"):
             self.rollback()
+
+
+@skipUnless(IS_PG, "ledger requires PostgreSQL")
+class TransferHardeningTests(CopyAndRollbackTests):
+    """Owner review 2026-12-07: provider-bound, external usage, atomic guards,
+    full-cost rollback and the total allowance cap across staged copies."""
+    STAGING_ID = uuid.UUID("00000000-0000-4000-8000-0000000000d2")
+
+    def cap(self):
+        src = BudgetAccount.objects.using(LEDGER_ALIAS).get(pk=self.src.pk)
+        return src.total_allowance_micro - src.safety_reserve_micro - src.consumed_before_micro
+
+    def test_provider_bound_rows_hold_the_copy(self):
+        self.freeze("production")
+        tariff = ProviderTariff.objects.using(LEDGER_ALIAS).create(
+            id=uuid.uuid4(), provider_id="p", model_id="m", version="v1", input_price_micro_per_mtok=1,
+            output_price_micro_per_mtok=1, max_input_tokens=10, max_output_tokens=10, evidence_ref="fixture:x")
+        ProviderBudgetAccount.objects.using(LEDGER_ALIAS).create(
+            id=uuid.uuid4(), provider_id="p", model_id="m", active_tariff=tariff, total_allowance_micro=10,
+            safety_reserve_micro=0, emergency_stop=False)
+        with self.assertRaisesMessage(CommandError, "HOLD_PROVIDER_BOUND_LEDGER_NOT_EMPTY"):
+            self.copy()
+        self.assertFalse(BudgetAccount.objects.using("default").exists())
+
+    def test_total_allocation_cap_across_staged_copies(self):
+        cap = self.cap()
+        staging_history = sum(R.objects.using(LEDGER_ALIAS).filter(environment="staging")
+                              .values_list("observed_micro", flat=True))
+        self.freeze("production")
+        self.copy(allowance=cap - staging_history)
+        self.freeze("staging")
+        args = ["--environment", "staging", "--source-ledger-id", str(h.LEDGER_ID), "--ledger-id",
+                str(self.STAGING_ID), "--allowance-micro", str(staging_history + 1), "--confirm"]
+        with self.assertRaisesMessage(CommandError, "HOLD_ALLOWANCE_TOTAL_EXCEEDS_SOURCE"):
+            run("ledger_copy_to_local", *args)
+        args[-2] = str(staging_history)
+        run("ledger_copy_to_local", *args)
+        allocations = ExternalUsageRecord.objects.using(LEDGER_ALIAS).filter(note__startswith="allocation:")
+        self.assertEqual(sum(allocations.values_list("amount_micro", flat=True)), cap)   # never above
+        src = BudgetAccount.objects.using(LEDGER_ALIAS).get(pk=self.src.pk)
+        self.assertEqual(src.consumed_before_micro, self.src.consumed_before_micro)     # allocation != usage
+
+    def test_allocation_is_idempotent_after_destination_failure(self):
+        self.freeze("production")
+        from apps.ai_ledger.management.commands import ledger_copy_to_local as cmd
+        with patch.object(cmd, "_insert", side_effect=RuntimeError("disk full")):
+            with self.assertRaises(RuntimeError):
+                self.copy()
+        self.assertFalse(BudgetAccount.objects.using("default").exists())       # destination rolled back
+        self.copy()                                                               # retry reuses allocation
+        self.assertEqual(ExternalUsageRecord.objects.using(LEDGER_ALIAS)
+                         .filter(note__startswith="allocation:production:").count(), 1)
+        with self.assertRaisesMessage(CommandError, "HOLD_DESTINATION_EXISTS"):
+            self.copy()
+
+    def test_different_allocation_for_same_environment_holds(self):
+        self.freeze("production")
+        self.copy()
+        BudgetAccount.objects.using("default").all().update(emergency_stop=True)
+        with self.assertRaisesMessage(CommandError, "HOLD_ENVIRONMENT_ALREADY_ALLOCATED_DIFFERENTLY"):
+            self.copy(allowance=self.default_allowance() - 1)
+
+    def test_allocation_is_not_counted_as_usage_in_report(self):
+        self.freeze("production")
+        self.copy()
+        acc = build_report(LEDGER_ALIAS)["accounts"][0]
+        self.assertEqual(acc["external_usage_micro"], 0)
+        self.assertEqual(list(acc["allocations"].values()), [self.default_allowance()])
+
+    def test_rollback_folds_back_text_image_and_external_usage(self):
+        self.freeze("production")
+        self.copy()
+        self.local_posting(100)
+        dst = BudgetAccount.objects.using("default").get(ledger_id=self.DEST_ID)
+        ProductionImageUsage.objects.using("default").create(
+            id=uuid.uuid4(), account=dst, actor_id=7, service_id="srv", git_sha=h.SHA, model_id="img",
+            estimated_micro=500, observed_micro=None, status=ProductionImageUsage.FINALIZED)
+        ProductionImageUsage.objects.using("default").create(
+            id=uuid.uuid4(), account=dst, actor_id=7, service_id="srv", git_sha=h.SHA, model_id="img",
+            estimated_micro=900, observed_micro=300, status=ProductionImageUsage.FINALIZED)
+        ExternalUsageRecord.objects.using("default").create(account=dst, amount_micro=40, note="manual")
+        out = self.rollback()
+        # text 100 + image (500 estimated, no observation) + image 300 observed + external 40
+        self.assertIn("'amount_micro': 940", out)
+        self.assertIn("'image_micro': 800", out)
+
+    def test_rollback_holds_on_open_local_image_usage(self):
+        self.freeze("production")
+        self.copy()
+        dst = BudgetAccount.objects.using("default").get(ledger_id=self.DEST_ID)
+        BudgetAccount.objects.using("default").filter(pk=dst.pk).update(emergency_stop=True)
+        ProductionImageUsage.objects.using("default").create(
+            id=uuid.uuid4(), account=dst, actor_id=7, service_id="srv", git_sha=h.SHA, model_id="img",
+            estimated_micro=500, status=ProductionImageUsage.RESERVED)
+        with self.assertRaisesMessage(CommandError, "HOLD_LOCAL_OPEN_ROWS_RECONCILE_FIRST"):
+            self.rollback()
+
+
+@skipUnless(IS_PG, "ledger requires PostgreSQL")
+class AtomicGuardInstallTests(LocalTablesMixin, TransactionTestCase):
+    databases = {"default", LEDGER_ALIAS}
+
+    def setUp(self):
+        self.create_local_tables()
+
+    def triggers(self):
+        with connections["default"].cursor() as cur:
+            cur.execute("SELECT count(*) FROM pg_trigger WHERE tgname LIKE 'vorneq_%%' AND NOT tgisinternal")
+            return cur.fetchone()[0]
+
+    def test_failure_midway_installs_nothing(self):
+        from apps.ai_ledger.management.commands import ledger_install_guards as cmd
+        real = cmd.delete_guard_sql
+        with patch.object(cmd, "delete_guard_sql", side_effect=lambda t: real(t) + ["SELECT * FROM no_such_table"]):
+            with self.assertRaises(DB_ERRORS):
+                run("ledger_install_guards", "--database", "default", "--triggers-only")
+        self.assertEqual(self.triggers(), 0)
+
+    def test_failed_verification_rolls_back(self):
+        from apps.ai_ledger.management.commands import ledger_install_guards as cmd
+        with patch.object(cmd, "verify", return_value=["TRIGGERS_MISSING"]):
+            with self.assertRaisesMessage(CommandError, "LEDGER_GUARDS_VERIFICATION_FAILED"):
+                run("ledger_install_guards", "--database", "default", "--triggers-only")
+        self.assertEqual(self.triggers(), 0)
+
+    def test_success_installs_and_verifies(self):
+        self.assertIn("LEDGER_GUARDS_INSTALLED", run("ledger_install_guards", "--database", "default",
+                                                     "--triggers-only"))
+        self.assertGreater(self.triggers(), 0)
+        self.assertIn("LEDGER_GUARDS_INSTALLED", run("ledger_install_guards", "--database", "default",
+                                                     "--triggers-only"))   # idempotent

@@ -152,8 +152,11 @@ def build_report(alias=LEDGER_ALIAS):
             "split_by_environment": split,
             "split_conserved": conserved,
             "environment_digests": account_env_digests,
-            "external_usage_micro": _sum(ExternalUsageRecord.objects.using(alias).filter(account=acc),
-                                         "amount_micro"),
+            # allocation:* markers (ADR-022 staged transfer) are not usage.
+            "external_usage_micro": _sum(ExternalUsageRecord.objects.using(alias).filter(account=acc)
+                                         .exclude(note__startswith="allocation:"), "amount_micro"),
+            "allocations": dict(ExternalUsageRecord.objects.using(alias).filter(
+                account=acc, note__startswith="allocation:").values_list("note", "amount_micro")),
         })
 
     g = hashlib.sha256(b"vorneq-ledger-global-v1")

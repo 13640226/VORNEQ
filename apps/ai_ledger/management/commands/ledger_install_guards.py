@@ -18,7 +18,7 @@ Effect (PostgreSQL):
 import re
 
 from django.core.management.base import BaseCommand, CommandError
-from django.db import connections
+from django.db import connections, transaction
 
 from apps.ai_ledger.router import LEDGER_ALIAS
 
@@ -74,8 +74,9 @@ END $$""",
 BEGIN
   RAISE EXCEPTION 'ledger table % is insert-only', TG_TABLE_NAME USING ERRCODE = 'insufficient_privilege';
 END $$""",
-        "CREATE UNIQUE INDEX IF NOT EXISTS ai_ledger_ext_rollback_note_uniq "
-        "ON ai_ledger_externalusagerecord (note) WHERE note LIKE 'rollback:%'",
+        "DROP INDEX IF EXISTS ai_ledger_ext_rollback_note_uniq",
+        "CREATE UNIQUE INDEX IF NOT EXISTS ai_ledger_ext_marker_note_uniq "
+        "ON ai_ledger_externalusagerecord (note) WHERE note LIKE 'rollback:%' OR note LIKE 'allocation:%'",
         "DROP TRIGGER IF EXISTS vorneq_res_transition ON ai_ledger_budgetreservation",
         "CREATE TRIGGER vorneq_res_transition BEFORE UPDATE ON ai_ledger_budgetreservation "
         "FOR EACH ROW EXECUTE FUNCTION vorneq_ledger_reservation_transition()",
@@ -112,6 +113,33 @@ def grant_sql(tables, owner, app):
     return out
 
 
+def verify(cur, tables, owner, app):
+    """Return a list of problems; empty means every guard is in place."""
+    problems = []
+    expected = {("ai_ledger_budgetreservation", "vorneq_res_transition"),
+                ("ai_ledger_budgetaccount", "vorneq_acc_guard"),
+                ("ai_ledger_externalusagerecord", "vorneq_ext_insert_only")}
+    expected |= {(t, "vorneq_no_delete") for t in tables} | {(t, "vorneq_no_truncate") for t in tables}
+    cur.execute("SELECT c.relname, t.tgname FROM pg_trigger t JOIN pg_class c ON c.oid = t.tgrelid "
+                "WHERE NOT t.tgisinternal AND t.tgname LIKE 'vorneq_%%'")
+    missing = expected - set(cur.fetchall())
+    if missing:
+        problems.append("TRIGGERS_MISSING")
+    if app is not None:
+        for t in tables:
+            cur.execute("SELECT has_table_privilege(%s, %s, 'DELETE') OR has_table_privilege(%s, %s, 'TRUNCATE'),"
+                        " pg_get_userbyid(c.relowner) FROM pg_class c WHERE c.relname = %s", [app, t, app, t, t])
+            can_delete, table_owner = cur.fetchone()
+            if can_delete:
+                problems.append(f"APP_CAN_DELETE:{t}")
+            if table_owner != owner:
+                problems.append(f"OWNER_MISMATCH:{t}")
+        cur.execute("SELECT pg_has_role(%s, %s, 'MEMBER')", [app, owner])
+        if cur.fetchone()[0]:
+            problems.append("APP_IS_OWNER_MEMBER")
+    return problems
+
+
 class Command(BaseCommand):
     help = "Install ledger ownership, grants and integrity triggers (owner only, idempotent)."
 
@@ -145,7 +173,14 @@ class Command(BaseCommand):
         if o["dry_run"]:
             self.stdout.write(";\n".join(sql) + ";")
             return
-        with conn.cursor() as cur:
-            for stmt in sql:
-                cur.execute(stmt)
+        # All-or-nothing: PostgreSQL DDL, CREATE ROLE, GRANT and triggers are
+        # transactional. A failure anywhere (or a failed verification) rolls back
+        # every statement, so the database is never left half-guarded.
+        with transaction.atomic(using=o["database"]):
+            with conn.cursor() as cur:
+                for stmt in sql:
+                    cur.execute(stmt)
+                problems = verify(cur, tables, owner, None if o["triggers_only"] else app)
+            if problems:
+                raise CommandError("LEDGER_GUARDS_VERIFICATION_FAILED " + ",".join(problems))
         self.stdout.write(f"LEDGER_GUARDS_INSTALLED tables={len(tables)}")

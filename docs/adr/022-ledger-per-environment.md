@@ -50,6 +50,15 @@ Das entspricht „Append-only für Fakten, kontrollierte Zustandsübergänge fü
 | Keine Doppelzählung | Die kopierte Historie zählt genau einmal, nämlich in `finalized_micro`. `consumed_before_micro` des Zielkontos ist 0. Das Allowance setzt der Owner neu; es muss ≥ Historie sein. Das Zielkonto startet mit `emergency_stop=True`. |
 | Rollback | `ledger_rollback_to_shared`. Voraussetzungen: lokaler Emergency Stop gesetzt, keine offenen Zeilen. Nur Buchungen, die es lokal gibt, aber nicht in der Quelle, werden als **eine** `ExternalUsageRecord` mit Vermerk `rollback:<env>:<cutover-id>` gebucht, und `consumed_before_micro` steigt um denselben Betrag. **Idempotent:** Der Vermerk ist eindeutig (Unique-Index plus Prüfung unter Kontosperre). Eine Wiederholung bucht nichts; abweichende Beträge führen zu HOLD. Erst danach wird der Modus auf `shared` zurückgestellt. |
 
+### Nachtrag (Owner-Review 2026-12-07)
+| Punkt | Entscheidung im Code |
+|---|---|
+| `ProviderBoundReservation` / `ProviderBudgetAccount` | Getrenntes, ausschließlich für Tests freigegebenes Ledger (`_fixture_guard`). **Existiert in der Quelle oder lokal auch nur eine Zeile, gilt HOLD** für Kopieren und Rollback. Ein Migrationspfad wird erst gebaut, wenn es produktiv genutzt wird. |
+| `ExternalUsageRecord` | Bestehende Einträge sind Verbrauch vor dem Cutover und stecken schon in `consumed_before_micro` der Quelle. Sie werden **nicht kopiert**, aber im Gesamtdeckel berücksichtigt. Lokal nach dem Cutover gebuchte Einträge fließen in den Rollback ein. |
+| Rollen und Trigger atomar | `ledger_install_guards` führt alle Anweisungen in **einer** Transaktion aus und prüft danach Trigger, Eigentümer, DELETE/TRUNCATE-Rechte und Rollenmitgliedschaft. Bei einem Fehler oder einer fehlgeschlagenen Prüfung wird alles zurückgerollt. |
+| Rollback aller Kostenarten | Text-Reservierungen (`observed`), `ProductionImageUsage` (`observed`, sonst konservativ `estimated`) und lokale `ExternalUsageRecord`. Offene Text- oder Bildzeilen und Provider-bound-Zeilen führen zu HOLD. |
+| Gesamtdeckel bei stufenweiser Übertragung | Jede Kopie legt in der Quelle eine `allocation:<env>:<ziel-id>`-Markierung an. Das ist **kein** Verbrauch, `consumed_before_micro` bleibt unverändert. Es gilt Σ Zuteilungen ≤ `total_allowance − safety_reserve − consumed_before` der Quelle, geprüft unter Kontosperre. Die Markierung ist eindeutig (Unique-Index) und idempotent: Nach einem Fehler beim Ziel wird sie bei der Wiederholung wiederverwendet. Eine abweichende Zuteilung für dieselbe Umgebung führt zu HOLD. Der Bericht weist Zuteilungen getrennt vom Verbrauch aus. |
+
 Bekannte Grenze: Der bezahlte Image-Worker nutzt in seinem Preflight weiterhin ausdrücklich die gemeinsame Ledger-DB. Bezahlte Bildverarbeitung bleibt aus und wird erst in einem eigenen Schritt umgestellt.
 
 ## Ablauf beim Live-Umzug (jeweils mit Owner-Freigabe)
