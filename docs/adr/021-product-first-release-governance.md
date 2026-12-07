@@ -50,17 +50,25 @@ Der Schalter hebt nur den früheren *bedingungslosen* Hold auf.
 
 **Befund.** Im Repository gibt es kein Dokument, keinen Code und keinen Workflow zu AACEF-02 oder AACEF-03 (Volltextsuche auf `main` @ `c859aae`; einziger AACEF-Treffer ist dieses ADR). Die AACEF-Artefakte liegen außerhalb des Repositorys. Keine CI-Prüfung, kein Gate und keine Laufzeitprüfung verweist auf sie.
 
-**Regel.** AACEF-02 und AACEF-03 binden die Entwicklung **nur** dort, wo eine ihrer Bestimmungen eine der unten aufgeführten Kontrollen für Hoch-Risiko-Operationen festlegt oder verschärft. Eine solche Bestimmung wird wirksam, sobald der Owner sie ausdrücklich, mit Fundstelle, in diese Tabelle einträgt (PR an diesem ADR). Ohne Eintrag gilt keine AACEF-Bestimmung als Voraussetzung für eine Entwicklungsaufgabe.
+**Kein Widerruf.** Dass die Dokumente nicht im Repository liegen, hebt frühere gültige Owner-Entscheidungen zu AACEF-02 und AACEF-03 **nicht** auf. Dieser Nachtrag ersetzt nur den unten genau benannten Teil.
 
-| Hoch-Risiko-Operation | Bestehende, im Repo erzwungene Kontrolle (bleibt unverändert) | AACEF-Bestimmung |
+**Ersetzungsumfang (abschließend).**
+| Bereich | Status nach diesem Nachtrag |
+|---|---|
+| AACEF als **allgemeine Vorbedingung** für Arbeiten der Klassen „Niedrig“ und „Mittel“ (UI, Workspace, Music Studio, Game Studio, Creation Core, Dokumentation, Tests, Refactoring, Features hinter Default-aus-Schaltern) | **Ersetzt.** Es gelten nur noch die Kontrollen aus §1 (grüne Required Checks, Owner-Merge, Fail-closed-Tests). |
+| AACEF-Bestimmungen zu **Hoch-Risiko-Operationen** (Tabelle unten) | **Gelten weiter**, soweit sie früher gültig beschlossen wurden. Vor der nächsten Ausführung einer solchen Operation trägt der Owner die einschlägige Bestimmung mit Fundstelle in die Tabelle ein. Fehlt diese Zuordnung, kann sie also nicht geprüft werden, gilt **HOLD für genau diese Operation**, nicht für die übrige Entwicklung. |
+| Externer Reviewer aus Vertrag, Gesetz oder Zertifizierung | Unverändert (§1). |
+| Forschungsarbeit in Track D (AACEF-Lab, Gate D/Q/E, CR, PQC, D-Series) | `PARKED`. Die Nachweise bleiben erhalten. Das ist weder Behebung noch Risikoakzeptanz. |
+
+| Hoch-Risiko-Operation | Bestehende, im Repo erzwungene Kontrolle (bleibt unverändert) | AACEF-Bestimmung (vom Owner einzutragen) |
 |---|---|---|
-| Merge nach `main` | Ruleset 28308775 (Required Checks, kein Bypass, kein Force Push) + `merge-authorization` (Owner-Freigabe gebunden an SHA) | — |
-| Production-Deploy | `deploy.yml` / Render-Deploy nur durch den Owner, Auto-Deploy aus; Chat-Release nur für getesteten `main`-SHA (§3) | — |
-| Live-Migration | `migrate-staging.yml`, `migrate-production*.yml` mit Owner-Auslösung | — |
-| Bezahlte Provider-Calls und Budgets | Fail-closed Ledger, Staging-Budget-Validator mit Sicherheitsmaxima, Emergency Stop, kein Retry nach Dispatch, `UNCERTAIN` | — |
-| Bezahlte Image-Verarbeitung | Worker-Preflight (SHA-Bindung), Cutover-Barriere in der Claim-Transaktion, Owner-Schalter, Ledger-Worker-Client-Prüfung | — |
-| Ledger-Umzug (ADR-022) | Abgleichsbericht `move_ready`, Schreibstopp, Digest-Prüfung, idempotenter Rollback, DB-Rechte und -Trigger | — |
-| Secrets, ACL, DB-Rollen, Nutzerdaten löschen oder exportieren | Owner-Freigabe (Klasse „Hoch“, §1) | — |
+| Merge nach `main` | Ruleset 28308775 (Required Checks, kein Bypass, kein Force Push) + `merge-authorization` (Owner-Freigabe gebunden an SHA) | offen |
+| Production-Deploy | `deploy.yml` / Render-Deploy nur durch den Owner, Auto-Deploy aus; Chat-Release nur für getesteten `main`-SHA (§3) | offen |
+| Live-Migration | `migrate-staging.yml`, `migrate-production*.yml` mit Owner-Auslösung | offen |
+| Bezahlte Provider-Calls und Budgets | Fail-closed Ledger, Staging-Budget-Validator mit Sicherheitsmaxima, Emergency Stop, kein Retry nach Dispatch, `UNCERTAIN` | offen |
+| Bezahlte Image-Verarbeitung | Worker-Preflight (SHA-Bindung), Cutover-Barriere in der Claim-Transaktion, Owner-Schalter, Ledger-Worker-Client-Prüfung | offen |
+| Ledger-Umzug (ADR-022) | Abgleichsbericht `move_ready`, Schreibstopp, Digest-Prüfung, idempotenter Rollback, DB-Rechte und -Trigger | offen |
+| Secrets, ACL, DB-Rollen, Nutzerdaten löschen oder exportieren | Owner-Freigabe (Klasse „Hoch“, §1) | offen |
 
 **Ausdrücklich nicht betroffen** sind UI, Workspace, Music Studio, Game Studio, Creation Core, Dokumentation, Tests und alle anderen Arbeiten der Klassen „Niedrig“ und „Mittel“. Sie hängen nicht vom Abschluss historischer Forschung ab. Ausnahme: Eine konkrete, im Repo nachvollziehbare technische Abhängigkeit wird im jeweiligen PR benannt.
 
