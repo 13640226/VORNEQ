@@ -575,6 +575,8 @@ VORNEQ_GLOBAL_AI_PRODUCTION_ENABLED = (
 )
 # Optional persistent chat-only release authorization; default exact SHA.
 VORNEQ_AI_CHAT_FOLLOW_OWNER_DEPLOYMENTS = env_bool("VORNEQ_AI_CHAT_FOLLOW_OWNER_DEPLOYMENTS", False)
+# WP-01B: Chat release follows the owner's Render deployment (no per-SHA pin). Default off.
+VORNEQ_AI_CHAT_TRUST_RENDER_DEPLOYMENT = env_bool("VORNEQ_AI_CHAT_TRUST_RENDER_DEPLOYMENT", False)
 # V4-01: the ledger is mandatory on staging regardless of this flag; it now only
 # selects the ledger's staging accounting mode (apps.ai_ledger.service.reserve).
 VORNEQ_AI_CHAT_STAGING_PREPAID_ONLY = (

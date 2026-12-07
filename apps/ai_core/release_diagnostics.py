@@ -38,8 +38,10 @@ def _official_reason(environment, verify):
         return "DEPLOYMENT_EVIDENCE_UNAVAILABLE"
 
 
-def _release_reason(environment, pin, follow, official):
+def _release_reason(environment, pin, follow, official, trust=False):
     live = os.environ.get("RENDER_GIT_COMMIT", "")
+    if trust:
+        return "VERIFIED" if proof.render_deployment_identity_ok(environment) else "INVALID_RELEASE_IDENTITY"
     if not follow:
         return "VERIFIED" if _matches(proof.SHA, pin) and pin == live else "LEGACY_SHA_MISMATCH"
     if (settings.VORNEQ_ENV != environment or settings.DEBUG is not False
@@ -88,13 +90,7 @@ def _chat_checks(environment):
             (bool(staging_policy._ids_from_setting()), "CHAT_ALLOWLIST_INVALID"),
         ]
         if not _flag("VORNEQ_AI_STAGING_UNMETERED"):
-            cap = getattr(settings, "VORNEQ_AI_STAGING_DAILY_CAP_MICROUSD", 0)
-            reserve = getattr(settings, "VORNEQ_AI_STAGING_RESERVE_MICROUSD", 0)
-            requests = getattr(settings, "VORNEQ_AI_STAGING_MAX_DAILY_REQUESTS", 0)
-            checks.append((type(cap) is int and type(reserve) is int and type(requests) is int
-                           and 1 <= requests <= 5 and 1_000 <= reserve <= 100_000
-                           and reserve <= cap <= 250_000 and cap >= reserve * requests,
-                           "STAGING_BUDGET_CONFIG_INVALID"))
+            checks.append((staging_policy.budget_config_valid(), "STAGING_BUDGET_CONFIG_INVALID"))
     else:
         checks += [
             (_flag("VORNEQ_GLOBAL_AI_PRODUCTION_ENABLED"), "PRODUCTION_CHAT_DISABLED"),
@@ -142,7 +138,8 @@ def build_report(environment, *, verify=False):
 
     chat_checks, chat_pin = _chat_checks(environment)
     chat_release = _release_reason(
-        environment, chat_pin, getattr(settings, "VORNEQ_AI_CHAT_FOLLOW_OWNER_DEPLOYMENTS", False) is True, official
+        environment, chat_pin, getattr(settings, "VORNEQ_AI_CHAT_FOLLOW_OWNER_DEPLOYMENTS", False) is True, official,
+        trust=proof.trusts_render_deployment(),
     )
     chat_page = _result(chat_checks, chat_release)
     global_checks = list(chat_checks)
@@ -198,7 +195,7 @@ CHAT_REQUEST_VARIABLES = (
     "VORNEQ_AI_CONTEXT_RETRIEVAL_ENABLED", "VORNEQ_AI_MODEL_SELECTION_ENABLED",
     "VORNEQ_AI_FILE_INTAKE_ENABLED", "VORNEQ_AI_LEDGER_ENABLED",
     "VORNEQ_AI_CHAT_INPUT_TOKEN_BUDGET", "VORNEQ_AI_CHAT_PRODUCTION_EXTENDED_INPUT",
-    "VORNEQ_AI_CHAT_FOLLOW_OWNER_DEPLOYMENTS",
+    "VORNEQ_AI_CHAT_FOLLOW_OWNER_DEPLOYMENTS", "VORNEQ_AI_CHAT_TRUST_RENDER_DEPLOYMENT",
 )
 
 
@@ -241,7 +238,8 @@ def _chat_availability(environment):
         if environment == "staging":
             checks.append((_flag("VORNEQ_GLOBAL_AI_ENABLED"), "GLOBAL_AI_DISABLED"))
         # Offline: the evidence callback never reads GitHub, it only reports NOT_VERIFIED.
-        release = _release_reason(environment, pin, follow, lambda: NOT_VERIFIED)
+        release = _release_reason(environment, pin, follow, lambda: NOT_VERIFIED,
+                                  trust=proof.trusts_render_deployment())
         result = _result(checks, release)
         reasons = result["reasons"]
     # Official-deployment mode may read GitHub evidence: never call it here.

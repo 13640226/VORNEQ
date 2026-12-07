@@ -121,8 +121,30 @@ def verify_deployment(environment, sha, token):
     return _deployment_reason(environment, sha, token) == "VERIFIED"
 
 
+def trusts_render_deployment():
+    """WP-01B: accept whatever SHA the owner deployed to the expected service.
+
+    The in-app SHA pin re-locked Chat after every valid deploy
+    (LEGACY_SHA_MISMATCH). With this explicit opt-in the release control is
+    the deployment itself: main is ruleset-protected, Render auto-deploy is
+    off and only the owner can deploy. Service identity, environment and
+    DEBUG are still checked. Paid image release is NOT affected.
+    """
+    return getattr(settings, "VORNEQ_AI_CHAT_TRUST_RENDER_DEPLOYMENT", False) is True
+
+
+def render_deployment_identity_ok(environment):
+    live = os.environ.get("RENDER_GIT_COMMIT", "")
+    return bool(environment in SERVICES and settings.VORNEQ_ENV == environment
+                and settings.DEBUG is False
+                and os.environ.get("RENDER_SERVICE_ID") == SERVICES[environment]
+                and SHA.fullmatch(live))
+
+
 def release_allowed(environment, authorized_sha):
     live = os.environ.get("RENDER_GIT_COMMIT", "")
+    if trusts_render_deployment():
+        return render_deployment_identity_ok(environment)
     if getattr(settings, "VORNEQ_AI_CHAT_FOLLOW_OWNER_DEPLOYMENTS", False) is not True:
         return bool(isinstance(authorized_sha, str) and SHA.fullmatch(authorized_sha)
                     and live == authorized_sha)

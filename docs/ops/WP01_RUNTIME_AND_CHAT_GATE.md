@@ -29,3 +29,18 @@ Wird nur der Befehl geändert, während der Worker auf `f500678` bleibt, startet
 
 ## render.yaml
 Der Worker wird bewusst **nicht** in `render.yaml` ergänzt: Die dortige Web-Definition (`saman-kherad-staging`) entspricht nicht den realen Services (`vorneq-staging`, `VORNEQ`). Ein Blueprint-Sync könnte neue, kostenpflichtige Ressourcen erzeugen. Zuerst `render.yaml` an die realen Services angleichen (eigenes Arbeitspaket).
+
+---
+# WP-01B — Chat-Gate und Staging-Budget
+
+- Neuer Opt-in `VORNEQ_AI_CHAT_TRUST_RENDER_DEPLOYMENT=true`: Ein neuer Deploy sperrt Chat nicht mehr. Begründung: siehe ADR-021.
+- Staging-Budget ist jetzt Owner-konfigurierbar. Harte Sicherheitsmaxima:
+  - ≤ 1 000 Requests pro Tag
+  - ≤ 1 USD Reserve pro Request
+  - ≤ 50 USD pro Tag
+  - `Cap ≥ Reserve × Requests` (Invariante bleibt)
+- Owner-Vorschlag, gültig:
+  - `VORNEQ_AI_STAGING_MAX_DAILY_REQUESTS=50`
+  - `VORNEQ_AI_STAGING_RESERVE_MICROUSD=100000`
+  - `VORNEQ_AI_STAGING_DAILY_CAP_MICROUSD=5000000`
+- Validator nur noch an einer Stelle (`staging_policy.budget_config_valid`). Diagnose und Laufzeit können nicht mehr auseinanderlaufen.
