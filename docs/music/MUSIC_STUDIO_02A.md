@@ -34,7 +34,10 @@ Kein neues kanonisches Modell, keine Migration, keine Änderung an Music Core.
   | `VORNEQ_MUSIC_STUDIO_MAX_USER_BYTES` | 256 MiB | gespeicherte Partitur- + Artefakt-Bytes je Nutzer |
   | `VORNEQ_MUSIC_STUDIO_MAX_PROJECT_BYTES` | 128 MiB | dasselbe je Projekt |
   | `VORNEQ_MUSIC_STUDIO_MAX_ARTIFACT_BYTES` | 64 MiB | je Exportdatei |
-  | `VORNEQ_MUSIC_STUDIO_MAX_CONCURRENT_JOBS` | 1 | gleichzeitige Compose-/Export-Aufträge je Nutzer (Cache-Slot, läuft nach 120 s ab) |
+  | `VORNEQ_MUSIC_STUDIO_MAX_CONCURRENT_JOBS` | 2 | gleichzeitige rechenintensive Aufträge je Nutzer (1–16) |
+  | `VORNEQ_MUSIC_STUDIO_MAX_GLOBAL_JOBS` | 4 | gleichzeitige Aufträge je Datenbank, über alle Nutzer und Instanzen (1–256) |
+  | `VORNEQ_MUSIC_STUDIO_JOB_TIMEOUT_SECONDS` | 120 | harte Laufzeitgrenze eines Auftrags (1–3600) |
+  | `VORNEQ_MUSIC_STUDIO_MAX_JOB_MEMORY_BYTES` | 320 MiB | Speicherbudget je Auftrag; Vorabprüfung vor dem Laden |
 
   Die Werte sind Produktgrenzen für den Hosted-Betrieb, keine Änderung der Music-Core-V2-Vertragsgrenzen
   (64 MiB Serialisierung, 100 000 Noten usw.). Endgültige Werte nach Messung der Render-Kapazität festlegen.
@@ -47,8 +50,35 @@ Kein neues kanonisches Modell, keine Migration, keine Änderung an Music Core.
   (`ExportUnrepresentable`) und Quota-Fälle sind kontrollierte Nutzerhinweise.
 * Die Composer-Grenzen (Takte, Tempo, Seed, Notenbudget) bleiben die des Kerns; das Formular spiegelt sie nur.
 
+## FIX-05 — Auftragszulassung (Job-Slots) und Ressourcenschutz
+
+**Befund (reproduziert):** Der frühere Cache-Slot (`cache.add(key, 1, 120)` / `cache.delete(key)`) hatte
+keinen Besitzer und lief unabhängig von der Arbeit ab. Ein Auftrag, der länger als sein Lease lief, löschte
+beim Beenden den Schlüssel des Nachfolgers; ein dritter Auftrag kam hinzu, obwohl das Limit 1 war.
+Negativkontrolle auf `ffcd090` mit LocMem **und** Redis 7: `limit_violated = true`
+(`docs/music/evidence/FIX05/neg_control_ffcd090_*.json`).
+
+**Lösung (`apps/music_studio/jobs.py`):** Jeder rechenintensive Pfad (Compose, Export erzeugen, Download
+prüfen, Version öffnen) läuft als genau eine Datenbanktransaktion, die transaktionsgebundene
+PostgreSQL-Advisory-Locks hält (`pg_try_advisory_xact_lock`, je Nutzer und global).
+
+| Anforderung | Umsetzung |
+|---|---|
+| 05A Besitz | Lock gehört der Sitzung; eine fremde Sitzung kann ihn nicht freigeben (`pg_advisory_unlock` → false). |
+| 05B Atomare Freigabe | Ausschließlich durch COMMIT/ROLLBACK derselben Transaktion; kein get-then-delete. |
+| 05C Verlängerung / Fencing | Kein Ablauf → keine Verlängerung nötig. Zeitgrenze über `SET LOCAL idle_in_transaction_session_timeout` und `statement_timeout`: überschreitet ein Auftrag sie (auch bei angehaltenem Prozess), beendet PostgreSQL die Sitzung – Lock **und** alle Schreibvorgänge enden gemeinsam, ein veralteter Auftrag kann nichts mehr committen (`JobAborted`, 503). |
+| 05D Absturz | SIGKILL, SIGTERM, Verbindungsverlust: PostgreSQL gibt den Lock mit der Sitzung frei. Keine Abhängigkeit von Redis; ohne Datenbank kein Auftrag (fail-closed). |
+| 05E Ressourcen | Speicher-Vorabprüfung per `octet_length` (ohne Laden): Payload × 17 ≤ Budget, sonst 413. Faktor = gemessener RSS-Zuwachs je Anfrage (V2JSON-Export 16,4×) am 100k-Fixture. Grenzen je Nutzer und global; ungültige Konfiguration → `ImproperlyConfigured`. Löschen nimmt dieselbe Sperrreihenfolge (Nutzer → Projekt); paralleles Löschen und Export/Compose endet kontrolliert mit 404, ohne verwaiste Zeilen. |
+
+SQLite (nur lokale Entwicklung/Tests): prozesslokale Slot-Tabelle ohne Zeitgrenze; auf Render nicht verwendet.
+
 ## Nachweise (lokal)
 
+* `apps/music_studio/tests/test_music_studio_02a_fix05.py` (PostgreSQL mit echten getrennten Sitzungen und
+  OS-Prozessen): Ausschluss über Sitzungen, globale Grenze, fremde Freigabe unmöglich, SIGKILL/SIGTERM-Recovery,
+  angehaltener Altbesitzer verliert den Slot und kann nicht committen, Zeitgrenze rollt Schreibvorgänge zurück,
+  veraltetes Compose-Ergebnis wird nicht gespeichert, 6 parallele Prozesse → genau 1 Gewinner, paralleles
+  Löschen vs. Export/Compose; dazu Konfigurationsprüfung, 429/413-Konsistenz, Unabhängigkeit vom Cache.
 * `apps/music_studio/tests/test_music_studio_02a_fixes.py`: parallele Projektanlage und parallele Versionen
   gegen Quota (PostgreSQL, Negativkontrolle ohne Sperre schlägt fehl), GET erzeugt nie Artefakte, HEAD,
   POST-Export idempotent, Byte-Quota je Nutzer/Projekt/Artefakt inkl. Freigabe nach Löschen, Job-Slot (429),

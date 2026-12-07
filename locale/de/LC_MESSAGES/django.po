@@ -3201,3 +3201,19 @@ msgstr "Die gespeicherten Daten haben die Integritätsprüfung nicht bestanden. 
 
 msgid "Storage used: %(used)s of %(limit)s"
 msgstr "Belegter Speicher: %(used)s von %(limit)s"
+
+#. MUSIC-STUDIO-02A FIX-05
+msgid "The music job was stopped"
+msgstr "Der Musikauftrag wurde abgebrochen"
+
+msgid "It took too long or lost its connection. Nothing was saved. Please try again."
+msgstr "Er dauerte zu lange oder verlor die Verbindung. Es wurde nichts gespeichert. Bitte erneut versuchen."
+
+msgid "Music Studio is busy"
+msgstr "Music Studio ist ausgelastet"
+
+msgid "This score is too large to open here"
+msgstr "Diese Partitur ist zu groß, um sie hier zu öffnen"
+
+msgid "It exceeds the memory budget of a single music job on this server. Nothing was changed."
+msgstr "Sie überschreitet das Speicherbudget eines einzelnen Musikauftrags auf diesem Server. Es wurde nichts geändert."

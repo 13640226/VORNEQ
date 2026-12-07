@@ -4,7 +4,6 @@ import threading
 from unittest import mock, skipUnless
 
 from django.contrib.auth import get_user_model
-from django.core.cache import cache
 from django.db import connection, connections
 from django.test import TestCase, TransactionTestCase, override_settings
 
@@ -122,25 +121,6 @@ class StorageQuotaTests(TestCase):
                 s.export_version(self.alice, v.pk, "musicxml")
         self.assertFalse(MusicArtifact.objects.exists())
 
-    def test_concurrent_job_slot_returns_429_and_is_released(self):
-        project = s.create_project(self.alice, "Busy")
-        cache.add(f"vorneq:music_studio:job:{self.alice.pk}:0", 1, 60)
-        try:
-            r = self.client.post(url("compose", project_id=project.pk), COMPOSE)
-            self.assertEqual(r.status_code, 429)
-            self.assertEqual(project.versions.count(), 0)
-        finally:
-            cache.delete(f"vorneq:music_studio:job:{self.alice.pk}:0")
-        self.assertEqual(self.client.post(url("compose", project_id=project.pk), COMPOSE).status_code, 302)
-        # slot released after success and after failure
-        self.assertTrue(cache.add(f"vorneq:music_studio:job:{self.alice.pk}:0", 1, 1))
-        cache.delete(f"vorneq:music_studio:job:{self.alice.pk}:0")
-        with mock.patch("apps.music_studio.services.compose", side_effect=RuntimeError("boom")):
-            with self.assertRaises(RuntimeError):
-                s.compose_version(self.alice, project.pk, cm.ComposeSpec("C major", "pop", 100, 4, seed=5))
-        self.assertTrue(cache.add(f"vorneq:music_studio:job:{self.alice.pk}:0", 1, 1))
-        cache.delete(f"vorneq:music_studio:job:{self.alice.pk}:0")
-
 
 @override_settings(**ON)
 class ControlledErrorTests(TestCase):
@@ -253,7 +233,7 @@ class ConcurrentQuotaTests(TransactionTestCase):
                 connections.close_all()
 
         with override_settings(VORNEQ_MUSIC_STUDIO_MAX_USER_BYTES=int(one * 1.5),
-                               VORNEQ_MUSIC_STUDIO_MAX_CONCURRENT_JOBS=3):
+                               VORNEQ_MUSIC_STUDIO_MAX_CONCURRENT_JOBS=3, VORNEQ_MUSIC_STUDIO_MAX_GLOBAL_JOBS=3):
             threads = [threading.Thread(target=worker, args=(p, 20 + i)) for i, p in enumerate(projects)]
             for t in threads:
                 t.start()

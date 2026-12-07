@@ -40,6 +40,16 @@ def studio_view(view):
             raise Http404() from None
         except services.StudioDisabled:
             raise Http404() from None
+        except services.Busy:
+            response = render(request, "music_studio/busy.html", {"aborted": False}, status=429)
+            response["Retry-After"] = "5"
+            return response
+        except services.ResourceLimitExceeded:
+            return render(request, "music_studio/busy.html", {"too_large": True}, status=413)
+        except services.JobAborted:
+            logger.warning("music_studio job aborted user=%s view=%s args=%s",
+                           getattr(request.user, "pk", None), view.__name__, kwargs)
+            return render(request, "music_studio/busy.html", {"aborted": True}, status=503)
         except services.IntegrityFailure as exc:
             # Server-side incident (corruption/tampering): log identifiers only, show a generic page.
             logger.error("music_studio integrity failure user=%s view=%s args=%s reason=%s",
@@ -180,9 +190,6 @@ def version_export(request, version_id, kind):
         return redirect("music_studio:version", version_id=version_id)
     except services.StorageQuotaExceeded:
         messages.error(request, _("Your music storage is full. Delete projects to free space."))
-        return redirect("music_studio:version", version_id=version_id)
-    except services.Busy:
-        messages.error(request, _("Another music job is still running. Please try again in a moment."))
         return redirect("music_studio:version", version_id=version_id)
     return redirect("music_studio:download", version_id=version_id, kind=kind)
 

@@ -10,7 +10,6 @@ from dataclasses import dataclass
 
 from django.conf import settings
 from django.contrib.auth import get_user_model
-from django.core.cache import cache
 from django.db import IntegrityError, transaction
 from django.db.models import Func, IntegerField, Sum
 
@@ -28,6 +27,7 @@ from apps.ai_core.music_core.taxonomy import core_registry
 from apps.ai_core.music_core.ownership import OwnerRef, Provenance
 from apps.ai_core.music_core.registry import LicenseRecord, RecordMeta
 
+from .jobs import Busy, JobAborted, job_slot  # noqa: F401  (re-exported for views)
 from .models import MusicArtifact, MusicProject, MusicScoreVersion
 
 EXPORT_CONTRACT_VERSION = "music-export-v2"
@@ -54,12 +54,14 @@ class ExportUnrepresentable(ValueError):
     """The V2 score holds data the requested narrow format cannot carry losslessly."""
 
 
+class ResourceLimitExceeded(Exception):
+    """The job would need more memory than the per-job budget allows (refused before loading)."""
+
+
 class StorageQuotaExceeded(Exception):
     """A per-user / per-project stored-bytes or per-artifact size limit was reached."""
 
 
-class Busy(Exception):
-    """Another compose/export of the same user is still running."""
 
 
 def enabled():
@@ -152,6 +154,31 @@ def max_project_bytes():
     return int(getattr(settings, "VORNEQ_MUSIC_STUDIO_MAX_PROJECT_BYTES", 128 * MIB))
 
 
+# Peak resident-memory growth per stored score byte, measured per request in a fresh
+# process on the 100k-note fixture (16.7 MB payload, PostgreSQL 16): read/verify 7.8x,
+# download 8.8x, V2JSON export 16.4x (see docs/music/evidence/FIX05). Rounded up.
+JOB_MEMORY_FACTOR = 17
+
+
+def max_job_memory_bytes():
+    """Per-job memory budget used for admission (preflight, before any payload is loaded)."""
+    return int(getattr(settings, "VORNEQ_MUSIC_STUDIO_MAX_JOB_MEMORY_BYTES", 320 * MIB))
+
+
+def _preflight_payload(nbytes):
+    if nbytes * JOB_MEMORY_FACTOR > max_job_memory_bytes():
+        raise ResourceLimitExceeded("score too large for the per-job memory budget")
+
+
+def _preflight_version(user, version_id):
+    """Cheap SQL size probe (octet_length), so oversized scores are refused unloaded."""
+    size = (MusicScoreVersion.objects.filter(pk=version_id, project__owner_id=user.pk)
+            .annotate(n=_OctetLength("score_json")).values_list("n", flat=True).first())
+    if size is None:
+        raise NotFound("version not found")
+    _preflight_payload(int(size))
+
+
 def max_artifact_bytes():
     """Per exported file. The Music Core V2 contract cap (64 MiB serialized) is unchanged."""
     return int(getattr(settings, "VORNEQ_MUSIC_STUDIO_MAX_ARTIFACT_BYTES", 64 * MIB))
@@ -188,30 +215,6 @@ def _check_storage(user, project_id, added):
         raise StorageQuotaExceeded("project storage limit reached")
     if stored_bytes(user) + added > max_user_bytes():
         raise StorageQuotaExceeded("storage limit reached")
-
-
-def max_concurrent_jobs():
-    return int(getattr(settings, "VORNEQ_MUSIC_STUDIO_MAX_CONCURRENT_JOBS", 1))
-
-
-class _UserJobSlot:
-    """Bound CPU-heavy compose/export work per user via the shared cache (best effort:
-    a slot expires after ``timeout`` seconds even if a worker dies)."""
-
-    def __init__(self, user, timeout=120):
-        self.keys = [f"vorneq:music_studio:job:{user.pk}:{i}" for i in range(max(1, max_concurrent_jobs()))]
-        self.timeout, self.key = timeout, None
-
-    def __enter__(self):
-        for key in self.keys:
-            if cache.add(key, 1, self.timeout):
-                self.key = key
-                return self
-        raise Busy("another music studio job is running")
-
-    def __exit__(self, *exc):
-        cache.delete(self.key)
-        return False
 
 
 def clean_title(title):
@@ -265,7 +268,9 @@ def rename_project(user, project_id, title):
 def delete_project(user, project_id):
     """Erase the project with all versions and artifacts (owner only, irreversible)."""
     _require_enabled()
+    _owner(user)
     with transaction.atomic():
+        _lock_owner(user)                 # same lock order as compose/export: user -> project
         project = MusicProject.objects.select_for_update().filter(pk=project_id, owner_id=user.pk).first()
         if project is None:
             raise NotFound("project not found")
@@ -351,6 +356,7 @@ def save_score_version(user, project_id, score, *, generator="music-core-v2", sp
         if track.provenance is not None and track.provenance.owner != owner:
             raise ValueError("V2 track owner mismatch")
     score_json = score_to_json(score)
+    _preflight_payload(len(score_json.encode("utf-8")))   # never store what could not be loaded again
     digest = hashlib.sha256(score_json.encode("utf-8")).hexdigest()
     with transaction.atomic():
         _lock_owner(user)
@@ -381,20 +387,23 @@ def compose_version(user, project_id, spec):
     _require_enabled()
     _project(user, project_id)
     cm.validate_spec(spec)
-    with _UserJobSlot(user):
+    with job_slot(user):                  # compose + persist are one admitted, time-bounded job
         score = from_c01(compose(spec), Provenance("C01_COMPOSER", _owner(user), cm.VERSION))
         return save_score_version(user, project_id, score, generator=cm.VERSION,
                                   spec=dataclasses.asdict(spec))
 
 
 def read_score_version(user, version_id):
+    """Parses and verifies up to the V2 contract size - admitted as a job."""
     _require_enabled()
     _owner(user)
-    row = MusicScoreVersion.objects.select_related("project").filter(
-        pk=version_id, project__owner_id=user.pk).first()
-    if row is None:
-        raise NotFound("version not found")
-    return _checked_version(row)
+    _preflight_version(user, version_id)
+    with job_slot(user):
+        row = MusicScoreVersion.objects.select_related("project").filter(
+            pk=version_id, project__owner_id=user.pk).first()
+        if row is None:
+            raise NotFound("version not found")
+        return _checked_version(row)
 
 
 def music_catalog(user):
@@ -445,6 +454,7 @@ def _export_row(user, version_id, kind):
     _owner(user)
     if kind not in (*FORMATS, MusicArtifact.V2JSON):
         raise ValueError("unsupported export format")
+    _preflight_version(user, version_id)
     version = MusicScoreVersion.objects.select_related("project").filter(
         pk=version_id, project__owner_id=user.pk).first()
     if version is None:
@@ -476,27 +486,38 @@ def _render(version, core, kind):
 
 
 def stored_export(user, version_id, kind):
-    """Read-only (safe for GET): the already stored artifact, verified. Never creates one."""
-    version, core = _export_row(user, version_id, kind)
-    artifact = version.artifacts.filter(kind=kind).first()
-    if artifact is None:
-        raise NotFound("export not prepared")
-    return _verified_result(version, core, artifact, kind)
+    """Read-only (safe for GET/HEAD): the already stored artifact, verified. Never creates
+    one. Verification parses the score, so it runs as an admitted job."""
+    _require_enabled()
+    _owner(user)
+    with job_slot(user):
+        version, core = _export_row(user, version_id, kind)
+        artifact = version.artifacts.filter(kind=kind).first()
+        if artifact is None:
+            raise NotFound("export not prepared")
+        return _verified_result(version, core, artifact, kind)
 
 
 def export_version(user, version_id, kind):
     """Create (once) and return the export for ``kind`` - a state-changing operation
-    (POST only in the UI). Stored once per version/kind (artifact registry)."""
-    version, core = _export_row(user, version_id, kind)
-    artifact = version.artifacts.filter(kind=kind).first()
-    if artifact is None:
-        with _UserJobSlot(user):
+    (POST only in the UI). Loading, rendering and storing run as one admitted job, so a
+    job that loses its slot (timeout, crash) cannot store anything."""
+    _require_enabled()
+    _owner(user)
+    with job_slot(user):
+        version, core = _export_row(user, version_id, kind)
+        artifact = version.artifacts.filter(kind=kind).first()
+        if artifact is None:
             content_type, ext, content = _render(version, core, kind)
             if len(content) > max_artifact_bytes():
                 raise StorageQuotaExceeded("artifact too large")
             try:
                 with transaction.atomic():
                     _lock_owner(user)
+                    # lock order user -> project; a concurrent delete wins cleanly (NotFound)
+                    if not MusicProject.objects.select_for_update().filter(
+                            pk=version.project_id, owner_id=user.pk).exists():
+                        raise NotFound("project not found")
                     artifact = version.artifacts.filter(kind=kind).first()
                     if artifact is None:
                         _check_storage(user, version.project_id, len(content))
@@ -506,6 +527,8 @@ def export_version(user, version_id, kind):
                             content_type=content_type,
                             filename=_filename(version.export_title, version.number, ext),
                             provenance=provenance_for(version, core=core), license=license_for(version))
-            except IntegrityError:                   # concurrent export of the same version/kind
-                artifact = version.artifacts.get(kind=kind)
-    return _verified_result(version, core, artifact, kind)
+            except IntegrityError:               # concurrent export of the same version/kind
+                artifact = version.artifacts.filter(kind=kind).first()
+                if artifact is None:
+                    raise NotFound("version not found") from None
+        return _verified_result(version, core, artifact, kind)

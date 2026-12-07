@@ -2902,3 +2902,19 @@ msgstr "داده ذخیره‌شده در بررسی یکپارچگی رد شد.
 
 msgid "Storage used: %(used)s of %(limit)s"
 msgstr "فضای استفاده‌شده: %(used)s از %(limit)s"
+
+#. MUSIC-STUDIO-02A FIX-05
+msgid "The music job was stopped"
+msgstr "کار موسیقی متوقف شد"
+
+msgid "It took too long or lost its connection. Nothing was saved. Please try again."
+msgstr "بیش از حد طول کشید یا اتصال آن قطع شد. چیزی ذخیره نشد. لطفاً دوباره تلاش کنید."
+
+msgid "Music Studio is busy"
+msgstr "استودیو موسیقی مشغول است"
+
+msgid "This score is too large to open here"
+msgstr "این قطعه برای باز شدن در اینجا بیش از حد بزرگ است"
+
+msgid "It exceeds the memory budget of a single music job on this server. Nothing was changed."
+msgstr "از سقف حافظه یک کار موسیقی روی این سرور بیشتر است. هیچ تغییری انجام نشد."
