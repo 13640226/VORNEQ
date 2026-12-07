@@ -211,6 +211,12 @@ def process_next_image_job():
         job = qs.first()
         if job is None:
             return None
+        # WP-01A cutover barrier, evaluated inside the claim transaction (after
+        # the candidate row is locked): never claim while a job is still RUNNING
+        # under the pre-lease protocol (fencing_token=0). The per-poll check in
+        # run_image_jobs only reports the IDLE reason; this one is binding.
+        if AIImageJob.objects.filter(status=AIImageJob.STATUS_RUNNING, fencing_token=0).exists():
+            return None
         if not _job_actor_allowed(job, worker=worker_mode):
             job.status = AIImageJob.STATUS_FAILED
             job.error_code = "authorization_revoked"

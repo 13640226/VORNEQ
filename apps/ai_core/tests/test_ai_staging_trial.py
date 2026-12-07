@@ -133,12 +133,13 @@ class StagingTrialPolicyTests(SimpleTestCase):
     def test_reject_incomplete_invalid_or_excessive_budgets(self):
         variants = (
             ("VORNEQ_AI_STAGING_DAILY_CAP_MICROUSD", 0),
-            ("VORNEQ_AI_STAGING_DAILY_CAP_MICROUSD", 500_000),
+            # WP-01B: ceilings are owner-configurable; only safety maxima are hard.
+            ("VORNEQ_AI_STAGING_DAILY_CAP_MICROUSD", 50_000_001),
             ("VORNEQ_AI_STAGING_DAILY_CAP_MICROUSD", 70_000),
             ("VORNEQ_AI_STAGING_RESERVE_MICROUSD", 0),
-            ("VORNEQ_AI_STAGING_RESERVE_MICROUSD", 300_000),
+            ("VORNEQ_AI_STAGING_RESERVE_MICROUSD", 1_000_001),
             ("VORNEQ_AI_STAGING_MAX_DAILY_REQUESTS", 0),
-            ("VORNEQ_AI_STAGING_MAX_DAILY_REQUESTS", 6),
+            ("VORNEQ_AI_STAGING_MAX_DAILY_REQUESTS", 1_001),
             ("VORNEQ_AI_STAGING_MAX_DAILY_REQUESTS", "2"),
         )
         for key, value in variants:

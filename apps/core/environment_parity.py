@@ -141,6 +141,7 @@ CATALOG: tuple[Var, ...] = (
     _v("VORNEQ_AI_CHAT_JOB_LEASE_SECONDS", "config", parity="allowed_difference"),
     _v("VORNEQ_AI_CHAT_JOB_DEADLINE_SECONDS", "config", parity="allowed_difference"),
     _v("VORNEQ_AI_CHAT_FOLLOW_OWNER_DEPLOYMENTS", "flag", parity="allowed_difference"),
+    _v("VORNEQ_AI_CHAT_TRUST_RENDER_DEPLOYMENT", "flag", parity="allowed_difference"),
     _v("VORNEQ_AI_LEDGER_ENABLED", "flag", parity="allowed_difference"),
     _v("VORNEQ_AI_LEDGER_MODE", "config", parity="allowed_difference"),
     _v("VORNEQ_AI_LEDGER_DATABASE_URL", "secret"),
@@ -202,6 +203,7 @@ CATALOG: tuple[Var, ...] = (
     _v("VORNEQ_AI_IMAGE_WORKER_SERVICE_ID", "host", "staging"),
     _v("VORNEQ_IMAGE_WORKER_RELEASE_SHA", "pin", "staging"),
     _v("VORNEQ_AI_IMAGE_PAID_WORKER_ENABLED", "flag", "staging"),
+    _v("VORNEQ_AI_IMAGE_WORKER_PROCESSING_ENABLED", "flag", "staging"),
     _v("VORNEQ_AI_IMAGE_PAID_WORKER_OWNER_AUTH", "reference", "staging"),
     _v("VORNEQ_AI_IMAGE_PRODUCTION_UI_ENABLED", "flag", "production"),
     _v("VORNEQ_AI_IMAGE_PRODUCTION_ENABLED", "flag", "production"),
@@ -503,6 +505,10 @@ def _capabilities_section(environ, release):
     stop_clear = not _bool_setting("VORNEQ_AI_EMERGENCY_STOP")
 
     def release_predicate(pin_name, follow_name):
+        if follow_name == "VORNEQ_AI_CHAT_FOLLOW_OWNER_DEPLOYMENTS" and _bool_setting(
+                "VORNEQ_AI_CHAT_TRUST_RENDER_DEPLOYMENT"):
+            # WP-01B: deployed SHA must be a tested main commit (GitHub read, network).
+            return "NOT_VERIFIED" if release else False
         if _bool_setting(follow_name):
             return "NOT_VERIFIED"  # benötigt GitHub-Deployment-Prüfung (Netzwerk)
         pin = (environ.get(pin_name) or "").strip().lower()

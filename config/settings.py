@@ -580,6 +580,8 @@ VORNEQ_GLOBAL_AI_PRODUCTION_ENABLED = (
 )
 # Optional persistent chat-only release authorization; default exact SHA.
 VORNEQ_AI_CHAT_FOLLOW_OWNER_DEPLOYMENTS = env_bool("VORNEQ_AI_CHAT_FOLLOW_OWNER_DEPLOYMENTS", False)
+# WP-01B: Chat release follows the owner's Render deployment (no per-SHA pin). Default off.
+VORNEQ_AI_CHAT_TRUST_RENDER_DEPLOYMENT = env_bool("VORNEQ_AI_CHAT_TRUST_RENDER_DEPLOYMENT", False)
 # V4-01: the ledger is mandatory on staging regardless of this flag; it now only
 # selects the ledger's staging accounting mode (apps.ai_ledger.service.reserve).
 VORNEQ_AI_CHAT_STAGING_PREPAID_ONLY = (
@@ -630,6 +632,8 @@ VORNEQ_AI_IMAGE_OWNER_AUTH = os.environ.get("VORNEQ_AI_IMAGE_OWNER_AUTH", "")
 VORNEQ_AI_IMAGE_WORKER_SERVICE_ID = os.environ.get("VORNEQ_AI_IMAGE_WORKER_SERVICE_ID", "")
 # Paid Staging Worker: OFF by default, own owner grant, never inherited from the web grant.
 VORNEQ_AI_IMAGE_PAID_WORKER_ENABLED = env_bool("VORNEQ_AI_IMAGE_PAID_WORKER_ENABLED", False)
+# WP-01A: hosted Worker processes jobs only when explicitly enabled; otherwise it idles visibly.
+VORNEQ_AI_IMAGE_WORKER_PROCESSING_ENABLED = env_bool("VORNEQ_AI_IMAGE_WORKER_PROCESSING_ENABLED", False)
 VORNEQ_AI_IMAGE_PAID_WORKER_OWNER_AUTH = os.environ.get("VORNEQ_AI_IMAGE_PAID_WORKER_OWNER_AUTH", "")
 VORNEQ_AI_IMAGE_LEDGER_ID = os.environ.get("VORNEQ_AI_IMAGE_LEDGER_ID", "")
 

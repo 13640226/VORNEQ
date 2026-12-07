@@ -75,20 +75,32 @@ def trial_enabled():
         # No internal per-day request/cost ceilings in explicit staging mode.
         # All identity, owner, service, SHA and provider guards above still apply.
         return True
-    cap = getattr(settings, "VORNEQ_AI_STAGING_DAILY_CAP_MICROUSD", 0)
-    reserve = getattr(settings, "VORNEQ_AI_STAGING_RESERVE_MICROUSD", 0)
-    requests = getattr(settings, "VORNEQ_AI_STAGING_MAX_DAILY_REQUESTS", 0)
-    if (
-        type(cap) is not int or type(reserve) is not int or type(requests) is not int
-        or not 1 <= requests <= 5
-        or not 1_000 <= reserve <= 100_000
-        or not reserve <= cap <= 250_000
-        or cap < reserve * requests
-    ):
+    if not budget_config_valid():
         return False
     # A reservation is a conservative operator-approved allowance, not
     # metered OpenAI billing. Provider-side spend controls remain mandatory.
     return True
+
+
+# WP-01B: owner-configurable staging ceilings. The former hard-coded limits
+# (max 5 requests, max 0.25 USD/day) made a real chat trial impossible. These
+# are only *safety maxima*; the owner sets the actual values via environment.
+MAX_STAGING_DAILY_REQUESTS = 1_000
+MAX_STAGING_RESERVE_MICROUSD = 1_000_000        # 1 USD worst case per request
+MAX_STAGING_DAILY_CAP_MICROUSD = 50_000_000     # 50 USD per day
+
+
+def budget_config_valid():
+    cap = getattr(settings, "VORNEQ_AI_STAGING_DAILY_CAP_MICROUSD", 0)
+    reserve = getattr(settings, "VORNEQ_AI_STAGING_RESERVE_MICROUSD", 0)
+    requests = getattr(settings, "VORNEQ_AI_STAGING_MAX_DAILY_REQUESTS", 0)
+    return bool(
+        type(cap) is int and type(reserve) is int and type(requests) is int
+        and 1 <= requests <= MAX_STAGING_DAILY_REQUESTS
+        and 1_000 <= reserve <= MAX_STAGING_RESERVE_MICROUSD
+        and reserve <= cap <= MAX_STAGING_DAILY_CAP_MICROUSD
+        and cap >= reserve * requests
+    )
 
 
 def actor_allowed(user):
