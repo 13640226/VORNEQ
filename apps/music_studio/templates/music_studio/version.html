@@ -49,7 +49,14 @@
             <h2 id="ms-exports">{% trans "Export" %}</h2>
             <div class="ms-exports">
                 {% for e in exports %}
-                <a class="ms-btn{% if e.kind != 'v2json' %} ms-btn--ghost{% endif %}" href="{% url 'music_studio:download' version_id=version.pk kind=e.kind %}">{{ e.label }}{% if e.artifact %} <span class="ms-badge">{% trans "stored" %}</span>{% endif %}</a>
+                {% if e.artifact %}
+                <a class="ms-btn{% if e.kind != 'v2json' %} ms-btn--ghost{% endif %}" href="{% url 'music_studio:download' version_id=version.pk kind=e.kind %}">{{ e.label }} <span class="ms-badge">{% trans "stored" %}</span></a>
+                {% else %}
+                <form method="post" action="{% url 'music_studio:export' version_id=version.pk kind=e.kind %}">
+                    {% csrf_token %}
+                    <button class="ms-btn{% if e.kind != 'v2json' %} ms-btn--ghost{% endif %}" type="submit">{{ e.label }}</button>
+                </form>
+                {% endif %}
                 {% endfor %}
             </div>
             <p class="ms-note">{% trans "V2 JSON keeps the complete score. MIDI and MusicXML are refused rather than silently dropping data they cannot represent (e.g. microtones or automation)." %}</p>

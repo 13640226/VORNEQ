@@ -2886,3 +2886,19 @@ msgid "%(counter)s version"
 msgid_plural "%(counter)s versions"
 msgstr[0] "%(counter)s نسخه"
 msgstr[1] "%(counter)s نسخه"
+
+#. MUSIC-STUDIO-02A review fixes
+msgid "Your music storage is full. Delete projects to free space."
+msgstr "فضای ذخیره‌سازی موسیقی شما پر است. برای آزادسازی فضا پروژه‌هایی را حذف کنید."
+
+msgid "Another music job is still running. Please try again in a moment."
+msgstr "یک کار موسیقی دیگر هنوز در حال اجراست. لطفاً کمی بعد دوباره تلاش کنید."
+
+msgid "This item cannot be opened"
+msgstr "این مورد قابل باز کردن نیست"
+
+msgid "The stored data failed its integrity check. Nothing was changed. The incident has been logged for the operators."
+msgstr "داده ذخیره‌شده در بررسی یکپارچگی رد شد. هیچ تغییری انجام نشد. این رخداد برای راهبران ثبت شده است."
+
+msgid "Storage used: %(used)s of %(limit)s"
+msgstr "فضای استفاده‌شده: %(used)s از %(limit)s"

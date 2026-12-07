@@ -30,6 +30,13 @@ def url(name, **kw):
         return reverse(f"music_studio:{name}", kwargs=kw or None)
 
 
+def fetch(client, version_id, kind):
+    """UI flow: POST prepares the artifact (once), GET downloads it."""
+    r = client.post(url("export", version_id=version_id, kind=kind))
+    assert r.status_code == 302 and r["Location"] == url("download", version_id=version_id, kind=kind), r
+    return client.get(r["Location"])
+
+
 @override_settings(ROOT_URLCONF=URLS)
 class FlagOffTests(TestCase):
     """Default: the studio does not exist for anyone, signed in or not."""
@@ -93,7 +100,7 @@ class WorkspaceTests(TestCase):
         self.assertEqual(page.context["summary"].notes, notes)
         self.assertContains(page, v1.digest)
 
-        midi = self.client.get(url("download", version_id=v1.pk, kind="midi"))
+        midi = fetch(self.client, v1.pk, "midi")
         self.assertEqual(midi.status_code, 200)
         self.assertEqual(midi.content, export_midi(compose(SPEC)))
         self.assertEqual(midi["Content-Disposition"], 'attachment; filename="night-song-v1.mid"')
@@ -101,7 +108,7 @@ class WorkspaceTests(TestCase):
         self.assertEqual(midi["X-VORNEQ-Export-SHA256"], hashlib.sha256(midi.content).hexdigest())
         self.assertIn("no-store", midi["Cache-Control"])
         for kind in ("musicxml", "v2json"):
-            self.assertEqual(self.client.get(url("download", version_id=v1.pk, kind=kind)).status_code, 200)
+            self.assertEqual(fetch(self.client, v1.pk, kind).status_code, 200)
         self.assertEqual(MusicArtifact.objects.filter(version=v1).count(), 3)
 
         # second compose = new immutable version with parent chain; v1 unchanged
@@ -130,7 +137,7 @@ class WorkspaceTests(TestCase):
         self.client.post(url("rename", project_id=project.pk), {"title": "Second"})
         project.refresh_from_db()
         self.assertEqual(project.title, "Second")
-        r = self.client.get(url("download", version_id=v.pk, kind="midi"))
+        r = fetch(self.client, v.pk, "midi")
         self.assertEqual(r["Content-Disposition"], 'attachment; filename="first-v1.mid"')
 
     # ---- owner isolation: other user's objects are 404 (never 403) and untouched
@@ -142,7 +149,8 @@ class WorkspaceTests(TestCase):
                  ("post", url("compose", project_id=project.pk), COMPOSE),
                  ("post", url("delete", project_id=project.pk), {"confirm_title": "Bob Only"}),
                  ("get", url("version", version_id=v.pk), {}),
-                 ("get", url("download", version_id=v.pk, kind="midi"), {})]
+                 ("get", url("download", version_id=v.pk, kind="midi"), {}),
+                 ("post", url("export", version_id=v.pk, kind="midi"), {})]
         for method, target, data in cases:
             with self.subTest(target=target):
                 self.assertEqual(getattr(self.client, method)(target, data).status_code, 404)
@@ -164,6 +172,10 @@ class WorkspaceTests(TestCase):
         for name in ("rename", "compose", "delete"):
             with self.subTest(name=name):
                 self.assertEqual(self.client.get(url(name, project_id=project.pk)).status_code, 405)
+        v = s.compose_version(self.alice, project.pk, SPEC)
+        self.assertEqual(self.client.get(url("export", version_id=v.pk, kind="midi")).status_code, 405)
+        self.assertEqual(self.client.post(url("download", version_id=v.pk, kind="midi")).status_code, 405)
+        self.assertFalse(MusicArtifact.objects.filter(version=v).exists())
         self.assertEqual(self.client.put(url("list")).status_code, 405)
         self.assertTrue(MusicProject.objects.filter(pk=project.pk).exists())
 
@@ -174,6 +186,9 @@ class WorkspaceTests(TestCase):
         project = s.create_project(self.alice, "CSRF")
         self.assertEqual(client.post(url("list"), {"title": "x"}).status_code, 403)
         self.assertEqual(client.post(url("delete", project_id=project.pk), {"confirm_title": "CSRF"}).status_code, 403)
+        v = s.compose_version(self.alice, project.pk, SPEC)
+        self.assertEqual(client.post(url("export", version_id=v.pk, kind="midi")).status_code, 403)
+        self.assertFalse(MusicArtifact.objects.filter(version=v).exists())
         self.assertTrue(MusicProject.objects.filter(pk=project.pk).exists())
         page = client.get(url("project", project_id=project.pk))
         body = page.content.decode()
@@ -191,7 +206,7 @@ class WorkspaceTests(TestCase):
                 self.assertNotIn("<script>alert(1)</script>", body)
                 self.assertNotIn("<img src=x", body)
                 self.assertIn("&lt;script&gt;", body)
-        r = self.client.get(url("download", version_id=v.pk, kind="midi"))
+        r = fetch(self.client, v.pk, "midi")
         self.assertRegex(r["Content-Disposition"], r'^attachment; filename="[a-z0-9-]+-v1\.mid"$')
 
     # ---- input validation and resource limits
@@ -245,12 +260,12 @@ class WorkspaceTests(TestCase):
                                                      (AutomationPoint(MusicTime.of(0), 64),)),))
         score = replace(base, tracks=(changed,) + base.tracks[1:])
         v = s.save_score_version(self.alice, project.pk, score)
-        r = self.client.get(url("download", version_id=v.pk, kind="midi"))
+        r = self.client.post(url("export", version_id=v.pk, kind="midi"))
         self.assertRedirects(r, url("version", version_id=v.pk), fetch_redirect_response=False)
         page = self.client.get(url("version", version_id=v.pk))
         self.assertContains(page, "V2 JSON")
         self.assertEqual(page.context["summary"].tracks[0].automation_lanes, 1)
-        js = self.client.get(url("download", version_id=v.pk, kind="v2json"))
+        js = fetch(self.client, v.pk, "v2json")
         self.assertEqual(serialize.loads(js.content).score, score)
         self.assertFalse(MusicArtifact.objects.filter(version=v, kind="midi").exists())
 

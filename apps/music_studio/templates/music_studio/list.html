@@ -31,6 +31,7 @@
             {% endfor %}
         </ul>
         <p class="ms-meta">{% blocktrans count counter=projects|length %}{{ counter }} of {{ max_projects }} project{% plural %}{{ counter }} of {{ max_projects }} projects{% endblocktrans %}</p>
+        <p class="ms-meta">{% blocktrans with used=used_bytes|filesizeformat limit=max_bytes|filesizeformat %}Storage used: {{ used }} of {{ limit }}{% endblocktrans %}</p>
         {% else %}
         <p class="ms-card ms-empty">{% trans "No music projects yet. Create your first one above." %}</p>
         {% endif %}

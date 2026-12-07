@@ -9,12 +9,16 @@ import re
 from dataclasses import dataclass
 
 from django.conf import settings
+from django.contrib.auth import get_user_model
+from django.core.cache import cache
 from django.db import IntegrityError, transaction
+from django.db.models import Func, IntegerField, Sum
 
 from apps.ai_core.music_composer import models as cm
 from apps.ai_core.music_composer.compose import compose
+from apps.ai_core.music_composer.errors import ComposerError
 from apps.ai_core.music_composer.midi import export_midi
-from apps.ai_core.music_composer.musicxml import export_musicxml
+from apps.ai_core.music_composer.musicxml import MusicXMLError, export_musicxml
 from apps.ai_core.music_core import serialize
 from apps.ai_core.music_core.compat import from_c01, to_c01
 from apps.ai_core.music_core.errors import CoreError
@@ -39,6 +43,23 @@ class StudioDisabled(Exception):
 
 class NotFound(Exception):
     pass
+
+
+class IntegrityFailure(ValueError):
+    """Stored data failed verification (corruption or tampering) - a server-side
+    incident, never a user input error. Raised with a generic message only."""
+
+
+class ExportUnrepresentable(ValueError):
+    """The V2 score holds data the requested narrow format cannot carry losslessly."""
+
+
+class StorageQuotaExceeded(Exception):
+    """A per-user / per-project stored-bytes or per-artifact size limit was reached."""
+
+
+class Busy(Exception):
+    """Another compose/export of the same user is still running."""
 
 
 def enabled():
@@ -86,21 +107,24 @@ def _project(user, project_id):
 def _checked_version(row):
     raw = row.score_json.encode("utf-8")
     if hashlib.sha256(raw).hexdigest() != row.digest:
-        raise ValueError("stored score integrity check failed")
-    score = score_from_json(row.score_json)
+        raise IntegrityFailure("stored score integrity check failed")
+    try:
+        score = score_from_json(row.score_json)
+    except ValueError:
+        raise IntegrityFailure("stored score integrity check failed") from None
     if score.provenance.owner != OwnerRef("user", f"user-{row.project.owner_id}"):
-        raise ValueError("stored score owner mismatch")
+        raise IntegrityFailure("stored score owner mismatch")
     try:
         version = ScoreVersion(row.core_version_id, row.parent_version_id, score)
-    except CoreError as exc:
-        raise ValueError("stored V2 version integrity check failed") from exc
+    except CoreError:
+        raise IntegrityFailure("stored V2 version integrity check failed") from None
     previous = row.project.versions.filter(number=row.number - 1).values_list(
         "core_version_id", flat=True).first()
     if row.number == 1:
         if row.parent_version_id is not None:
-            raise ValueError("invalid initial version")
+            raise IntegrityFailure("invalid initial version")
     elif previous is None or previous != row.parent_version_id:
-        raise ValueError("stored version chain mismatch")
+        raise IntegrityFailure("stored version chain mismatch")
     return version
 
 
@@ -114,6 +138,80 @@ def max_projects():
 
 def max_versions():
     return int(getattr(settings, "VORNEQ_MUSIC_STUDIO_MAX_VERSIONS", 200))
+
+
+MIB = 1024 * 1024
+
+
+def max_user_bytes():
+    """Stored score + artifact bytes per user (all projects)."""
+    return int(getattr(settings, "VORNEQ_MUSIC_STUDIO_MAX_USER_BYTES", 256 * MIB))
+
+
+def max_project_bytes():
+    return int(getattr(settings, "VORNEQ_MUSIC_STUDIO_MAX_PROJECT_BYTES", 128 * MIB))
+
+
+def max_artifact_bytes():
+    """Per exported file. The Music Core V2 contract cap (64 MiB serialized) is unchanged."""
+    return int(getattr(settings, "VORNEQ_MUSIC_STUDIO_MAX_ARTIFACT_BYTES", 64 * MIB))
+
+
+class _OctetLength(Func):
+    """Byte length of a text column (PostgreSQL octet_length; SQLite blob length)."""
+    function = "OCTET_LENGTH"
+    output_field = IntegerField()
+
+    def as_sqlite(self, compiler, connection, **extra):
+        return self.as_sql(compiler, connection, template="LENGTH(CAST(%(expressions)s AS BLOB))", **extra)
+
+
+def stored_bytes(user, project_id=None):
+    """Aggregate stored score + artifact bytes, computed from the rows (deleting a
+    project frees its quota automatically). Never loads payloads into Python."""
+    versions = MusicScoreVersion.objects.filter(project__owner_id=user.pk)
+    artifacts = MusicArtifact.objects.filter(version__project__owner_id=user.pk)
+    if project_id is not None:
+        versions = versions.filter(project_id=project_id)
+        artifacts = artifacts.filter(version__project_id=project_id)
+    score = versions.aggregate(v=Sum(_OctetLength("score_json")))["v"] or 0
+    return int(score) + int(artifacts.aggregate(v=Sum("size"))["v"] or 0)
+
+
+def _lock_owner(user):
+    """Serialize all quota-relevant writes of one user (lock order: user row, then project row)."""
+    get_user_model().objects.select_for_update().filter(pk=user.pk).values_list("pk", flat=True).first()
+
+
+def _check_storage(user, project_id, added):
+    if stored_bytes(user, project_id) + added > max_project_bytes():
+        raise StorageQuotaExceeded("project storage limit reached")
+    if stored_bytes(user) + added > max_user_bytes():
+        raise StorageQuotaExceeded("storage limit reached")
+
+
+def max_concurrent_jobs():
+    return int(getattr(settings, "VORNEQ_MUSIC_STUDIO_MAX_CONCURRENT_JOBS", 1))
+
+
+class _UserJobSlot:
+    """Bound CPU-heavy compose/export work per user via the shared cache (best effort:
+    a slot expires after ``timeout`` seconds even if a worker dies)."""
+
+    def __init__(self, user, timeout=120):
+        self.keys = [f"vorneq:music_studio:job:{user.pk}:{i}" for i in range(max(1, max_concurrent_jobs()))]
+        self.timeout, self.key = timeout, None
+
+    def __enter__(self):
+        for key in self.keys:
+            if cache.add(key, 1, self.timeout):
+                self.key = key
+                return self
+        raise Busy("another music studio job is running")
+
+    def __exit__(self, *exc):
+        cache.delete(self.key)
+        return False
 
 
 def clean_title(title):
@@ -131,9 +229,11 @@ def create_project(user, title):
     _require_enabled()
     _owner(user)
     title = clean_title(title)
-    if MusicProject.objects.filter(owner_id=user.pk).count() >= max_projects():
-        raise LimitReached("project limit reached")
-    return MusicProject.objects.create(owner=user, title=title)
+    with transaction.atomic():
+        _lock_owner(user)                 # count and create under the same per-user lock
+        if MusicProject.objects.filter(owner_id=user.pk).count() >= max_projects():
+            raise LimitReached("project limit reached")
+        return MusicProject.objects.create(owner=user, title=title)
 
 
 # ------------------------------------------------------------ workspace (MUSIC-STUDIO-02A)
@@ -253,6 +353,7 @@ def save_score_version(user, project_id, score, *, generator="music-core-v2", sp
     score_json = score_to_json(score)
     digest = hashlib.sha256(score_json.encode("utf-8")).hexdigest()
     with transaction.atomic():
+        _lock_owner(user)
         project = MusicProject.objects.select_for_update().filter(pk=project_id, owner_id=user.pk).first()
         if project is None:
             raise NotFound("project not found")
@@ -262,6 +363,7 @@ def save_score_version(user, project_id, score, *, generator="music-core-v2", sp
             return existing
         if project.versions.count() >= max_versions():
             raise LimitReached("version limit reached")
+        _check_storage(user, project.pk, len(score_json.encode("utf-8")))
         last = project.versions.order_by("-number").first()
         parent = _checked_version(last) if last else None
         version = new_version(score, parent)
@@ -279,9 +381,10 @@ def compose_version(user, project_id, spec):
     _require_enabled()
     _project(user, project_id)
     cm.validate_spec(spec)
-    score = from_c01(compose(spec), Provenance("C01_COMPOSER", _owner(user), cm.VERSION))
-    return save_score_version(user, project_id, score, generator=cm.VERSION,
-                              spec=dataclasses.asdict(spec))
+    with _UserJobSlot(user):
+        score = from_c01(compose(spec), Provenance("C01_COMPOSER", _owner(user), cm.VERSION))
+        return save_score_version(user, project_id, score, generator=cm.VERSION,
+                                  spec=dataclasses.asdict(spec))
 
 
 def read_score_version(user, version_id):
@@ -337,8 +440,7 @@ def _filename(title, number, ext):
     return f"{slug}-v{number}.{ext}"
 
 
-def export_version(user, version_id, kind):
-    """Return the export for ``kind``; stored once per version (artifact registry)."""
+def _export_row(user, version_id, kind):
     _require_enabled()
     _owner(user)
     if kind not in (*FORMATS, MusicArtifact.V2JSON):
@@ -347,33 +449,63 @@ def export_version(user, version_id, kind):
         pk=version_id, project__owner_id=user.pk).first()
     if version is None:
         raise NotFound("version not found")
-    core = _checked_version(version)
-    artifact = version.artifacts.filter(kind=kind).first()
-    if artifact is None:
-        if kind == MusicArtifact.V2JSON:
-            content_type, ext = "application/json", "vorneq.json"
-            content = serialize.dumps(core)
-        else:
-            content_type, ext, writer = FORMATS[kind]
-            try:
-                score = to_c01(core.score)
-            except CoreError as exc:
-                raise ValueError("EXPORT_UNREPRESENTABLE_V2: use v2json") from exc
-            content = writer(score, title=version.export_title) if kind == MusicArtifact.MUSICXML else writer(score)
-        try:
-            with transaction.atomic():
-                artifact = MusicArtifact.objects.create(
-                    version=version, kind=kind, content=content, sha256=hashlib.sha256(content).hexdigest(),
-                    size=len(content), content_type=content_type,
-                    filename=_filename(version.export_title, version.number, ext),
-                    provenance=provenance_for(version, core=core), license=license_for(version))
-        except IntegrityError:                       # concurrent export of the same version/kind
-            artifact = version.artifacts.get(kind=kind)
+    return version, _checked_version(version)
+
+
+def _verified_result(version, core, artifact, kind):
     content = bytes(artifact.content)
     if hashlib.sha256(content).hexdigest() != artifact.sha256 or len(content) != artifact.size:
-        raise ValueError("stored artifact integrity check failed")
+        raise IntegrityFailure("stored artifact integrity check failed")
     if bytes(artifact.provenance) != provenance_for(version, core=core) or bytes(artifact.license) != license_for(version):
-        raise ValueError("stored artifact metadata integrity check failed")
+        raise IntegrityFailure("stored artifact metadata integrity check failed")
     return ExportResult(EXPORT_CONTRACT_VERSION, kind, artifact.filename, artifact.content_type,
                         artifact.sha256, artifact.size, content, bytes(artifact.provenance),
                         bytes(artifact.license))
+
+
+def _render(version, core, kind):
+    if kind == MusicArtifact.V2JSON:
+        return "application/json", "vorneq.json", serialize.dumps(core)
+    content_type, ext, writer = FORMATS[kind]
+    try:
+        score = to_c01(core.score)
+        content = writer(score, title=version.export_title) if kind == MusicArtifact.MUSICXML else writer(score)
+    except (CoreError, ComposerError, MusicXMLError) as exc:
+        raise ExportUnrepresentable("EXPORT_UNREPRESENTABLE_V2: use v2json") from exc
+    return content_type, ext, content
+
+
+def stored_export(user, version_id, kind):
+    """Read-only (safe for GET): the already stored artifact, verified. Never creates one."""
+    version, core = _export_row(user, version_id, kind)
+    artifact = version.artifacts.filter(kind=kind).first()
+    if artifact is None:
+        raise NotFound("export not prepared")
+    return _verified_result(version, core, artifact, kind)
+
+
+def export_version(user, version_id, kind):
+    """Create (once) and return the export for ``kind`` - a state-changing operation
+    (POST only in the UI). Stored once per version/kind (artifact registry)."""
+    version, core = _export_row(user, version_id, kind)
+    artifact = version.artifacts.filter(kind=kind).first()
+    if artifact is None:
+        with _UserJobSlot(user):
+            content_type, ext, content = _render(version, core, kind)
+            if len(content) > max_artifact_bytes():
+                raise StorageQuotaExceeded("artifact too large")
+            try:
+                with transaction.atomic():
+                    _lock_owner(user)
+                    artifact = version.artifacts.filter(kind=kind).first()
+                    if artifact is None:
+                        _check_storage(user, version.project_id, len(content))
+                        artifact = MusicArtifact.objects.create(
+                            version=version, kind=kind, content=content,
+                            sha256=hashlib.sha256(content).hexdigest(), size=len(content),
+                            content_type=content_type,
+                            filename=_filename(version.export_title, version.number, ext),
+                            provenance=provenance_for(version, core=core), license=license_for(version))
+            except IntegrityError:                   # concurrent export of the same version/kind
+                artifact = version.artifacts.get(kind=kind)
+    return _verified_result(version, core, artifact, kind)

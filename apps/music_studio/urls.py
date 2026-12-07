@@ -11,5 +11,6 @@ urlpatterns = [
     path("projects/<uuid:project_id>/compose/", views.project_compose, name="compose"),
     path("projects/<uuid:project_id>/delete/", views.project_delete, name="delete"),
     path("versions/<uuid:version_id>/", views.version_detail, name="version"),
+    path("versions/<uuid:version_id>/export/<slug:kind>/", views.version_export, name="export"),
     path("versions/<uuid:version_id>/download/<slug:kind>/", views.version_download, name="download"),
 ]

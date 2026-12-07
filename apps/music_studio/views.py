@@ -5,6 +5,7 @@ disabled studio is indistinguishable from a missing route), (2) login-only,
 (3) owner-bound through the service layer (another user's project is a 404,
 never a 403 that would confirm its existence). Mutations are POST + CSRF.
 """
+import logging
 from functools import wraps
 
 from django.contrib import messages
@@ -13,13 +14,15 @@ from django.http import Http404, HttpResponse
 from django.shortcuts import redirect, render
 from django.utils.translation import gettext as _
 from django.views.decorators.cache import never_cache
-from django.views.decorators.http import require_GET, require_http_methods, require_POST
+from django.views.decorators.http import require_GET, require_http_methods, require_POST, require_safe
 
 from apps.ai_core.music_composer.errors import ComposerError
 
 from . import services
 from .forms import ComposeForm, ProjectForm
 from .models import MusicArtifact
+
+logger = logging.getLogger("vorneq.music_studio")
 
 EXPORT_KINDS = (MusicArtifact.MIDI, MusicArtifact.MUSICXML, MusicArtifact.V2JSON)
 EXPORT_LABELS = {MusicArtifact.MIDI: "MIDI", MusicArtifact.MUSICXML: "MusicXML", MusicArtifact.V2JSON: "V2 JSON"}
@@ -37,6 +40,11 @@ def studio_view(view):
             raise Http404() from None
         except services.StudioDisabled:
             raise Http404() from None
+        except services.IntegrityFailure as exc:
+            # Server-side incident (corruption/tampering): log identifiers only, show a generic page.
+            logger.error("music_studio integrity failure user=%s view=%s args=%s reason=%s",
+                         getattr(request.user, "pk", None), view.__name__, kwargs, exc)
+            return render(request, "music_studio/integrity_error.html", status=500)
     return wrapper
 
 
@@ -73,6 +81,8 @@ def project_list(request):
         "projects": services.list_projects(request.user),
         "form": form,
         "max_projects": services.max_projects(),
+        "used_bytes": services.stored_bytes(request.user),
+        "max_bytes": services.max_user_bytes(),
     }, status=status)
 
 
@@ -113,6 +123,12 @@ def project_compose(request, project_id):
     except ComposerError:
         form.add_error(None, _("These settings cannot be composed. Please use fewer bars."))
         return _workspace(request, project, compose_form=form, status=400)
+    except services.StorageQuotaExceeded:
+        form.add_error(None, _("Your music storage is full. Delete projects to free space."))
+        return _workspace(request, project, compose_form=form, status=409)
+    except services.Busy:
+        form.add_error(None, _("Another music job is still running. Please try again in a moment."))
+        return _workspace(request, project, compose_form=form, status=429)
     messages.success(request, _("Version %(number)s saved.") % {"number": version.number})
     return redirect("music_studio:version", version_id=version.pk)
 
@@ -149,19 +165,37 @@ def version_detail(request, version_id):
 
 @studio_view
 @login_required
-@require_GET
-def version_download(request, version_id, kind):
+@require_POST
+def version_export(request, version_id, kind):
+    """State-changing: creates the stored artifact once (CSRF-protected POST), then
+    redirects to the read-only download."""
     if kind not in EXPORT_KINDS:
         raise Http404()
     try:
-        result = services.export_version(request.user, version_id, kind)
-    except ValueError as exc:
-        if "EXPORT_UNREPRESENTABLE_V2" in str(exc):
-            messages.error(request, _("This version contains data that %(format)s cannot represent "
-                                      "without loss. Download V2 JSON to keep everything.")
-                           % {"format": EXPORT_LABELS[kind]})
-            return redirect("music_studio:version", version_id=version_id)
-        raise
+        services.export_version(request.user, version_id, kind)
+    except services.ExportUnrepresentable:
+        messages.error(request, _("This version contains data that %(format)s cannot represent "
+                                  "without loss. Download V2 JSON to keep everything.")
+                       % {"format": EXPORT_LABELS[kind]})
+        return redirect("music_studio:version", version_id=version_id)
+    except services.StorageQuotaExceeded:
+        messages.error(request, _("Your music storage is full. Delete projects to free space."))
+        return redirect("music_studio:version", version_id=version_id)
+    except services.Busy:
+        messages.error(request, _("Another music job is still running. Please try again in a moment."))
+        return redirect("music_studio:version", version_id=version_id)
+    return redirect("music_studio:download", version_id=version_id, kind=kind)
+
+
+@studio_view
+@login_required
+@require_safe
+def version_download(request, version_id, kind):
+    """Read-only: serves an already prepared, integrity-checked artifact. Never creates one,
+    so prefetchers, crawlers and cross-site GETs cannot trigger work or storage."""
+    if kind not in EXPORT_KINDS:
+        raise Http404()
+    result = services.stored_export(request.user, version_id, kind)
     response = HttpResponse(result.content, content_type=result.content_type)
     response["Content-Disposition"] = f'attachment; filename="{result.filename}"'
     response["Content-Length"] = str(result.size)

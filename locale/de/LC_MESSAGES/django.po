@@ -3185,3 +3185,19 @@ msgid "%(counter)s version"
 msgid_plural "%(counter)s versions"
 msgstr[0] "%(counter)s Version"
 msgstr[1] "%(counter)s Versionen"
+
+#. MUSIC-STUDIO-02A review fixes
+msgid "Your music storage is full. Delete projects to free space."
+msgstr "Ihr Musikspeicher ist voll. Löschen Sie Projekte, um Platz freizugeben."
+
+msgid "Another music job is still running. Please try again in a moment."
+msgstr "Ein anderer Musikauftrag läuft noch. Bitte versuchen Sie es gleich erneut."
+
+msgid "This item cannot be opened"
+msgstr "Dieses Element kann nicht geöffnet werden"
+
+msgid "The stored data failed its integrity check. Nothing was changed. The incident has been logged for the operators."
+msgstr "Die gespeicherten Daten haben die Integritätsprüfung nicht bestanden. Es wurde nichts geändert. Der Vorfall wurde für die Betreiber protokolliert."
+
+msgid "Storage used: %(used)s of %(limit)s"
+msgstr "Belegter Speicher: %(used)s von %(limit)s"

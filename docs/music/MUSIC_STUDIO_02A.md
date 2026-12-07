@@ -16,7 +16,8 @@ Kein neues kanonisches Modell, keine Migration, keine Änderung an Music Core.
 | Neue Version | `POST …/compose/` – C01-Composer als Generator-Adapter, Speicherung als kanonische V2-Version (idempotent je Inhalt). |
 | Löschen | `POST …/delete/` – nur mit exakter Titelbestätigung; löscht Projekt, Versionen und Artefakte. |
 | Version / Artefakte | `GET /<lang>/music/versions/<uuid>/` – Übersicht je Spur (keine Darstellung pro Note), Export-Liste. |
-| Download | `GET …/download/<midi|musicxml|v2json>/` – `attachment`, `nosniff`, `no-store`, SHA-256 im Header. Nicht verlustfrei darstellbare V2-Daten → Hinweis und Rückleitung, nie stilles Kürzen. |
+| Export erzeugen | `POST …/export/<midi|musicxml|v2json>/` (CSRF) – erzeugt das Artefakt einmalig und leitet zum Download weiter. Nicht verlustfrei darstellbare V2-Daten → Hinweis und Rückleitung, nie stilles Kürzen. |
+| Download | `GET/HEAD …/download/<kind>/` – **nur lesend**: liefert ein bereits erzeugtes, geprüftes Artefakt (`attachment`, `nosniff`, `no-store`, SHA-256-Header); fehlt es → 404, es wird nichts erzeugt. |
 | Sprachen / RTL | Persisch (RTL), Deutsch, Englisch über das bestehende Shell-Layout; logische CSS-Eigenschaften. |
 
 ## Sicherheit
@@ -24,12 +25,34 @@ Kein neues kanonisches Modell, keine Migration, keine Änderung an Music Core.
 * Fremde Projekte/Versionen: immer 404 (kein 403, das die Existenz bestätigen würde), keine Änderung.
 * Mutationen nur per POST mit CSRF-Token; GET auf Mutations-Routen → 405.
 * Titel werden überall durch das Template-Escaping ausgegeben; Dateinamen sind auf `[a-z0-9-]` reduziert.
-* Ressourcengrenzen je Nutzer: `VORNEQ_MUSIC_STUDIO_MAX_PROJECTS` (Standard 100) und
-  `VORNEQ_MUSIC_STUDIO_MAX_VERSIONS` je Projekt (Standard 200); Überschreitung → 409.
+* Ressourcengrenzen (Settings, Standardwerte; Überschreitung → 409, laufender Auftrag → 429):
+
+  | Setting | Standard | Bedeutung |
+  |---|---|---|
+  | `VORNEQ_MUSIC_STUDIO_MAX_PROJECTS` | 100 | Projekte je Nutzer |
+  | `VORNEQ_MUSIC_STUDIO_MAX_VERSIONS` | 200 | Versionen je Projekt |
+  | `VORNEQ_MUSIC_STUDIO_MAX_USER_BYTES` | 256 MiB | gespeicherte Partitur- + Artefakt-Bytes je Nutzer |
+  | `VORNEQ_MUSIC_STUDIO_MAX_PROJECT_BYTES` | 128 MiB | dasselbe je Projekt |
+  | `VORNEQ_MUSIC_STUDIO_MAX_ARTIFACT_BYTES` | 64 MiB | je Exportdatei |
+  | `VORNEQ_MUSIC_STUDIO_MAX_CONCURRENT_JOBS` | 1 | gleichzeitige Compose-/Export-Aufträge je Nutzer (Cache-Slot, läuft nach 120 s ab) |
+
+  Die Werte sind Produktgrenzen für den Hosted-Betrieb, keine Änderung der Music-Core-V2-Vertragsgrenzen
+  (64 MiB Serialisierung, 100 000 Noten usw.). Endgültige Werte nach Messung der Render-Kapazität festlegen.
+* Quota-Prüfung atomar: Zählen und Anlegen (Projekte, Versionen, Artefakte) laufen in einer Transaktion unter
+  einer Zeilensperre des Nutzers (Reihenfolge: Nutzer, dann Projekt). Speicherverbrauch wird aus den Zeilen
+  berechnet (Bytes, nicht Zeichen) – Löschen gibt Quota automatisch frei. Doppelte Artefakte verhindert die
+  Unique-Constraint (Version, Format).
+* Fehlerbehandlung: Integritätsfehler gespeicherter Daten (`IntegrityFailure`) sind ein Server-Vorfall –
+  protokolliert (nur IDs), generische Seite mit Status 500, keine internen Details. Nicht darstellbare Exporte
+  (`ExportUnrepresentable`) und Quota-Fälle sind kontrollierte Nutzerhinweise.
 * Die Composer-Grenzen (Takte, Tempo, Seed, Notenbudget) bleiben die des Kerns; das Formular spiegelt sie nur.
 
 ## Nachweise (lokal)
 
+* `apps/music_studio/tests/test_music_studio_02a_fixes.py`: parallele Projektanlage und parallele Versionen
+  gegen Quota (PostgreSQL, Negativkontrolle ohne Sperre schlägt fehl), GET erzeugt nie Artefakte, HEAD,
+  POST-Export idempotent, Byte-Quota je Nutzer/Projekt/Artefakt inkl. Freigabe nach Löschen, Job-Slot (429),
+  generische Integritätsfehlerseite mit Logging, Manipulationserkennung.
 * `apps/music_studio/tests/test_music_studio_02a.py`: Flag aus/an, Registrierung, kompletter Lebenszyklus,
   Owner-Isolation, POST-/CSRF-Disziplin, XSS, Eingabegrenzen, Ressourcengrenzen, V2-Schutz beim Export,
   Laden ohne Partitur-Payload, fa/de/en + RTL, 100k-Noten-Version mit begrenzter Seitengröße.
