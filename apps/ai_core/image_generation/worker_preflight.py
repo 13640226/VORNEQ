@@ -49,13 +49,21 @@ def check_identity(expected_sha):
         raise CommandError("IMAGE_WORKER_IDENTITY_REFUSED")
 
 
-def require_live_release():
-    """No hosted admission until the trusted cutover barrier is integrated.
+def release_hold_active():
+    """True unless the owner explicitly enabled hosted job processing (WP-01A).
 
-    This cannot be unlocked by an environment variable or an owner comment.
-    Read-only preflight remains available for diagnosis.
+    Default stays closed. Previously this hold could not be lifted at all, so
+    the dedicated Worker exited on every start and only ``|| sleep infinity``
+    kept the Render service "running". Now a closed hold keeps the loop alive
+    in an observable IDLE state instead of exiting.
     """
-    raise CommandError("IMAGE_WORKER_RELEASE_GOVERNANCE_HOLD")
+    return getattr(settings, "VORNEQ_AI_IMAGE_WORKER_PROCESSING_ENABLED", False) is not True
+
+
+def require_live_release():
+    """One-shot commands in the dedicated Worker still refuse while the hold is active."""
+    if release_hold_active():
+        raise CommandError("IMAGE_WORKER_RELEASE_GOVERNANCE_HOLD")
 
 
 def check_dependencies():

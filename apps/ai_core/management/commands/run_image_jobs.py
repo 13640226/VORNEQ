@@ -2,6 +2,11 @@
 
 The durable PostgreSQL queue is source of truth; Redis is only an optional
 wake signal. Claim once; RUNNING/UNCERTAIN jobs must be reconciled manually.
+
+WP-01A exit contract (no ``|| sleep infinity`` needed in the start command):
+* closed gate / release hold in ``--loop`` mode -> stay alive, IDLE, heartbeat;
+* failed startup preflight, DB failure limit, unexpected error -> non-zero exit,
+  so Render shows the failure and restarts the process.
 """
 import os
 import signal
@@ -13,9 +18,10 @@ from django.core.management.base import BaseCommand, CommandError
 from django.db import InterfaceError, OperationalError, close_old_connections, connections
 
 from apps.ai_core.image_generation.policy import enabled, paid_worker_enabled, worker_enabled
+from apps.ai_core.image_generation import worker_heartbeat
 from apps.ai_core.image_generation.service import process_next_image_job
 from apps.ai_core.image_generation.worker_preflight import (
-    dedicated_service, hosted_loop, preflight, require_live_release,
+    dedicated_service, hosted_loop, preflight, release_hold_active, require_live_release,
 )
 
 
@@ -63,24 +69,45 @@ class Command(BaseCommand):
         if dedicated:
             preflight(os.getenv("VORNEQ_IMAGE_WORKER_RELEASE_SHA", ""))
             self.stdout.write("IMAGE_WORKER_STARTUP_PREFLIGHT_PASS")
-            require_live_release()
+            if not options["loop"]:
+                # One-shot commands never idle: a closed hold is still a refusal.
+                require_live_release()
+        worker_heartbeat.beat("starting")
         with drain_signal(options["loop"]) as stopping:
             self.run_polls(options, delay, max_errors, max_backoff, dedicated, stopping)
+
+    @staticmethod
+    def idle_reason(dedicated):
+        """Why this poll must not claim a job, or None when claiming is allowed."""
+        if dedicated and release_hold_active():
+            return "RELEASE_HOLD"
+        allowed = (worker_enabled() or paid_worker_enabled()) if dedicated else (
+            enabled() or worker_enabled() or paid_worker_enabled())
+        return None if allowed else "GATE_CLOSED"
+
+    def wait(self, dedicated, stopping, seconds):
+        if dedicated:
+            stopping.wait(seconds)
+        else:
+            time.sleep(seconds)
 
     def run_polls(self, options, delay, max_errors, max_backoff, dedicated, stopping):
         failures = 0
         last_health = None
+        last_state = None
+        last_job = None
         while not stopping.is_set():
             try:
                 # A long-lived worker does not have Django's HTTP request lifecycle.
                 close_old_connections()
-                allowed = (worker_enabled() or paid_worker_enabled()) if dedicated else (
-                    enabled() or worker_enabled() or paid_worker_enabled())
-                if not allowed:
-                    raise CommandError("image generation gate is closed")
+                reason = self.idle_reason(dedicated)
+                if reason and not options["loop"]:
+                    raise CommandError("image generation gate is closed"
+                                       if reason == "GATE_CLOSED" else
+                                       "IMAGE_WORKER_RELEASE_GOVERNANCE_HOLD")
                 if stopping.is_set():
                     break
-                job_id = process_next_image_job()
+                job_id = None if reason else process_next_image_job()
             except (OperationalError, InterfaceError):
                 failures += 1
                 # This is outside the job's transaction. Discard broken sessions.
@@ -99,10 +126,7 @@ class Command(BaseCommand):
                 )
                 if stopping.is_set():
                     break
-                if dedicated:
-                    stopping.wait(backoff)
-                else:
-                    time.sleep(backoff)
+                self.wait(dedicated, stopping, backoff)
                 continue
             except CommandError:
                 raise
@@ -115,20 +139,22 @@ class Command(BaseCommand):
                 self.stdout.write("IMAGE_WORKER_DB_RECOVERED")
                 failures = 0
             if job_id:
+                last_job = job_id
                 self.stdout.write("IMAGE_JOB_PROCESSED id={}".format(job_id))
             if not options["loop"]:
                 break
+            state = "idle" if reason else "polling"
             now = time.monotonic()
-            if last_health is None or now - last_health >= POLL_HEALTH_SECONDS:
-                self.stdout.write("IMAGE_WORKER_POLL_RETURNED")
+            if (state, reason) != last_state or last_health is None or now - last_health >= POLL_HEALTH_SECONDS:
+                self.stdout.write("IMAGE_WORKER_IDLE reason={}".format(reason) if reason
+                                  else "IMAGE_WORKER_POLL_RETURNED")
                 self.stdout.flush()
-                last_health = now
+                worker_heartbeat.beat(state, reason=reason or "", last_job_id=last_job)
+                last_health, last_state = now, (state, reason)
             if stopping.is_set():
                 break
-            if dedicated:
-                stopping.wait(delay)
-            else:
-                time.sleep(delay)
+            self.wait(dedicated, stopping, delay)
         if stopping.is_set():
+            worker_heartbeat.beat("stopping", last_job_id=last_job)
             # This is process-loop evidence, NOT proof all jobs/ledger are settled.
             self.stdout.write("IMAGE_WORKER_POLL_LOOP_STOPPED")

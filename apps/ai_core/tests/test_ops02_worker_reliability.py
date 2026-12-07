@@ -62,21 +62,43 @@ class WorkerReliabilityTests(SimpleTestCase):
         self.assertEqual([x.args[0] for x in self.sleep.call_args_list], [3, 3, 3])
         self.assertIn("IMAGE_WORKER_DB_RECOVERED", self.out.getvalue())
 
-    def test_gate_closed_at_start_is_fatal(self):
+    def _stop_on_sleep(self, after=1):
+        """Deliver SIGTERM on the n-th sleep so an idling loop drains (WP-01A)."""
+        import signal
+        calls = []
+
+        def fake_sleep(seconds):
+            calls.append(seconds)
+            if len(calls) >= after:
+                signal.raise_signal(signal.SIGTERM)
+        self.sleep.side_effect = fake_sleep
+
+    def test_gate_closed_in_loop_idles_instead_of_exiting(self):
+        # WP-01A: a closed gate no longer kills the process (which previously
+        # required "|| sleep infinity"); the loop stays alive, claims nothing
+        # and reports IDLE.
+        self.enabled.return_value = False
+        self._stop_on_sleep()
+        self.run_worker("--loop")
+        self.process.assert_not_called()
+        self.assertIn("IMAGE_WORKER_IDLE reason=GATE_CLOSED", self.out.getvalue())
+        self.assertIn("IMAGE_WORKER_POLL_LOOP_STOPPED", self.out.getvalue())
+
+    def test_gate_closed_one_shot_is_still_fatal(self):
         self.enabled.return_value = False
         with self.assertRaisesMessage(CommandError, "image generation gate is closed"):
-            self.run_worker("--loop")
+            self.run_worker()
         self.process.assert_not_called()
-        self.sleep.assert_not_called()
 
     def test_gate_rechecked_after_db_error(self):
         self.enabled.side_effect = [True, False]
         self.process.side_effect = OperationalError()
-        with self.assertRaisesMessage(CommandError, "image generation gate is closed"):
-            self.run_worker("--loop")
+        self._stop_on_sleep(after=2)
+        self.run_worker("--loop")
         self.process.assert_called_once_with()
         self.close_all.assert_called_once_with()
-        self.sleep.assert_called_once_with(3)
+        self.assertEqual([c.args[0] for c in self.sleep.call_args_list], [3, 3])
+        self.assertIn("IMAGE_WORKER_IDLE reason=GATE_CLOSED", self.out.getvalue())
 
     def test_unexpected_error_is_fatal_without_detail(self):
         self.process.side_effect = RuntimeError("private diagnostic")

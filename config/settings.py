@@ -625,6 +625,8 @@ VORNEQ_AI_IMAGE_OWNER_AUTH = os.environ.get("VORNEQ_AI_IMAGE_OWNER_AUTH", "")
 VORNEQ_AI_IMAGE_WORKER_SERVICE_ID = os.environ.get("VORNEQ_AI_IMAGE_WORKER_SERVICE_ID", "")
 # Paid Staging Worker: OFF by default, own owner grant, never inherited from the web grant.
 VORNEQ_AI_IMAGE_PAID_WORKER_ENABLED = env_bool("VORNEQ_AI_IMAGE_PAID_WORKER_ENABLED", False)
+# WP-01A: hosted Worker processes jobs only when explicitly enabled; otherwise it idles visibly.
+VORNEQ_AI_IMAGE_WORKER_PROCESSING_ENABLED = env_bool("VORNEQ_AI_IMAGE_WORKER_PROCESSING_ENABLED", False)
 VORNEQ_AI_IMAGE_PAID_WORKER_OWNER_AUTH = os.environ.get("VORNEQ_AI_IMAGE_PAID_WORKER_OWNER_AUTH", "")
 VORNEQ_AI_IMAGE_LEDGER_ID = os.environ.get("VORNEQ_AI_IMAGE_LEDGER_ID", "")
 
