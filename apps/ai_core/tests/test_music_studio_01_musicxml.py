@@ -98,6 +98,22 @@ class MusicXMLExportTests(SimpleTestCase):
         with self.assertRaisesMessage(MusicXMLError, "MUSICXML_DECLARATION"):
             parse_notes(bad)
 
+    def test_utf16_and_other_non_generated_encodings_refused(self):
+        x = export_musicxml(score())
+        with self.assertRaises(MusicXMLError):
+            parse_notes(x.decode("utf-8").encode("utf-16"))
+
+    def test_timeline_and_instrument_metadata_tampering_refused(self):
+        s = score()
+        x = export_musicxml(s)
+        for old, new in ((b"<mode>major</mode>", b"<mode>minor</mode>"),
+                         (b"<midi-channel>1</midi-channel>", b"<midi-channel>2</midi-channel>"),
+                         (b"<sound tempo=\"100\"/>", b"<sound tempo=\"101\"/>")):
+            with self.subTest(field=old):
+                self.assertIn(old, x)
+                with self.assertRaises(MusicXMLError):
+                    validate_musicxml(x.replace(old, new, 1), s)
+
     def test_title_is_escaped(self):
         x = export_musicxml(score(), title="A & <B>")
         self.assertIn(b"<work-title>A &amp; &lt;B&gt;</work-title>", x)

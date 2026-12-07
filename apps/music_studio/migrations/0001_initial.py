@@ -57,6 +57,9 @@ class Migration(migrations.Migration):
                 ("spec", models.JSONField()),
                 ("score_json", models.TextField()),
                 ("digest", models.CharField(max_length=64)),
+                ("core_version_id", models.CharField(max_length=64)),
+                ("parent_version_id", models.CharField(max_length=64, null=True)),
+                ("export_title", models.CharField(max_length=120)),
                 ("created_at", models.DateTimeField(auto_now_add=True)),
                 (
                     "project",
@@ -83,7 +86,7 @@ class Migration(migrations.Migration):
                 (
                     "kind",
                     models.CharField(
-                        choices=[("midi", "midi"), ("musicxml", "musicxml")],
+                        choices=[("midi", "midi"), ("musicxml", "musicxml"), ("v2json", "v2json")],
                         max_length=16,
                     ),
                 ),
@@ -145,7 +148,7 @@ class Migration(migrations.Migration):
         migrations.AddConstraint(
             model_name="musicartifact",
             constraint=models.CheckConstraint(
-                condition=models.Q(("kind__in", ["midi", "musicxml"])),
+                condition=models.Q(("kind__in", ["midi", "musicxml", "v2json"])),
                 name="music_artifact_kind_valid",
             ),
         ),

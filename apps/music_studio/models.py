@@ -31,6 +31,9 @@ class MusicScoreVersion(models.Model):
     spec = models.JSONField()
     score_json = models.TextField()
     digest = models.CharField(max_length=64)
+    core_version_id = models.CharField(max_length=64)
+    parent_version_id = models.CharField(max_length=64, null=True)
+    export_title = models.CharField(max_length=120)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -43,8 +46,8 @@ class MusicScoreVersion(models.Model):
 
 class MusicArtifact(models.Model):
     """Artifact registry entry: exact exported bytes + provenance + licence."""
-    MIDI, MUSICXML = "midi", "musicxml"
-    KINDS = [(MIDI, MIDI), (MUSICXML, MUSICXML)]
+    MIDI, MUSICXML, V2JSON = "midi", "musicxml", "v2json"
+    KINDS = [(MIDI, MIDI), (MUSICXML, MUSICXML), (V2JSON, V2JSON)]
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     version = models.ForeignKey(MusicScoreVersion, on_delete=models.CASCADE, related_name="artifacts")
@@ -62,5 +65,5 @@ class MusicArtifact(models.Model):
         constraints = [
             models.UniqueConstraint(fields=["version", "kind"], name="music_artifact_kind_uniq"),
             models.CheckConstraint(condition=Q(size__gt=0), name="music_artifact_size_positive"),
-            models.CheckConstraint(condition=Q(kind__in=["midi", "musicxml"]), name="music_artifact_kind_valid"),
+            models.CheckConstraint(condition=Q(kind__in=["midi", "musicxml", "v2json"]), name="music_artifact_kind_valid"),
         ]

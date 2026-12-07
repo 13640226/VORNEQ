@@ -1,8 +1,8 @@
 """MusicXML 4.0 (score-partwise) writer with independent round-trip verification.
 
-Same input contract as ``export_midi`` (``validate_score(for_midi=True)``: no
-microtonal cents), so every score that exports to MIDI exports to MusicXML and
-vice versa (MUSIC-STUDIO-01 "MIDI compatibility").
+Uses the C01 validator shared with MIDI (no microtonal cents), plus
+MusicXML-specific voice and byte bounds. This is a notation/performance
+projection, not the lossless V2 interchange format.
 
 Mapping
 * divisions = PPQ (480): a duration in ticks IS the MusicXML duration.
@@ -211,21 +211,31 @@ def _int(el, path):
     return int(node.text)
 
 
-def parse_notes(data):
-    """Rebuild {part_id: sorted [(start, pitch, dur, velocity)]} plus header facts from our MusicXML."""
+def _generated_root(data):
+    """Only our bounded UTF-8 generated format, never arbitrary XML intake."""
     if type(data) is not bytes or not 0 < len(data) <= MAX_XML_BYTES:
         raise MusicXMLError("MUSICXML_SIZE")
     if b"<!DOCTYPE" in data or b"<!ENTITY" in data:
         raise MusicXMLError("MUSICXML_DECLARATION")
+    if not data.startswith(b'<?xml version="1.0" encoding="UTF-8"?>') or b"\x00" in data:
+        raise MusicXMLError("MUSICXML_ENCODING")
     try:
-        root = ET.fromstring(data)
-    except ET.ParseError:
+        return ET.fromstring(data.decode("utf-8", errors="strict"))
+    except (UnicodeError, ET.ParseError):
         raise MusicXMLError("MUSICXML_PARSE") from None
+
+
+def parse_notes(data):
+    """Rebuild note facts from our generated MusicXML; not an intake API."""
+    return _parse_notes_root(_generated_root(data))
+
+
+def _parse_notes_root(root):
     if root.tag != "score-partwise" or root.get("version") != "4.0":
         raise MusicXMLError("MUSICXML_ROOT")
     listed = [sp.get("id") for sp in root.findall("part-list/score-part")]
     parts = root.findall("part")
-    if listed != [p.get("id") for p in parts] or not parts:
+    if listed != [p.get("id") for p in parts] or not parts or len(set(listed)) != len(listed):
         raise MusicXMLError("MUSICXML_PART_LIST")
     result, header = {}, None
     for part in parts:
@@ -302,12 +312,60 @@ def parse_notes(data):
 def validate_musicxml(data, score):
     """Round-trip proof: the XML must encode exactly the score's notes."""
     validate_score(score, for_midi=True)
-    parsed, header = parse_notes(data)
-    _, _, fifths, _ = key_info(score.key.name)
+    root = _generated_root(data)
+    parsed, header = _parse_notes_root(root)
+    _, minor, fifths, _ = key_info(score.key.name)
     if header != (fifths, score.meter.numerator) or len(parsed) != len(score.tracks):
         raise MusicXMLError("MUSICXML_HEADER_MISMATCH")
-    for i, tr in enumerate(score.tracks, 1):
+    sections = [(s.start_bar, s.name) for s in score.sections]
+    tempos = [(t.tick, t.bpm) for t in score.tempos]
+    measure_len = score.meter.numerator * PPQ
+    for i, (tr, part, definition) in enumerate(zip(
+            score.tracks, root.findall("part"), root.findall("part-list/score-part")), 1):
+        pid = f"P{i}"
         expected = sorted((n.start_tick, n.pitch, n.dur_tick, n.velocity) for n in tr.notes)
-        if parsed[f"P{i}"] != expected:
+        if parsed.get(pid) != expected or part.get("id") != pid:
             raise MusicXMLError("MUSICXML_ROUNDTRIP_MISMATCH")
+        if definition.findtext("part-name") != tr.name:
+            raise MusicXMLError("MUSICXML_INSTRUMENT_MISMATCH")
+        instruments = definition.findall("midi-instrument")
+        expected_instruments = (
+            [(f"{pid}-X{k}", str(tr.channel + 1), None, str(k + 1))
+             for k in sorted({n.pitch for n in tr.notes})]
+            if tr.percussion else [(f"{pid}-I1", str(tr.channel + 1), str(tr.program + 1), None)])
+        actual_instruments = [(el.get("id"), el.findtext("midi-channel"),
+                               el.findtext("midi-program"), el.findtext("midi-unpitched"))
+                              for el in instruments]
+        if actual_instruments != expected_instruments:
+            raise MusicXMLError("MUSICXML_INSTRUMENT_MISMATCH")
+        measures = part.findall("measure")
+        if len(measures) != score.bars:
+            raise MusicXMLError("MUSICXML_MEASURE_COUNT")
+        actual_sections, actual_tempos = [], []
+        for m, measure in enumerate(measures):
+            attrs = measure.find("attributes")
+            if m == 0:
+                if attrs is None or attrs.findtext("key/mode") != ("minor" if minor else "major"):
+                    raise MusicXMLError("MUSICXML_KEY_MODE")
+            elif attrs is not None:
+                raise MusicXMLError("MUSICXML_UNEXPECTED_ATTRIBUTES")
+            for direction in measure.findall("direction"):
+                label = direction.findtext("direction-type/rehearsal")
+                sound = direction.find("sound")
+                if label is not None:
+                    actual_sections.append((m, label))
+                elif sound is not None:
+                    offset = direction.findtext("offset") or "0"
+                    bpm = sound.get("tempo")
+                    if (not offset.isascii() or not offset.isdigit() or len(offset) > 10 or
+                            bpm is None or not bpm.isascii() or not bpm.isdigit() or len(bpm) > 4 or
+                            direction.findtext("direction-type/metronome/beat-unit") != "quarter" or
+                            direction.findtext("direction-type/metronome/per-minute") != bpm or
+                            not 0 <= int(offset) < measure_len):
+                        raise MusicXMLError("MUSICXML_TEMPO")
+                    actual_tempos.append((m * measure_len + int(offset), int(bpm)))
+                else:
+                    raise MusicXMLError("MUSICXML_DIRECTION")
+        if actual_sections != (sections if i == 1 else []) or actual_tempos != (tempos if i == 1 else []):
+            raise MusicXMLError("MUSICXML_TIMELINE_MISMATCH")
     return True
