@@ -26,14 +26,21 @@ class TrustRenderDeploymentTests(SimpleTestCase):
 
     @override_settings(VORNEQ_AI_CHAT_TRUST_RENDER_DEPLOYMENT=True)
     def test_new_deploy_does_not_relock_chat(self):
-        # The stale pin no longer matters: the deployed SHA is the release.
-        with patch.dict(os.environ, _env()):
+        # The stale pin no longer matters: the deployed (tested main) SHA is the release.
+        with patch.dict(os.environ, _env()), patch.object(proof, "tested_main_commit", return_value="VERIFIED"), \
+                patch.object(diag, "verify_network", return_value=True):
             self.assertTrue(proof.release_allowed("staging", OTHER))
-            self.assertEqual(diag._release_reason("staging", OTHER, False, None,
+            self.assertEqual(diag._release_reason("staging", OTHER, False, lambda: None,
                                                   trust=proof.trusts_render_deployment()), "VERIFIED")
+        with patch.dict(os.environ, _env()):  # offline diagnostics never read GitHub
+            self.assertEqual(diag._release_reason("staging", OTHER, False, lambda: None, trust=True),
+                             "NOT_VERIFIED")
 
     @override_settings(VORNEQ_AI_CHAT_TRUST_RENDER_DEPLOYMENT=True)
     def test_identity_still_enforced(self):
+        stub = patch.object(proof, "tested_main_commit", return_value="VERIFIED")
+        stub.start()
+        self.addCleanup(stub.stop)
         with patch.dict(os.environ, _env(service="production")):
             self.assertFalse(proof.release_allowed("staging", ""))
         with patch.dict(os.environ, _env(sha="not-a-sha")):
@@ -80,3 +87,68 @@ class StagingBudgetConfigTests(SimpleTestCase):
         self.assertFalse(self._valid(0, 100_000, 5_000_000))
         self.assertFalse(self._valid("50", 100_000, 5_000_000))
         self.assertFalse(self._valid(50, 100_000.0, 5_000_000))
+
+
+@override_settings(VORNEQ_ENV="staging", DEBUG=False, VORNEQ_AI_CHAT_TRUST_RENDER_DEPLOYMENT=True)
+class TestedMainCommitTests(SimpleTestCase):
+    """Trust mode must not enable Chat for an untested or non-main commit."""
+
+    def setUp(self):
+        proof._tested_cache.clear()
+        self.addCleanup(proof._tested_cache.clear)
+
+    def _github(self, compare_status="ahead", runs=None):
+        if runs is None:
+            runs = [{"name": n, "head_sha": LIVE, "head_branch": "main", "event": "push",
+                     "status": "completed", "conclusion": "success"}
+                    for n in proof.REQUIRED_MAIN_WORKFLOWS]
+
+        def fake_get(path, token):
+            if path.startswith("/compare/"):
+                return {"status": compare_status}
+            return {"workflow_runs": runs}
+        return patch.object(proof, "_get", side_effect=fake_get)
+
+    def _allowed(self):
+        env = dict(_env(), VORNEQ_AI_DEPLOY_READ_TOKEN="t")
+        with patch.dict(os.environ, env):
+            return proof.release_allowed("staging", "")
+
+    def test_tested_main_commit_enables_chat(self):
+        with self._github():
+            self.assertTrue(self._allowed())
+
+    def test_branch_commit_not_on_main_refused(self):
+        for status in ("behind", "diverged"):
+            proof._tested_cache.clear()
+            with self.subTest(status=status), self._github(compare_status=status):
+                self.assertFalse(self._allowed())
+
+    def test_red_or_missing_ci_refused(self):
+        red = [{"name": "CI", "head_sha": LIVE, "head_branch": "main", "event": "push",
+                "status": "completed", "conclusion": "failure"},
+               {"name": "Security Audit", "head_sha": LIVE, "head_branch": "main", "event": "push",
+                "status": "completed", "conclusion": "success"}]
+        only_ci = red[1:]
+        for runs in (red, only_ci, []):
+            proof._tested_cache.clear()
+            with self._github(runs=runs):
+                self.assertFalse(self._allowed())
+
+    def test_pull_request_run_does_not_count(self):
+        runs = [{"name": n, "head_sha": LIVE, "head_branch": "main", "event": "pull_request",
+                 "status": "completed", "conclusion": "success"} for n in proof.REQUIRED_MAIN_WORKFLOWS]
+        with self._github(runs=runs):
+            self.assertFalse(self._allowed())
+
+    def test_missing_token_or_network_error_fails_closed(self):
+        with patch.dict(os.environ, _env()), patch.dict(os.environ, {"VORNEQ_AI_DEPLOY_READ_TOKEN": ""}):
+            self.assertFalse(proof.release_allowed("staging", ""))
+        with patch.object(proof, "_get", side_effect=OSError("down")):
+            self.assertFalse(self._allowed())
+
+    def test_positive_result_cached_negative_retried(self):
+        with self._github() as get:
+            self.assertTrue(self._allowed())
+            self.assertTrue(self._allowed())
+            self.assertEqual(get.call_count, 2)  # compare + runs, once

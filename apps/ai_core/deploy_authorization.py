@@ -122,15 +122,64 @@ def verify_deployment(environment, sha, token):
 
 
 def trusts_render_deployment():
-    """WP-01B: accept whatever SHA the owner deployed to the expected service.
+    """WP-01B: Chat release follows the deployed SHA, if that SHA is a tested main commit.
 
     The in-app SHA pin re-locked Chat after every valid deploy
-    (LEGACY_SHA_MISMATCH). With this explicit opt-in the release control is
-    the deployment itself: main is ruleset-protected, Render auto-deploy is
-    off and only the owner can deploy. Service identity, environment and
-    DEBUG are still checked. Paid image release is NOT affected.
+    (LEGACY_SHA_MISMATCH). With this explicit opt-in no per-SHA env edit is
+    needed, but the deployed commit must still be proven to be
+    (1) reachable from protected ``main`` and (2) green in the push-triggered
+    ``CI`` and ``Security Audit`` workflows on ``main`` (see
+    ``tested_main_commit``). Service identity, environment and DEBUG are
+    checked as before. Paid image release is NOT affected.
     """
     return getattr(settings, "VORNEQ_AI_CHAT_TRUST_RENDER_DEPLOYMENT", False) is True
+
+
+REQUIRED_MAIN_WORKFLOWS = ("CI", "Security Audit")
+_tested_cache = {}
+
+
+def _tested_main_reason(sha, token):
+    """Read-only GitHub proof that ``sha`` is a tested commit of main."""
+    if not isinstance(sha, str) or not SHA.fullmatch(sha) or not token:
+        return "INVALID_VERIFICATION_INPUT"
+    compare = _get("/compare/" + sha + "...main", token)
+    # base=sha, head=main: "ahead"/"identical" means sha is an ancestor of main.
+    if not isinstance(compare, dict) or compare.get("status") not in ("ahead", "identical"):
+        return "COMMIT_NOT_ON_MAIN"
+    runs = _get("/actions/runs?" + urlencode({"head_sha": sha, "branch": "main",
+                                               "event": "push", "per_page": 50}), token)
+    rows = runs.get("workflow_runs") if isinstance(runs, dict) else None
+    if not isinstance(rows, list):
+        return "WORKFLOW_RESPONSE_INVALID"
+    for name in REQUIRED_MAIN_WORKFLOWS:
+        ok = any(isinstance(r, dict) and r.get("name") == name and r.get("head_sha") == sha
+                 and r.get("head_branch") == "main" and r.get("event") == "push"
+                 and r.get("status") == "completed" and r.get("conclusion") == "success"
+                 for r in rows)
+        if not ok:
+            return "MAIN_CHECKS_NOT_GREEN"
+    return "VERIFIED"
+
+
+def tested_main_commit(sha):
+    """Cached: positive for the process lifetime (a SHA's history cannot change),
+    negative for 30 s. Missing token or any network/API error fails closed."""
+    token = os.environ.get("VORNEQ_AI_DEPLOY_READ_TOKEN", "")
+    if not token:
+        return "DEPLOY_READ_TOKEN_MISSING"
+    key = (sha, hashlib.sha256(token.encode()).digest())
+    with _lock:
+        saved = _tested_cache.get(key)
+        if saved is not None and (saved[1] == "VERIFIED" or time.monotonic() < saved[0]):
+            return saved[1]
+        try:
+            reason = _tested_main_reason(sha, token)
+        except Exception:
+            reason = "TESTED_MAIN_EVIDENCE_UNAVAILABLE"
+        _tested_cache.clear()
+        _tested_cache[key] = (time.monotonic() + 30, reason)
+        return reason
 
 
 def render_deployment_identity_ok(environment):
@@ -144,7 +193,7 @@ def render_deployment_identity_ok(environment):
 def release_allowed(environment, authorized_sha):
     live = os.environ.get("RENDER_GIT_COMMIT", "")
     if trusts_render_deployment():
-        return render_deployment_identity_ok(environment)
+        return render_deployment_identity_ok(environment) and tested_main_commit(live) == "VERIFIED"
     if getattr(settings, "VORNEQ_AI_CHAT_FOLLOW_OWNER_DEPLOYMENTS", False) is not True:
         return bool(isinstance(authorized_sha, str) and SHA.fullmatch(authorized_sha)
                     and live == authorized_sha)

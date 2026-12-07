@@ -15,7 +15,7 @@
 | DB-Fehlerlimit / unerwarteter Fehler | Exit ≠ 0 | Exit ≠ 0 |
 | SIGTERM | laufender Poll endet, Heartbeat `stopping` | – |
 
-- Release-Hold ist jetzt per Owner-Schalter aufhebbar: `VORNEQ_AI_IMAGE_WORKER_PROCESSING_ENABLED=true` (Default: aus).
+- Release-Hold ist jetzt per Owner-Schalter aufhebbar: `VORNEQ_AI_IMAGE_WORKER_PROCESSING_ENABLED=true` (Default: aus). Der Schalter ersetzt keine Admission: Preflight-SHA-Bindung, Cutover-Barriere (pro Poll, `IMAGE_WORKER_IDLE reason=CUTOVER_BARRIER`), Gates und Ledger-Prüfung gelten weiter (ADR-021 §4).
 - Heartbeat im Cache (`vorneq:image_worker:heartbeat:v1`), max. alle 30 s bzw. bei Zustandswechsel. `STALE` nach 120 s.
 - Prüfen: `python manage.py image_worker_status` (Exit 0 nur bei `FRESH`).
   Voraussetzung: Worker und Prüfer nutzen denselben Redis (`REDIS_URL`); ohne Redis meldet der Befehl `MISSING`.
@@ -33,7 +33,7 @@ Der Worker wird bewusst **nicht** in `render.yaml` ergänzt: Die dortige Web-Def
 ---
 # WP-01B — Chat-Gate und Staging-Budget
 
-- Neuer Opt-in `VORNEQ_AI_CHAT_TRUST_RENDER_DEPLOYMENT=true`: Ein neuer Deploy sperrt Chat nicht mehr. Begründung: siehe ADR-021.
+- Neuer Opt-in `VORNEQ_AI_CHAT_TRUST_RENDER_DEPLOYMENT=true`: Ein neuer Deploy sperrt Chat nicht mehr, **sofern** der SHA ein getesteter `main`-Commit ist (CI + Security Audit grün, push auf main). Benötigt `VORNEQ_AI_DEPLOY_READ_TOKEN`. Ohne diese Voraussetzung bleibt Chat gesperrt (fail-closed). Siehe ADR-021 §3.
 - Staging-Budget ist jetzt Owner-konfigurierbar. Harte Sicherheitsmaxima:
   - ≤ 1 000 Requests pro Tag
   - ≤ 1 USD Reserve pro Request

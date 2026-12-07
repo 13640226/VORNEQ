@@ -506,7 +506,8 @@ def _capabilities_section(environ, release):
     def release_predicate(pin_name, follow_name):
         if follow_name == "VORNEQ_AI_CHAT_FOLLOW_OWNER_DEPLOYMENTS" and _bool_setting(
                 "VORNEQ_AI_CHAT_TRUST_RENDER_DEPLOYMENT"):
-            return bool(release)  # WP-01B: deployed SHA itself is the release
+            # WP-01B: deployed SHA must be a tested main commit (GitHub read, network).
+            return "NOT_VERIFIED" if release else False
         if _bool_setting(follow_name):
             return "NOT_VERIFIED"  # benötigt GitHub-Deployment-Prüfung (Netzwerk)
         pin = (environ.get(pin_name) or "").strip().lower()

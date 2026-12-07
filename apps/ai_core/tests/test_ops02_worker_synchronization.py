@@ -92,6 +92,7 @@ class WorkerLoopTests(SimpleTestCase):
         self.pre = stack.enter_context(patch(CMD + ".preflight"))
         self.release = stack.enter_context(patch(CMD + ".require_live_release"))
         self.hold = stack.enter_context(patch(CMD + ".release_hold_active", return_value=False))
+        self.barrier = stack.enter_context(patch(CMD + ".cutover_barrier_clear", return_value=True))
         self.web = stack.enter_context(patch(CMD + ".enabled", return_value=True))
         self.mock = stack.enter_context(patch(CMD + ".worker_enabled", return_value=True))
         self.paid = stack.enter_context(patch(CMD + ".paid_worker_enabled", return_value=False))
@@ -128,6 +129,20 @@ class WorkerLoopTests(SimpleTestCase):
                 call_command("run_image_jobs", stdout=self.out)
         self.process.assert_not_called()
         self.web.assert_not_called()
+
+    def test_owner_switch_does_not_bypass_cutover_barrier(self):
+        # Switch on, but a legacy RUNNING job exists: liveness yes, claiming no.
+        self.barrier.return_value = False
+        with self._stop_on_wait():
+            self.run_loop()
+        self.assertIn("IMAGE_WORKER_IDLE reason=CUTOVER_BARRIER", self.out.getvalue())
+        self.process.assert_not_called()
+
+    def test_owner_switch_does_not_bypass_preflight(self):
+        self.pre.side_effect = CommandError("IMAGE_WORKER_IDENTITY_REFUSED")
+        with self.assertRaisesMessage(CommandError, "IMAGE_WORKER_IDENTITY_REFUSED"):
+            self.run_loop()
+        self.process.assert_not_called()
 
     def test_owner_switch_lifts_release_hold(self):
         with patch.object(w.settings, "VORNEQ_AI_IMAGE_WORKER_PROCESSING_ENABLED", True, create=True):

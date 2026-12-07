@@ -21,7 +21,8 @@ from apps.ai_core.image_generation.policy import enabled, paid_worker_enabled, w
 from apps.ai_core.image_generation import worker_heartbeat
 from apps.ai_core.image_generation.service import process_next_image_job
 from apps.ai_core.image_generation.worker_preflight import (
-    dedicated_service, hosted_loop, preflight, release_hold_active, require_live_release,
+    cutover_barrier_clear, dedicated_service, hosted_loop, preflight, release_hold_active,
+    require_live_release,
 )
 
 
@@ -81,6 +82,8 @@ class Command(BaseCommand):
         """Why this poll must not claim a job, or None when claiming is allowed."""
         if dedicated and release_hold_active():
             return "RELEASE_HOLD"
+        if dedicated and not cutover_barrier_clear():
+            return "CUTOVER_BARRIER"
         allowed = (worker_enabled() or paid_worker_enabled()) if dedicated else (
             enabled() or worker_enabled() or paid_worker_enabled())
         return None if allowed else "GATE_CLOSED"

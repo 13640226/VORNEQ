@@ -38,10 +38,18 @@ def _official_reason(environment, verify):
         return "DEPLOYMENT_EVIDENCE_UNAVAILABLE"
 
 
+def verify_network(official):
+    """True only for the explicit verify=True path (official is then a real evidence reader)."""
+    return getattr(official, "network", False) is True
+
+
 def _release_reason(environment, pin, follow, official, trust=False):
     live = os.environ.get("RENDER_GIT_COMMIT", "")
     if trust:
-        return "VERIFIED" if proof.render_deployment_identity_ok(environment) else "INVALID_RELEASE_IDENTITY"
+        if not proof.render_deployment_identity_ok(environment):
+            return "INVALID_RELEASE_IDENTITY"
+        # GitHub proof (tested main commit) only when the caller allows network reads.
+        return proof.tested_main_commit(live) if official is not None and verify_network(official) else "NOT_VERIFIED"
     if not follow:
         return "VERIFIED" if _matches(proof.SHA, pin) and pin == live else "LEGACY_SHA_MISMATCH"
     if (settings.VORNEQ_ENV != environment or settings.DEBUG is not False
@@ -135,6 +143,7 @@ def build_report(environment, *, verify=False):
         if not observed:
             observed.append(_official_reason(environment, verify))
         return observed[0]
+    official.network = verify is True
 
     chat_checks, chat_pin = _chat_checks(environment)
     chat_release = _release_reason(
