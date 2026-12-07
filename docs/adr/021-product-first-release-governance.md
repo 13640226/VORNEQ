@@ -34,17 +34,20 @@ Mit `VORNEQ_AI_CHAT_TRUST_RENDER_DEPLOYMENT=true` gilt der deployte SHA als Rele
 
 Fehlt `VORNEQ_AI_DEPLOY_READ_TOKEN` oder ist GitHub nicht erreichbar, bleibt Chat gesperrt (fail-closed). Ein Branch-, PR- oder roter Commit kann Chat daher nicht aktivieren, auch wenn er manuell auf Render deployt wurde.
 
+Cache: Ein positives Ergebnis gilt 10 Minuten, ein negatives 30 Sekunden. Wird CI oder Security Audit desselben SHA später erneut ausgeführt und schlägt fehl, schließt Chat spätestens nach 10 Minuten. Der Emergency Stop bleibt der sofort wirkende Notschalter.
+
 ### 4. Worker: Liveness getrennt von Verarbeitungsfreigabe
 - **Liveness:** Loop und Heartbeat. Dafür ist keine Freigabe nötig.
 - **Job-Claim** erfordert alle folgenden Bedingungen:
   1. Owner-Schalter `VORNEQ_AI_IMAGE_WORKER_PROCESSING_ENABLED`;
   2. erfolgreichen Startup-Preflight: SHA-Bindung `VORNEQ_IMAGE_WORKER_RELEASE_SHA == RENDER_GIT_COMMIT`, Schema, PostgreSQL 18, Lease-Schema, Ledger-Unabhängigkeit;
-  3. eine Cutover-Barriere pro Poll: kein Legacy-RUNNING-Job;
+  3. eine Cutover-Barriere: kein Legacy-RUNNING-Job (`fencing_token=0`). Verbindlich geprüft **innerhalb der Claim-Transaktion**, nachdem der Kandidat gesperrt ist; die Prüfung pro Poll liefert nur den IDLE-Grund;
   4. die bestehenden Worker-/Paid-Gates und die Worker-Client-Prüfung des Ledgers.
 
 Der Schalter hebt nur den früheren *bedingungslosen* Hold auf.
 
 ## Restrisiken
+- Cutover: Gegen einen *gleichzeitig* laufenden Legacy-Worker (alter Code, ohne gemeinsamen Lock) gibt es keine vollständige Atomarität. Ein Job kann trotzdem nie doppelt geclaimt werden, denn der Claim nutzt `FOR UPDATE SKIP LOCKED` und Fencing. Gegenmaßnahme im Betrieb: Der Worker-Deploy ersetzt den alten Prozess, und der Schalter für die Verarbeitung bleibt während des Cutovers aus.
 - Wer Zugriff auf das Render-Dashboard hat, kann Env-Werte ändern. Das gilt genauso für den alten Pin. Gegenmaßnahme: Render- und GitHub-Konto mit 2FA, keine weiteren Mitglieder.
 - Die GitHub-Prüfung hängt an einem Read-Token. Gegenmaßnahme: fine-grained Token, nur `actions:read` und `contents:read` für dieses Repository.
 

@@ -152,3 +152,24 @@ class TestedMainCommitTests(SimpleTestCase):
             self.assertTrue(self._allowed())
             self.assertTrue(self._allowed())
             self.assertEqual(get.call_count, 2)  # compare + runs, once
+
+    def test_positive_cache_expires(self):
+        with self._github() as get, patch.object(proof.time, "monotonic") as clock:
+            clock.return_value = 1000.0
+            self.assertTrue(self._allowed())
+            clock.return_value = 1000.0 + proof.TESTED_POSITIVE_TTL_SECONDS - 1
+            self.assertTrue(self._allowed())
+            self.assertEqual(get.call_count, 2)
+            clock.return_value = 1000.0 + proof.TESTED_POSITIVE_TTL_SECONDS + 1
+            self.assertTrue(self._allowed())
+            self.assertEqual(get.call_count, 4)  # re-verified after TTL
+
+    def test_later_red_rerun_closes_chat_after_ttl(self):
+        with patch.object(proof.time, "monotonic", return_value=1000.0):
+            with self._github():
+                self.assertTrue(self._allowed())
+        red = [{"name": n, "head_sha": LIVE, "head_branch": "main", "event": "push",
+                "status": "completed", "conclusion": "failure"} for n in proof.REQUIRED_MAIN_WORKFLOWS]
+        with patch.object(proof.time, "monotonic", return_value=1000.0 + proof.TESTED_POSITIVE_TTL_SECONDS + 1):
+            with self._github(runs=red):
+                self.assertFalse(self._allowed())

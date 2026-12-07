@@ -162,23 +162,30 @@ def _tested_main_reason(sha, token):
     return "VERIFIED"
 
 
+TESTED_POSITIVE_TTL_SECONDS = 600
+TESTED_NEGATIVE_TTL_SECONDS = 30
+
+
 def tested_main_commit(sha):
-    """Cached: positive for the process lifetime (a SHA's history cannot change),
-    negative for 30 s. Missing token or any network/API error fails closed."""
+    """Cached: positive 10 min, negative 30 s. Missing token or any network/API
+    error fails closed. The bounded positive TTL means a later red re-run of CI
+    or Security Audit for the deployed SHA closes Chat within 10 minutes; the
+    Emergency Stop remains the immediate kill switch."""
     token = os.environ.get("VORNEQ_AI_DEPLOY_READ_TOKEN", "")
     if not token:
         return "DEPLOY_READ_TOKEN_MISSING"
     key = (sha, hashlib.sha256(token.encode()).digest())
     with _lock:
         saved = _tested_cache.get(key)
-        if saved is not None and (saved[1] == "VERIFIED" or time.monotonic() < saved[0]):
+        if saved is not None and time.monotonic() < saved[0]:
             return saved[1]
         try:
             reason = _tested_main_reason(sha, token)
         except Exception:
             reason = "TESTED_MAIN_EVIDENCE_UNAVAILABLE"
+        ttl = TESTED_POSITIVE_TTL_SECONDS if reason == "VERIFIED" else TESTED_NEGATIVE_TTL_SECONDS
         _tested_cache.clear()
-        _tested_cache[key] = (time.monotonic() + 30, reason)
+        _tested_cache[key] = (time.monotonic() + ttl, reason)
         return reason
 
 
