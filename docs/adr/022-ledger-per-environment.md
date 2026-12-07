@@ -11,7 +11,7 @@ Status: **Angenommen** — Owner-Entscheidungen vom 2026-12-07 (Review von PR #8
 6. Es werden keine neuen kostenpflichtigen Dienste oder Datenbanken angelegt. Ziel sind die **bestehenden** Datenbanken von Staging und Production.
 7. Production-Chat bleibt geschlossen, bis die Bereitschaft geprüft und die Freigabe erteilt ist.
 
-## Rechte- und Integritätsmodell (Schritt 2, als Migration)
+## Rechte- und Integritätsmodell
 | Rolle | Rechte auf `ai_ledger_*` |
 |---|---|
 | `vorneq_ledger_owner` (NOLOGIN) | Eigentümer. Nur für Migrationen, ausgeführt durch den Owner. |
@@ -37,25 +37,28 @@ Das entspricht „Append-only für Fakten, kontrollierte Zustandsübergänge fü
 - Das **gemeinsame Allowance wird nur einmal berichtet und nie kopiert.** Jedes Ziel erhält ein neues, vom Owner festgelegtes Allowance. Die Summe beider Allowances darf das bisherige Gesamtlimit nicht überschreiten.
 - Exit 0 nur, wenn kein Eintrag in `reserved`, `dispatched` oder `uncertain` offen ist und alle Tabellen vorhanden sind.
 
-## Schritte 2–5
-| Schritt | Inhalt | Live-Wirkung |
-|---|---|---|
-| 2 | `VORNEQ_AI_LEDGER_MODE=local` (Default `shared`): Ledger-Modelle auf `default`, Migration mit Rollen und Triggern, gemeinsamer Transaktionspfad für Guard und Reservierung | keine (Default aus) |
-| 3 | `ledger_copy_to_local --environment X`: Voraussetzung ist ein `move_ready`-Bericht. Kopiert nur die Zeilen von X. Legt das Zielkonto mit Owner-Allowance an und übernimmt den bisherigen Verbrauch von X als `consumed_before_micro` mit Herkunftsvermerk. Vergleicht danach den Umgebungs-Digest von Quelle und Ziel. Bei Abweichung erfolgen Abbruch und Rollback der Zieltransaktion. | Owner-Freigabe |
-| 4 | Staging auf `local`, Smoke-Test, Bericht auf der Ziel-DB | Owner-Freigabe |
-| 5 | Production analog. Danach wird der gemeinsame Ledger **nur schreibgeschützt**. Löschung frühestens nach 30 Tagen und nur mit Freigabe | Owner-Freigabe |
+## Umgesetzt in PR #820 (Default bleibt `shared`, keine Live-Wirkung)
+| Baustein | Umsetzung |
+|---|---|
+| Modus | `VORNEQ_AI_LEDGER_MODE=shared\|local`. Ungültige Werte verhindern den Start. Im Modus `local` laufen Ledger-Modelle und Migrationen auf `default`. Die alte gemeinsame DB wird nie migriert und dient nur noch als Kopierquelle. |
+| Eine Transaktion | Mit `reserve(..., on_reserved=…)` entstehen Reservierungszeile und Job-Bindung `LEDGER_RESERVED` in **derselben** Transaktion. Schlägt die Bindung fehl (z. B. bei verlorener Lease), wird die Reservierung zurückgerollt. Im Modus `shared` ist der Hook verboten. `AIChatRequestGuard` wird bewusst **vorher** committed: Er ist der Idempotenz-Anker und darf bei einem Rollback der Reservierung nicht verschwinden. |
+| Rechte | `ledger_install_guards`, ausgeführt vom Owner, idempotent, mit Dry-Run. Eigentümer der Tabellen ist `vorneq_ledger_owner` (NOLOGIN). Die App-Rolle erhält nur `SELECT, INSERT, UPDATE`. Ist die App-Rolle Mitglied der Owner-Rolle, bricht der Befehl ab. |
+| UPDATE-Grenzen | Trigger. Reservierung: Identitäts- und Betragsfelder sind unveränderlich. Erlaubt sind nur `reserved→finalized\|uncertain` und `uncertain→finalized` mit `reconciled:`; `finalized` ist endgültig. Konto: Konfigurationsfelder darf nur die Owner-Rolle ändern. `ExternalUsageRecord` ist insert-only. |
+| DELETE/TRUNCATE | Werden per Trigger abgelehnt. Ausnahme nur, wenn **beide** Bedingungen gelten: Session-Variable `vorneq.ledger_maintenance=on` **und** `session_user` ist Mitglied der Owner-Rolle. Die App-Rolle ist kein Mitglied und kann die Ausnahme daher nicht aktivieren. |
+| Abgleichsbericht | Fehlende Pflichttabellen werden gemeldet, **bevor** sie abgefragt werden. `ExternalUsageRecord` (id, Konto, Betrag, Vermerk, Zeit) fließt in den globalen Digest ein. Unbekannte Umgebungen blockieren den Umzug, auch bei `ProviderBoundReservation`. Es gibt Digests pro Umgebung und pro Konto, ohne Konto-ID, damit Quelle und Ziel vergleichbar sind. |
+| Kopieren | `ledger_copy_to_local`, nach dem Prinzip Dry-Run → `--confirm`. **Schreibstopp der Umgebung an der Quelle:** Die Umgebung ist aus `allowed_environments` des Quellkontos entfernt, sodass `reserve` dort abgelehnt wird. Gelesen wird aus einem Snapshot der Quelle. Das Ziel wird in einer Transaktion geschrieben. Vor dem Commit muss Digest(Ziel) = Digest(Quelle) gelten, und ein erneutes Lesen der Quelle muss unverändert sein; sonst folgt ein Rollback. |
+| Keine Doppelzählung | Die kopierte Historie zählt genau einmal, nämlich in `finalized_micro`. `consumed_before_micro` des Zielkontos ist 0. Das Allowance setzt der Owner neu; es muss ≥ Historie sein. Das Zielkonto startet mit `emergency_stop=True`. |
+| Rollback | `ledger_rollback_to_shared`. Voraussetzungen: lokaler Emergency Stop gesetzt, keine offenen Zeilen. Nur Buchungen, die es lokal gibt, aber nicht in der Quelle, werden als **eine** `ExternalUsageRecord` mit Vermerk `rollback:<env>:<cutover-id>` gebucht, und `consumed_before_micro` steigt um denselben Betrag. **Idempotent:** Der Vermerk ist eindeutig (Unique-Index plus Prüfung unter Kontosperre). Eine Wiederholung bucht nichts; abweichende Beträge führen zu HOLD. Erst danach wird der Modus auf `shared` zurückgestellt. |
 
-Gesamtabgleich nach Schritt 5: Für jede Umgebung gilt Digest(Quelle, Umgebung) = Digest(Ziel). Außerdem gilt: Verbrauch(Staging-Ziel) + Verbrauch(Production-Ziel) = Verbrauch(gemeinsamer Ledger).
+Bekannte Grenze: Der bezahlte Image-Worker nutzt in seinem Preflight weiterhin ausdrücklich die gemeinsame Ledger-DB. Bezahlte Bildverarbeitung bleibt aus und wird erst in einem eigenen Schritt umgestellt.
 
-## Rollback (gilt auch nach neuen Buchungen)
-Nur den Modus auf `shared` zurückzustellen **reicht nicht**, sobald im lokalen Ledger neue Buchungen entstanden sind. Ablauf:
-1. Emergency Stop im lokalen Konto setzen. Danach entstehen keine neuen Reservierungen.
-2. Offene `reserved`/`uncertain`-Einträge im lokalen Ledger mit dem Provider abgleichen und abschließen.
-3. Bericht auf der lokalen DB erstellen. Neue Buchungen seit dem Cutover lassen sich über den Zeitstempel und das Fehlen in der Quelle eindeutig erkennen.
-4. Deren Summe (`finalized` plus abgeglichenes `uncertain`) im gemeinsamen Ledger als `ExternalUsageRecord` mit Vermerk `rollback:<env>:<cutover-ts>` buchen und `consumed_before_micro` entsprechend erhöhen. Das geschieht in einer Transaktion mit vorherigem und nachfolgendem Bericht.
-5. Erst dann den Modus auf `shared` stellen. Der lokale Ledger bleibt schreibgeschützt erhalten.
-
-Der gemeinsame Ledger bleibt bis zum Abschluss von Schritt 5 und dem vollständigen Abgleich unverändert und erhalten.
+## Ablauf beim Live-Umzug (jeweils mit Owner-Freigabe)
+1. Bericht auf der gemeinsamen DB: `move_ready: true`. Offene Einträge vorher mit dem Provider abgleichen.
+2. Backup der Ziel-DB, Restore einmal testen. Migrationen von `ai_ledger` im Modus `local` auf die Ziel-DB anwenden.
+3. `ledger_install_guards --app-role <app>`, ausgeführt als Owner.
+4. Umgebung X aus `allowed_environments` der Quelle entfernen (Schreibstopp). Dann `ledger_copy_to_local` zuerst als Dry-Run, danach mit `--confirm`.
+5. Service X auf `VORNEQ_AI_LEDGER_MODE=local` umstellen. Smoke-Test. Emergency Stop des Zielkontos lösen.
+6. Danach Production analog. Der gemeinsame Ledger bleibt schreibgeschützt erhalten. Löschung frühestens nach 30 Tagen und nur mit Freigabe.
 
 ## Kostenkontrolle über beide Umgebungen
 - Allowance(Staging) + Allowance(Production) ≤ Gesamtlimit des Owners.

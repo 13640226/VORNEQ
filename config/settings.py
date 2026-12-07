@@ -475,9 +475,14 @@ VORNEQ_AI_CHAT_RECOVERY_PRODUCTION_ENABLED = (
 )
 # Shared prepaid budget ledger (one authority for Staging AND Production).
 # Disabled unless explicitly configured; never inferred from other flags.
+# WP-02 / ADR-022: "shared" = separate shared ledger DB (default, unchanged);
+# "local" = ledger tables in this environment's application DB ("default").
+VORNEQ_AI_LEDGER_MODE = os.environ.get("VORNEQ_AI_LEDGER_MODE", "shared")
+if VORNEQ_AI_LEDGER_MODE not in ("shared", "local"):
+    raise ImproperlyConfigured("VORNEQ_AI_LEDGER_MODE must be 'shared' or 'local'.")
 VORNEQ_AI_LEDGER_ENABLED = (
     VORNEQ_ENV in ("staging", "production") and env_bool("VORNEQ_AI_LEDGER_ENABLED", False)
-    and bool(os.environ.get("VORNEQ_AI_LEDGER_DATABASE_URL"))
+    and (VORNEQ_AI_LEDGER_MODE == "local" or bool(os.environ.get("VORNEQ_AI_LEDGER_DATABASE_URL")))
 )
 VORNEQ_AI_LEDGER_ID = os.environ.get("VORNEQ_AI_LEDGER_ID", "")
 VORNEQ_AI_LEDGER_DB_NAME = os.environ.get("VORNEQ_AI_LEDGER_DB_NAME", "")

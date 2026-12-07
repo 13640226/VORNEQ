@@ -97,7 +97,7 @@ class BudgetedProvider:
         return result
 
 
-    def stream_knowledge(self, *, question, language, prior_turns=(), reservation_id=None):
+    def stream_knowledge(self, *, question, language, prior_turns=(), reservation_id=None, on_reserved=None):
         """V7-03: reserve -> EIN gestreamter Aufruf -> settle (Generator).
 
         * Reservierung (Worst Case: Eingabe-Bytes + ``max_output_tokens``) VOR dem Aufruf.
@@ -114,6 +114,8 @@ class BudgetedProvider:
         self.inner.check_context_budget(input_bytes)
         # V7-03.1a: optionale, vorab dauerhaft vermerkte Korrelations-ID (Crash-Fenster).
         extra = {"reservation_id": reservation_id} if reservation_id is not None else {}
+        if on_reserved is not None:
+            extra["on_reserved"] = on_reserved  # ADR-022 local mode: bind in the same transaction
         reservation = ledger.reserve(actor_id=self.actor_id, model=self.inner.model,
                                      input_bytes=input_bytes, max_output_tokens=self.inner.max_output_tokens,
                                      **extra)

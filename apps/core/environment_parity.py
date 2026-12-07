@@ -142,6 +142,7 @@ CATALOG: tuple[Var, ...] = (
     _v("VORNEQ_AI_CHAT_JOB_DEADLINE_SECONDS", "config", parity="allowed_difference"),
     _v("VORNEQ_AI_CHAT_FOLLOW_OWNER_DEPLOYMENTS", "flag", parity="allowed_difference"),
     _v("VORNEQ_AI_LEDGER_ENABLED", "flag", parity="allowed_difference"),
+    _v("VORNEQ_AI_LEDGER_MODE", "config", parity="allowed_difference"),
     _v("VORNEQ_AI_LEDGER_DATABASE_URL", "secret"),
     _v("VORNEQ_AI_LEDGER_ID", "reference"),
     _v("VORNEQ_AI_LEDGER_DB_NAME", "host"),

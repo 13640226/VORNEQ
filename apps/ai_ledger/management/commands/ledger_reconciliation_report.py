@@ -37,30 +37,59 @@ def _canon(values):
     return json.dumps([None if v is None else str(v) for v in values], separators=(",", ":")).encode()
 
 
-RES_FIELDS = ("id", "account__ledger_id", "environment", "service_id", "git_sha", "actor_id",
+RES_FIELDS = ("id", "environment", "service_id", "git_sha", "actor_id",
               "status", "reserved_micro", "observed_micro", "input_tokens", "output_tokens",
               "outcome", "created_at", "settled_at")
-IMG_FIELDS = ("id", "account__ledger_id", "service_id", "git_sha", "actor_id", "model_id", "status",
+IMG_FIELDS = ("id", "service_id", "git_sha", "actor_id", "model_id", "status",
               "estimated_micro", "observed_micro", "outcome", "created_at", "settled_at")
+EXT_FIELDS = ("id", "account__ledger_id", "amount_micro", "note", "recorded_at")
 BOUND_FIELDS = ("id", "environment", "actor_id", "provider_id", "model_id", "tariff_version", "purpose",
                 "body_sha256", "binding_sha256", "state", "reserved_micro", "observed_micro",
                 "input_tokens", "output_tokens", "created_at", "dispatched_at", "settled_at")
+
+
+REQUIRED_TABLES = ("ai_ledger_budgetaccount", "ai_ledger_budgetreservation", "ai_ledger_externalusagerecord")
+
+
+def env_digest(alias, env, account_pks=None, include_image=True):
+    """Digest of one environment's money-bearing rows (optionally limited to accounts).
+
+    Account identity is excluded from row data so that a copy into a new
+    account (new ledger_id) produces the same digest; the account itself is
+    covered by the global digest.
+    """
+    from apps.ai_ledger.models import BudgetReservation as R, ProductionImageUsage as I
+    d = hashlib.sha256(b"vorneq-ledger-env-v2:" + env.encode())
+    rows = R.objects.using(alias).filter(environment=env)
+    if account_pks is not None:
+        rows = rows.filter(account_id__in=account_pks)
+    for row in rows.order_by("id").values_list(*RES_FIELDS):
+        d.update(b"R" + _canon(row))
+    if env == "production" and include_image and I._meta.db_table in connections[alias].introspection.table_names():
+        img = I.objects.using(alias)
+        if account_pks is not None:
+            img = img.filter(account_id__in=account_pks)
+        for row in img.order_by("id").values_list(*IMG_FIELDS):
+            d.update(b"I" + _canon(row))
+    return d.hexdigest()
 
 
 def build_report(alias=LEDGER_ALIAS):
     from apps.ai_ledger.models import (BudgetAccount, BudgetReservation as R, ExternalUsageRecord,
                                        ProductionImageUsage as I, ProviderBoundReservation as B)
     tables = set(connections[alias].introspection.table_names())
-    missing = sorted(m._meta.db_table for m in (BudgetAccount, R, ExternalUsageRecord, I, B)
-                     if m._meta.db_table not in tables)
+    missing = sorted(t for t in REQUIRED_TABLES if t not in tables)
+    optional_missing = sorted(m._meta.db_table for m in (I, B) if m._meta.db_table not in tables)
+    if missing:
+        # Do not query absent tables: a precise not-ready report instead of a crash.
+        return {"alias": alias, "tables_missing": missing, "optional_tables_missing": optional_missing,
+                "accounts": [], "environments": {}, "move_ready": False,
+                "blockers": ["LEDGER_TABLES_MISSING"]}
     has_img, has_bound = I._meta.db_table in tables, B._meta.db_table in tables
 
     envs = {}
     for env in ENVIRONMENTS:
         rows = R.objects.using(alias).filter(environment=env)
-        d = hashlib.sha256(b"vorneq-ledger-env-v1:" + env.encode())
-        for row in rows.order_by("id").values_list(*RES_FIELDS):
-            d.update(b"R" + _canon(row))
         section = {
             "reservations": {s: {"count": rows.filter(status=s).count(),
                                  "reserved_micro": _sum(rows.filter(status=s), "reserved_micro"),
@@ -70,8 +99,6 @@ def build_report(alias=LEDGER_ALIAS):
         }
         if env == "production" and has_img:
             img = I.objects.using(alias)
-            for row in img.order_by("id").values_list(*IMG_FIELDS):
-                d.update(b"I" + _canon(row))
             section["production_image_usage"] = {
                 s: {"count": img.filter(status=s).count(),
                     "estimated_micro": _sum(img.filter(status=s), "estimated_micro"),
@@ -80,15 +107,19 @@ def build_report(alias=LEDGER_ALIAS):
             section["open_rows"] += img.filter(status__in=[I.RESERVED, I.UNCERTAIN]).count()
         if has_bound:
             bound = B.objects.using(alias).filter(environment=env)
+            bd = hashlib.sha256(b"vorneq-ledger-bound-v1:" + env.encode())
             for row in bound.order_by("id").values_list(*BOUND_FIELDS):
-                d.update(b"B" + _canon(row))
+                bd.update(b"B" + _canon(row))
+            section["provider_bound_digest"] = bd.hexdigest()
             section["provider_bound_open"] = bound.filter(
                 state__in=[B.RESERVED, B.DISPATCHED, B.UNCERTAIN]).count()
             section["open_rows"] += section["provider_bound_open"]
-        section["digest"] = d.hexdigest()
+        section["digest"] = env_digest(alias, env)
         envs[env] = section
 
     others = R.objects.using(alias).exclude(environment__in=ENVIRONMENTS).count()
+    if has_bound:
+        others += B.objects.using(alias).exclude(environment__in=ENVIRONMENTS).count()
     accounts = []
     for acc in BudgetAccount.objects.using(alias).order_by("ledger_id"):
         rows = R.objects.using(alias).filter(account=acc)
@@ -104,6 +135,7 @@ def build_report(alias=LEDGER_ALIAS):
             "finalized_micro": _sum(rows.filter(environment=env, status=R.FINALIZED), "observed_micro"),
         } for env in ENVIRONMENTS}
         conserved = all(sum(split[e][k] for e in ENVIRONMENTS) == stored[k] for k in stored)
+        account_env_digests = {e: env_digest(alias, e, [acc.pk]) for e in ENVIRONMENTS}
         accounts.append({
             "ledger_id": str(acc.ledger_id),
             "allowed_environments": acc.allowed_environments,
@@ -119,6 +151,7 @@ def build_report(alias=LEDGER_ALIAS):
             "consistent": stored == recomputed,
             "split_by_environment": split,
             "split_conserved": conserved,
+            "environment_digests": account_env_digests,
             "external_usage_micro": _sum(ExternalUsageRecord.objects.using(alias).filter(account=acc),
                                          "amount_micro"),
         })
@@ -127,12 +160,13 @@ def build_report(alias=LEDGER_ALIAS):
     for a in accounts:
         g.update(b"A" + _canon([a["ledger_id"], a["shared_allowance_micro"], a["consumed_before_micro"],
                                 a["safety_reserve_micro"], json.dumps(a["stored"], sort_keys=True)]))
+    for row in ExternalUsageRecord.objects.using(alias).order_by("id").values_list(*EXT_FIELDS):
+        g.update(b"X" + _canon(row))
     for env in ENVIRONMENTS:
         g.update(b"E" + env.encode() + envs[env]["digest"].encode())
+        g.update(b"P" + env.encode() + envs[env].get("provider_bound_digest", "").encode())
 
     blockers = []
-    if missing:
-        blockers.append("LEDGER_TABLES_MISSING")
     if not all(a["consistent"] for a in accounts):
         blockers.append("ACCOUNT_TOTALS_MISMATCH")
     if not all(a["split_conserved"] for a in accounts) or others:
@@ -141,7 +175,8 @@ def build_report(alias=LEDGER_ALIAS):
         blockers.append("OPEN_RESERVED_DISPATCHED_OR_UNCERTAIN")
     return {
         "alias": alias,
-        "tables_missing": missing,
+        "tables_missing": [],
+        "optional_tables_missing": optional_missing,
         "accounts": accounts,
         "environments": envs,
         "rows_with_unknown_environment": others,
