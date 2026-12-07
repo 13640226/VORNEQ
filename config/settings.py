@@ -108,6 +108,7 @@ INSTALLED_APPS = [
     "apps.search.apps.SearchConfig",
     "apps.ai_core.apps.AICoreConfig",
     "apps.ai_ledger.apps.AILedgerConfig",
+    "apps.music_studio.apps.MusicStudioConfig",
     "apps.memory.apps.MemoryConfig",
 ]
 
@@ -553,6 +554,8 @@ VORNEQ_AI_CONTEXT_MAX_CHARS = 3000
 # (apps/memory/flags.py). Schema memory.0001 must exist before enabling. No flag
 # authorizes a paid provider; the embedding provider is mock-only.
 VORNEQ_MEMORY_ENABLED = os.environ.get("VORNEQ_MEMORY_ENABLED", "") == "true"
+# MUSIC-STUDIO-01: default OFF; no URL is exposed yet.
+VORNEQ_MUSIC_STUDIO_ENABLED = env_bool("VORNEQ_MUSIC_STUDIO_ENABLED", False)
 VORNEQ_MEMORY_RETRIEVAL_ENABLED = os.environ.get("VORNEQ_MEMORY_RETRIEVAL_ENABLED", "") == "true"
 VORNEQ_MEMORY_CONTEXT_ENABLED = os.environ.get("VORNEQ_MEMORY_CONTEXT_ENABLED", "") == "true"
 VORNEQ_MEMORY_AUTO_CAPTURE_ENABLED = False  # reserved; not implemented
