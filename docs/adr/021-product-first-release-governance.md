@@ -46,6 +46,28 @@ Cache: Ein positives Ergebnis gilt 10 Minuten, ein negatives 30 Sekunden. Wird C
 
 Der Schalter hebt nur den früheren *bedingungslosen* Hold auf.
 
+## Nachtrag 1 (2026-12-07): Geltungsbereich von AACEF-02 und AACEF-03
+
+**Befund.** Im Repository gibt es kein Dokument, keinen Code und keinen Workflow zu AACEF-02 oder AACEF-03 (Volltextsuche auf `main` @ `c859aae`; einziger AACEF-Treffer ist dieses ADR). Die AACEF-Artefakte liegen außerhalb des Repositorys. Keine CI-Prüfung, kein Gate und keine Laufzeitprüfung verweist auf sie.
+
+**Regel.** AACEF-02 und AACEF-03 binden die Entwicklung **nur** dort, wo eine ihrer Bestimmungen eine der unten aufgeführten Kontrollen für Hoch-Risiko-Operationen festlegt oder verschärft. Eine solche Bestimmung wird wirksam, sobald der Owner sie ausdrücklich, mit Fundstelle, in diese Tabelle einträgt (PR an diesem ADR). Ohne Eintrag gilt keine AACEF-Bestimmung als Voraussetzung für eine Entwicklungsaufgabe.
+
+| Hoch-Risiko-Operation | Bestehende, im Repo erzwungene Kontrolle (bleibt unverändert) | AACEF-Bestimmung |
+|---|---|---|
+| Merge nach `main` | Ruleset 28308775 (Required Checks, kein Bypass, kein Force Push) + `merge-authorization` (Owner-Freigabe gebunden an SHA) | — |
+| Production-Deploy | `deploy.yml` / Render-Deploy nur durch den Owner, Auto-Deploy aus; Chat-Release nur für getesteten `main`-SHA (§3) | — |
+| Live-Migration | `migrate-staging.yml`, `migrate-production*.yml` mit Owner-Auslösung | — |
+| Bezahlte Provider-Calls und Budgets | Fail-closed Ledger, Staging-Budget-Validator mit Sicherheitsmaxima, Emergency Stop, kein Retry nach Dispatch, `UNCERTAIN` | — |
+| Bezahlte Image-Verarbeitung | Worker-Preflight (SHA-Bindung), Cutover-Barriere in der Claim-Transaktion, Owner-Schalter, Ledger-Worker-Client-Prüfung | — |
+| Ledger-Umzug (ADR-022) | Abgleichsbericht `move_ready`, Schreibstopp, Digest-Prüfung, idempotenter Rollback, DB-Rechte und -Trigger | — |
+| Secrets, ACL, DB-Rollen, Nutzerdaten löschen oder exportieren | Owner-Freigabe (Klasse „Hoch“, §1) | — |
+
+**Ausdrücklich nicht betroffen** sind UI, Workspace, Music Studio, Game Studio, Creation Core, Dokumentation, Tests und alle anderen Arbeiten der Klassen „Niedrig“ und „Mittel“. Sie hängen nicht vom Abschluss historischer Forschung ab. Ausnahme: Eine konkrete, im Repo nachvollziehbare technische Abhängigkeit wird im jeweiligen PR benannt.
+
+**Nicht erlaubt.** Ein offener Befund wird nicht dadurch geschlossen, dass man die Risikoklasse ändert. Track D bleibt `PARKED`, und `PARKED` bedeutet weder Behebung noch Risikoakzeptanz. Fehlt bei einer Hoch-Risiko-Operation ein Nachweis für die Kontrolle in der Tabelle, gilt HOLD für genau diese Operation.
+
+**Bezug.** Dieser Nachtrag bestätigt die bestehenden Owner-Entscheidungen `OWNER-DEC-REVIEWER-REMOVAL-01` (2026-11-04) und `OWNER-DEC-DIRECT-MERGE-NO-INDEPENDENT-REVIEW-01` (2026-11-06). Er ersetzt sie nicht. Neue Schemas, Register, Manifeste oder Qualifikationsstufen entstehen nicht.
+
 ## Restrisiken
 - Cutover: Gegen einen *gleichzeitig* laufenden Legacy-Worker (alter Code, ohne gemeinsamen Lock) gibt es keine vollständige Atomarität. Ein Job kann trotzdem nie doppelt geclaimt werden, denn der Claim nutzt `FOR UPDATE SKIP LOCKED` und Fencing. Gegenmaßnahme im Betrieb: Der Worker-Deploy ersetzt den alten Prozess, und der Schalter für die Verarbeitung bleibt während des Cutovers aus.
 - Wer Zugriff auf das Render-Dashboard hat, kann Env-Werte ändern. Das gilt genauso für den alten Pin. Gegenmaßnahme: Render- und GitHub-Konto mit 2FA, keine weiteren Mitglieder.
