@@ -2694,3 +2694,227 @@ msgstr "آفرینش"
 #: templates/home/v10
 msgid "Workspace and marketplace"
 msgstr "فضای کار و بازارچه"
+
+#. MUSIC-STUDIO-02A
+msgid "All projects"
+msgstr "همه پروژه‌ها"
+
+msgid "Ambient"
+msgstr "امبینت"
+
+msgid "Automation"
+msgstr "اتوماسیون"
+
+msgid "Bars"
+msgstr "میزان‌ها"
+
+msgid "Classical"
+msgstr "کلاسیک"
+
+msgid "Compose a new version"
+msgstr "ساخت نسخه جدید"
+
+msgid "Compose and save"
+msgstr "آهنگسازی و ذخیره"
+
+msgid "Create project"
+msgstr "ایجاد پروژه"
+
+msgid "Created"
+msgstr "ایجادشده"
+
+msgid "Delete permanently"
+msgstr "حذف دائمی"
+
+msgid "Delete project"
+msgstr "حذف پروژه"
+
+msgid "Drums"
+msgstr "درامز"
+
+msgid "Export"
+msgstr "خروجی"
+
+msgid "Fingerprint"
+msgstr "اثر انگشت"
+
+msgid "Generator"
+msgstr "تولیدکننده"
+
+msgid "Jazz"
+msgstr "جاز"
+
+msgid "Key"
+msgstr "گام"
+
+msgid "Length (quarters)"
+msgstr "طول (ضرب یک‌چهارم)"
+
+msgid "MIDI channel"
+msgstr "کانال MIDI"
+
+msgid "Meter"
+msgstr "میزان‌نما"
+
+msgid "Music Studio"
+msgstr "استودیو موسیقی"
+
+msgid "Music Studio — VORNEQ"
+msgstr "استودیو موسیقی — VORNEQ"
+
+msgid "Music project"
+msgstr "پروژه موسیقی"
+
+msgid "My music projects"
+msgstr "پروژه‌های موسیقی من"
+
+msgid "New project"
+msgstr "پروژه جدید"
+
+msgid "No music projects yet. Create your first one above."
+msgstr "هنوز پروژه موسیقی ندارید. نخستین پروژه را در بالا ایجاد کنید."
+
+msgid "No versions yet. Compose the first one."
+msgstr "هنوز نسخه‌ای وجود ندارد. نخستین نسخه را بسازید."
+
+msgctxt "music notes"
+msgid "Notes"
+msgstr "نت‌ها"
+
+msgid "Overview"
+msgstr "نمای کلی"
+
+msgid "Please enter a valid title (1–120 characters)."
+msgstr "لطفاً عنوانی معتبر وارد کنید (۱ تا ۱۲۰ نویسه)."
+
+msgid "Pop"
+msgstr "پاپ"
+
+msgid "Private projects. Every saved version is immutable and can be exported."
+msgstr "پروژه‌های خصوصی. هر نسخه ذخیره‌شده تغییرناپذیر است و قابل خروجی‌گرفتن است."
+
+msgid "Program"
+msgstr "برنامه (Program)"
+
+msgid "Project deleted."
+msgstr "پروژه حذف شد."
+
+msgid "Project saved."
+msgstr "پروژه ذخیره شد."
+
+msgid "Project settings"
+msgstr "تنظیمات پروژه"
+
+msgid "Project title"
+msgstr "عنوان پروژه"
+
+msgid "Projects"
+msgstr "پروژه‌ها"
+
+msgid "Renaming does not change files of versions already saved."
+msgstr "تغییر نام، فایل‌های نسخه‌های ذخیره‌شده را تغییر نمی‌دهد."
+
+msgid "Rights status: not verified — private export only."
+msgstr "وضعیت حقوق: تأییدنشده — فقط خروجی خصوصی."
+
+msgid "Save project"
+msgstr "ذخیره پروژه"
+
+msgid "Saved version"
+msgstr "نسخه ذخیره‌شده"
+
+msgid "Seed"
+msgstr "Seed"
+
+msgid "Style"
+msgstr "سبک"
+
+msgid "Tempo (BPM)"
+msgstr "تمپو (BPM)"
+
+msgid "The same settings and seed always produce the same piece."
+msgstr "تنظیمات و Seed یکسان همیشه همان قطعه را تولید می‌کنند."
+
+msgid "These settings cannot be composed. Please use fewer bars."
+msgstr "این تنظیمات قابل آهنگسازی نیست. لطفاً تعداد میزان‌ها را کمتر کنید."
+
+msgid "This permanently deletes the project, all versions and all exported files. Type the project title to confirm."
+msgstr "این کار پروژه، همه نسخه‌ها و همه فایل‌های خروجی را برای همیشه حذف می‌کند. برای تأیید، عنوان پروژه را بنویسید."
+
+msgid "This project has reached the maximum number of versions."
+msgstr "این پروژه به حداکثر تعداد نسخه رسیده است."
+
+msgid "This version contains data that %(format)s cannot represent without loss. Download V2 JSON to keep everything."
+msgstr "این نسخه داده‌هایی دارد که %(format)s بدون از دست رفتن اطلاعات قادر به نمایش آن‌ها نیست. برای حفظ همه داده‌ها V2 JSON را دریافت کنید."
+
+msgid "To delete, type the exact project title."
+msgstr "برای حذف، عنوان دقیق پروژه را بنویسید."
+
+msgid "Track"
+msgstr "ترک"
+
+msgid "Tracks"
+msgstr "ترک‌ها"
+
+msgid "V2 JSON keeps the complete score. MIDI and MusicXML are refused rather than silently dropping data they cannot represent (e.g. microtones or automation)."
+msgstr "V2 JSON کل قطعه را حفظ می‌کند. اگر MIDI یا MusicXML نتوانند داده‌ای (مثلاً ریزپرده یا اتوماسیون) را نمایش دهند، خروجی رد می‌شود و داده بی‌صدا حذف نمی‌شود."
+
+msgid "Version %(number)s saved."
+msgstr "نسخه %(number)s ذخیره شد."
+
+msgid "Version %(number)s"
+msgstr "نسخه %(number)s"
+
+msgid "Version history"
+msgstr "تاریخچه نسخه‌ها"
+
+msgid "You have reached the maximum number of music projects."
+msgstr "به حداکثر تعداد پروژه‌های موسیقی رسیده‌اید."
+
+msgid "stored"
+msgstr "ذخیره‌شده"
+
+msgid "Uses the built-in deterministic composer. Up to %(max_versions)s versions per project."
+msgstr "از آهنگساز قطعی داخلی استفاده می‌کند. حداکثر %(max_versions)s نسخه برای هر پروژه."
+
+msgid "%(counter)s of %(max_projects)s project"
+msgid_plural "%(counter)s of %(max_projects)s projects"
+msgstr[0] "%(counter)s از %(max_projects)s پروژه"
+msgstr[1] "%(counter)s از %(max_projects)s پروژه"
+
+msgid "%(counter)s version"
+msgid_plural "%(counter)s versions"
+msgstr[0] "%(counter)s نسخه"
+msgstr[1] "%(counter)s نسخه"
+
+#. MUSIC-STUDIO-02A review fixes
+msgid "Your music storage is full. Delete projects to free space."
+msgstr "فضای ذخیره‌سازی موسیقی شما پر است. برای آزادسازی فضا پروژه‌هایی را حذف کنید."
+
+msgid "Another music job is still running. Please try again in a moment."
+msgstr "یک کار موسیقی دیگر هنوز در حال اجراست. لطفاً کمی بعد دوباره تلاش کنید."
+
+msgid "This item cannot be opened"
+msgstr "این مورد قابل باز کردن نیست"
+
+msgid "The stored data failed its integrity check. Nothing was changed. The incident has been logged for the operators."
+msgstr "داده ذخیره‌شده در بررسی یکپارچگی رد شد. هیچ تغییری انجام نشد. این رخداد برای راهبران ثبت شده است."
+
+msgid "Storage used: %(used)s of %(limit)s"
+msgstr "فضای استفاده‌شده: %(used)s از %(limit)s"
+
+#. MUSIC-STUDIO-02A FIX-05
+msgid "The music job was stopped"
+msgstr "کار موسیقی متوقف شد"
+
+msgid "It took too long or lost its connection. Nothing was saved. Please try again."
+msgstr "بیش از حد طول کشید یا اتصال آن قطع شد. چیزی ذخیره نشد. لطفاً دوباره تلاش کنید."
+
+msgid "Music Studio is busy"
+msgstr "استودیو موسیقی مشغول است"
+
+msgid "This score is too large to open here"
+msgstr "این قطعه برای باز شدن در اینجا بیش از حد بزرگ است"
+
+msgid "It exceeds the memory budget of a single music job on this server. Nothing was changed."
+msgstr "از سقف حافظه یک کار موسیقی روی این سرور بیشتر است. هیچ تغییری انجام نشد."

@@ -1,0 +1,12 @@
+{
+ "source_sha": "ffcd090f905b4dec217e71e9853b88014f238835",
+ "cache": "ConnectionProxy",
+ "steps": [
+  "A acquired",
+  "B acquired (A still running)",
+  "A released (deletes key it no longer owns)",
+  "C acquired while B still running"
+ ],
+ "concurrency_limit": 1,
+ "limit_violated": true
+}
