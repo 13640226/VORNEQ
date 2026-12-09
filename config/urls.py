@@ -14,7 +14,7 @@ from django.views.generic import RedirectView, TemplateView
 from apps.platform_shell.diagnostics import diagnostics_urlpatterns
 from apps.platform_shell.registry import registry as platform_registry
 from config.account_views import AccountEmailView
-from config.health import health_check
+from config.health import health_check, liveness
 from config.language_views import set_language
 from config.inspect_views import context_view, inspect_entry
 from config.metrics import metrics_view
@@ -39,6 +39,8 @@ def favicon_redirect(request):
 # Non-localized operational and API endpoints.
 urlpatterns = [
     path("health/", health_check, name="health"),
+    path("health/live/", liveness, name="health-live"),
+    path("health/ready/", health_check, name="health-ready"),
     path("favicon.ico", favicon_redirect, name="favicon"),
     path("robots.txt", robots_txt, name="robots_txt"),
     path("sitemap.xml", sitemap_xml, name="sitemap_xml"),
