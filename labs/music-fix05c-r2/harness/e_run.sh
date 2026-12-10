@@ -1,22 +1,33 @@
 #!/bin/sh
 # Synthetic, disposable SQLite or PG18.7. Every invocation records its own exit.
 set -eu
+stage=runtime_identity
+trap 'code=$?; printf "E_RUN_EXIT stage=%s code=%s\n" "$stage" "$code"' 0
 test "$(id -u)" = 1001
 test -z "${VORNEQ_AI_LEDGER_DATABASE_URL:-}"
 case "$TREE" in fix05b|fix05c) ;; *) exit 91;; esac
 python -I -B /harness/verify_env.py
+stage=copy_source
 cp -r /src /tmp/app
 cd /tmp/app
-for po in $(find . -path ./node_modules -prune -o -name django.po -print); do pybabel compile -q -i "$po" -o "${po%.po}.mo"; done
+stage=translations
+pybabel --version
+find . -path ./node_modules -prune -o -type f -name django.po -exec sh -ec 'for po do pybabel compile -i "$po" -o "${po%.po}.mo"; done' sh {} +
+echo PREPARATION_TRANSLATIONS_PASS
+stage=django_check
 python manage.py check
+stage=collectstatic
 python manage.py collectstatic --noinput -v 0
+echo PREPARATION_COMPLETE
 export VORNEQ_QUARANTINE_CI_DB_TEST_MODE=DISPOSABLE_DJANGO_TEST_ONLY
 export PYTHONPATH=/harness
 rc=0
 run_test() {
     label="$1"; shift
     log="/out/${DB_LABEL}-${TREE}-${label}.log"
+    stage="test_$label"
     test ! -e "$log"
+    echo "TEST_START $label"
     if python manage.py test "$@" --noinput --verbosity 2 >"$log" 2>&1; then
         echo "TEST_EXIT $label 0"
     else
@@ -42,5 +53,6 @@ if [ "$TREE" = fix05c ]; then
 fi
 run_test core "$@"
 if ! grep -Eq "^Ran $n tests? in " "/out/${DB_LABEL}-${TREE}-core.log" || ! grep -qx 'OK' "/out/${DB_LABEL}-${TREE}-core.log"; then rc=1; fi
+stage=complete
 echo "E_RUN_COMPLETE rc=$rc"
 exit "$rc"

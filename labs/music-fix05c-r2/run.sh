@@ -17,7 +17,8 @@ MADE_NET=0; MADE_PG=0; TREES=0
 test "$GITHUB_REPOSITORY" = 13640226/VORNEQ
 test "$GITHUB_REF" = refs/heads/test/music-fix05c-r2-runner
 test "$GITHUB_EVENT_NAME" = push
-test "$(git -C "$GITHUB_WORKSPACE" rev-parse HEAD^)" = "$BASE"
+test "$(git -C "$GITHUB_WORKSPACE" rev-parse HEAD^)" = "de268d089629aef302a0503efc9fd123f2f574e6"
+test "$(git -C "$GITHUB_WORKSPACE" rev-parse HEAD^^)" = "$BASE"
 test "$(git -C "$GITHUB_WORKSPACE" rev-parse HEAD)" = "$GITHUB_SHA"
 test -z "$(git -C "$GITHUB_WORKSPACE" status --porcelain)"
 mkdir -p "$OUT"
@@ -55,7 +56,9 @@ finish(){
 }
 trap finish EXIT
 printf 'utc,point,available_mib,min_mib\n' >"$OUT/resources.csv"
-note "R2_RUN_START $GITHUB_SHA"
+note "R2_RETRY03_RUN_START $GITHUB_SHA"
+python3 -I -B "$LAB/test_gate.py" >"$OUT/harness-gate-tests.log" 2>&1
+note "HARNESS_GATE_SELFTEST_PASS"
 { uname -m; uname -r; nproc; cat /proc/meminfo | grep -E '^MemTotal:|^MemAvailable:'; df -h "$RUNNER_TEMP"; docker version --format '{{.Server.Version}}'; } >"$OUT/runner-environment.txt"
 python3 -I -B "$LAB/verify_trees.py" prepare "$WORK/trees" >"$OUT/pre-trees.json"
 TREES=1
@@ -142,11 +145,11 @@ DB="postgresql://vorneq:$POSTGRES_PASSWORD@postgres:5432/vorneq"
 for t in fix05b fix05c; do test_phase pg18 "$t" "$NET" "$DB" || test_rc=1; done
 # No benchmark after unknown test failures. Known parent-only negative-contract
 # errors can support diagnostics, never an overall PASS.
+if ! python3 -I -B "$LAB/check_test_gate.py" "$OUT" >"$OUT/benchmark-gate.json"; then
+    note "HOLD_TEST_OR_PREPARATION_EVIDENCE_INCOMPLETE_BENCHMARK_NOT_RUN"
+    exit 1
+fi
 if (( test_rc )); then
-    if ! python3 -I -B "$LAB/check_test_gate.py" "$OUT" >"$OUT/benchmark-gate.json"; then
-        note "HOLD_TEST_FAILURE_BENCHMARK_NOT_RUN"
-        exit 1
-    fi
     note "PARENT_NEGATIVE_CONTRACT_HOLD_DIAGNOSTIC_BENCHMARK_ONLY"
 else
     note "TEST_PHASES_PASS"
