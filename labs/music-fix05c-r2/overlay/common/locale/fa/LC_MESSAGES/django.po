@@ -1,0 +1,2920 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: VORNEQ\n"
+"Language: fa\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+
+msgid "About this product"
+msgstr "درباره این محصول"
+
+msgid "Account"
+msgstr "حساب کاربری"
+
+msgid "Account Inactive"
+msgstr "حساب غیرفعال"
+
+msgid "Across VORNEQ"
+msgstr "در سراسر VORNEQ"
+
+msgid "Active connections"
+msgstr "اتصال‌های فعال"
+
+msgid "Add Email"
+msgstr "افزودن ایمیل"
+
+msgid "Add Email Address"
+msgstr "افزودن نشانی ایمیل"
+
+msgid "All"
+msgstr "همه"
+
+msgid "Allowed image formats: JPG, JPEG, PNG and WebP."
+msgstr "فرمت‌های مجاز تصویر: JPG، JPEG، PNG و WebP."
+
+msgid "Allowed product formats: PDF, ZIP, MP3, WAV and EPUB."
+msgstr "فرمت‌های مجاز محصول: PDF، ZIP، MP3، WAV و EPUB."
+
+msgid "Already have an account? Sign in"
+msgstr "قبلاً حساب دارید؟ وارد شوید"
+
+msgid "Approve, reject, or request changes."
+msgstr "تأیید، رد یا درخواست تغییر."
+
+msgid "Approved"
+msgstr "تأییدشده"
+
+msgid "Are you sure you want to sign out of your VORNEQ account?"
+msgstr "آیا مطمئن هستید که می‌خواهید از حساب VORNEQ خود خارج شوید؟"
+
+msgid "Article"
+msgstr "مقاله"
+
+msgid "Articles"
+msgstr "مقاله‌ها"
+
+msgid "Artwork"
+msgstr "اثر هنری"
+
+msgid "Audio"
+msgstr "صوت"
+
+msgid "Audio product"
+msgstr "محصول صوتی"
+
+msgid "Audio results"
+msgstr "نتایج صوتی"
+
+msgid "Authentication Error"
+msgstr "خطای احراز هویت"
+
+msgid "Author"
+msgstr "نویسنده"
+
+msgid "Back to Home"
+msgstr "بازگشت به خانه"
+
+msgid "Back to Library"
+msgstr "بازگشت به کتابخانه"
+
+msgid "Back to Marketplace"
+msgstr "بازگشت به بازارچه"
+
+msgid "Back to Sign In"
+msgstr "بازگشت به ورود"
+
+msgid "Book"
+msgstr "کتاب"
+
+msgid "Books"
+msgstr "کتاب‌ها"
+
+msgid "Browse Library"
+msgstr "مرور کتابخانه"
+
+msgid "Browse more products"
+msgstr "مرور محصولات بیشتر"
+
+msgid "By"
+msgstr "توسط"
+
+msgid "Cancel"
+msgstr "انصراف"
+
+msgid "Category"
+msgstr "دسته‌بندی"
+
+msgid "Change Password"
+msgstr "تغییر رمز عبور"
+
+msgid "Change Your Password"
+msgstr "رمز عبور خود را تغییر دهید"
+
+msgid "Changes were requested from the seller."
+msgstr "از فروشنده درخواست تغییر شد."
+
+msgid "Check Your Email"
+msgstr "ایمیل خود را بررسی کنید"
+
+msgid "Choose a strong password for your VORNEQ account."
+msgstr "یک رمز عبور قوی برای حساب VORNEQ خود انتخاب کنید."
+
+msgid "Clear filters"
+msgstr "پاک کردن فیلترها"
+
+msgid "Clear search"
+msgstr "پاک کردن جستجو"
+
+msgid "Complete Sign Up"
+msgstr "تکمیل ثبت‌نام"
+
+msgid "Complete Your Sign Up"
+msgstr "ثبت‌نام خود را تکمیل کنید"
+
+msgid "Confirm"
+msgstr "تأیید"
+
+msgid "Confirm Email"
+msgstr "تأیید ایمیل"
+
+msgid "Confirm Email Address"
+msgstr "تأیید نشانی ایمیل"
+
+msgid "Confirm that you want to connect this external account to your VORNEQ account."
+msgstr "تأیید کنید که می‌خواهید این حساب خارجی را به حساب VORNEQ خود متصل کنید."
+
+msgid "Confirm to continue signing in with the selected provider."
+msgstr "برای ادامه ورود با ارائه‌دهنده انتخاب‌شده تأیید کنید."
+
+msgid "Connect Account"
+msgstr "اتصال حساب"
+
+msgid "Connected Accounts"
+msgstr "حساب‌های متصل"
+
+msgid "Continue"
+msgstr "ادامه"
+
+msgid "Continue with External Account"
+msgstr "ادامه با حساب خارجی"
+
+msgid "Course"
+msgstr "دوره"
+
+msgid "Create Product"
+msgstr "ایجاد محصول"
+
+msgid "Create Your Account"
+msgstr "حساب خود را ایجاد کنید"
+
+msgid "Create a password to sign in with your account credentials."
+msgstr "برای ورود با اطلاعات حساب خود یک رمز عبور ایجاد کنید."
+
+msgid "Create new product"
+msgstr "ایجاد محصول جدید"
+
+msgid "Create your first product and submit it for review."
+msgstr "اولین محصول خود را ایجاد و برای بررسی ارسال کنید."
+
+msgid "Curated from the latest"
+msgstr "برگزیده از تازه‌ترین‌ها"
+
+msgid "Current email addresses"
+msgstr "نشانی‌های ایمیل فعلی"
+
+msgid "Decision"
+msgstr "تصمیم"
+
+msgid "Description is required."
+msgstr "توضیحات الزامی است."
+
+msgid "Digital file"
+msgstr "فایل دیجیتال"
+
+msgid "Digital file cannot exceed 100 MB."
+msgstr "حجم فایل دیجیتال نمی‌تواند بیش از ۱۰۰ مگابایت باشد."
+
+msgid "Digital product"
+msgstr "محصول دیجیتال"
+
+msgid "Disconnect Selected Account"
+msgstr "قطع اتصال حساب انتخاب‌شده"
+
+msgid "Discover"
+msgstr "کشف"
+
+msgid "Discover approved digital products from independent creators on VORNEQ."
+msgstr "محصولات دیجیتال تأییدشده از سازندگان مستقل را در VORNEQ کشف کنید."
+
+msgid "Discover approved digital products, courses, templates, audio, software, and more from independent creators."
+msgstr "محصولات دیجیتال، دوره‌ها، قالب‌ها، صوت، نرم‌افزار و موارد دیگر از سازندگان مستقل را کشف کنید."
+
+msgid "Discover books, articles, audio, documents, and digital products with VORNEQ."
+msgstr "کتاب‌ها، مقاله‌ها، صوت، اسناد و محصولات دیجیتال را با VORNEQ کشف کنید."
+
+msgid "Discover knowledge across formats."
+msgstr "دانش را در قالب‌های مختلف کشف کنید."
+
+msgid "Discovery results"
+msgstr "نتایج کشف"
+
+msgid "Document"
+msgstr "سند"
+
+msgid "Documents"
+msgstr "اسناد"
+
+msgid "Don't have an account? Sign up"
+msgstr "حساب ندارید؟ ثبت‌نام کنید"
+
+msgid "E-book"
+msgstr "کتاب الکترونیکی"
+
+msgid "Edit"
+msgstr "ویرایش"
+
+msgid "Edit Product"
+msgstr "ویرایش محصول"
+
+msgid "Email"
+msgstr "ایمیل"
+
+msgid "Email Addresses"
+msgstr "نشانی‌های ایمیل"
+
+msgid "Empty"
+msgstr "خالی"
+
+msgid "Enter your current password and choose a new one."
+msgstr "رمز عبور فعلی را وارد و یک رمز جدید انتخاب کنید."
+
+msgid "Enter your email address and we'll send you a link to reset your password."
+msgstr "نشانی ایمیل خود را وارد کنید تا پیوند بازنشانی رمز عبور برایتان ارسال شود."
+
+msgid "Explore books, articles, documents, and audio from the VORNEQ knowledge repository."
+msgstr "کتاب‌ها، مقاله‌ها، اسناد و محتوای صوتی را از مخزن دانش VORNEQ کاوش کنید."
+
+msgid "Explore books, articles, documents, and audio in the VORNEQ library."
+msgstr "کتاب‌ها، مقاله‌ها، اسناد و محتوای صوتی را در کتابخانه VORNEQ کاوش کنید."
+
+msgid "Featured discoveries"
+msgstr "کشف‌های برگزیده"
+
+msgid "Filter by category"
+msgstr "فیلتر بر اساس دسته‌بندی"
+
+msgid "Filter by content type"
+msgstr "فیلتر بر اساس نوع محتوا"
+
+msgid "Filtered discoveries"
+msgstr "کشف‌های فیلترشده"
+
+msgid "For creators"
+msgstr "برای سازندگان"
+
+msgid "Forgot your password?"
+msgstr "رمز عبور را فراموش کرده‌اید؟"
+
+msgid "Free"
+msgstr "رایگان"
+
+msgid "Full description"
+msgstr "توضیح کامل"
+
+msgid "Have something to publish?"
+msgstr "چیزی برای انتشار دارید؟"
+
+msgid "Home"
+msgstr "خانه"
+
+msgid "Invalid Reset Link"
+msgstr "پیوند بازنشانی نامعتبر"
+
+msgid "JPG, PNG or WebP. Maximum size: 10 MB."
+msgstr "JPG، PNG یا WebP. حداکثر حجم: ۱۰ مگابایت."
+
+msgid "Join VORNEQ to explore, curate, and share knowledge."
+msgstr "به VORNEQ بپیوندید تا دانش را کاوش، گزینش و به اشتراک بگذارید."
+
+msgid "Knowledge Discovery Platform"
+msgstr "پلتفرم کشف دانش"
+
+msgid "Knowledge, discovered."
+msgstr "دانش، کشف‌شده."
+
+msgid "Latest Audio"
+msgstr "تازه‌ترین صوت‌ها"
+
+msgid "Latest discoveries"
+msgstr "تازه‌ترین کشف‌ها"
+
+msgid "Library"
+msgstr "کتابخانه"
+
+msgid "Library pagination"
+msgstr "صفحه‌بندی کتابخانه"
+
+msgid "Listen"
+msgstr "گوش دادن"
+
+msgid "Make Primary"
+msgstr "تنظیم به‌عنوان اصلی"
+
+msgid "Manage All Products"
+msgstr "مدیریت همه محصولات"
+
+msgid "Manage Email"
+msgstr "مدیریت ایمیل"
+
+msgid "Manage the email addresses connected to your account."
+msgstr "نشانی‌های ایمیل متصل به حساب خود را مدیریت کنید."
+
+msgid "Manage your products and submit new work for review."
+msgstr "محصولات خود را مدیریت کنید و آثار جدید را برای بررسی ارسال کنید."
+
+msgid "Marketplace"
+msgstr "بازارچه"
+
+msgid "Moderation"
+msgstr "بررسی و نظارت"
+
+msgid "My products"
+msgstr "محصولات من"
+
+msgid "New and edited products remain here until a moderator reviews them."
+msgstr "محصولات جدید و ویرایش‌شده تا زمان بررسی مدیر در اینجا می‌مانند."
+
+msgid "New and edited products return to the moderation queue before publication."
+msgstr "محصولات جدید و ویرایش‌شده پیش از انتشار دوباره به صف بررسی می‌روند."
+
+msgid "Next"
+msgstr "بعدی"
+
+msgid "No approved products have been published yet."
+msgstr "هنوز محصول تأییدشده‌ای منتشر نشده است."
+
+msgid "No audio has been published yet."
+msgstr "هنوز محتوای صوتی منتشر نشده است."
+
+msgid "No email address is currently registered for this account."
+msgstr "در حال حاضر هیچ نشانی ایمیلی برای این حساب ثبت نشده است."
+
+msgid "No external accounts are currently connected."
+msgstr "در حال حاضر هیچ حساب خارجی متصل نیست."
+
+msgid "No library items found"
+msgstr "موردی در کتابخانه یافت نشد"
+
+msgid "No products found"
+msgstr "محصولی یافت نشد"
+
+msgid "No results found"
+msgstr "نتیجه‌ای یافت نشد"
+
+msgid "Nothing matched"
+msgstr "موردی مطابقت نداشت"
+
+msgid "Open seller dashboard"
+msgstr "باز کردن داشبورد فروشنده"
+
+msgid "Optional score from 1 to 10."
+msgstr "امتیاز اختیاری از ۱ تا ۱۰."
+
+msgid "Other"
+msgstr "سایر"
+
+msgid "PDF, ZIP, MP3, WAV or EPUB. Maximum size: 100 MB."
+msgstr "PDF، ZIP، MP3، WAV یا EPUB. حداکثر حجم: ۱۰۰ مگابایت."
+
+msgid "Page %(current)s of %(total)s"
+msgstr "صفحه %(current)s از %(total)s"
+
+msgid "Pagination"
+msgstr "صفحه‌بندی"
+
+msgid "Password Changed"
+msgstr "رمز عبور تغییر کرد"
+
+msgid "Password Reset Successful"
+msgstr "بازنشانی رمز عبور موفق بود"
+
+msgid "Pending"
+msgstr "در انتظار"
+
+msgid "Pending review"
+msgstr "در انتظار بررسی"
+
+msgid "Please confirm that %(email)s is your email address."
+msgstr "لطفاً تأیید کنید که %(email)s نشانی ایمیل شماست."
+
+msgid "Please explain why the product was rejected or what changes are required."
+msgstr "لطفاً توضیح دهید چرا محصول رد شده یا چه تغییراتی لازم است."
+
+msgid "Previous"
+msgstr "قبلی"
+
+msgid "Price"
+msgstr "قیمت"
+
+msgid "Price cannot be negative."
+msgstr "قیمت نمی‌تواند منفی باشد."
+
+msgid "Price is required."
+msgstr "قیمت الزامی است."
+
+msgid "Primary"
+msgstr "اصلی"
+
+msgid "Product"
+msgstr "محصول"
+
+msgid "Product Review Queue"
+msgstr "صف بررسی محصولات"
+
+msgid "Product image"
+msgstr "تصویر محصول"
+
+msgid "Product image cannot exceed 10 MB."
+msgstr "حجم تصویر محصول نمی‌تواند بیش از ۱۰ مگابایت باشد."
+
+msgid "Products"
+msgstr "محصولات"
+
+msgid "Published"
+msgstr "منتشرشده"
+
+msgid "Quality score"
+msgstr "امتیاز کیفیت"
+
+msgid "Re-send Verification"
+msgstr "ارسال مجدد تأیید"
+
+msgid "Read"
+msgstr "مطالعه"
+
+msgid "Read PDF"
+msgstr "مطالعه PDF"
+
+msgid "Rejected"
+msgstr "ردشده"
+
+msgid "Remove"
+msgstr "حذف"
+
+msgid "Request a new reset link"
+msgstr "درخواست پیوند بازنشانی جدید"
+
+msgid "Reset Link Sent"
+msgstr "پیوند بازنشانی ارسال شد"
+
+msgid "Reset Password"
+msgstr "بازنشانی رمز عبور"
+
+msgid "Reset Your Password"
+msgstr "رمز عبور خود را بازنشانی کنید"
+
+msgid "Reset discovery"
+msgstr "بازنشانی کشف"
+
+msgid "Results for “%(query)s”"
+msgstr "نتایج برای «%(query)s»"
+
+msgid "Review and manage external services connected to your account."
+msgstr "سرویس‌های خارجی متصل به حساب خود را بررسی و مدیریت کنید."
+
+msgid "Review in Django Admin"
+msgstr "بررسی در مدیریت Django"
+
+msgid "Review notes"
+msgstr "یادداشت بررسی"
+
+msgid "Review status"
+msgstr "وضعیت بررسی"
+
+msgid "Review the required details to finish creating your account."
+msgstr "برای تکمیل ایجاد حساب، اطلاعات لازم را بررسی کنید."
+
+msgid "Save and Submit for Review"
+msgstr "ذخیره و ارسال برای بررسی"
+
+msgid "Score must be between 1 and 10."
+msgstr "امتیاز باید بین ۱ تا ۱۰ باشد."
+
+msgid "Search"
+msgstr "جستجو"
+
+msgid "Search VORNEQ"
+msgstr "جستجو در VORNEQ"
+
+msgid "Search and filter products"
+msgstr "جستجو و فیلتر محصولات"
+
+msgid "Search books, articles, documents, and audio…"
+msgstr "جستجوی کتاب‌ها، مقاله‌ها، اسناد و صوت…"
+
+msgid "Search books, articles, documents, audio, and digital products from one place."
+msgstr "کتاب‌ها، مقاله‌ها، اسناد، محتوای صوتی و محصولات دیجیتال را از یک‌جا جستجو کنید."
+
+msgid "Search library"
+msgstr "جستجو در کتابخانه"
+
+msgid "Search marketplace"
+msgstr "جستجو در بازارچه"
+
+msgid "Search products…"
+msgstr "جستجوی محصولات…"
+
+msgid "Search, explore, and connect knowledge across formats."
+msgstr "دانش را در قالب‌های مختلف جستجو، کاوش و به هم متصل کنید."
+
+msgid "Security"
+msgstr "امنیت"
+
+msgid "Seller"
+msgstr "فروشنده"
+
+msgid "Seller Dashboard"
+msgstr "داشبورد فروشنده"
+
+msgid "Send Reset Link"
+msgstr "ارسال پیوند بازنشانی"
+
+msgid "Separate tags with commas."
+msgstr "برچسب‌ها را با ویرگول جدا کنید."
+
+msgid "Set New Password"
+msgstr "تنظیم رمز عبور جدید"
+
+msgid "Set Password"
+msgstr "تنظیم رمز عبور"
+
+msgid "Set a Password"
+msgstr "یک رمز عبور تنظیم کنید"
+
+msgid "Short description"
+msgstr "توضیح کوتاه"
+
+msgid "Sign In"
+msgstr "ورود"
+
+msgid "Sign Out"
+msgstr "خروج"
+
+msgid "Sign Up"
+msgstr "ثبت‌نام"
+
+msgid "Sign Up Closed"
+msgstr "ثبت‌نام بسته است"
+
+msgid "Sign in"
+msgstr "ورود"
+
+msgid "Sign in to sell on VORNEQ"
+msgstr "برای فروش در VORNEQ وارد شوید"
+
+msgid "Sign out"
+msgstr "خروج"
+
+msgid "Site header"
+msgstr "سربرگ سایت"
+
+msgid "Skip to main content"
+msgstr "رفتن به محتوای اصلی"
+
+msgid "Social Account Login"
+msgstr "ورود با حساب خارجی"
+
+msgid "Software"
+msgstr "نرم‌افزار"
+
+msgid "Status:"
+msgstr "وضعیت:"
+
+msgid "Submitted"
+msgstr "ارسال‌شده"
+
+msgid "Submitted products are reviewed before they become publicly available."
+msgstr "محصولات ارسالی پیش از انتشار عمومی بررسی می‌شوند."
+
+msgid "Tags"
+msgstr "برچسب‌ها"
+
+msgid "Template"
+msgstr "قالب"
+
+msgid "The audio file is not available for this item."
+msgstr "فایل صوتی این مورد در دسترس نیست."
+
+msgid "The external sign-in flow could not be completed. You can try again or use the standard sign-in form."
+msgstr "فرایند ورود خارجی کامل نشد. دوباره تلاش کنید یا از فرم ورود معمولی استفاده کنید."
+
+msgid "The full text for this library item is not available yet."
+msgstr "متن کامل این مورد هنوز در دسترس نیست."
+
+msgid "The password reset link is invalid or has expired. Please request a new one."
+msgstr "پیوند بازنشانی رمز عبور نامعتبر است یا منقضی شده. یک پیوند جدید درخواست کنید."
+
+msgid "The product was approved. It can now be published by an administrator."
+msgstr "محصول تأیید شد و اکنون می‌تواند توسط مدیر منتشر شود."
+
+msgid "The product was rejected."
+msgstr "محصول رد شد."
+
+msgid "The review queue is empty"
+msgstr "صف بررسی خالی است"
+
+msgid "There are currently no products waiting for moderation."
+msgstr "در حال حاضر محصولی در انتظار بررسی نیست."
+
+msgid "There are no published library items yet."
+msgstr "هنوز مورد منتشرشده‌ای در کتابخانه وجود ندارد."
+
+msgid "This account is currently inactive. Please contact support if you believe this is an error."
+msgstr "این حساب در حال حاضر غیرفعال است. اگر فکر می‌کنید اشتباهی رخ داده، با پشتیبانی تماس بگیرید."
+
+msgid "This email confirmation link is invalid or has expired."
+msgstr "این پیوند تأیید ایمیل نامعتبر است یا منقضی شده است."
+
+msgid "Title"
+msgstr "عنوان"
+
+msgid "Title is required."
+msgstr "عنوان الزامی است."
+
+msgid "Try Again"
+msgstr "تلاش دوباره"
+
+msgid "Try a different search term or category."
+msgstr "عبارت جستجو یا دسته‌بندی دیگری امتحان کنید."
+
+msgid "Try adjusting your keywords or choosing a different content type."
+msgstr "کلیدواژه‌ها را تغییر دهید یا نوع محتوای دیگری انتخاب کنید."
+
+msgid "Try another keyword or clear the current search."
+msgstr "کلیدواژه دیگری امتحان کنید یا جستجوی فعلی را پاک کنید."
+
+msgid "Unverified"
+msgstr "تأییدنشده"
+
+msgid "Updated"
+msgstr "به‌روزرسانی‌شده"
+
+msgid "VORNEQ — Knowledge Discovery Platform"
+msgstr "VORNEQ — پلتفرم کشف دانش"
+
+msgid "Verification Sent"
+msgstr "تأیید ارسال شد"
+
+msgid "Verified"
+msgstr "تأییدشده"
+
+msgid "Verify Your Email"
+msgstr "ایمیل خود را تأیید کنید"
+
+msgid "Version"
+msgstr "نسخه"
+
+msgid "View"
+msgstr "مشاهده"
+
+msgid "View all products"
+msgstr "مشاهده همه محصولات"
+
+msgid "View details"
+msgstr "مشاهده جزئیات"
+
+msgid "We're sorry, but new registrations are currently closed. Please check back later."
+msgstr "متأسفیم، ثبت‌نام جدید در حال حاضر بسته است. لطفاً بعداً دوباره بررسی کنید."
+
+msgid "We've sent a verification link to your email address. Please check your inbox and follow the link to complete your registration."
+msgstr "پیوند تأیید به نشانی ایمیل شما ارسال شد. صندوق ورودی را بررسی و برای تکمیل ثبت‌نام پیوند را دنبال کنید."
+
+msgid "We've sent you a link to reset your password. Please check your email and follow the instructions."
+msgstr "پیوند بازنشانی رمز عبور برایتان ارسال شد. ایمیل خود را بررسی و دستورالعمل‌ها را دنبال کنید."
+
+msgid "Welcome back. Sign in to continue your discovery journey."
+msgstr "خوش آمدید. برای ادامه مسیر کشف خود وارد شوید."
+
+msgid "Write moderation notes..."
+msgstr "یادداشت بررسی را بنویسید..."
+
+msgid "You have not submitted any products yet"
+msgstr "هنوز محصولی ثبت نکرده‌اید"
+
+msgid "Your browser does not support the audio element."
+msgstr "مرورگر شما از پخش صوت پشتیبانی نمی‌کند."
+
+msgid "Your changes were saved. The product has been returned to the review queue."
+msgstr "تغییرات ذخیره شد. محصول دوباره به صف بررسی بازگشت."
+
+msgid "Your password has been changed. You can now sign in with your new password."
+msgstr "رمز عبور شما تغییر کرد. اکنون می‌توانید با رمز جدید وارد شوید."
+
+msgid "Your product was submitted for review."
+msgstr "محصول شما برای بررسی ارسال شد."
+
+msgid "philosophy, logic, method"
+msgstr "فلسفه، منطق، روش"
+
+msgid "%(counter)s result"
+msgid_plural "%(counter)s results"
+msgstr[0] "%(counter)s نتیجه"
+msgstr[1] "%(counter)s نتیجه"
+
+msgid "%(total)s library result"
+msgid_plural "%(total)s library results"
+msgstr[0] "%(total)s نتیجه کتابخانه"
+msgstr[1] "%(total)s نتیجه کتابخانه"
+
+msgid "%(total)s product"
+msgid_plural "%(total)s products"
+msgstr[0] "%(total)s محصول"
+msgstr[1] "%(total)s محصول"
+
+msgid "The Global Knowledge Platform"
+msgstr "پلتفرم جهانی دانش"
+
+msgid "Discover knowledge, explore VORNEQ apps, and build on an open platform for connected knowledge."
+msgstr "دانش را کشف کنید، برنامه‌های VORNEQ را کاوش کنید و روی یک پلتفرم باز برای دانش متصل بسازید."
+
+msgid "Knowledge without borders: discover, organize, and build on one connected platform."
+msgstr "دانش بدون مرز: کشف کنید، سازمان‌دهی کنید و روی یک پلتفرم متصل بسازید."
+
+msgid "Knowledge without borders"
+msgstr "دانش بدون مرز"
+
+msgid "The Global"
+msgstr "جهانی"
+
+msgid "Knowledge"
+msgstr "دانش"
+
+msgid "Platform"
+msgstr "پلتفرم"
+
+msgid "Books, articles, documents, audio, and digital products — all in one place."
+msgstr "کتاب‌ها، مقاله‌ها، اسناد، محتوای صوتی و محصولات دیجیتال — همه در یک جا."
+
+msgid "Search books, articles, audio, documents, and more…"
+msgstr "جستجوی کتاب‌ها، مقاله‌ها، محتوای صوتی، اسناد و بیشتر…"
+
+msgid "Search across VORNEQ"
+msgstr "جستجو در سراسر VORNEQ"
+
+msgid "Suggested topics"
+msgstr "موضوعات پیشنهادی"
+
+msgid "Climate change"
+msgstr "تغییر اقلیم"
+
+msgid "Artificial intelligence"
+msgstr "هوش مصنوعی"
+
+msgid "Mental health"
+msgstr "سلامت روان"
+
+msgid "Sustainable cities"
+msgstr "شهرهای پایدار"
+
+msgid "Productivity"
+msgstr "بهره‌وری"
+
+msgid "A unified knowledge ecosystem"
+msgstr "یک اکوسیستم دانش یکپارچه"
+
+msgid "One world. One platform."
+msgstr "یک جهان. یک پلتفرم."
+
+msgid "Built for real scale"
+msgstr "ساخته‌شده برای مقیاس واقعی"
+
+msgid "Credibility comes from what exists, not invented numbers."
+msgstr "اعتبار از واقعیت‌های موجود می‌آید، نه از اعداد ساختگی."
+
+msgid "Public scale metrics and verified ecosystem partners will appear here when production data and relationships are available."
+msgstr "معیارهای عمومی مقیاس و شرکای تأییدشده‌ی اکوسیستم زمانی در اینجا نمایش داده می‌شوند که داده‌ها و روابط واقعی محیط تولید در دسترس باشند."
+
+msgid "Knowledge resources"
+msgstr "منابع دانش"
+
+msgid "Global users"
+msgstr "کاربران جهانی"
+
+msgid "Countries"
+msgstr "کشورها"
+
+msgid "Verified partners"
+msgstr "شرکای تأییدشده"
+
+msgid "Explore VORNEQ"
+msgstr "کاوش در VORNEQ"
+
+msgid "More than search. One connected application ecosystem."
+msgstr "فراتر از جستجو. یک اکوسیستم متصل از برنامه‌ها."
+
+msgid "Installed VORNEQ apps are discovered from the canonical Platform Registry rather than hard-coded into the homepage."
+msgstr "برنامه‌های نصب‌شده‌ی VORNEQ از طریق Platform Registry مرجع کشف می‌شوند، نه اینکه به‌صورت سخت‌کدشده در صفحه‌ی اصلی قرار بگیرند."
+
+msgid "Search and explore knowledge across supported formats using VORNEQ's current unified retrieval layer."
+msgstr "با استفاده از لایه‌ی بازیابی یکپارچه‌ی فعلی VORNEQ، دانش را در قالب‌های پشتیبانی‌شده جستجو و کاوش کنید."
+
+msgid "Start exploring"
+msgstr "شروع کاوش"
+
+msgid "Installed platform app · %(slug)s"
+msgstr "برنامه‌ی نصب‌شده‌ی پلتفرم · %(slug)s"
+
+msgid "Open in Workspace"
+msgstr "باز کردن در فضای کار"
+
+msgid "Apps"
+msgstr "برنامه‌ها"
+
+msgid "No installable platform apps are currently registered."
+msgstr "در حال حاضر هیچ برنامه‌ی قابل‌نصب پلتفرمی ثبت نشده است."
+
+msgid "Open Launcher"
+msgstr "باز کردن راه‌انداز"
+
+msgid "Build on VORNEQ"
+msgstr "روی VORNEQ بسازید"
+
+msgid "A platform with explicit boundaries."
+msgstr "پلتفرمی با مرزهای مشخص."
+
+msgid "The homepage reflects the current reviewed platform contract and does not present future capabilities as implemented APIs."
+msgstr "صفحهٔ اصلی، قرارداد فعلی و بررسی‌شدهٔ پلتفرم را بازتاب می‌دهد و قابلیت‌های آینده را به‌عنوان رابط‌های برنامه‌نویسیِ پیاده‌سازی‌شده معرفی نمی‌کند."
+
+msgid "Stable for current development"
+msgstr "پایدار برای توسعه‌ی فعلی"
+
+msgid "Apps, Registry, Launcher & Workspace"
+msgstr "برنامه‌ها، فهرست مرجع، راه‌انداز و فضای کار"
+
+msgid "Deploy-time app manifests, canonical registry metadata, localized route contribution, Launcher discovery, Workspace context, Identity and Artifact foundations."
+msgstr "مانیفست‌های برنامه هنگام استقرار، فراداده‌های فهرست مرجع، مسیرهای محلی‌سازی‌شده، شناسایی از طریق راه‌انداز، زمینهٔ فضای کار و زیرساخت‌های هویت و مصنوعات دیجیتال."
+
+msgid "Experimental"
+msgstr "آزمایشی"
+
+msgid "Capability discovery"
+msgstr "کشف توانمندی"
+
+msgid "Capability strings are descriptive discovery metadata only. They do not execute code, grant permissions, or authorize cross-app access."
+msgstr "رشته‌های قابلیت فقط فراداده‌های توصیفی برای کشف هستند. آن‌ها کدی اجرا نمی‌کنند، مجوزی اعطا نمی‌کنند و دسترسی میان برنامه‌ها را مجاز نمی‌سازند."
+
+msgid "Future contract"
+msgstr "قرارداد آینده"
+
+msgid "Executable providers & integrations"
+msgstr "فراهم‌کنندگان اجرایی و یکپارچه‌سازی‌ها"
+
+msgid "Executable capabilities, search providers, notifications, external integrations, and other provider contracts require separate versioned design and review."
+msgstr "قابلیت‌های اجرایی، ارائه‌دهندگان جستجو، اعلان‌ها، یکپارچه‌سازی‌های خارجی و دیگر قراردادهای ارائه‌دهنده، به طراحی و بررسی جداگانه و نسخه‌بندی‌شده نیاز دارند."
+
+msgid "Search results"
+msgstr "نتایج جستجو"
+
+msgid "No matches"
+msgstr "بدون نتیجه"
+
+msgid "Try adjusting your keywords or content type."
+msgstr "سعی کنید کلیدواژه‌ها یا نوع محتوا را تغییر دهید."
+
+msgid "The Discoverable Knowledge Platform"
+msgstr "بستر دانشِ قابل‌کشف"
+
+msgid "Discover knowledge across VORNEQ through inspectable attribution, evidence, context, and capabilities."
+msgstr "کشف دانش در سراسر VORNEQ از راه انتساب، شواهد، زمینه و توانمندی‌های قابل‌بررسی."
+
+msgid "Discovery, attribution, evidence, context, and capability on one connected platform."
+msgstr "کشف، انتساب، شواهد، زمینه و توانمندی در یک بستر پیوسته."
+
+msgid "Discover across"
+msgstr "کشف در سراسر"
+
+msgid "VORNEQ"
+msgstr "VORNEQ"
+
+msgid "Search knowledge, products, media, documents, and audio from one connected discovery surface."
+msgstr "دانش، محصولات، رسانه، اسناد و صدا را از یک سطح کشفِ پیوسته جستجو کنید."
+
+msgid "VORNEQ does not decide what is true, trustworthy, or valuable. It makes discovery, attribution, evidence, context, and capability inspectable."
+msgstr "VORNEQ تصمیم نمی‌گیرد که چه چیزی درست، قابل‌اعتماد یا ارزشمند است. این بستر، کشف، انتساب، شواهد، زمینه و توانمندی را قابل‌بررسی می‌کند."
+
+msgid "Context, not Score · Evidence, not Truth · Portable Identity"
+msgstr "زمینه، نه امتیاز · شواهد، نه حقیقت · هویتِ قابل‌حمل"
+
+msgid "Search knowledge, products, media, documents, and audio…"
+msgstr "جستجوی دانش، محصولات، رسانه، اسناد و صدا…"
+
+msgid "Other library items"
+msgstr "سایر اقلام کتابخانه"
+
+msgid "Advanced filters"
+msgstr "فیلترهای پیشرفته"
+
+msgid "Quick content filters"
+msgstr "فیلترهای سریع محتوا"
+
+msgid "Open advanced search"
+msgstr "گشودن جستجوی پیشرفته"
+
+msgid "Featured discovery"
+msgstr "کشف برجسته"
+
+msgid "Discovery"
+msgstr "کشف"
+
+msgid "No public discoveries are available yet."
+msgstr "هنوز هیچ کشف عمومی در دسترس نیست."
+
+msgid "Use search or explore installed VORNEQ apps while the public discovery feed grows."
+msgstr "تا زمانی که جریان کشف‌های عمومی رشد می‌کند، از جستجو یا برنامه‌های نصب‌شده‌ی VORNEQ بهره بگیرید."
+
+msgid "VORNEQ context and shortcuts"
+msgstr "زمینه و میانبرهای VORNEQ"
+
+msgid "Inspect claims in context."
+msgstr "ادعاها را در زمینه‌ی خودشان بررسی کنید."
+
+msgid "Verification produces inspectable findings and evidence about an assertion; it does not establish final truth."
+msgstr "راستی‌آزمایی، یافته‌ها و شواهدِ قابل‌بررسی درباره‌ی یک ادعا فراهم می‌کند؛ حقیقت نهایی را اثبات نمی‌کند."
+
+msgid "Reputation is contextual to method, role, and domain — never a universal score."
+msgstr "اعتبار وابسته به روش، نقش و حوزه است — هرگز یک امتیاز جهانی نیست."
+
+msgid "No global trust score"
+msgstr "بدون امتیاز اعتماد جهانی"
+
+msgid "Homepage discovery remains independent from Trust-layer ranking."
+msgstr "کشف صفحه‌ی اصلی، مستقل از رتبه‌بندی لایه‌ی اعتماد می‌ماند."
+
+msgid "Portable identity"
+msgstr "هویتِ قابل‌حمل"
+
+msgid "Identity across experiences, not app-local."
+msgstr "هویت در سراسر تجربه‌ها، نه وابسته به یک برنامه."
+
+msgid "Identity is designed to be portable across experiences rather than app-local."
+msgstr "هویت چنان طراحی شده است که در سراسر تجربه‌ها قابل‌حمل باشد، نه محصور در یک برنامه."
+
+msgid "Apps shortcuts"
+msgstr "میانبرهای برنامه‌ها"
+
+msgid "Move from discovery to work."
+msgstr "از کشف به کار گام بگذارید."
+
+msgid "VORNEQ apps"
+msgstr "برنامه‌های VORNEQ"
+
+msgid "Platform status"
+msgstr "وضعیت بستر"
+
+msgid "Explicit boundaries, visible status."
+msgstr "مرزهای آشکار، وضعیت روشن."
+
+msgid "Homepage sections"
+msgstr "بخش‌های صفحه‌ی اصلی"
+
+msgid "Intro"
+msgstr "معرفی"
+
+msgid "Trust"
+msgstr "اعتماد"
+
+# Homepage #162 value cards
+
+msgid "Values"
+msgstr "ارزش‌ها"
+
+msgid "VORNEQ values"
+msgstr "ارزش‌های VORNEQ"
+
+msgid "A simpler path to discover, organize, and access"
+msgstr "یک مسیر ساده‌تر برای کشف، سازماندهی و دسترسی"
+
+msgid "Easy discovery"
+msgstr "کشف آسان"
+
+msgid "Find knowledge, products, media, and documents from one place and keep the discovery path clear."
+msgstr "دانش، محصولات، رسانه‌ها و اسناد را از یک نقطه پیدا کنید و مسیر کشف را روشن نگه دارید."
+
+msgid "Smart organization"
+msgstr "سازماندهی هوشمند"
+
+msgid "Follow findings with clear context and structure so relevant information remains understandable and usable."
+msgstr "یافته‌ها را با زمینه و ساختار روشن دنبال کنید تا اطلاعات مرتبط قابل‌فهم و قابل‌استفاده بمانند."
+
+msgid "Secure access"
+msgstr "دسترسی امن"
+
+msgid "Use clear boundaries and proportionate access for a secure, controllable experience across VORNEQ."
+msgstr "با مرزهای شفاف و دسترسی متناسب، به تجربه‌ای امن و قابل‌کنترل در سراسر VORNEQ برسید."
+
+# Homepage #161 i18n copy
+
+msgid "Global Knowledge Platform"
+msgstr "پلتفرم دانش جهانی"
+
+msgid "Find and organize books, articles, documents, audio content, and digital resources from one place."
+msgstr "کتاب‌ها، مقاله‌ها، اسناد، محتوای صوتی و منابع دیجیتال را از یک نقطه پیدا و سازمان‌دهی کنید."
+
+msgid "Start searching"
+msgstr "شروع جستجو"
+
+msgid "Learn more about VORNEQ"
+msgstr "درباره VORNEQ بیشتر بدانید"
+
+# Homepage #163 user-centric feature cards
+
+msgid "Find relevant resources"
+msgstr "منابع مرتبط را پیدا کنید"
+
+msgid "Unified search across books, articles, documents, and audio content"
+msgstr "جستجوی یکپارچه در کتاب‌ها، مقاله‌ها، اسناد و محتوای صوتی"
+
+msgid "Save and organize your findings"
+msgstr "یافته‌های خود را ذخیره و سازمان‌دهی کنید"
+
+msgid "Note-taking, tagging, and quick access to information"
+msgstr "یادداشت‌برداری، برچسب‌گذاری و دسترسی سریع به اطلاعات"
+
+msgid "Go to notes"
+msgstr "رفتن به یادداشت‌ها"
+
+msgid "Discover complementary tools and capabilities"
+msgstr "ابزارها و قابلیت‌های تکمیلی را کشف کنید"
+
+msgid "Extensions, analytical tools, and specialized services"
+msgstr "افزونه‌ها، ابزارهای تحلیلی و خدمات تخصصی"
+
+msgid "View marketplace"
+msgstr "مشاهده بازارچه"
+
+# Homepage v3 restore + layer
+
+msgid "Find and organize knowledge, software, products, services, media, and digital resources from one place."
+msgstr "دانش، نرم‌افزار، محصولات، خدمات، رسانه و منابع دیجیتال را از یک نقطه پیدا و سازمان‌دهی کنید."
+
+msgid "KNOWLEDGE WITHOUT BORDERS"
+msgstr "دانش بدون مرز"
+
+msgid "Search knowledge, software, products, services, media, and more…"
+msgstr "جستجوی دانش، نرم‌افزار، محصولات، خدمات، رسانه و موارد بیشتر…"
+
+msgid "DISCOVERY SHORTCUTS"
+msgstr "میانبرهای کشف"
+
+msgid "Discovery shortcuts"
+msgstr "میانبرهای کشف"
+
+msgid "Books, articles and research"
+msgstr "کتاب‌ها، مقاله‌ها و پژوهش"
+
+msgid "Documents & Media"
+msgstr "اسناد و رسانه"
+
+msgid "Documents, audio and media"
+msgstr "اسناد، صوت و رسانه"
+
+msgid "Software & Apps"
+msgstr "نرم‌افزار و برنامه‌ها"
+
+msgid "Applications and digital tools"
+msgstr "برنامه‌ها و ابزارهای دیجیتال"
+
+msgid "Products & Commerce"
+msgstr "محصولات و تجارت"
+
+msgid "Physical and digital products"
+msgstr "محصولات فیزیکی و دیجیتال"
+
+msgid "Advanced discovery"
+msgstr "کشف پیشرفته"
+
+msgid "EXPLORE"
+msgstr "کاوش"
+
+msgid "Discover across formats"
+msgstr "کشف در قالب‌های گوناگون"
+
+msgid "Discovery formats"
+msgstr "قالب‌های کشف"
+
+msgid "Videos"
+msgstr "ویدئوها"
+
+msgid "Images"
+msgstr "تصاویر"
+
+msgid "News"
+msgstr "اخبار"
+
+msgid "Datasets"
+msgstr "مجموعه‌داده‌ها"
+
+msgid "Presentations"
+msgstr "ارائه‌ها"
+
+msgid "Additional formats"
+msgstr "قالب‌های بیشتر"
+
+msgid "GIFs"
+msgstr "GIFها"
+
+msgid "Social Media"
+msgstr "رسانه‌های اجتماعی"
+
+msgid "Explore topics"
+msgstr "کاوش موضوعات"
+
+msgid "E-commerce"
+msgstr "تجارت الکترونیکی"
+
+msgid "Business"
+msgstr "کسب‌وکار"
+
+msgid "Science"
+msgstr "علم"
+
+msgid "Technology"
+msgstr "فناوری"
+
+msgid "Education"
+msgstr "آموزش"
+
+msgid "Health"
+msgstr "سلامت"
+
+msgid "Finance"
+msgstr "مالی"
+
+msgid "Art & Design"
+msgstr "هنر و طراحی"
+
+msgid "Entertainment"
+msgstr "سرگرمی"
+
+msgid "Games"
+msgstr "بازی‌ها"
+
+msgid "Digital Collectibles"
+msgstr "کلکسیون‌های دیجیتال"
+
+msgid "Crypto & Blockchain"
+msgstr "رمزارز و بلاک‌چین"
+
+msgid "Stocks & Markets"
+msgstr "سهام و بازارها"
+
+msgid "Real Estate"
+msgstr "املاک"
+
+msgid "Travel"
+msgstr "سفر"
+
+msgid "Services"
+msgstr "خدمات"
+
+msgid "SOFTWARE & DIGITAL TOOLS"
+msgstr "نرم‌افزار و ابزارهای دیجیتال"
+
+msgid "Software categories"
+msgstr "دسته‌های نرم‌افزار"
+
+msgid "Development"
+msgstr "توسعه"
+
+msgid "Design"
+msgstr "طراحی"
+
+msgid "Communication"
+msgstr "ارتباطات"
+
+msgid "Media"
+msgstr "رسانه"
+
+msgid "Utilities"
+msgstr "ابزارهای کاربردی"
+
+msgid "Format Preview"
+msgstr "پیش‌نمایش قالب"
+
+msgid "Software preview"
+msgstr "پیش‌نمایش نرم‌افزار"
+
+msgid "COMMERCE"
+msgstr "تجارت"
+
+msgid "Commerce discovery"
+msgstr "کشف تجاری"
+
+msgid "Digital products"
+msgstr "محصولات دیجیتال"
+
+msgid "Physical products"
+msgstr "محصولات فیزیکی"
+
+msgid "Software licenses"
+msgstr "مجوزهای نرم‌افزار"
+
+msgid "Templates"
+msgstr "قالب‌ها"
+
+msgid "Digital assets"
+msgstr "دارایی‌های دیجیتال"
+
+msgid "Educational resources"
+msgstr "منابع آموزشی"
+
+msgid "Professional services"
+msgstr "خدمات حرفه‌ای"
+
+msgid "Creative services"
+msgstr "خدمات خلاقانه"
+
+msgid "Technical services"
+msgstr "خدمات فنی"
+
+msgid "Business services"
+msgstr "خدمات کسب‌وکار"
+
+msgid "Education & consulting"
+msgstr "آموزش و مشاوره"
+
+msgid "Product preview"
+msgstr "پیش‌نمایش محصول"
+
+msgid "Service preview"
+msgstr "پیش‌نمایش خدمت"
+
+msgid "Video preview"
+msgstr "پیش‌نمایش ویدئو"
+
+msgid "Video · 12:34"
+msgstr "ویدئو · ۱۲:۳۴"
+
+msgid "Image preview"
+msgstr "پیش‌نمایش تصویر"
+
+msgid "Image · Preview"
+msgstr "تصویر · پیش‌نمایش"
+
+msgid "Audio preview"
+msgstr "پیش‌نمایش صوت"
+
+msgid "Audio · 08:21"
+msgstr "صوت · ۰۸:۲۱"
+
+msgid "News preview"
+msgstr "پیش‌نمایش خبر"
+
+msgid "News · Preview"
+msgstr "خبر · پیش‌نمایش"
+
+msgid "Software · Preview"
+msgstr "نرم‌افزار · پیش‌نمایش"
+
+msgid "Product · Preview"
+msgstr "محصول · پیش‌نمایش"
+
+msgid "Service · Preview"
+msgstr "خدمت · پیش‌نمایش"
+
+msgid "Contextual Topics"
+msgstr "موضوعات زمینه‌ای"
+
+msgid "Abstract digital objects in context."
+msgstr "اشیای دیجیتال انتزاعی در زمینه‌ی خود."
+
+msgid "Connected systems and distributed records."
+msgstr "سامانه‌های متصل و سوابق توزیع‌شده."
+
+msgid "Market context without live pricing or trading."
+msgstr "زمینه‌ی بازار بدون قیمت‌گذاری زنده یا معامله."
+
+msgid "Game knowledge and discovery context."
+msgstr "دانش بازی و زمینه‌ی کشف."
+
+msgid "OUR FOUNDATION"
+msgstr "بنیاد ما"
+
+msgid "Platform Principles"
+msgstr "اصول پلتفرم"
+
+msgid "Context, not Score"
+msgstr "زمینه، نه امتیاز"
+
+msgid "Information should be understood in context rather than reduced to a single, opaque score."
+msgstr "اطلاعات باید در زمینه‌ی خود فهمیده شوند، نه اینکه به یک امتیاز واحد و مبهم فروکاسته شوند."
+
+msgid "Evidence, not Truth"
+msgstr "شواهد، نه حقیقت"
+
+msgid "Expose sources, evidence, and perspectives so you can form your own conclusions."
+msgstr "منابع، شواهد و دیدگاه‌ها را آشکار کنید تا بتوانید نتیجه‌گیری خود را شکل دهید."
+
+msgid "Portable Identity"
+msgstr "هویت قابل‌حمل"
+
+msgid "Your identity is designed to travel across experiences, not be trapped in a single app."
+msgstr "هویت شما برای حرکت میان تجربه‌ها طراحی شده است، نه برای محصور شدن در یک برنامه."
+
+msgid "Discover complementary tools and services"
+msgstr "ابزارها و خدمات تکمیلی را کشف کنید"
+
+msgid "What you can do"
+msgstr "چه کارهایی می‌توانید انجام دهید"
+
+msgid "FIND"
+msgstr "پیدا کردن"
+
+msgid "Search across knowledge, software, products, services, documents, media, and more."
+msgstr "در میان دانش، نرم‌افزار، محصولات، خدمات، اسناد، رسانه و موارد بیشتر جستجو کنید."
+
+msgid "ORGANIZE"
+msgstr "سازمان‌دهی"
+
+msgid "Save, tag, and structure your findings so they remain usable."
+msgstr "یافته‌های خود را ذخیره، برچسب‌گذاری و ساختاربندی کنید تا قابل‌استفاده بمانند."
+
+msgid "EXTEND"
+msgstr "گسترش"
+
+msgid "Discover complementary software, tools, and specialized services."
+msgstr "نرم‌افزار، ابزارها و خدمات تخصصیِ تکمیلی را کشف کنید."
+
+msgid "Explore digital and physical products and professional services."
+msgstr "محصولات دیجیتال و فیزیکی و خدمات حرفه‌ای را کاوش کنید."
+
+msgid "Explore products"
+msgstr "کاوش محصولات"
+
+msgid "Explore"
+msgstr "کاوش"
+
+msgid "Principles"
+msgstr "اصول"
+
+msgid "Capabilities"
+msgstr "توانمندی‌ها"
+
+msgid "Knowledge discovered."
+msgstr "دانش کشف‌شده."
+
+msgid "English"
+msgstr "انگلیسی"
+
+msgid "Discover connected evidence."
+msgstr "شواهدِ مرتبط را کشف کنید."
+
+msgid "Explore information through evidence, context, provenance, and relationships."
+msgstr "اطلاعات را از مسیر شواهد، زمینه، منشأ و روابط کاوش کنید."
+
+msgid "Discover public information"
+msgstr "کشف اطلاعات عمومی"
+
+msgid "Explore a topic, source, document, or entity"
+msgstr "یک موضوع، منبع، سند یا موجودیت را کاوش کنید"
+
+msgid "Explore a topic, source, document, or entity…"
+msgstr "یک موضوع، منبع، سند یا موجودیت را کاوش کنید…"
+
+msgid "Discovery filters"
+msgstr "فیلترهای کشف"
+
+msgid "STARTING POINT"
+msgstr "نقطه شروع"
+
+msgid "DISCOVERY"
+msgstr "کشف"
+
+msgid "Recently added"
+msgstr "تازه افزوده‌شده"
+
+msgid "public results"
+msgstr "نتیجه عمومی"
+
+msgid "This discovery domain is not available yet."
+msgstr "این حوزهٔ کشف هنوز در دسترس نیست."
+
+msgid "VORNEQ will not broaden product metadata into software or service semantics without a verified contract."
+msgstr "VORNEQ بدون قرارداد تأییدشده، فرادادهٔ محصول را به معنای نرم‌افزار یا خدمات گسترش نمی‌دهد."
+
+msgid "Source"
+msgstr "منبع"
+
+msgid "Media type"
+msgstr "نوع رسانه"
+
+msgid "Open record"
+msgstr "باز کردن رکورد"
+
+msgid "Discovery pages"
+msgstr "صفحه‌های کشف"
+
+msgid "No connected results found."
+msgstr "هیچ نتیجهٔ مرتبطی پیدا نشد."
+
+msgid "Try another topic, broaden the current filters, or use Search for an exact query."
+msgstr "موضوع دیگری را امتحان کنید، فیلترهای فعلی را گسترده‌تر کنید، یا برای جستجوی دقیق از Search استفاده کنید."
+
+msgid "Open Search"
+msgstr "باز کردن جستجو"
+
+msgid "Evidence graph"
+msgstr "گراف شواهد"
+
+msgid "Artifact"
+msgstr "مصنوع"
+
+msgid "Additional public evidence is not shown in this bounded view."
+msgstr "شواهد عمومی بیشتری در این نمای محدود نمایش داده نمی‌شود."
+
+msgid "Source type"
+msgstr "نوع منبع"
+
+msgid "Additional provenance is not shown in this bounded view."
+msgstr "اطلاعات منشأ بیشتری در این نمای محدود نمایش داده نمی‌شود."
+
+msgid "Inspect context"
+msgstr "بررسی زمینه"
+
+msgid "DISCOVER"
+msgstr "کشف"
+
+msgid "Page navigation"
+msgstr "پیمایش صفحه"
+
+msgid "Evidence"
+msgstr "شواهد"
+
+msgid "Provenance"
+msgstr "منشأ"
+
+#, python-format
+msgid "Page %(page)s of %(total_pages)s"
+msgstr "صفحه %(page)s از %(total_pages)s"
+
+msgid "Inspect Context"
+msgstr "بررسی زمینه"
+
+msgid "Public attribution, verification, evidence relationships, and provenance context for this VORNEQ artifact."
+msgstr "زمینهٔ عمومیِ انتساب، راستی‌آزمایی، روابط شواهد و منشأ برای این مصنوع VORNEQ."
+
+msgid "This page presents recorded public context. It does not decide whether the artifact is true, trustworthy, or valuable."
+msgstr "این صفحه زمینهٔ عمومیِ ثبت‌شده را ارائه می‌کند و دربارهٔ درست، قابل‌اعتماد یا ارزشمند بودن مصنوع داوری نمی‌کند."
+
+msgid "Source / Artifact"
+msgstr "منبع / مصنوع"
+
+msgid "Type"
+msgstr "نوع"
+
+msgid "Artifact ID"
+msgstr "شناسهٔ مصنوع"
+
+msgid "Open source artifact"
+msgstr "باز کردن مصنوع منبع"
+
+msgid "Inspect Evidence Graph"
+msgstr "بررسی گراف شواهد"
+
+msgid "Identity / Attribution"
+msgstr "هویت / انتساب"
+
+msgid "primary"
+msgstr "اصلی"
+
+msgid "Identity"
+msgstr "هویت"
+
+msgid "No active canonical attribution is recorded for this artifact."
+msgstr "هیچ انتساب متعارف فعالی برای این مصنوع ثبت نشده است."
+
+msgid "Verification Summary"
+msgstr "خلاصهٔ راستی‌آزمایی"
+
+#, python-format
+msgid "%(count)s completed verification results are publicly summarized for this artifact."
+msgstr "%(count)s نتیجهٔ تکمیل‌شدهٔ راستی‌آزمایی برای این مصنوع به‌صورت عمومی خلاصه شده است."
+
+msgid "Latest outcome"
+msgstr "آخرین نتیجه"
+
+msgid "Method"
+msgstr "روش"
+
+msgid "Reported confidence"
+msgstr "اطمینان گزارش‌شده"
+
+msgid "Recorded"
+msgstr "ثبت‌شده"
+
+msgid "No completed verification result is available."
+msgstr "هیچ نتیجهٔ تکمیل‌شدهٔ راستی‌آزمایی در دسترس نیست."
+
+msgid "Methods"
+msgstr "روش‌ها"
+
+msgid "Evidence (Public)"
+msgstr "شواهد (عمومی)"
+
+#, python-format
+msgid "%(count)s public evidence relationships are available. Raw claim and evidence content remain undisclosed in V1."
+msgstr "%(count)s رابطهٔ عمومیِ شواهد در دسترس است. محتوای خام ادعا و شواهد در V1 افشا نمی‌شود."
+
+msgid "Claim context"
+msgstr "زمینهٔ ادعا"
+
+msgid "No public evidence relationships are available."
+msgstr "هیچ رابطهٔ عمومیِ شواهد در دسترس نیست."
+
+msgid "V1 shows only non-sensitive provenance fields for evidence already marked public."
+msgstr "V1 فقط فیلدهای غیرحساسِ منشأ را برای شواهدی نشان می‌دهد که از قبل عمومی علامت‌گذاری شده‌اند."
+
+msgid "No public provenance steps are available."
+msgstr "هیچ مرحلهٔ عمومیِ منشأ در دسترس نیست."
+
+msgid "Inspect another artifact"
+msgstr "بررسی مصنوع دیگر"
+
+# Public Evidence Orientation V1
+
+msgid "Evidence vocabulary"
+msgstr "واژگان شواهد"
+
+msgid "A short guide to the public evidence vocabulary used across VORNEQ."
+msgstr "راهنمایی کوتاه برای واژگان شواهد عمومی در VORNEQ."
+
+msgid "ORIENTATION"
+msgstr "راهنما"
+
+msgid "A short guide to the terms used across Discover, Context, and the Evidence Graph."
+msgstr "راهنمایی کوتاه برای اصطلاحات به‌کاررفته در کشف، زمینه و گراف شواهد."
+
+msgid "Core terms"
+msgstr "اصطلاحات اصلی"
+
+msgid "A public record that can be inspected through its recorded context and relationships."
+msgstr "یک رکورد عمومی که می‌توان آن را از طریق زمینه و روابط ثبت‌شده‌اش بررسی کرد."
+
+msgid "Recorded material connected to an artifact through a public evidence relationship."
+msgstr "مادهٔ ثبت‌شده‌ای که از طریق یک رابطهٔ عمومی شواهد به یک مصنوع متصل است."
+
+msgid "Recorded source and time context associated with public evidence."
+msgstr "زمینهٔ ثبت‌شدهٔ منبع و زمان که با شواهد عمومی مرتبط است."
+
+msgid "The recorded category of a source associated with public evidence."
+msgstr "دستهٔ ثبت‌شدهٔ یک منبع که با شواهد عمومی مرتبط است."
+
+msgid "A bounded view of an artifact and its public evidence and provenance relationships."
+msgstr "نمایی محدود از یک مصنوع و روابط شواهد عمومی و منشأ آن."
+
+msgid "Context"
+msgstr "زمینه"
+
+msgid "The recorded public information presented around an artifact, including attribution and evidence relationships."
+msgstr "اطلاعات عمومی ثبت‌شده پیرامون یک مصنوع، شامل انتساب و روابط شواهد."
+
+#: templates/context.html
+msgid "Public source reference"
+msgstr "ارجاع عمومی منبع"
+
+
+msgid "Notes"
+msgstr "یادداشت‌ها"
+
+msgid "Notes — VORNEQ"
+msgstr "یادداشت‌ها — VORNEQ"
+
+msgid "My Notes"
+msgstr "یادداشت‌های من"
+
+msgid "Private notes owned by your bound VORNEQ identity."
+msgstr "یادداشت‌های خصوصی متعلق به هویت متصل شما در VORNEQ."
+
+msgid "New Note"
+msgstr "یادداشت جدید"
+
+msgid "No notes yet."
+msgstr "هنوز یادداشتی وجود ندارد."
+
+msgid "Back to Notes"
+msgstr "بازگشت به یادداشت‌ها"
+
+msgid "Note"
+msgstr "یادداشت"
+
+msgid "Updated %(date)s"
+msgstr "به‌روزرسانی‌شده در %(date)s"
+
+msgid "Delete Note"
+msgstr "حذف یادداشت"
+
+msgid "Edit Note"
+msgstr "ویرایش یادداشت"
+
+msgid "Content"
+msgstr "محتوا"
+
+msgid "Save Note"
+msgstr "ذخیره یادداشت"
+
+msgid "App"
+msgstr "برنامه"
+
+msgid "Precision Digital Infrastructure"
+msgstr "زیرساخت دیجیتال دقیق"
+
+msgid "VORNEQ builds dependable digital infrastructure for systems, products, and organizations that require clarity, resilience, and long-term trust."
+msgstr "VORNEQ زیرساخت دیجیتال قابل‌اتکایی برای سامانه‌ها، محصولات و سازمان‌هایی می‌سازد که به شفافیت، تاب‌آوری و اعتماد بلندمدت نیاز دارند."
+
+msgid "Dependable digital infrastructure for clarity, resilience, and long-term trust."
+msgstr "زیرساخت دیجیتال قابل‌اتکا برای شفافیت، تاب‌آوری و اعتماد بلندمدت."
+
+msgid "INFRASTRUCTURE FOR TRUSTED SYSTEMS"
+msgstr "زیرساخت برای سامانه‌های قابل‌اعتماد"
+
+msgid "Precision infrastructure for a trusted digital future."
+msgstr "زیرساختی دقیق برای آینده‌ای دیجیتال و قابل‌اعتماد."
+
+msgid "Explore Platform"
+msgstr "کاوش پلتفرم"
+
+msgid "VORNEQ platform"
+msgstr "پلتفرم VORNEQ"
+
+msgid "VORNEQ digital infrastructure platform"
+msgstr "پلتفرم زیرساخت دیجیتال VORNEQ"
+
+msgid "Search across VORNEQ…"
+msgstr "جستجو در سراسر VORNEQ…"
+
+msgid "Use a query when you know what you want to find."
+msgstr "وقتی می‌دانید به‌دنبال چه هستید، عبارت جستجو را وارد کنید."
+
+msgid "Structured query across knowledge, software, products, and services."
+msgstr "جستجوی ساختاریافته در دانش، نرم‌افزار، محصولات و خدمات."
+
+msgid "A canonical discovery surface within the VORNEQ ecosystem."
+msgstr "سطح مرجع کشف در اکوسیستم VORNEQ."
+
+msgid "Open Discover"
+msgstr "باز کردن کشف"
+
+msgid "A trusted transactional surface for offerings and solutions."
+msgstr "سطح تراکنشی قابل‌اعتماد برای ارائه‌ها و راهکارها."
+
+msgid "Open Marketplace"
+msgstr "باز کردن بازارچه"
+
+msgid "How VORNEQ works"
+msgstr "VORNEQ چگونه کار می‌کند"
+
+msgid "From information to trusted knowledge."
+msgstr "از اطلاعات تا دانش قابل‌اعتماد."
+
+msgid "A structured path from source material to information you can inspect, connect, and explore."
+msgstr "مسیری ساختاریافته از محتوای منبع تا اطلاعاتی که می‌توانید بررسی، متصل و کاوش کنید."
+
+msgid "Collect"
+msgstr "گردآوری"
+
+msgid "Bring documents, media, and structured information into a consistent system."
+msgstr "اسناد، رسانه و اطلاعات ساختاریافته را در یک سامانه منسجم گردآوری کنید."
+
+msgid "Structure"
+msgstr "ساختاربندی"
+
+msgid "Organize information into clear, addressable records."
+msgstr "اطلاعات را در رکوردهای روشن و قابل‌ارجاع سازمان‌دهی کنید."
+
+msgid "Verify"
+msgstr "راستی‌آزمایی"
+
+msgid "Connect claims with evidence and preserve their context."
+msgstr "ادعاها را به شواهد متصل کنید و زمینه آن‌ها را حفظ کنید."
+
+msgid "Connect"
+msgstr "اتصال"
+
+msgid "Build meaningful relationships across records, entities, and sources."
+msgstr "میان رکوردها، موجودیت‌ها و منابع روابط معنادار ایجاد کنید."
+
+msgid "Explore connected information through VORNEQ"
+msgstr "اطلاعات متصل را از طریق VORNEQ کاوش کنید"
+
+msgid "Trust by architecture"
+msgstr "اعتماد از طریق معماری"
+
+msgid "Infrastructure designed for clarity and accountability."
+msgstr "زیرساختی طراحی‌شده برای شفافیت و پاسخ‌گویی."
+
+msgid "Trust is supported by visible structure, evidence, boundaries, and traceable system behavior."
+msgstr "اعتماد با ساختار آشکار، شواهد، مرزها و رفتار قابل‌ردیابی سامانه پشتیبانی می‌شود."
+
+msgid "Privacy by architecture"
+msgstr "حریم خصوصی از طریق معماری"
+
+msgid "Privacy boundaries are considered as part of the system design."
+msgstr "مرزهای حریم خصوصی بخشی از طراحی سامانه در نظر گرفته می‌شوند."
+
+msgid "Auditability"
+msgstr "حسابرسی‌پذیری"
+
+msgid "Important actions and state changes can remain inspectable and traceable."
+msgstr "اقدامات مهم و تغییرات وضعیت می‌توانند قابل‌بررسی و قابل‌ردیابی باقی بمانند."
+
+msgid "Sources and supporting material stay connected to the information they support."
+msgstr "منابع و محتوای پشتیبان به اطلاعاتی که پشتیبانی می‌کنند متصل می‌مانند."
+
+msgid "Resilience"
+msgstr "تاب‌آوری"
+
+msgid "Infrastructure is designed with continuity, recovery, and long-term operation in mind."
+msgstr "زیرساخت با درنظرگرفتن تداوم، بازیابی و کارکرد بلندمدت طراحی شده است."
+
+msgid "Information should be understood in context, not reduced to a single, opaque score."
+msgstr "اطلاعات باید در زمینه خود فهمیده شوند، نه اینکه به یک امتیاز واحد و مبهم فروکاسته شوند."
+
+msgid "Explore a more structured way to work with information."
+msgstr "شیوه‌ای ساختاریافته‌تر برای کار با اطلاعات را کاوش کنید."
+
+msgid "Search, discover, and navigate the connected surfaces of the VORNEQ platform."
+msgstr "در سطوح متصل پلتفرم VORNEQ جستجو، کشف و پیمایش کنید."
+
+msgid "VORNEQ positioning"
+msgstr "جایگاه VORNEQ"
+
+# Homepage content upgrade
+
+msgid "Evidence-aware infrastructure for connected knowledge."
+msgstr "زیرساخت مبتنی بر شواهد برای دانشِ متصل."
+
+msgid "VORNEQ connects discovery, evidence, provenance, and structured records so information can be inspected in context."
+msgstr "VORNEQ کشف، شواهد، منشأ و رکوردهای ساختاریافته را به هم متصل می‌کند تا اطلاعات در زمینهٔ خود قابل بررسی باشند."
+
+msgid "Inspect Evidence"
+msgstr "بررسی شواهد"
+
+msgid "Evidence connected"
+msgstr "شواهد متصل"
+
+msgid "Source → evidence → context"
+msgstr "منبع ← شواهد ← زمینه"
+
+msgid "Provenance recorded"
+msgstr "منشأ ثبت‌شده"
+
+msgid "Inspectable relationship"
+msgstr "رابطهٔ قابل بررسی"
+
+msgid "Search directly across VORNEQ when you know the topic, record, product, or source you need."
+msgstr "وقتی موضوع، رکورد، محصول یا منبع موردنیاز را می‌دانید، مستقیماً در VORNEQ جستجو کنید."
+
+msgid "Find records across VORNEQ through a focused search surface."
+msgstr "رکوردها را از طریق سطح جستجوی متمرکز VORNEQ پیدا کنید."
+
+msgid "Explore public information through connected context, evidence, and relationships."
+msgstr "اطلاعات عمومی را از مسیر زمینه، شواهد و روابط متصل کاوش کنید."
+
+msgid "Browse published offerings through VORNEQ's marketplace surface."
+msgstr "ارائه‌های منتشرشده را از طریق سطح بازارچهٔ VORNEQ مرور کنید."
+
+msgid "From source material to inspectable context."
+msgstr "از محتوای منبع تا زمینهٔ قابل بررسی."
+
+msgid "VORNEQ keeps records, evidence, provenance, and relationships connected so context remains visible as information moves through the platform."
+msgstr "VORNEQ رکوردها، شواهد، منشأ و روابط را متصل نگه می‌دارد تا هنگام حرکت اطلاعات در پلتفرم، زمینهٔ آن قابل مشاهده بماند."
+
+msgid "Bring supported records and source material into structured VORNEQ surfaces."
+msgstr "رکوردهای پشتیبانی‌شده و محتوای منبع را وارد سطوح ساختاریافتهٔ VORNEQ کنید."
+
+msgid "Represent information as clear records that can be referenced and inspected."
+msgstr "اطلاعات را به‌صورت رکوردهای روشن و قابل ارجاع و بررسی نمایش دهید."
+
+msgid "Associate claims with recorded evidence while preserving public context."
+msgstr "ادعاها را به شواهد ثبت‌شده مرتبط کنید و زمینهٔ عمومی را حفظ کنید."
+
+msgid "Connect records, entities, sources, and evidence through explicit relationships."
+msgstr "رکوردها، موجودیت‌ها، منابع و شواهد را از طریق روابط صریح به هم متصل کنید."
+
+msgid "Navigate connected public information through Search, Discover, Context, and Evidence Graph surfaces."
+msgstr "اطلاعات عمومی متصل را از طریق جستجو، کشف، زمینه و گراف شواهد پیمایش کنید."
+
+msgid "Context, evidence, and provenance remain visible."
+msgstr "زمینه، شواهد و منشأ قابل مشاهده می‌مانند."
+
+msgid "VORNEQ presents recorded context and relationships without turning them into a hidden trust score or a claim of truth."
+msgstr "VORNEQ زمینه و روابط ثبت‌شده را نمایش می‌دهد، بدون اینکه آن‌ها را به امتیاز پنهان اعتماد یا ادعای حقیقت تبدیل کند."
+
+msgid "Public views are bounded to information intended for disclosure; private data remains outside those public evidence surfaces."
+msgstr "نماهای عمومی به اطلاعاتی محدود هستند که برای انتشار در نظر گرفته شده‌اند؛ داده‌های خصوصی خارج از این سطوح عمومی شواهد باقی می‌مانند."
+
+msgid "Recorded attribution, verification, and provenance provide inspectable context where those records are available."
+msgstr "انتساب، راستی‌آزمایی و منشأ ثبت‌شده، در صورت وجود رکوردها، زمینه‌ای قابل بررسی فراهم می‌کنند."
+
+msgid "Public evidence relationships keep supporting material connected to the records and claims they contextualize."
+msgstr "روابط عمومی شواهد، محتوای پشتیبان را به رکوردها و ادعاهایی که برایشان زمینه فراهم می‌کنند متصل نگه می‌دارند."
+
+msgid "Platform infrastructure is organized around explicit records, boundaries, and operational continuity."
+msgstr "زیرساخت پلتفرم پیرامون رکوردهای صریح، مرزهای مشخص و تداوم عملیاتی سازمان‌دهی شده است."
+
+msgid "Explore information with its context still attached."
+msgstr "اطلاعات را همراه با زمینهٔ آن کاوش کنید."
+
+msgid "Move from search and discovery into recorded context, evidence relationships, provenance, documents, and marketplace surfaces."
+msgstr "از جستجو و کشف به زمینهٔ ثبت‌شده، روابط شواهد، منشأ، اسناد و سطوح بازارچه حرکت کنید."
+
+#: templates/index.html
+msgid "Conceptual illustration — no live data"
+msgstr "نمایش مفهومی — بدون داده زنده"
+
+#: templates/index.html
+msgid "Conceptual evidence process"
+msgstr "فرایند مفهومی شواهد"
+
+#: templates/index.html
+msgid "Evidence process steps"
+msgstr "مراحل فرایند شواهد"
+
+#: templates/index.html
+msgid "Verification"
+msgstr "بررسی"
+
+#: templates/index.html
+msgid "Identify where a statement or record originates."
+msgstr "مشخص کنید یک گفته یا رکورد از کجا سرچشمه می‌گیرد."
+
+#: templates/index.html
+msgid "Link supporting material to the statement it describes."
+msgstr "مدارک پشتیبان را به گفته‌ای که توضیح می‌دهند پیوند دهید."
+
+#: templates/index.html
+msgid "Keep relevant conditions and limitations visible."
+msgstr "شرایط و محدودیت‌های مرتبط را آشکار نگه دارید."
+
+#: templates/index.html
+msgid "Document review steps without claiming automatic truth or approval."
+msgstr "مراحل بررسی را مستند کنید، بدون ادعای صحت یا تأیید خودکار."
+
+#: templates/index.html
+msgid "Sample source"
+msgstr "منبع نمونه"
+
+#: templates/index.html
+msgid "Fictional source reference: DEMO-SRC-001."
+msgstr "مرجع منبع ساختگی: DEMO-SRC-001."
+
+#: templates/index.html
+msgid "Sample evidence"
+msgstr "شواهد نمونه"
+
+#: templates/index.html
+msgid "Fictional supporting note: DEMO-EVD-001."
+msgstr "یادداشت پشتیبان ساختگی: DEMO-EVD-001."
+
+#: templates/index.html
+msgid "Fictional attachment: DEMO-EVD-002."
+msgstr "پیوست ساختگی: DEMO-EVD-002."
+
+#: templates/index.html
+msgid "Sample context"
+msgstr "زمینه نمونه"
+
+#: templates/index.html
+msgid "Fictional condition: DEMO-CTX-001."
+msgstr "شرط ساختگی: DEMO-CTX-001."
+
+#: templates/index.html
+msgid "Sample verification"
+msgstr "بررسی نمونه"
+
+#: templates/index.html
+msgid "No verification was performed (DEMO-REV-001)."
+msgstr "هیچ بررسی یا راستی‌آزمایی انجام نشده است (DEMO-REV-001)."
+
+#: templates/index.html
+msgid "All content in this panel is fictional."
+msgstr "تمام محتوای این پنل ساختگی است."
+
+#: templates/index.html
+msgid "Read platform principles"
+msgstr "مطالعه اصول پلتفرم"
+
+#: templates/index.html
+msgid "Read how VORNEQ works"
+msgstr "مطالعه نحوه کار VORNEQ"
+
+#: templates/index.html
+msgid "Close demo panel"
+msgstr "بستن پنل نمایشی"
+
+msgid "Explore existing records"
+msgstr "کاوش در رکوردهای موجود"
+
+msgid "Read about structured records"
+msgstr "آشنایی با رکوردهای ساختاریافته"
+
+msgid "Inspect existing public context"
+msgstr "بررسی زمینه عمومی موجود"
+
+msgid "These links open existing read-only views; they do not create sources, structured records, or verification decisions."
+msgstr "این پیوندها نماهای موجودِ فقط‌خواندنی را باز می‌کنند و منبع، رکورد ساختاریافته یا تصمیم راستی‌آزمایی جدید ایجاد نمی‌کنند."
+
+msgid "One Platform. Many Applications. Connected Possibilities."
+msgstr "یک پلتفرم. اپلیکیشن‌های متعدد. امکانات به‌هم‌پیوسته."
+
+msgid "Explore connected applications through distinct capabilities, explicit permissions, and inspectable evidence."
+msgstr "اپلیکیشن‌های مرتبط را با قابلیت‌های مستقل، مجوزهای صریح و شواهد قابل بررسی کشف کنید."
+
+msgid "A CONNECTED APPLICATION ECOSYSTEM"
+msgstr "اکوسیستم اپلیکیشن‌های به‌هم‌پیوسته"
+
+msgid "Independent applications. Connected possibilities. Permissions remain explicit."
+msgstr "اپلیکیشن‌های مستقل. امکانات به‌هم‌پیوسته. مجوزها همواره صریح هستند."
+
+msgid "VORNEQ · CONNECTED DISCOVERY"
+msgstr "VORNEQ · کاوش پیوسته"
+
+msgid "What would you like to explore?"
+msgstr "دوست دارید چه چیزی را کاوش کنید؟"
+
+msgid "Start with a question, topic, or keyword. Explore matching records, sources and evidence across VORNEQ."
+msgstr "با یک پرسش، موضوع یا کلیدواژه شروع کنید. رکوردها، منابع و شواهد مرتبط را در VORNEQ پیدا کنید."
+
+msgid "Search connected VORNEQ records"
+msgstr "جست‌وجو در رکوردهای متصل VORNEQ"
+
+msgid "Your question"
+msgstr "پرسش شما"
+
+msgid "Search by topic, document or source…"
+msgstr "موضوع، سند یا منبعی را جست‌وجو کنید…"
+
+msgid "Connected Search"
+msgstr "جست‌وجوی پیوسته"
+
+msgid "Characters used"
+msgstr "تعداد نویسه‌های استفاده‌شده"
+
+msgid "Try a starting point"
+msgstr "برای شروع امتحان کنید"
+
+msgid "Suggested searches"
+msgstr "پیشنهادهای جست‌وجو"
+
+msgid "Find documents about identity"
+msgstr "اسنادی درباره هویت پیدا کن"
+
+msgid "Explore available evidence"
+msgstr "شواهد موجود را کاوش کن"
+
+msgid "Discover connected public records"
+msgstr "رکوردهای عمومی مرتبط را کشف کن"
+
+msgid "Find documents"
+msgstr "یافتن اسناد"
+
+msgid "Explore evidence"
+msgstr "کاوش شواهد"
+
+msgid "Discover sources"
+msgstr "کشف منابع"
+
+msgid "This sends your question to the existing Search page. Live AI chat answers are not enabled here."
+msgstr "پرسش شما به صفحه جست‌وجوی موجود ارسال می‌شود. پاسخ زندهٔ گفت‌وگوی هوش مصنوعی هنوز در این بخش فعال نیست."
+
+msgid "Platform principles"
+msgstr "اصول پلتفرم"
+
+# Homepage V2 — AI workspace
+
+msgid "AI answers · coming soon"
+msgstr "پاسخ هوش مصنوعی · به‌زودی"
+
+msgid "AI workspace"
+msgstr "فضای کار هوش مصنوعی"
+
+msgid "Ask or search: a topic, document, product or source…"
+msgstr "بپرسید یا جست‌وجو کنید: یک موضوع، سند، محصول یا منبع…"
+
+msgid "Browse public knowledge, media and products."
+msgstr "مرور دانش، رسانه و محصولات عمومی."
+
+msgid "Create an account"
+msgstr "ساخت حساب کاربری"
+
+msgid "Digital products and services."
+msgstr "محصولات و خدمات دیجیتال."
+
+msgid "Documents about identity"
+msgstr "اسناد دربارهٔ هویت"
+
+msgid "Evidence and sources"
+msgstr "شواهد و منابع"
+
+msgid "Find records across VORNEQ."
+msgstr "یافتن رکوردها در سراسر VORNEQ."
+
+msgid "Go"
+msgstr "برو"
+
+msgid "Mode"
+msgstr "حالت"
+
+msgid "My workspace"
+msgstr "فضای کار من"
+
+msgid "New document"
+msgstr "سند جدید"
+
+msgid "New note"
+msgstr "یادداشت جدید"
+
+msgid "Open marketplace"
+msgstr "باز کردن بازار"
+
+msgid "Quick actions"
+msgstr "کارهای سریع"
+
+msgid "Quick notes linked to your work."
+msgstr "یادداشت‌های سریع مرتبط با کارتان."
+
+msgid "Recent and recently viewed documents."
+msgstr "اسناد جدید و اخیراً دیده‌شده."
+
+msgid "Search, documents, notes and marketplace in one VORNEQ workspace."
+msgstr "جست‌وجو، اسناد، یادداشت‌ها و بازار در یک فضای کار VORNEQ."
+
+msgid "Sign in to create documents and notes and to share them with exactly the people you choose."
+msgstr "وارد شوید تا سند و یادداشت بسازید و آن‌ها را فقط با افرادی که خودتان انتخاب می‌کنید به اشتراک بگذارید."
+
+msgid "Use your own workspace"
+msgstr "از فضای کار شخصی خود استفاده کنید"
+
+msgid "VORNEQ AI workspace"
+msgstr "فضای کار هوش مصنوعی VORNEQ"
+
+msgid "Welcome back. What do you need?"
+msgstr "خوش برگشتید. به چه چیزی نیاز دارید؟"
+
+msgid "What do you need today?"
+msgstr "امروز به چه چیزی نیاز دارید؟"
+
+msgid "Your private and shared documents."
+msgstr "اسناد خصوصی و اشتراکی شما."
+
+msgid "Your text opens the Search page. AI answers are not enabled yet. Do not enter personal or confidential data."
+msgstr "متن شما صفحهٔ جست‌وجو را باز می‌کند. پاسخ‌های هوش مصنوعی هنوز فعال نیستند. اطلاعات شخصی یا محرمانه وارد نکنید."
+
+msgid "Your tools"
+msgstr "ابزارهای شما"
+
+# Homepage V3 (templates/home/*.html)
+msgid "AI answers are generated on the server, only from cited public sources. Quotes are checked; factual claims are not verified."
+msgstr "پاسخ‌های هوش مصنوعی فقط روی سرور و فقط از منابع عمومیِ استنادشده ساخته می‌شوند. نقل‌قول‌ها بررسی می‌شوند؛ ادعاهای واقعی تأیید نمی‌شوند."
+
+msgid "AI chat"
+msgstr "گفت‌وگوی هوش مصنوعی"
+
+msgid "Articles, library items and audio."
+msgstr "مقاله‌ها، آثار کتابخانه و صوت."
+
+msgid "Available"
+msgstr "در دسترس"
+
+msgid "Available for your account"
+msgstr "برای حساب شما فعال است"
+
+msgid "Inspect an artifact"
+msgstr "بررسی یک اثر"
+
+msgid "No AI answer is generated on this page."
+msgstr "در این صفحه هیچ پاسخ هوش مصنوعی ساخته نمی‌شود."
+
+msgid "Not enabled"
+msgstr "فعال نیست"
+
+msgid "Open AI chat"
+msgstr "گشودن گفت‌وگوی هوش مصنوعی"
+
+msgid "Open the public context of a known artifact."
+msgstr "زمینهٔ عمومی یک اثر شناخته‌شده را باز کنید."
+
+msgid "Press Ctrl + Enter to search."
+msgstr "برای جست‌وجو Ctrl + Enter را بزنید."
+
+msgid "Private"
+msgstr "خصوصی"
+
+msgid "Private workspace"
+msgstr "فضای کاری خصوصی"
+
+msgid "Public"
+msgstr "عمومی"
+
+msgid "Public knowledge"
+msgstr "دانش عمومی"
+
+msgid "Sign in required"
+msgstr "نیازمند ورود"
+
+msgid "Signed in"
+msgstr "وارد شده‌اید"
+
+msgid "Terms for evidence, provenance and context."
+msgstr "اصطلاحات شواهد، منشأ و زمینه."
+
+msgid "This box opens Search. AI chat is a separate page; its answers are drafts whose source quotes are checked, not verified facts. Do not enter personal or confidential data."
+msgstr "این کادر جست‌وجو را باز می‌کند. گفت‌وگوی هوش مصنوعی صفحهٔ جداگانه‌ای است؛ پاسخ‌های آن پیش‌نویس‌اند و نقل‌قول‌های منبعشان بررسی می‌شود، نه اینکه واقعیت تأییدشده باشند. اطلاعات شخصی یا محرمانه وارد نکنید."
+
+msgid "Workspace context"
+msgstr "زمینهٔ فضای کاری"
+
+msgid "Workspace status"
+msgstr "وضعیت فضای کاری"
+
+# Marketplace UI V2
+
+msgid "A moderator reviews it"
+msgstr "یک ناظر آن را بررسی می‌کند"
+
+msgid "After approval it can be published"
+msgstr "پس از تأیید، امکان انتشار آن فراهم می‌شود"
+
+msgid "All products"
+msgstr "همهٔ محصولات"
+
+msgid "Apply"
+msgstr "اعمال"
+
+
+msgid "Breadcrumb"
+msgstr "مسیر صفحه"
+
+
+
+msgid "Create your product with a description and file"
+msgstr "محصول خود را با توضیحات و فایل ایجاد کنید"
+
+msgid "Digital file delivered only to entitled accounts"
+msgstr "فایل دیجیتال فقط به حساب‌های دارای مجوز تحویل داده می‌شود"
+
+msgid "Download digital file"
+msgstr "دریافت فایل دیجیتال"
+
+msgid "Editing an approved product sends it back to review before it can be published again."
+msgstr "ویرایش محصول تأییدشده، آن را پیش از انتشار دوباره به صف بررسی برمی‌گرداند."
+
+msgid "Every product is reviewed by a moderator before it is published."
+msgstr "هر محصول پیش از انتشار توسط یک ناظر بررسی می‌شود."
+
+
+msgid "Free first"
+msgstr "ابتدا رایگان‌ها"
+
+
+
+msgid "Latest moderation decision"
+msgstr "آخرین تصمیم نظارت"
+
+
+msgid "Newest"
+msgstr "جدیدترین"
+
+
+msgid "No products have been published yet."
+msgstr "هنوز محصولی منتشر نشده است."
+
+msgid "No products match your search"
+msgstr "محصولی با جست‌وجوی شما مطابقت ندارد"
+
+
+msgid "Not published yet"
+msgstr "هنوز منتشر نشده"
+
+
+msgid "Paid product"
+msgstr "محصول پولی"
+
+
+
+msgid "Price and availability"
+msgstr "قیمت و دسترس‌پذیری"
+
+msgid "Product status overview"
+msgstr "نمای کلی وضعیت محصولات"
+
+
+
+msgid "Purchasing is not available yet."
+msgstr "امکان خرید هنوز فراهم نیست."
+
+msgid "Reviewed by a moderator before publication"
+msgstr "پیش از انتشار توسط ناظر بررسی شده است"
+
+msgid "Sign in to check your access"
+msgstr "برای بررسی دسترسی وارد شوید"
+
+msgid "Sign in to submit a product"
+msgstr "برای ثبت محصول وارد شوید"
+
+msgid "Sort by"
+msgstr "مرتب‌سازی بر اساس"
+
+msgid "Submit a new product"
+msgstr "ثبت محصول جدید"
+
+msgid "The marketplace is open for its first creators. Submitted products are reviewed before they become publicly available."
+msgstr "بازار برای نخستین سازندگان باز است. محصولات ثبت‌شده پیش از نمایش عمومی بررسی می‌شوند."
+
+msgid "Title A–Z"
+msgstr "عنوان (الفبایی)"
+
+
+
+msgid "Waiting for a moderator."
+msgstr "در انتظار بررسی ناظر."
+
+msgid "Trust Infrastructure"
+msgstr "زیرساخت اعتماد"
+
+msgid "Explore a connected digital platform for knowledge, research and creation."
+msgstr "پلتفرمی دیجیتال و به‌هم‌پیوسته برای دانش، پژوهش و آفرینش را کاوش کنید."
+
+msgid "Discover Applications"
+msgstr "آشنایی با اپلیکیشن‌ها"
+
+msgid "About VORNEQ"
+msgstr "درباره VORNEQ"
+
+msgid "Application Explorer"
+msgstr "کاوش اپلیکیشن‌ها"
+
+msgid "Explore public destinations and your private workspace when signed in."
+msgstr "بخش‌های عمومی و در صورت ورود، فضای کاری خصوصی خود را کاوش کنید."
+
+msgid "AI Studio"
+msgstr "استودیوی هوش مصنوعی"
+
+msgid "AI features require separate authorization. This page does not start paid operations."
+msgstr "قابلیت‌های هوش مصنوعی به مجوز جداگانه نیاز دارند. این صفحه عملیات پولی را آغاز نمی‌کند."
+
+msgid "Availability not confirmed"
+msgstr "دسترسی تأیید نشده"
+
+msgid "Image Studio"
+msgstr "استودیوی تصویر"
+
+msgid "Voice Lab"
+msgstr "آزمایشگاه صدا"
+
+msgid "Check the application for current access and availability."
+msgstr "برای وضعیت دسترسی و قابلیت، خود اپلیکیشن را بررسی کنید."
+
+msgid "Trust Center"
+msgstr "مرکز اعتماد"
+
+msgid "Inspect sources and context. A citation is not a guarantee of truth."
+msgstr "منابع و زمینه را بررسی کنید. استناد تضمین درستی نیست."
+
+msgid "Platform Philosophy"
+msgstr "فلسفه پلتفرم"
+
+msgid "Our direction emphasizes user control, scoped authorization and inspectable evidence. Philosophy V4.1 remains a proposal, not a claim of completed features."
+msgstr "مسیر پیشنهادی ما بر کنترل کاربر، مجوز محدود و شواهد قابل بررسی تأکید دارد. فلسفه V4.1 هنوز پیشنهاد است، نه ادعای تکمیل قابلیت‌ها."
+
+msgid "Notes access restricted"
+msgstr "دسترسی به یادداشت‌ها محدود است"
+
+msgid "Your account requires an identity binding. Contact the platform administrator."
+msgstr "حساب شما به اتصال هویت نیاز دارد. با مدیر پلتفرم تماس بگیرید."
+
+msgid "Your bound identity is inactive. Contact the platform administrator."
+msgstr "هویت متصل شما غیرفعال است. با مدیر پلتفرم تماس بگیرید."
+
+msgid "You do not have access to this note."
+msgstr "شما به این یادداشت دسترسی ندارید."
+
+#: templates/base.html
+msgid "Back"
+msgstr "بازگشت"
+
+#: templates/base.html
+msgid "Go back to the previous page"
+msgstr "بازگشت به صفحهٔ قبل"
+
+#: templates/partials/_standalone_nav.html
+msgid "Choose language"
+msgstr "انتخاب زبان"
+
+#: templates/partials/_standalone_nav.html
+msgid "Open profile"
+msgstr "باز کردن نمایه"
+
+#: templates/partials/_standalone_nav.html
+msgid "Language"
+msgstr "زبان"
+
+#: templates/home/_rail.html
+msgid "Destinations"
+msgstr "مقصدها"
+
+#: templates/home/_bottom_nav.html
+msgid "Quick navigation"
+msgstr "پیمایش سریع"
+
+#: templates/home/v6
+msgid "A citation is not a guarantee of truth."
+msgstr "ارجاع، تضمینی برای درستی نیست."
+
+#: templates/home/v6
+msgid "AI chat · limited access"
+msgstr "گفت‌وگوی هوش مصنوعی · دسترسی محدود"
+
+#: templates/home/v6
+msgid "Account menu"
+msgstr "منوی حساب"
+
+#: templates/home/v6
+msgid "Account settings"
+msgstr "تنظیمات حساب"
+
+#: templates/home/v6
+msgid "Answers from cited public sources"
+msgstr "پاسخ از منابع عمومی مستند"
+
+#: templates/home/v6
+msgid "Applications"
+msgstr "برنامه‌ها"
+
+#: templates/home/v6
+msgid "Chat"
+msgstr "گفت‌وگو"
+
+#: templates/home/v6
+msgid "Controlled testing"
+msgstr "آزمایش کنترل‌شده"
+
+#: templates/home/v6
+msgid "Create"
+msgstr "ساختن"
+
+#: templates/home/v6
+msgid "Create and manage images"
+msgstr "ساخت و مدیریت تصویر"
+
+#: templates/home/v6
+msgid "Create image"
+msgstr "ساخت تصویر"
+
+#: templates/home/v6
+msgid "Ctrl + Enter to search"
+msgstr "Ctrl + Enter برای جست‌وجو"
+
+#: templates/home/v6
+msgid "Dark theme"
+msgstr "پوستهٔ تیره"
+
+#: templates/home/v6
+msgid "Get started"
+msgstr "شروع کنید"
+
+#: templates/home/v6
+msgid "Knowledge, media and products"
+msgstr "دانش، رسانه و محصولات"
+
+#: templates/home/v6
+msgid "Main navigation"
+msgstr "پیمایش اصلی"
+
+#: templates/home/v6
+msgid "More"
+msgstr "بیشتر"
+
+#: templates/home/v6
+msgid "New chat"
+msgstr "گفت‌وگوی تازه"
+
+#: templates/home/v6
+msgid "Not available yet"
+msgstr "هنوز در دسترس نیست"
+
+#: templates/home/v6
+msgid "Nothing here yet"
+msgstr "هنوز چیزی اینجا نیست"
+
+#: templates/home/v6
+msgid "Profile"
+msgstr "نمایه"
+
+#: templates/home/v6
+msgid "Recent work"
+msgstr "کارهای اخیر"
+
+#: templates/home/v6
+msgid "Search documents, products, sources or a topic…"
+msgstr "جست‌وجوی سند، محصول، منبع یا موضوع…"
+
+#: templates/home/v6
+msgid "Settings"
+msgstr "تنظیمات"
+
+#: templates/home/v6
+msgid "Spoken conversations"
+msgstr "گفت‌وگوی صوتی"
+
+#: templates/home/v6
+msgid "This box searches VORNEQ. AI chat opens separately; its answers are drafts, not verified facts."
+msgstr "این کادر در VORNEQ جست‌وجو می‌کند. گفت‌وگوی هوش مصنوعی جداگانه باز می‌شود؛ پاسخ‌های آن پیش‌نویس‌اند، نه واقعیت‌های راستی‌آزمایی‌شده."
+
+#: templates/home/v6
+msgid "This box searches VORNEQ. No AI answer is generated here."
+msgstr "این کادر در VORNEQ جست‌وجو می‌کند. اینجا هیچ پاسخ هوش مصنوعی تولید نمی‌شود."
+
+#: templates/home/v6
+msgid "Toggle sidebar"
+msgstr "باز و بسته کردن نوار کناری"
+
+#: templates/home/v6
+msgid "VORNEQ — Precision Digital Infrastructure"
+msgstr "VORNEQ — زیرساخت دیجیتال دقیق"
+
+#: templates/home/v6
+msgid "Voice"
+msgstr "صدا"
+
+#: templates/home/v6
+msgid "Welcome back"
+msgstr "خوش برگشتید"
+
+#: templates/home/v6
+msgid "What will you create today?"
+msgstr "امروز چه چیزی می‌خواهید بسازید؟"
+
+#: templates/home/v6
+msgid "Workspace"
+msgstr "فضای کار"
+
+#: templates/home/v6
+msgid "Workspace, documents and notes"
+msgstr "فضای کار، اسناد و یادداشت‌ها"
+
+#: templates/home/v6
+msgid "Your newest documents and notes will appear here."
+msgstr "تازه‌ترین اسناد و یادداشت‌های شما اینجا نمایش داده می‌شوند."
+
+#: templates/home/v6
+msgid "Your personal hub"
+msgstr "مرکز شخصی شما"
+
+#: templates/home/v6
+msgid "Your private work, shared only with people you choose."
+msgstr "کار خصوصی شما، فقط با افرادی که انتخاب می‌کنید."
+
+# UI-01 App Shell V8 (templates/shell/)
+msgid "Open navigation"
+msgstr "باز کردن پیمایش"
+
+msgid "Close navigation"
+msgstr "بستن پیمایش"
+
+msgid "Search or jump to…"
+msgstr "جست‌وجو یا رفتن به…"
+
+msgid "Theme"
+msgstr "پوسته"
+
+msgid "Light theme"
+msgstr "پوستهٔ روشن"
+
+msgid "System theme"
+msgstr "پوستهٔ سیستم"
+
+msgid "My area"
+msgstr "فضای من"
+
+msgid "Navigation"
+msgstr "پیمایش"
+
+msgid "AI assistant"
+msgstr "دستیار هوش مصنوعی"
+
+msgid "AI"
+msgstr "هوش مصنوعی"
+
+msgid "Command palette"
+msgstr "پالت فرمان"
+
+msgid "Type a page name…"
+msgstr "نام صفحه را بنویسید…"
+
+msgid "Search pages"
+msgstr "جست‌وجوی صفحه‌ها"
+
+msgid "Pages"
+msgstr "صفحه‌ها"
+
+msgid "No matching page."
+msgstr "صفحه‌ای پیدا نشد."
+
+msgid "App shell preview"
+msgstr "پیش‌نمایش قاب برنامه"
+
+msgid "Internal preview of the new application frame. Existing pages are unchanged."
+msgstr "پیش‌نمایش داخلی قاب جدید برنامه. صفحه‌های فعلی تغییری نکرده‌اند."
+
+msgid "Sidebar on large screens, drawer on small screens."
+msgstr "نوار کناری در صفحه‌های بزرگ، کشو در صفحه‌های کوچک."
+
+msgid "Open with the keyboard shortcut and move with the arrow keys."
+msgstr "با میان‌بُر صفحه‌کلید باز کنید و با کلیدهای جهت حرکت کنید."
+
+msgid "Uses the existing theme preference without flicker."
+msgstr "از تنظیم پوسته فعلی بدون پرش استفاده می‌کند."
+
+msgid "AI chat is a separate page. It drafts answers from cited public sources; you check the quotes."
+msgstr "گفت‌وگوی هوش مصنوعی صفحه‌ای جداگانه است. پاسخ‌های اولیه را بر پایه منابع عمومیِ مورد استناد تهیه می‌کند؛ بررسی نقل‌قول‌ها بر عهده شماست."
+
+msgid "Books, articles and other library items."
+msgstr "کتاب‌ها، مقاله‌ها و سایر منابع کتابخانه."
+
+msgid "Search VORNEQ, open your work and move between applications from one place."
+msgstr "در VORNEQ جست‌وجو کنید، کارهای خود را باز کنید و از یک محیط میان برنامه‌ها جابه‌جا شوید."
+
+msgid "Search finds records already in VORNEQ and links to them. It never writes an answer."
+msgstr "جست‌وجو اطلاعات موجود در VORNEQ را پیدا می‌کند و به آن‌ها پیوند می‌دهد. هیچ پاسخی تولید نمی‌کند."
+
+msgid "Search or AI chat?"
+msgstr "جست‌وجو یا گفت‌وگوی هوش مصنوعی؟"
+
+msgid "Continue your discovery journey."
+msgstr "مسیر کشف خود را ادامه دهید."
+
+msgid "Sign in to access your workspace, saved context, documents, notes, and identity-linked activity."
+msgstr "برای دسترسی به فضای کاری، زمینه‌های ذخیره‌شده، اسناد، یادداشت‌ها و فعالیت‌های مرتبط با هویت خود وارد شوید."
+
+msgid "Secure sign-in"
+msgstr "ورود امن"
+
+msgid "Your credentials are used only to authenticate your VORNEQ account."
+msgstr "اطلاعات ورود شما فقط برای احراز هویت حساب VORNEQ استفاده می‌شود."
+
+msgid "Use your email address or username and password."
+msgstr "از نشانی ایمیل یا نام کاربری و رمز عبور خود استفاده کنید."
+
+msgid "We couldn't sign you in"
+msgstr "ورود شما موفق نبود"
+
+msgid "New to VORNEQ?"
+msgstr "تازه با VORNEQ آشنا شده‌اید؟"
+
+msgid "Verify your email address to access your personal workspace."
+msgstr "برای دسترسی به فضای کاری شخصی، نشانی ایمیل خود را تأیید کنید."
+
+msgid "Grid"
+msgstr "شبکه‌ای"
+
+msgid "List"
+msgstr "فهرست"
+
+msgid "New Document"
+msgstr "سند جدید"
+
+msgid "Edit Document"
+msgstr "ویرایش سند"
+
+msgid "Create, organize, and collaborate on your private documents."
+msgstr "اسناد خصوصی خود را ایجاد و سازماندهی کنید و به اشتراک بگذارید."
+
+msgid "No documents yet."
+msgstr "هنوز سندی وجود ندارد."
+
+msgid "Search documents"
+msgstr "جستجوی اسناد"
+
+msgid "Back to Documents"
+msgstr "بازگشت به اسناد"
+
+msgid "Collaboration"
+msgstr "همکاری"
+
+msgid "Share access"
+msgstr "اشتراک دسترسی"
+
+msgid "Revoke access"
+msgstr "لغو دسترسی"
+
+msgid "No collaborators yet."
+msgstr "هنوز همکاری وجود ندارد."
+
+msgid "Share"
+msgstr "اشتراک‌گذاری"
+
+msgid "Revoke"
+msgstr "لغو"
+
+msgid "Comma-separated tags"
+msgstr "برچسب‌ها با ویرگول جدا شوند"
+
+msgid "Username"
+msgstr "نام کاربری"
+
+msgid "Role"
+msgstr "نقش"
+
+msgid "Editor"
+msgstr "ویرایشگر"
+
+msgid "Viewer"
+msgstr "بیننده"
+
+msgid "User not found."
+msgstr "کاربر یافت نشد."
+
+msgid "Search notes"
+msgstr "جستجوی یادداشت‌ها"
+
+msgid "No matching notes."
+msgstr "یادداشت مناسبی یافت نشد."
+
+
+msgid "Email status"
+msgstr "وضعیت ایمیل"
+
+
+msgid "Sending verification email..."
+msgstr "در حال ارسال ایمیل تأیید..."
+
+
+msgid "Unable to send the verification email. Please try again later."
+msgstr "ارسال ایمیل تأیید موفق نبود. لطفاً بعداً دوباره تلاش کنید."
+
+
+msgid "No new verification email was sent. Check the selected address or try again later."
+msgstr "ایمیل تأیید جدیدی ارسال نشد. نشانی انتخاب‌شده را بررسی کنید یا بعداً تلاش کنید."
+
+
+msgid "Choose an email address before sending verification."
+msgstr "پیش از ارسال تأییدیه، یک نشانی ایمیل انتخاب کنید."
+
+#: templates/home/v10
+msgid "Search, discover, create and continue your work in one workspace."
+msgstr "جست‌وجو کنید، کشف کنید، بیافرینید و کارهایتان را در یک فضای کاری یکپارچه ادامه دهید."
+
+#: templates/home/v10
+msgid "Continue your work"
+msgstr "ادامهٔ کارها"
+
+#: templates/home/v10
+msgid "All documents"
+msgstr "همهٔ اسناد"
+
+#: templates/home/v10
+msgid "All notes"
+msgstr "همهٔ یادداشت‌ها"
+
+#: templates/home/v10
+msgid "Sign in to see your recent documents and notes."
+msgstr "برای دیدن اسناد و یادداشت‌های اخیرتان وارد شوید."
+
+#: templates/home/v10
+msgid "Intelligence"
+msgstr "هوش"
+
+#: templates/home/v10
+msgid "Creation"
+msgstr "آفرینش"
+
+#: templates/home/v10
+msgid "Workspace and marketplace"
+msgstr "فضای کار و بازارچه"
+
+#. MUSIC-STUDIO-02A
+msgid "All projects"
+msgstr "همه پروژه‌ها"
+
+msgid "Ambient"
+msgstr "امبینت"
+
+msgid "Automation"
+msgstr "اتوماسیون"
+
+msgid "Bars"
+msgstr "میزان‌ها"
+
+msgid "Classical"
+msgstr "کلاسیک"
+
+msgid "Compose a new version"
+msgstr "ساخت نسخه جدید"
+
+msgid "Compose and save"
+msgstr "آهنگسازی و ذخیره"
+
+msgid "Create project"
+msgstr "ایجاد پروژه"
+
+msgid "Created"
+msgstr "ایجادشده"
+
+msgid "Delete permanently"
+msgstr "حذف دائمی"
+
+msgid "Delete project"
+msgstr "حذف پروژه"
+
+msgid "Drums"
+msgstr "درامز"
+
+msgid "Export"
+msgstr "خروجی"
+
+msgid "Fingerprint"
+msgstr "اثر انگشت"
+
+msgid "Generator"
+msgstr "تولیدکننده"
+
+msgid "Jazz"
+msgstr "جاز"
+
+msgid "Key"
+msgstr "گام"
+
+msgid "Length (quarters)"
+msgstr "طول (ضرب یک‌چهارم)"
+
+msgid "MIDI channel"
+msgstr "کانال MIDI"
+
+msgid "Meter"
+msgstr "میزان‌نما"
+
+msgid "Music Studio"
+msgstr "استودیو موسیقی"
+
+msgid "Music Studio — VORNEQ"
+msgstr "استودیو موسیقی — VORNEQ"
+
+msgid "Music project"
+msgstr "پروژه موسیقی"
+
+msgid "My music projects"
+msgstr "پروژه‌های موسیقی من"
+
+msgid "New project"
+msgstr "پروژه جدید"
+
+msgid "No music projects yet. Create your first one above."
+msgstr "هنوز پروژه موسیقی ندارید. نخستین پروژه را در بالا ایجاد کنید."
+
+msgid "No versions yet. Compose the first one."
+msgstr "هنوز نسخه‌ای وجود ندارد. نخستین نسخه را بسازید."
+
+msgctxt "music notes"
+msgid "Notes"
+msgstr "نت‌ها"
+
+msgid "Overview"
+msgstr "نمای کلی"
+
+msgid "Please enter a valid title (1–120 characters)."
+msgstr "لطفاً عنوانی معتبر وارد کنید (۱ تا ۱۲۰ نویسه)."
+
+msgid "Pop"
+msgstr "پاپ"
+
+msgid "Private projects. Every saved version is immutable and can be exported."
+msgstr "پروژه‌های خصوصی. هر نسخه ذخیره‌شده تغییرناپذیر است و قابل خروجی‌گرفتن است."
+
+msgid "Program"
+msgstr "برنامه (Program)"
+
+msgid "Project deleted."
+msgstr "پروژه حذف شد."
+
+msgid "Project saved."
+msgstr "پروژه ذخیره شد."
+
+msgid "Project settings"
+msgstr "تنظیمات پروژه"
+
+msgid "Project title"
+msgstr "عنوان پروژه"
+
+msgid "Projects"
+msgstr "پروژه‌ها"
+
+msgid "Renaming does not change files of versions already saved."
+msgstr "تغییر نام، فایل‌های نسخه‌های ذخیره‌شده را تغییر نمی‌دهد."
+
+msgid "Rights status: not verified — private export only."
+msgstr "وضعیت حقوق: تأییدنشده — فقط خروجی خصوصی."
+
+msgid "Save project"
+msgstr "ذخیره پروژه"
+
+msgid "Saved version"
+msgstr "نسخه ذخیره‌شده"
+
+msgid "Seed"
+msgstr "Seed"
+
+msgid "Style"
+msgstr "سبک"
+
+msgid "Tempo (BPM)"
+msgstr "تمپو (BPM)"
+
+msgid "The same settings and seed always produce the same piece."
+msgstr "تنظیمات و Seed یکسان همیشه همان قطعه را تولید می‌کنند."
+
+msgid "These settings cannot be composed. Please use fewer bars."
+msgstr "این تنظیمات قابل آهنگسازی نیست. لطفاً تعداد میزان‌ها را کمتر کنید."
+
+msgid "This permanently deletes the project, all versions and all exported files. Type the project title to confirm."
+msgstr "این کار پروژه، همه نسخه‌ها و همه فایل‌های خروجی را برای همیشه حذف می‌کند. برای تأیید، عنوان پروژه را بنویسید."
+
+msgid "This project has reached the maximum number of versions."
+msgstr "این پروژه به حداکثر تعداد نسخه رسیده است."
+
+msgid "This version contains data that %(format)s cannot represent without loss. Download V2 JSON to keep everything."
+msgstr "این نسخه داده‌هایی دارد که %(format)s بدون از دست رفتن اطلاعات قادر به نمایش آن‌ها نیست. برای حفظ همه داده‌ها V2 JSON را دریافت کنید."
+
+msgid "To delete, type the exact project title."
+msgstr "برای حذف، عنوان دقیق پروژه را بنویسید."
+
+msgid "Track"
+msgstr "ترک"
+
+msgid "Tracks"
+msgstr "ترک‌ها"
+
+msgid "V2 JSON keeps the complete score. MIDI and MusicXML are refused rather than silently dropping data they cannot represent (e.g. microtones or automation)."
+msgstr "V2 JSON کل قطعه را حفظ می‌کند. اگر MIDI یا MusicXML نتوانند داده‌ای (مثلاً ریزپرده یا اتوماسیون) را نمایش دهند، خروجی رد می‌شود و داده بی‌صدا حذف نمی‌شود."
+
+msgid "Version %(number)s saved."
+msgstr "نسخه %(number)s ذخیره شد."
+
+msgid "Version %(number)s"
+msgstr "نسخه %(number)s"
+
+msgid "Version history"
+msgstr "تاریخچه نسخه‌ها"
+
+msgid "You have reached the maximum number of music projects."
+msgstr "به حداکثر تعداد پروژه‌های موسیقی رسیده‌اید."
+
+msgid "stored"
+msgstr "ذخیره‌شده"
+
+msgid "Uses the built-in deterministic composer. Up to %(max_versions)s versions per project."
+msgstr "از آهنگساز قطعی داخلی استفاده می‌کند. حداکثر %(max_versions)s نسخه برای هر پروژه."
+
+msgid "%(counter)s of %(max_projects)s project"
+msgid_plural "%(counter)s of %(max_projects)s projects"
+msgstr[0] "%(counter)s از %(max_projects)s پروژه"
+msgstr[1] "%(counter)s از %(max_projects)s پروژه"
+
+msgid "%(counter)s version"
+msgid_plural "%(counter)s versions"
+msgstr[0] "%(counter)s نسخه"
+msgstr[1] "%(counter)s نسخه"
+
+#. MUSIC-STUDIO-02A review fixes
+msgid "Your music storage is full. Delete projects to free space."
+msgstr "فضای ذخیره‌سازی موسیقی شما پر است. برای آزادسازی فضا پروژه‌هایی را حذف کنید."
+
+msgid "Another music job is still running. Please try again in a moment."
+msgstr "یک کار موسیقی دیگر هنوز در حال اجراست. لطفاً کمی بعد دوباره تلاش کنید."
+
+msgid "This item cannot be opened"
+msgstr "این مورد قابل باز کردن نیست"
+
+msgid "The stored data failed its integrity check. Nothing was changed. The incident has been logged for the operators."
+msgstr "داده ذخیره‌شده در بررسی یکپارچگی رد شد. هیچ تغییری انجام نشد. این رخداد برای راهبران ثبت شده است."
+
+msgid "Storage used: %(used)s of %(limit)s"
+msgstr "فضای استفاده‌شده: %(used)s از %(limit)s"
+
+#. MUSIC-STUDIO-02A FIX-05
+msgid "The music job was stopped"
+msgstr "کار موسیقی متوقف شد"
+
+msgid "It took too long or lost its connection. Nothing was saved. Please try again."
+msgstr "بیش از حد طول کشید یا اتصال آن قطع شد. چیزی ذخیره نشد. لطفاً دوباره تلاش کنید."
+
+msgid "Music Studio is busy"
+msgstr "استودیو موسیقی مشغول است"
+
+msgid "This score is too large to open here"
+msgstr "این قطعه برای باز شدن در اینجا بیش از حد بزرگ است"
+
+msgid "It exceeds the memory budget of a single music job on this server. Nothing was changed."
+msgstr "از سقف حافظه یک کار موسیقی روی این سرور بیشتر است. هیچ تغییری انجام نشد."

@@ -1,0 +1,14 @@
+{% extends "shell/app_base.html" %}
+{% load static i18n %}
+{% block title %}{% trans "Music Studio" %}{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'music_studio/studio.css' %}">{% endblock %}
+{% block body_class %}vq-music-studio{% endblock %}
+{% block content %}
+<section class="ms" aria-labelledby="ms-title">
+    <a class="ms__back" href="{% url 'music_studio:list' %}">{% trans "All projects" %}</a>
+    <div class="ms-card ms-danger" role="alert">
+        <h1 id="ms-title">{% trans "This item cannot be opened" %}</h1>
+        <p class="ms__sub">{% trans "The stored data failed its integrity check. Nothing was changed. The incident has been logged for the operators." %}</p>
+    </div>
+</section>
+{% endblock %}

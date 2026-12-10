@@ -1,0 +1,3219 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: VORNEQ\n"
+"Language: de\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "About this product"
+msgstr "Über dieses Produkt"
+
+msgid "Account"
+msgstr "Konto"
+
+msgid "Account Inactive"
+msgstr "Konto inaktiv"
+
+msgid "Across VORNEQ"
+msgstr "In VORNEQ"
+
+msgid "Active connections"
+msgstr "Aktive Verbindungen"
+
+msgid "Add Email"
+msgstr "E-Mail hinzufügen"
+
+msgid "Add Email Address"
+msgstr "E-Mail-Adresse hinzufügen"
+
+msgid "All"
+msgstr "Alle"
+
+msgid "Allowed image formats: JPG, JPEG, PNG and WebP."
+msgstr "Erlaubte Bildformate: JPG, JPEG, PNG und WebP."
+
+msgid "Allowed product formats: PDF, ZIP, MP3, WAV and EPUB."
+msgstr "Erlaubte Produktformate: PDF, ZIP, MP3, WAV und EPUB."
+
+msgid "Already have an account? Sign in"
+msgstr "Sie haben bereits ein Konto? Anmelden"
+
+msgid "Approve, reject, or request changes."
+msgstr "Genehmigen, ablehnen oder Änderungen anfordern."
+
+msgid "Approved"
+msgstr "Genehmigt"
+
+msgid "Are you sure you want to sign out of your VORNEQ account?"
+msgstr "Möchten Sie sich wirklich von Ihrem VORNEQ-Konto abmelden?"
+
+msgid "Article"
+msgstr "Artikel"
+
+msgid "Articles"
+msgstr "Artikel"
+
+msgid "Artwork"
+msgstr "Kunstwerk"
+
+msgid "Audio"
+msgstr "Audio"
+
+msgid "Audio product"
+msgstr "Audioprodukt"
+
+msgid "Audio results"
+msgstr "Audioergebnisse"
+
+msgid "Authentication Error"
+msgstr "Authentifizierungsfehler"
+
+msgid "Author"
+msgstr "Autor"
+
+msgid "Back to Home"
+msgstr "Zurück zur Startseite"
+
+msgid "Back to Library"
+msgstr "Zurück zur Bibliothek"
+
+msgid "Back to Marketplace"
+msgstr "Zurück zum Marktplatz"
+
+msgid "Back to Sign In"
+msgstr "Zurück zur Anmeldung"
+
+msgid "Book"
+msgstr "Buch"
+
+msgid "Books"
+msgstr "Bücher"
+
+msgid "Browse Library"
+msgstr "Bibliothek durchsuchen"
+
+msgid "Browse more products"
+msgstr "Weitere Produkte ansehen"
+
+msgid "By"
+msgstr "Von"
+
+msgid "Cancel"
+msgstr "Abbrechen"
+
+msgid "Category"
+msgstr "Kategorie"
+
+msgid "Change Password"
+msgstr "Passwort ändern"
+
+msgid "Change Your Password"
+msgstr "Passwort ändern"
+
+msgid "Changes requested"
+msgstr "Änderungen angefordert"
+
+msgid "Changes were requested from the seller."
+msgstr "Vom Verkäufer wurden Änderungen angefordert."
+
+msgid "Check Your Email"
+msgstr "E-Mail prüfen"
+
+msgid "Choose a strong password for your VORNEQ account."
+msgstr "Wählen Sie ein starkes Passwort für Ihr VORNEQ-Konto."
+
+msgid "Clear filters"
+msgstr "Filter zurücksetzen"
+
+msgid "Clear search"
+msgstr "Suche löschen"
+
+msgid "Comma-separated tags"
+msgstr "Durch Kommas getrennte Schlagwörter"
+
+msgid "Complete Sign Up"
+msgstr "Registrierung abschließen"
+
+msgid "Complete Your Sign Up"
+msgstr "Registrierung abschließen"
+
+msgid "Confirm"
+msgstr "Bestätigen"
+
+msgid "Confirm Email"
+msgstr "E-Mail bestätigen"
+
+msgid "Confirm Email Address"
+msgstr "E-Mail-Adresse bestätigen"
+
+msgid "Confirm that you want to connect this external account to your VORNEQ account."
+msgstr "Bestätigen Sie, dass Sie dieses externe Konto mit Ihrem VORNEQ-Konto verbinden möchten."
+
+msgid "Confirm to continue signing in with the selected provider."
+msgstr "Bestätigen Sie, um die Anmeldung mit dem ausgewählten Anbieter fortzusetzen."
+
+msgid "Connect Account"
+msgstr "Konto verbinden"
+
+msgid "Connected Accounts"
+msgstr "Verbundene Konten"
+
+msgid "Continue"
+msgstr "Weiter"
+
+msgid "Continue with External Account"
+msgstr "Mit externem Konto fortfahren"
+
+msgid "Course"
+msgstr "Kurs"
+
+msgid "Create Product"
+msgstr "Produkt erstellen"
+
+msgid "Create Your Account"
+msgstr "Konto erstellen"
+
+msgid "Create a password to sign in with your account credentials."
+msgstr "Erstellen Sie ein Passwort, um sich mit Ihren Kontodaten anzumelden."
+
+msgid "Create new product"
+msgstr "Neues Produkt erstellen"
+
+msgid "Create your first product and submit it for review."
+msgstr "Erstellen Sie Ihr erstes Produkt und reichen Sie es zur Prüfung ein."
+
+msgid "Created at"
+msgstr "Erstellt am"
+
+msgid "Curated from the latest"
+msgstr "Aus den neuesten Inhalten ausgewählt"
+
+msgid "Current email addresses"
+msgstr "Aktuelle E-Mail-Adressen"
+
+msgid "Decision"
+msgstr "Entscheidung"
+
+msgid "Description is required."
+msgstr "Eine Beschreibung ist erforderlich."
+
+msgid "Digital file"
+msgstr "Digitale Datei"
+
+msgid "Digital file cannot exceed 100 MB."
+msgstr "Die digitale Datei darf 100 MB nicht überschreiten."
+
+msgid "Digital product"
+msgstr "Digitales Produkt"
+
+msgid "Disconnect Selected Account"
+msgstr "Ausgewähltes Konto trennen"
+
+msgid "Discover"
+msgstr "Entdecken"
+
+msgid "Discover approved digital products from independent creators on VORNEQ."
+msgstr "Entdecken Sie geprüfte digitale Produkte unabhängiger Anbieter auf VORNEQ."
+
+msgid "Discover approved digital products, courses, templates, audio, software, and more from independent creators."
+msgstr "Entdecken Sie geprüfte digitale Produkte, Kurse, Vorlagen, Audio, Software und mehr von unabhängigen Anbietern."
+
+msgid "Discover books, articles, audio, documents, and digital products with VORNEQ."
+msgstr "Entdecken Sie Bücher, Artikel, Audio, Dokumente und digitale Produkte mit VORNEQ."
+
+msgid "Discover knowledge across formats."
+msgstr "Wissen in verschiedenen Formaten entdecken."
+
+msgid "Discovery results"
+msgstr "Entdeckungsergebnisse"
+
+msgid "Do not expose digital_file.url in public templates."
+msgstr "digital_file.url darf in öffentlichen Vorlagen nicht offengelegt werden."
+
+msgid "Document"
+msgstr "Dokument"
+
+msgid "Documents"
+msgstr "Dokumente"
+
+msgid "Don't have an account? Sign up"
+msgstr "Noch kein Konto? Registrieren"
+
+msgid "E-book"
+msgstr "E-Book"
+
+msgid "Edit"
+msgstr "Bearbeiten"
+
+msgid "Edit Product"
+msgstr "Produkt bearbeiten"
+
+msgid "Email"
+msgstr "E-Mail"
+
+msgid "Email Addresses"
+msgstr "E-Mail-Adressen"
+
+msgid "Empty"
+msgstr "Leer"
+
+msgid "Enter your current password and choose a new one."
+msgstr "Geben Sie Ihr aktuelles Passwort ein und wählen Sie ein neues."
+
+msgid "Enter your email address and we'll send you a link to reset your password."
+msgstr "Geben Sie Ihre E-Mail-Adresse ein. Wir senden Ihnen einen Link zum Zurücksetzen des Passworts."
+
+msgid "Explore books, articles, documents, and audio from the VORNEQ knowledge repository."
+msgstr "Entdecken Sie Bücher, Artikel, Dokumente und Audio im Wissensarchiv von VORNEQ."
+
+msgid "Explore books, articles, documents, and audio in the VORNEQ library."
+msgstr "Entdecken Sie Bücher, Artikel, Dokumente und Audio in der VORNEQ-Bibliothek."
+
+msgid "Featured discoveries"
+msgstr "Empfohlene Entdeckungen"
+
+msgid "Filter by category"
+msgstr "Nach Kategorie filtern"
+
+msgid "Filter by content type"
+msgstr "Nach Inhaltstyp filtern"
+
+msgid "Filtered discoveries"
+msgstr "Gefilterte Entdeckungen"
+
+msgid "For creators"
+msgstr "Für Anbieter"
+
+msgid "Forgot your password?"
+msgstr "Passwort vergessen?"
+
+msgid "Free"
+msgstr "Kostenlos"
+
+msgid "Full description"
+msgstr "Vollständige Beschreibung"
+
+msgid "Have something to publish?"
+msgstr "Möchten Sie etwas veröffentlichen?"
+
+msgid "Home"
+msgstr "Startseite"
+
+msgid "Invalid Reset Link"
+msgstr "Ungültiger Link zum Zurücksetzen"
+
+msgid "JPG, PNG or WebP. Maximum size: 10 MB."
+msgstr "JPG, PNG oder WebP. Maximale Größe: 10 MB."
+
+msgid "Join VORNEQ to explore, curate, and share knowledge."
+msgstr "Werden Sie Teil von VORNEQ, um Wissen zu entdecken, zu kuratieren und zu teilen."
+
+msgid "Knowledge Discovery Platform"
+msgstr "Plattform zur Wissensentdeckung"
+
+msgid "Knowledge, discovered."
+msgstr "Wissen, entdeckt."
+
+msgid "Latest Audio"
+msgstr "Neueste Audioinhalte"
+
+msgid "Latest discoveries"
+msgstr "Neueste Entdeckungen"
+
+msgid "Library"
+msgstr "Bibliothek"
+
+msgid "Library pagination"
+msgstr "Seitennavigation der Bibliothek"
+
+msgid "Listen"
+msgstr "Anhören"
+
+msgid "Make Primary"
+msgstr "Als primär festlegen"
+
+msgid "Manage All Products"
+msgstr "Alle Produkte verwalten"
+
+msgid "Manage Email"
+msgstr "E-Mail verwalten"
+
+msgid "Manage the email addresses connected to your account."
+msgstr "Verwalten Sie die mit Ihrem Konto verbundenen E-Mail-Adressen."
+
+msgid "Manage your products and submit new work for review."
+msgstr "Verwalten Sie Ihre Produkte und reichen Sie neue Inhalte zur Prüfung ein."
+
+msgid "Marketplace"
+msgstr "Marktplatz"
+
+msgid "Moderation"
+msgstr "Moderation"
+
+msgid "Moderator"
+msgstr "Moderator"
+
+msgid "My products"
+msgstr "Meine Produkte"
+
+msgid "New and edited products remain here until a moderator reviews them."
+msgstr "Neue und bearbeitete Produkte bleiben hier, bis sie geprüft wurden."
+
+msgid "New and edited products return to the moderation queue before publication."
+msgstr "Neue und bearbeitete Produkte werden vor der Veröffentlichung erneut geprüft."
+
+msgid "Next"
+msgstr "Weiter"
+
+msgid "No approved products have been published yet."
+msgstr "Es wurden noch keine genehmigten Produkte veröffentlicht."
+
+msgid "No audio has been published yet."
+msgstr "Es wurden noch keine Audioinhalte veröffentlicht."
+
+msgid "No email address is currently registered for this account."
+msgstr "Für dieses Konto ist derzeit keine E-Mail-Adresse registriert."
+
+msgid "No external accounts are currently connected."
+msgstr "Derzeit sind keine externen Konten verbunden."
+
+msgid "No library items found"
+msgstr "Keine Bibliothekseinträge gefunden"
+
+msgid "No products found"
+msgstr "Keine Produkte gefunden"
+
+msgid "No results found"
+msgstr "Keine Ergebnisse gefunden"
+
+msgid "Nothing matched"
+msgstr "Keine Übereinstimmung"
+
+msgid "Open seller dashboard"
+msgstr "Verkäufer-Dashboard öffnen"
+
+msgid "Optional score from 1 to 10"
+msgstr "Optionale Bewertung von 1 bis 10"
+
+msgid "Optional score from 1 to 10."
+msgstr "Optionale Bewertung von 1 bis 10."
+
+msgid "Other"
+msgstr "Sonstiges"
+
+msgid "PDF, ZIP, MP3, WAV or EPUB. Maximum size: 100 MB."
+msgstr "PDF, ZIP, MP3, WAV oder EPUB. Maximale Größe: 100 MB."
+
+msgid "Page %(current)s of %(total)s"
+msgstr "Seite %(current)s von %(total)s"
+
+msgid "Pagination"
+msgstr "Seitennavigation"
+
+msgid "Password Changed"
+msgstr "Passwort geändert"
+
+msgid "Password Reset Successful"
+msgstr "Passwort erfolgreich zurückgesetzt"
+
+msgid "Pending review"
+msgstr "Prüfung ausstehend"
+
+msgid "Please confirm that %(email)s is your email address."
+msgstr "Bitte bestätigen Sie, dass %(email)s Ihre E-Mail-Adresse ist."
+
+msgid "Please explain why the product was rejected or what changes are required."
+msgstr "Bitte erklären Sie, warum das Produkt abgelehnt wurde oder welche Änderungen erforderlich sind."
+
+msgid "Previous"
+msgstr "Zurück"
+
+msgid "Price"
+msgstr "Preis"
+
+msgid "Price cannot be negative."
+msgstr "Der Preis darf nicht negativ sein."
+
+msgid "Price is required."
+msgstr "Ein Preis ist erforderlich."
+
+msgid "Primary"
+msgstr "Primär"
+
+msgid "Product"
+msgstr "Produkt"
+
+msgid "Product Review Queue"
+msgstr "Produkt-Prüfwarteschlange"
+
+msgid "Product image"
+msgstr "Produktbild"
+
+msgid "Product image cannot exceed 10 MB."
+msgstr "Das Produktbild darf 10 MB nicht überschreiten."
+
+msgid "Product review"
+msgstr "Produktprüfung"
+
+msgid "Product reviews"
+msgstr "Produktprüfungen"
+
+msgid "Products"
+msgstr "Produkte"
+
+msgid "Protected product file. Do not expose digital_file.url in public templates."
+msgstr "Geschützte Produktdatei. digital_file.url darf in öffentlichen Vorlagen nicht offengelegt werden."
+
+msgid "Published"
+msgstr "Veröffentlicht"
+
+msgid "Published at"
+msgstr "Veröffentlicht am"
+
+msgid "Quality score"
+msgstr "Qualitätsbewertung"
+
+msgid "Re-send Verification"
+msgstr "Bestätigung erneut senden"
+
+msgid "Read"
+msgstr "Lesen"
+
+msgid "Read PDF"
+msgstr "PDF lesen"
+
+msgid "Rejected"
+msgstr "Abgelehnt"
+
+msgid "Remove"
+msgstr "Entfernen"
+
+msgid "Request a new reset link"
+msgstr "Neuen Link anfordern"
+
+msgid "Reset Link Sent"
+msgstr "Link zum Zurücksetzen gesendet"
+
+msgid "Reset Password"
+msgstr "Passwort zurücksetzen"
+
+msgid "Reset Your Password"
+msgstr "Passwort zurücksetzen"
+
+msgid "Reset discovery"
+msgstr "Entdeckung zurücksetzen"
+
+msgid "Results for “%(query)s”"
+msgstr "Ergebnisse für „%(query)s“"
+
+msgid "Review and manage external services connected to your account."
+msgstr "Prüfen und verwalten Sie externe Dienste, die mit Ihrem Konto verbunden sind."
+
+msgid "Review in Django Admin"
+msgstr "In Django Admin prüfen"
+
+msgid "Review notes"
+msgstr "Prüfnotizen"
+
+msgid "Review status"
+msgstr "Prüfstatus"
+
+msgid "Review the required details to finish creating your account."
+msgstr "Prüfen Sie die erforderlichen Angaben, um Ihr Konto fertig einzurichten."
+
+msgid "Reviewed at"
+msgstr "Geprüft am"
+
+msgid "Save and Submit for Review"
+msgstr "Speichern und zur Prüfung einreichen"
+
+msgid "Score must be between 1 and 10."
+msgstr "Die Bewertung muss zwischen 1 und 10 liegen."
+
+msgid "Search"
+msgstr "Suchen"
+
+msgid "Search VORNEQ"
+msgstr "VORNEQ durchsuchen"
+
+msgid "Search and filter products"
+msgstr "Produkte suchen und filtern"
+
+msgid "Search books, articles, documents, and audio…"
+msgstr "Bücher, Artikel, Dokumente und Audio durchsuchen…"
+
+msgid "Search books, articles, documents, audio, and digital products from one place."
+msgstr "Durchsuchen Sie Bücher, Artikel, Dokumente, Audio und digitale Produkte an einem Ort."
+
+msgid "Search library"
+msgstr "Bibliothek durchsuchen"
+
+msgid "Search marketplace"
+msgstr "Marktplatz durchsuchen"
+
+msgid "Search products…"
+msgstr "Produkte suchen…"
+
+msgid "Search, explore, and connect knowledge across formats."
+msgstr "Wissen formatübergreifend suchen, entdecken und verbinden."
+
+msgid "Security"
+msgstr "Sicherheit"
+
+msgid "Seller"
+msgstr "Verkäufer"
+
+msgid "Seller Dashboard"
+msgstr "Verkäufer-Dashboard"
+
+msgid "Send Reset Link"
+msgstr "Link zum Zurücksetzen senden"
+
+msgid "Separate tags with commas."
+msgstr "Schlagwörter mit Kommas trennen."
+
+msgid "Set New Password"
+msgstr "Neues Passwort festlegen"
+
+msgid "Set Password"
+msgstr "Passwort festlegen"
+
+msgid "Set a Password"
+msgstr "Passwort festlegen"
+
+msgid "Short description"
+msgstr "Kurzbeschreibung"
+
+msgid "Sign In"
+msgstr "Anmelden"
+
+msgid "Sign Out"
+msgstr "Abmelden"
+
+msgid "Sign Up"
+msgstr "Registrieren"
+
+msgid "Sign Up Closed"
+msgstr "Registrierung geschlossen"
+
+msgid "Sign in"
+msgstr "Anmelden"
+
+msgid "Sign in to sell on VORNEQ"
+msgstr "Anmelden, um auf VORNEQ zu verkaufen"
+
+msgid "Sign out"
+msgstr "Abmelden"
+
+msgid "Site header"
+msgstr "Seitenkopf"
+
+msgid "Skip to main content"
+msgstr "Zum Hauptinhalt springen"
+
+msgid "Slug"
+msgstr "Slug"
+
+msgid "Social Account Login"
+msgstr "Anmeldung mit externem Konto"
+
+msgid "Software"
+msgstr "Software"
+
+msgid "Status:"
+msgstr "Status:"
+
+msgid "Submitted"
+msgstr "Eingereicht"
+
+msgid "Submitted products are reviewed before they become publicly available."
+msgstr "Eingereichte Produkte werden geprüft, bevor sie öffentlich verfügbar sind."
+
+msgid "Tags"
+msgstr "Schlagwörter"
+
+msgid "Template"
+msgstr "Vorlage"
+
+msgid "The audio file is not available for this item."
+msgstr "Für diesen Eintrag ist keine Audiodatei verfügbar."
+
+msgid "The external sign-in flow could not be completed. You can try again or use the standard sign-in form."
+msgstr "Die externe Anmeldung konnte nicht abgeschlossen werden. Versuchen Sie es erneut oder nutzen Sie die normale Anmeldung."
+
+msgid "The full text for this library item is not available yet."
+msgstr "Der vollständige Text dieses Bibliothekseintrags ist noch nicht verfügbar."
+
+msgid "The password reset link is invalid or has expired. Please request a new one."
+msgstr "Der Link zum Zurücksetzen des Passworts ist ungültig oder abgelaufen. Bitte fordern Sie einen neuen an."
+
+msgid "The product is publicly visible only when it is both approved and published."
+msgstr "Das Produkt ist nur öffentlich sichtbar, wenn es genehmigt und veröffentlicht ist."
+
+msgid "The product was approved. It can now be published by an administrator."
+msgstr "Das Produkt wurde genehmigt und kann nun von einem Administrator veröffentlicht werden."
+
+msgid "The product was rejected."
+msgstr "Das Produkt wurde abgelehnt."
+
+msgid "The review queue is empty"
+msgstr "Die Prüfwarteschlange ist leer"
+
+msgid "There are currently no products waiting for moderation."
+msgstr "Derzeit warten keine Produkte auf eine Prüfung."
+
+msgid "There are no published library items yet."
+msgstr "Es gibt noch keine veröffentlichten Bibliothekseinträge."
+
+msgid "This account is currently inactive. Please contact support if you believe this is an error."
+msgstr "Dieses Konto ist derzeit inaktiv. Bitte kontaktieren Sie den Support, wenn Sie einen Fehler vermuten."
+
+msgid "This email confirmation link is invalid or has expired."
+msgstr "Dieser E-Mail-Bestätigungslink ist ungültig oder abgelaufen."
+
+msgid "Title"
+msgstr "Titel"
+
+msgid "Title is required."
+msgstr "Ein Titel ist erforderlich."
+
+msgid "Try Again"
+msgstr "Erneut versuchen"
+
+msgid "Try a different search term or category."
+msgstr "Versuchen Sie einen anderen Suchbegriff oder eine andere Kategorie."
+
+msgid "Try adjusting your keywords or choosing a different content type."
+msgstr "Passen Sie Ihre Suchbegriffe an oder wählen Sie einen anderen Inhaltstyp."
+
+msgid "Try another keyword or clear the current search."
+msgstr "Versuchen Sie ein anderes Stichwort oder löschen Sie die aktuelle Suche."
+
+msgid "Unverified"
+msgstr "Nicht bestätigt"
+
+msgid "Updated"
+msgstr "Aktualisiert"
+
+msgid "Updated at"
+msgstr "Aktualisiert am"
+
+msgid "VORNEQ — Knowledge Discovery Platform"
+msgstr "VORNEQ — Plattform zur Wissensentdeckung"
+
+msgid "Verification Sent"
+msgstr "Bestätigung gesendet"
+
+msgid "Verified"
+msgstr "Bestätigt"
+
+msgid "Verify Your Email"
+msgstr "E-Mail bestätigen"
+
+msgid "Version"
+msgstr "Version"
+
+msgid "View"
+msgstr "Ansehen"
+
+msgid "View all products"
+msgstr "Alle Produkte ansehen"
+
+msgid "View details"
+msgstr "Details ansehen"
+
+msgid "We're sorry, but new registrations are currently closed. Please check back later."
+msgstr "Neue Registrierungen sind derzeit geschlossen. Bitte versuchen Sie es später erneut."
+
+msgid "We've sent a verification link to your email address. Please check your inbox and follow the link to complete your registration."
+msgstr "Wir haben einen Bestätigungslink an Ihre E-Mail-Adresse gesendet. Prüfen Sie Ihren Posteingang und folgen Sie dem Link, um die Registrierung abzuschließen."
+
+msgid "We've sent you a link to reset your password. Please check your email and follow the instructions."
+msgstr "Wir haben Ihnen einen Link zum Zurücksetzen des Passworts gesendet. Prüfen Sie Ihre E-Mail und folgen Sie den Anweisungen."
+
+msgid "Welcome back. Sign in to continue your discovery journey."
+msgstr "Willkommen zurück. Melden Sie sich an, um Ihre Entdeckungsreise fortzusetzen."
+
+msgid "Write moderation notes..."
+msgstr "Prüfnotizen schreiben..."
+
+msgid "You have not submitted any products yet"
+msgstr "Sie haben noch keine Produkte eingereicht"
+
+msgid "Your browser does not support the audio element."
+msgstr "Ihr Browser unterstützt das Audioelement nicht."
+
+msgid "Your changes were saved. The product has been returned to the review queue."
+msgstr "Ihre Änderungen wurden gespeichert. Das Produkt wurde wieder in die Prüfwarteschlange gestellt."
+
+# Homepage + Profile additions (formal German)
+
+msgid "%(counter)s result"
+msgid_plural "%(counter)s results"
+msgstr[0] "%(counter)s Ergebnis"
+msgstr[1] "%(counter)s Ergebnisse"
+
+msgid "Knowledge without borders"
+msgstr "Wissen ohne Grenzen"
+
+msgid "The Global"
+msgstr "Global"
+
+msgid "Knowledge"
+msgstr "Wissen"
+
+msgid "Platform"
+msgstr "Plattform"
+
+msgid "Books, articles, documents, audio, and digital products — all in one place."
+msgstr "Bücher, Artikel, Dokumente, Audioinhalte und digitale Produkte — alles an einem Ort."
+
+msgid "Search books, articles, audio, documents, and more…"
+msgstr "Durchsuchen Sie Bücher, Artikel, Audioinhalte, Dokumente und mehr…"
+
+msgid "Search across VORNEQ"
+msgstr "VORNEQ durchsuchen"
+
+msgid "Suggested topics"
+msgstr "Vorgeschlagene Themen"
+
+msgid "Climate change"
+msgstr "Klimawandel"
+
+msgid "Artificial intelligence"
+msgstr "Künstliche Intelligenz"
+
+msgid "Mental health"
+msgstr "Psychische Gesundheit"
+
+msgid "Sustainable cities"
+msgstr "Nachhaltige Städte"
+
+msgid "Productivity"
+msgstr "Produktivität"
+
+msgid "A unified knowledge ecosystem"
+msgstr "Ein einheitliches Wissensökosystem"
+
+msgid "One world. One platform."
+msgstr "Eine Welt. Eine Plattform."
+
+msgid "Built for real scale"
+msgstr "Für reale Skalierung ausgelegt"
+
+msgid "Credibility comes from what exists, not invented numbers."
+msgstr "Glaubwürdigkeit entsteht durch das, was tatsächlich vorhanden ist — nicht durch erfundene Zahlen."
+
+msgid "Public scale metrics and verified ecosystem partners will appear here when production data and relationships are available."
+msgstr "Öffentliche Skalierungskennzahlen und verifizierte Ökosystempartner werden hier angezeigt, sobald reale Produktionsdaten und entsprechende Beziehungen vorliegen."
+
+msgid "Knowledge resources"
+msgstr "Wissensressourcen"
+
+msgid "Global users"
+msgstr "Nutzer weltweit"
+
+msgid "Countries"
+msgstr "Länder"
+
+msgid "Verified partners"
+msgstr "Verifizierte Partner"
+
+msgid "Explore VORNEQ"
+msgstr "VORNEQ erkunden"
+
+msgid "More than search. One connected application ecosystem."
+msgstr "Mehr als Suche. Ein vernetztes Anwendungsökosystem."
+
+msgid "Installed VORNEQ apps are discovered from the canonical Platform Registry rather than hard-coded into the homepage."
+msgstr "Installierte VORNEQ-Apps werden über die kanonische Platform Registry erkannt und nicht fest in die Startseite einprogrammiert."
+
+msgid "Search and explore knowledge across supported formats using VORNEQ's current unified retrieval layer."
+msgstr "Durchsuchen und erkunden Sie Wissen in unterstützten Formaten mit der aktuellen einheitlichen Retrieval-Schicht von VORNEQ."
+
+msgid "Start exploring"
+msgstr "Erkundung starten"
+
+msgid "Installed platform app · %(slug)s"
+msgstr "Installierte Plattform-App · %(slug)s"
+
+msgid "Open in Workspace"
+msgstr "Im Workspace öffnen"
+
+msgid "Apps"
+msgstr "Apps"
+
+msgid "No installable platform apps are currently registered."
+msgstr "Derzeit sind keine installierbaren Plattform-Apps registriert."
+
+msgid "Open Launcher"
+msgstr "Launcher öffnen"
+
+msgid "Build on VORNEQ"
+msgstr "Auf VORNEQ aufbauen"
+
+msgid "A platform with explicit boundaries."
+msgstr "Eine Plattform mit klar definierten Grenzen."
+
+msgid "The homepage reflects the current reviewed platform contract and does not present future capabilities as implemented APIs."
+msgstr "Die Startseite bildet den aktuell geprüften Plattformvertrag ab und stellt zukünftige Capabilities nicht als bereits implementierte APIs dar."
+
+msgid "Stable for current development"
+msgstr "Stabil für die aktuelle Entwicklung"
+
+msgid "Apps, Registry, Launcher & Workspace"
+msgstr "Apps, Registry, Launcher & Workspace"
+
+msgid "Deploy-time app manifests, canonical registry metadata, localized route contribution, Launcher discovery, Workspace context, Identity and Artifact foundations."
+msgstr "App-Manifeste zur Bereitstellungszeit, kanonische Registry-Metadaten, lokalisierte Routenbeiträge, Launcher-Erkennung, Workspace-Kontext sowie Identity- und Artifact-Grundlagen."
+
+msgid "Experimental"
+msgstr "Experimentell"
+
+msgid "Capability discovery"
+msgstr "Capability-Erkennung"
+
+msgid "Capability strings are descriptive discovery metadata only. They do not execute code, grant permissions, or authorize cross-app access."
+msgstr "Capability-Strings sind ausschließlich beschreibende Discovery-Metadaten. Sie führen keinen Code aus, vergeben keine Berechtigungen und autorisieren keinen appübergreifenden Zugriff."
+
+msgid "Future contract"
+msgstr "Künftiger Plattformvertrag"
+
+msgid "Executable providers & integrations"
+msgstr "Ausführbare Provider und Integrationen"
+
+msgid "Executable capabilities, search providers, notifications, external integrations, and other provider contracts require separate versioned design and review."
+msgstr "Ausführbare Capabilities, Suchanbieter, Benachrichtigungen, externe Integrationen und weitere Provider-Verträge erfordern eine separate, versionierte Ausarbeitung und Prüfung."
+
+msgid "Search results"
+msgstr "Suchergebnisse"
+
+msgid "No matches"
+msgstr "Keine Übereinstimmungen"
+
+msgid "Try adjusting your keywords or content type."
+msgstr "Passen Sie Ihre Suchbegriffe oder den Inhaltstyp an."
+
+msgid "The Global Knowledge Platform"
+msgstr "Die globale Wissensplattform"
+
+msgid "Discover knowledge, explore VORNEQ apps, and build on an open platform for connected knowledge."
+msgstr "Entdecken Sie Wissen, erkunden Sie VORNEQ-Apps und bauen Sie auf einer offenen Plattform für vernetztes Wissen auf."
+
+msgid "Knowledge without borders: discover, organize, and build on one connected platform."
+msgstr "Wissen ohne Grenzen: Entdecken, organisieren und entwickeln Sie auf einer vernetzten Plattform."
+
+msgid "Profile"
+msgstr "Profil"
+
+msgid "Account workspace"
+msgstr "Konto-Workspace"
+
+msgid "My Profile"
+msgstr "Mein Profil"
+
+msgid "Manage your account, access, marketplace activity, and contextual reputation."
+msgstr "Verwalten Sie Ihr Konto, Zugriffe, Marktplatzaktivitäten und Ihre kontextuelle Reputation."
+
+msgid "Edit profile"
+msgstr "Profil bearbeiten"
+
+msgid "Profile navigation"
+msgstr "Profilnavigation"
+
+msgid "Profile sections"
+msgstr "Profilbereiche"
+
+msgid "Overview"
+msgstr "Übersicht"
+
+msgid "My library"
+msgstr "Meine Bibliothek"
+
+msgid "Reputation"
+msgstr "Reputation"
+
+msgid "Settings"
+msgstr "Einstellungen"
+
+msgid "Welcome back, %(name)s"
+msgstr "Willkommen zurück, %(name)s"
+
+msgid "Discover, organize, and build with the account context you already have in VORNEQ."
+msgstr "Entdecken, organisieren und entwickeln Sie mit dem Kontokontext, den Sie bereits in VORNEQ haben."
+
+msgid "Explore marketplace"
+msgstr "Marktplatz erkunden"
+
+msgid "Account summary"
+msgstr "Kontoübersicht"
+
+msgid "Accessible products"
+msgstr "Verfügbare Produkte"
+
+msgid "Active product access currently available to this account."
+msgstr "Derzeit für dieses Konto verfügbarer aktiver Produktzugriff."
+
+msgid "Marketplace products"
+msgstr "Marktplatzprodukte"
+
+msgid "Products created by this account in the marketplace."
+msgstr "Produkte, die von diesem Konto im Marktplatz erstellt wurden."
+
+msgid "Reputation contexts"
+msgstr "Reputationskontexte"
+
+msgid "Context-specific reputation records, never a global trust score."
+msgstr "Kontextspezifische Reputationsdaten, niemals ein globaler Vertrauenswert."
+
+msgid "Account Information"
+msgstr "Kontoinformationen"
+
+msgid "Display name"
+msgstr "Anzeigename"
+
+msgid "Username"
+msgstr "Benutzername"
+
+msgid "Member since"
+msgstr "Mitglied seit"
+
+msgid "Shortcuts"
+msgstr "Verknüpfungen"
+
+msgid "Quick Actions"
+msgstr "Schnellaktionen"
+
+msgid "Review your current product access."
+msgstr "Überprüfen Sie Ihren aktuellen Produktzugriff."
+
+msgid "Seller dashboard"
+msgstr "Verkäufer-Dashboard"
+
+msgid "Manage products you publish in the marketplace."
+msgstr "Verwalten Sie Produkte, die Sie im Marktplatz veröffentlichen."
+
+msgid "Email settings"
+msgstr "E-Mail-Einstellungen"
+
+msgid "Manage email addresses connected to your account."
+msgstr "Verwalten Sie die mit Ihrem Konto verbundenen E-Mail-Adressen."
+
+msgid "Account settings"
+msgstr "Kontoeinstellungen"
+
+msgid "Update security, language, and appearance."
+msgstr "Aktualisieren Sie Sicherheit, Sprache und Darstellung."
+
+msgid "Activity"
+msgstr "Aktivität"
+
+msgid "Recent Activity"
+msgstr "Letzte Aktivitäten"
+
+msgid "No recent activity yet."
+msgstr "Noch keine aktuellen Aktivitäten."
+
+msgid "Access"
+msgstr "Zugriff"
+
+msgid "Products this account can currently access through the existing library mechanism."
+msgstr "Produkte, auf die dieses Konto derzeit über den bestehenden Bibliotheksmechanismus zugreifen kann."
+
+msgid "Browse marketplace"
+msgstr "Marktplatz durchsuchen"
+
+msgid "Access until %(date)s"
+msgstr "Zugriff bis %(date)s"
+
+msgid "Active access"
+msgstr "Aktiver Zugriff"
+
+msgid "Download"
+msgstr "Herunterladen"
+
+msgid "You do not have any active product access yet."
+msgstr "Sie haben noch keinen aktiven Produktzugriff."
+
+msgid "Products created by this account in the VORNEQ marketplace."
+msgstr "Produkte, die von diesem Konto im VORNEQ-Marktplatz erstellt wurden."
+
+msgid "You have not created any marketplace products yet."
+msgstr "Sie haben noch keine Marktplatzprodukte erstellt."
+
+msgid "Contextual reputation"
+msgstr "Kontextuelle Reputation"
+
+msgid "These scores are context-specific projections. They are not a global trust score and do not represent truth."
+msgstr "Diese Bewertungen sind kontextspezifische Projektionen. Sie sind kein globaler Vertrauenswert und stellen keine Wahrheit dar."
+
+msgid "Domain"
+msgstr "Domäne"
+
+msgid "Role"
+msgstr "Rolle"
+
+msgid "Method"
+msgstr "Methode"
+
+msgid "Score"
+msgstr "Bewertung"
+
+msgid "Samples"
+msgstr "Stichproben"
+
+msgid "Last activity"
+msgstr "Letzte Aktivität"
+
+msgid "No contextual reputation has been recorded yet."
+msgstr "Es wurde noch keine kontextuelle Reputation erfasst."
+
+msgid "Account controls"
+msgstr "Kontosteuerung"
+
+msgid "Manage how your profile appears and keep your account access up to date."
+msgstr "Verwalten Sie die Darstellung Ihres Profils und halten Sie Ihren Kontozugriff aktuell."
+
+msgid "Public profile"
+msgstr "Öffentliches Profil"
+
+msgid "Update your name, biography, website, and profile photo."
+msgstr "Aktualisieren Sie Ihren Namen, Ihre Biografie, Ihre Website und Ihr Profilfoto."
+
+msgid "Email addresses"
+msgstr "E-Mail-Adressen"
+
+msgid "Manage verified email addresses for your account."
+msgstr "Verwalten Sie die verifizierten E-Mail-Adressen Ihres Kontos."
+
+msgid "Password & security"
+msgstr "Passwort & Sicherheit"
+
+msgid "Update your account password."
+msgstr "Aktualisieren Sie Ihr Kontopasswort."
+
+msgid "End the current authenticated session."
+msgstr "Beenden Sie die aktuelle authentifizierte Sitzung."
+
+msgid "Experience"
+msgstr "Nutzungserlebnis"
+
+msgid "Language and appearance"
+msgstr "Sprache und Darstellung"
+
+msgid "Choose how VORNEQ is displayed on this device."
+msgstr "Wählen Sie, wie VORNEQ auf diesem Gerät dargestellt wird."
+
+msgid "Language"
+msgstr "Sprache"
+
+msgid "Choose the interface language."
+msgstr "Wählen Sie die Oberflächensprache."
+
+msgid "Theme"
+msgstr "Farbschema"
+
+msgid "Choose a color system for this device, or follow your operating system."
+msgstr "Wählen Sie ein Farbschema für dieses Gerät oder übernehmen Sie die Einstellung Ihres Betriebssystems."
+
+msgid "Theme preference"
+msgstr "Farbschema-Einstellung"
+
+msgid "VORNEQ"
+msgstr "VORNEQ"
+
+msgid "Dark"
+msgstr "Dunkel"
+
+msgid "Light"
+msgstr "Hell"
+
+msgid "Blue"
+msgstr "Blau"
+
+msgid "Gold"
+msgstr "Gold"
+
+msgid "Emerald"
+msgstr "Smaragd"
+
+msgid "Purple"
+msgstr "Lila"
+
+msgid "System"
+msgstr "System"
+
+# Preserved pre-existing catalog entries
+
+msgid "Your password has been changed. You can now sign in with your new password."
+msgstr "Ihr Passwort wurde geändert. Sie können sich jetzt mit dem neuen Passwort anmelden."
+
+msgid "Your product was submitted for review."
+msgstr "Ihr Produkt wurde zur Prüfung eingereicht."
+
+msgid "philosophy, logic, method"
+msgstr "Philosophie, Logik, Methode"
+
+msgid "%(total)s library result"
+msgid_plural "%(total)s library results"
+msgstr[0] "%(total)s Bibliotheksergebnis"
+msgstr[1] "%(total)s Bibliotheksergebnisse"
+
+msgid "%(total)s product"
+msgid_plural "%(total)s products"
+msgstr[0] "%(total)s Produkt"
+msgstr[1] "%(total)s Produkte"
+
+# Homepage #162 value cards
+
+msgid "Values"
+msgstr "Werte"
+
+msgid "VORNEQ values"
+msgstr "VORNEQ-Werte"
+
+msgid "A simpler path to discover, organize, and access"
+msgstr "Ein einfacherer Weg zum Entdecken, Organisieren und Zugreifen"
+
+msgid "Easy discovery"
+msgstr "Einfaches Entdecken"
+
+msgid "Find knowledge, products, media, and documents from one place and keep the discovery path clear."
+msgstr "Finden Sie Wissen, Produkte, Medien und Dokumente an einem Ort und halten Sie den Weg der Entdeckung übersichtlich."
+
+msgid "Smart organization"
+msgstr "Intelligente Organisation"
+
+msgid "Follow findings with clear context and structure so relevant information remains understandable and usable."
+msgstr "Verfolgen Sie Funde mit klarem Kontext und klarer Struktur, damit relevante Informationen verständlich und nutzbar bleiben."
+
+msgid "Secure access"
+msgstr "Sicherer Zugriff"
+
+msgid "Use clear boundaries and proportionate access for a secure, controllable experience across VORNEQ."
+msgstr "Nutzen Sie klare Grenzen und angemessene Zugriffsrechte für eine sichere, kontrollierbare Erfahrung in ganz VORNEQ."
+
+# Homepage #161 i18n copy
+
+msgid "Global Knowledge Platform"
+msgstr "Globale Wissensplattform"
+
+msgid "Find and organize books, articles, documents, audio content, and digital resources from one place."
+msgstr "Finden und organisieren Sie Bücher, Artikel, Dokumente, Audioinhalte und digitale Ressourcen an einem Ort."
+
+msgid "Start searching"
+msgstr "Suche starten"
+
+msgid "Learn more about VORNEQ"
+msgstr "Mehr über VORNEQ erfahren"
+
+# Homepage #163 user-centric feature cards
+
+msgid "Find relevant resources"
+msgstr "Relevante Ressourcen finden"
+
+msgid "Unified search across books, articles, documents, and audio content"
+msgstr "Einheitliche Suche in Büchern, Artikeln, Dokumenten und Audioinhalten"
+
+msgid "Save and organize your findings"
+msgstr "Funde speichern und organisieren"
+
+msgid "Note-taking, tagging, and quick access to information"
+msgstr "Notizen, Schlagwörter und schneller Zugriff auf Informationen"
+
+msgid "Go to notes"
+msgstr "Zu den Notizen"
+
+msgid "Discover complementary tools and capabilities"
+msgstr "Ergänzende Werkzeuge und Funktionen entdecken"
+
+msgid "Extensions, analytical tools, and specialized services"
+msgstr "Erweiterungen, Analysewerkzeuge und spezialisierte Dienste"
+
+msgid "View marketplace"
+msgstr "Marktplatz ansehen"
+
+# Homepage v3 restore + layer
+
+msgid "Find and organize knowledge, software, products, services, media, and digital resources from one place."
+msgstr "Finden und organisieren Sie Wissen, Software, Produkte, Dienstleistungen, Medien und digitale Ressourcen an einem Ort."
+
+msgid "KNOWLEDGE WITHOUT BORDERS"
+msgstr "WISSEN OHNE GRENZEN"
+
+msgid "Search knowledge, software, products, services, media, and more…"
+msgstr "Wissen, Software, Produkte, Dienstleistungen, Medien und mehr durchsuchen…"
+
+msgid "DISCOVERY SHORTCUTS"
+msgstr "ENTDECKUNGS-SCHNELLZUGRIFFE"
+
+msgid "Discovery shortcuts"
+msgstr "Schnellzugriffe für Entdeckungen"
+
+msgid "Books, articles and research"
+msgstr "Bücher, Artikel und Forschung"
+
+msgid "Documents & Media"
+msgstr "Dokumente & Medien"
+
+msgid "Documents, audio and media"
+msgstr "Dokumente, Audio und Medien"
+
+msgid "Software & Apps"
+msgstr "Software & Apps"
+
+msgid "Applications and digital tools"
+msgstr "Anwendungen und digitale Werkzeuge"
+
+msgid "Products & Commerce"
+msgstr "Produkte & Handel"
+
+msgid "Physical and digital products"
+msgstr "Physische und digitale Produkte"
+
+msgid "Advanced discovery"
+msgstr "Erweiterte Entdeckung"
+
+msgid "EXPLORE"
+msgstr "ERKUNDEN"
+
+msgid "Discover across formats"
+msgstr "Formatübergreifend entdecken"
+
+msgid "Discovery formats"
+msgstr "Entdeckungsformate"
+
+msgid "Videos"
+msgstr "Videos"
+
+msgid "Images"
+msgstr "Bilder"
+
+msgid "News"
+msgstr "Nachrichten"
+
+msgid "Datasets"
+msgstr "Datensätze"
+
+msgid "Presentations"
+msgstr "Präsentationen"
+
+msgid "Additional formats"
+msgstr "Weitere Formate"
+
+msgid "GIFs"
+msgstr "GIFs"
+
+msgid "Social Media"
+msgstr "Soziale Medien"
+
+msgid "Explore topics"
+msgstr "Themen erkunden"
+
+msgid "E-commerce"
+msgstr "E-Commerce"
+
+msgid "Business"
+msgstr "Wirtschaft"
+
+msgid "Science"
+msgstr "Wissenschaft"
+
+msgid "Technology"
+msgstr "Technologie"
+
+msgid "Education"
+msgstr "Bildung"
+
+msgid "Health"
+msgstr "Gesundheit"
+
+msgid "Finance"
+msgstr "Finanzen"
+
+msgid "Art & Design"
+msgstr "Kunst & Design"
+
+msgid "Entertainment"
+msgstr "Unterhaltung"
+
+msgid "Games"
+msgstr "Spiele"
+
+msgid "Digital Collectibles"
+msgstr "Digitale Sammlerstücke"
+
+msgid "Crypto & Blockchain"
+msgstr "Krypto & Blockchain"
+
+msgid "Stocks & Markets"
+msgstr "Aktien & Märkte"
+
+msgid "Real Estate"
+msgstr "Immobilien"
+
+msgid "Travel"
+msgstr "Reisen"
+
+msgid "Services"
+msgstr "Dienstleistungen"
+
+msgid "SOFTWARE & DIGITAL TOOLS"
+msgstr "SOFTWARE & DIGITALE WERKZEUGE"
+
+msgid "Software categories"
+msgstr "Softwarekategorien"
+
+msgid "Development"
+msgstr "Entwicklung"
+
+msgid "Design"
+msgstr "Design"
+
+msgid "Communication"
+msgstr "Kommunikation"
+
+msgid "Media"
+msgstr "Medien"
+
+msgid "Utilities"
+msgstr "Dienstprogramme"
+
+msgid "Format Preview"
+msgstr "Formatvorschau"
+
+msgid "Software preview"
+msgstr "Softwarevorschau"
+
+msgid "COMMERCE"
+msgstr "HANDEL"
+
+msgid "Commerce discovery"
+msgstr "Handel entdecken"
+
+msgid "Digital products"
+msgstr "Digitale Produkte"
+
+msgid "Physical products"
+msgstr "Physische Produkte"
+
+msgid "Software licenses"
+msgstr "Softwarelizenzen"
+
+msgid "Templates"
+msgstr "Vorlagen"
+
+msgid "Digital assets"
+msgstr "Digitale Assets"
+
+msgid "Educational resources"
+msgstr "Bildungsressourcen"
+
+msgid "Professional services"
+msgstr "Professionelle Dienstleistungen"
+
+msgid "Creative services"
+msgstr "Kreative Dienstleistungen"
+
+msgid "Technical services"
+msgstr "Technische Dienstleistungen"
+
+msgid "Business services"
+msgstr "Unternehmensdienstleistungen"
+
+msgid "Education & consulting"
+msgstr "Bildung & Beratung"
+
+msgid "Product preview"
+msgstr "Produktvorschau"
+
+msgid "Service preview"
+msgstr "Dienstleistungsvorschau"
+
+msgid "Video preview"
+msgstr "Videovorschau"
+
+msgid "Video · 12:34"
+msgstr "Video · 12:34"
+
+msgid "Image preview"
+msgstr "Bildvorschau"
+
+msgid "Image · Preview"
+msgstr "Bild · Vorschau"
+
+msgid "Audio preview"
+msgstr "Audiovorschau"
+
+msgid "Audio · 08:21"
+msgstr "Audio · 08:21"
+
+msgid "News preview"
+msgstr "Nachrichtenvorschau"
+
+msgid "News · Preview"
+msgstr "Nachrichten · Vorschau"
+
+msgid "Software · Preview"
+msgstr "Software · Vorschau"
+
+msgid "Product · Preview"
+msgstr "Produkt · Vorschau"
+
+msgid "Service · Preview"
+msgstr "Dienstleistung · Vorschau"
+
+msgid "Contextual Topics"
+msgstr "Kontextuelle Themen"
+
+msgid "Abstract digital objects in context."
+msgstr "Abstrakte digitale Objekte im Kontext."
+
+msgid "Connected systems and distributed records."
+msgstr "Vernetzte Systeme und verteilte Aufzeichnungen."
+
+msgid "Market context without live pricing or trading."
+msgstr "Marktkontext ohne Live-Preise oder Handel."
+
+msgid "Game knowledge and discovery context."
+msgstr "Spielwissen und Entdeckungskontext."
+
+msgid "OUR FOUNDATION"
+msgstr "UNSER FUNDAMENT"
+
+msgid "Platform Principles"
+msgstr "Plattformprinzipien"
+
+msgid "Context, not Score"
+msgstr "Kontext statt Bewertung"
+
+msgid "Information should be understood in context rather than reduced to a single, opaque score."
+msgstr "Informationen sollen im Kontext verstanden und nicht auf eine einzelne undurchsichtige Bewertung reduziert werden."
+
+msgid "Evidence, not Truth"
+msgstr "Evidenz statt Wahrheit"
+
+msgid "Expose sources, evidence, and perspectives so you can form your own conclusions."
+msgstr "Quellen, Belege und Perspektiven werden sichtbar gemacht, damit Sie eigene Schlussfolgerungen ziehen können."
+
+msgid "Portable Identity"
+msgstr "Portable Identität"
+
+msgid "Your identity is designed to travel across experiences, not be trapped in a single app."
+msgstr "Ihre Identität ist dafür ausgelegt, über verschiedene Erlebnisse hinweg mitzuwandern und nicht in einer einzelnen App gebunden zu sein."
+
+msgid "Discover complementary tools and services"
+msgstr "Ergänzende Werkzeuge und Dienste entdecken"
+
+msgid "What you can do"
+msgstr "Was Sie tun können"
+
+msgid "FIND"
+msgstr "FINDEN"
+
+msgid "Search across knowledge, software, products, services, documents, media, and more."
+msgstr "Durchsuchen Sie Wissen, Software, Produkte, Dienstleistungen, Dokumente, Medien und mehr."
+
+msgid "ORGANIZE"
+msgstr "ORGANISIEREN"
+
+msgid "Save, tag, and structure your findings so they remain usable."
+msgstr "Speichern, verschlagworten und strukturieren Sie Ihre Funde, damit sie nutzbar bleiben."
+
+msgid "EXTEND"
+msgstr "ERWEITERN"
+
+msgid "Discover complementary software, tools, and specialized services."
+msgstr "Entdecken Sie ergänzende Software, Werkzeuge und spezialisierte Dienstleistungen."
+
+msgid "Explore digital and physical products and professional services."
+msgstr "Erkunden Sie digitale und physische Produkte sowie professionelle Dienstleistungen."
+
+msgid "Explore products"
+msgstr "Produkte erkunden"
+
+msgid "Explore"
+msgstr "Erkunden"
+
+msgid "Principles"
+msgstr "Prinzipien"
+
+msgid "Capabilities"
+msgstr "Funktionen"
+
+msgid "Knowledge discovered."
+msgstr "Wissen entdeckt."
+
+msgid "English"
+msgstr "Englisch"
+
+msgid "Discover connected evidence."
+msgstr "Vernetzte Evidenz entdecken."
+
+msgid "Explore information through evidence, context, provenance, and relationships."
+msgstr "Informationen anhand von Evidenz, Kontext, Provenienz und Beziehungen erkunden."
+
+msgid "Discover public information"
+msgstr "Öffentliche Informationen entdecken"
+
+msgid "Explore a topic, source, document, or entity"
+msgstr "Thema, Quelle, Dokument oder Entität erkunden"
+
+msgid "Explore a topic, source, document, or entity…"
+msgstr "Thema, Quelle, Dokument oder Entität erkunden…"
+
+msgid "Discovery filters"
+msgstr "Entdeckungsfilter"
+
+msgid "STARTING POINT"
+msgstr "EINSTIEG"
+
+msgid "DISCOVERY"
+msgstr "ENTDECKEN"
+
+msgid "Recently added"
+msgstr "Kürzlich hinzugefügt"
+
+msgid "public results"
+msgstr "öffentliche Ergebnisse"
+
+msgid "This discovery domain is not available yet."
+msgstr "Dieser Entdeckungsbereich ist noch nicht verfügbar."
+
+msgid "VORNEQ will not broaden product metadata into software or service semantics without a verified contract."
+msgstr "VORNEQ erweitert Produktmetadaten nicht ohne verifizierten Vertrag um Software- oder Dienstleistungssemantik."
+
+msgid "Source"
+msgstr "Quelle"
+
+msgid "Media type"
+msgstr "Medientyp"
+
+msgid "Open record"
+msgstr "Datensatz öffnen"
+
+msgid "Discovery pages"
+msgstr "Entdeckungsseiten"
+
+msgid "No connected results found."
+msgstr "Keine verbundenen Ergebnisse gefunden."
+
+msgid "Try another topic, broaden the current filters, or use Search for an exact query."
+msgstr "Versuchen Sie ein anderes Thema, erweitern Sie die aktuellen Filter oder verwenden Sie die Suche für eine genaue Anfrage."
+
+msgid "Open Search"
+msgstr "Suche öffnen"
+
+msgid "Evidence graph"
+msgstr "Evidenzgraph"
+
+msgid "Artifact"
+msgstr "Artefakt"
+
+msgid "Additional public evidence is not shown in this bounded view."
+msgstr "Weitere öffentliche Evidenz wird in dieser begrenzten Ansicht nicht angezeigt."
+
+msgid "Source type"
+msgstr "Quellentyp"
+
+msgid "Additional provenance is not shown in this bounded view."
+msgstr "Weitere Provenienz wird in dieser begrenzten Ansicht nicht angezeigt."
+
+msgid "Inspect context"
+msgstr "Kontext prüfen"
+
+msgid "DISCOVER"
+msgstr "ENTDECKEN"
+
+msgid "Page navigation"
+msgstr "Seitennavigation"
+
+msgid "Evidence"
+msgstr "Evidenz"
+
+msgid "Provenance"
+msgstr "Provenienz"
+
+#, python-format
+msgid "Page %(page)s of %(total_pages)s"
+msgstr "Seite %(page)s von %(total_pages)s"
+
+msgid "Inspect Context"
+msgstr "Kontext prüfen"
+
+msgid "Public attribution, verification, evidence relationships, and provenance context for this VORNEQ artifact."
+msgstr "Öffentliche Zuordnung, Verifizierung, Evidenzbeziehungen und Provenienzkontext für dieses VORNEQ-Artefakt."
+
+msgid "This page presents recorded public context. It does not decide whether the artifact is true, trustworthy, or valuable."
+msgstr "Diese Seite zeigt aufgezeichneten öffentlichen Kontext. Sie entscheidet nicht, ob das Artefakt wahr, vertrauenswürdig oder wertvoll ist."
+
+msgid "Source / Artifact"
+msgstr "Quelle / Artefakt"
+
+msgid "Type"
+msgstr "Typ"
+
+msgid "Artifact ID"
+msgstr "Artefakt-ID"
+
+msgid "Open source artifact"
+msgstr "Quellartefakt öffnen"
+
+msgid "Inspect Evidence Graph"
+msgstr "Evidenzgraph prüfen"
+
+msgid "Identity / Attribution"
+msgstr "Identität / Zuordnung"
+
+msgid "primary"
+msgstr "primär"
+
+msgid "Identity"
+msgstr "Identität"
+
+msgid "No active canonical attribution is recorded for this artifact."
+msgstr "Für dieses Artefakt ist keine aktive kanonische Zuordnung erfasst."
+
+msgid "Verification Summary"
+msgstr "Verifizierungsübersicht"
+
+#, python-format
+msgid "%(count)s completed verification results are publicly summarized for this artifact."
+msgstr "%(count)s abgeschlossene Verifizierungsergebnisse werden für dieses Artefakt öffentlich zusammengefasst."
+
+msgid "Latest outcome"
+msgstr "Letztes Ergebnis"
+
+msgid "Reported confidence"
+msgstr "Gemeldete Konfidenz"
+
+msgid "Recorded"
+msgstr "Erfasst"
+
+msgid "No completed verification result is available."
+msgstr "Kein abgeschlossenes Verifizierungsergebnis ist verfügbar."
+
+msgid "Methods"
+msgstr "Methoden"
+
+msgid "Evidence (Public)"
+msgstr "Evidenz (öffentlich)"
+
+#, python-format
+msgid "%(count)s public evidence relationships are available. Raw claim and evidence content remain undisclosed in V1."
+msgstr "%(count)s öffentliche Evidenzbeziehungen sind verfügbar. Rohe Behauptungs- und Evidenzinhalte bleiben in V1 unveröffentlicht."
+
+msgid "Claim context"
+msgstr "Behauptungskontext"
+
+msgid "No public evidence relationships are available."
+msgstr "Keine öffentlichen Evidenzbeziehungen sind verfügbar."
+
+msgid "V1 shows only non-sensitive provenance fields for evidence already marked public."
+msgstr "V1 zeigt nur nicht sensible Provenienzfelder für Evidenz, die bereits als öffentlich markiert ist."
+
+msgid "No public provenance steps are available."
+msgstr "Keine öffentlichen Provenienzschritte sind verfügbar."
+
+msgid "Inspect another artifact"
+msgstr "Weiteres Artefakt prüfen"
+
+# Public Evidence Orientation V1
+
+msgid "Evidence vocabulary"
+msgstr "Evidenzvokabular"
+
+msgid "A short guide to the public evidence vocabulary used across VORNEQ."
+msgstr "Ein kurzer Leitfaden zum öffentlichen Evidenzvokabular in VORNEQ."
+
+msgid "ORIENTATION"
+msgstr "ORIENTIERUNG"
+
+msgid "A short guide to the terms used across Discover, Context, and the Evidence Graph."
+msgstr "Ein kurzer Leitfaden zu den Begriffen in Discover, Kontext und Evidenzgraph."
+
+msgid "Core terms"
+msgstr "Kernbegriffe"
+
+msgid "A public record that can be inspected through its recorded context and relationships."
+msgstr "Ein öffentlicher Datensatz, der anhand seines aufgezeichneten Kontexts und seiner Beziehungen betrachtet werden kann."
+
+msgid "Recorded material connected to an artifact through a public evidence relationship."
+msgstr "Aufgezeichnetes Material, das über eine öffentliche Evidenzbeziehung mit einem Artefakt verbunden ist."
+
+msgid "Recorded source and time context associated with public evidence."
+msgstr "Aufgezeichneter Quellen- und Zeitkontext, der mit öffentlicher Evidenz verbunden ist."
+
+msgid "The recorded category of a source associated with public evidence."
+msgstr "Die aufgezeichnete Kategorie einer Quelle, die mit öffentlicher Evidenz verbunden ist."
+
+msgid "A bounded view of an artifact and its public evidence and provenance relationships."
+msgstr "Eine begrenzte Ansicht eines Artefakts und seiner öffentlichen Evidenz- und Provenienzbeziehungen."
+
+msgid "Context"
+msgstr "Kontext"
+
+msgid "The recorded public information presented around an artifact, including attribution and evidence relationships."
+msgstr "Die aufgezeichneten öffentlichen Informationen zu einem Artefakt, einschließlich Zuordnung und Evidenzbeziehungen."
+
+#: templates/context.html
+msgid "Public source reference"
+msgstr "Öffentliche Quellenangabe"
+
+
+
+# Modern homepage evidence UI
+msgid "View Evidence"
+msgstr "Evidenz ansehen"
+
+msgid "Evidence and knowledge overview"
+msgstr "Evidenz- und Wissensübersicht"
+
+msgid "Source connected"
+msgstr "Quelle verbunden"
+
+msgid "Evidence → context → knowledge node"
+msgstr "Beleg → Kontext → Wissensknoten"
+
+msgid "Provenance active"
+msgstr "Provenienz aktiv"
+
+msgid "Traceable relationship"
+msgstr "Nachvollziehbare Beziehung"
+
+# Homepage catalog migration
+
+msgid "Precision Digital Infrastructure"
+msgstr "Präzise digitale Infrastruktur"
+
+msgid "VORNEQ builds dependable digital infrastructure for systems, products, and organizations that require clarity, resilience, and long-term trust."
+msgstr "VORNEQ entwickelt zuverlässige digitale Infrastruktur für Systeme, Produkte und Organisationen, die Klarheit, Resilienz und langfristiges Vertrauen erfordern."
+
+msgid "INFRASTRUCTURE FOR TRUSTED SYSTEMS"
+msgstr "INFRASTRUKTUR FÜR VERTRAUENSWÜRDIGE SYSTEME"
+
+msgid "Precision infrastructure for a trusted digital future."
+msgstr "Präzise Infrastruktur für eine vertrauenswürdige digitale Zukunft."
+
+msgid "Explore Platform"
+msgstr "Plattform erkunden"
+
+msgid "Evidence Signal"
+msgstr "Evidence Signal"
+
+msgid "Search across VORNEQ…"
+msgstr "VORNEQ durchsuchen…"
+
+msgid "Use a query when you know what you want to find."
+msgstr "Geben Sie eine Suchanfrage ein, wenn Sie wissen, wonach Sie suchen."
+
+msgid "Structured query across knowledge, software, products, and services."
+msgstr "Strukturierte Suche nach Wissen, Software, Produkten und Dienstleistungen."
+
+msgid "A canonical discovery surface within the VORNEQ ecosystem."
+msgstr "Eine kanonische Entdeckungsoberfläche innerhalb des VORNEQ-Ökosystems."
+
+msgid "Open Discover"
+msgstr "Entdecken öffnen"
+
+msgid "A trusted transactional surface for offerings and solutions."
+msgstr "Eine vertrauenswürdige Transaktionsoberfläche für Angebote und Lösungen."
+
+msgid "Open Marketplace"
+msgstr "Marktplatz öffnen"
+
+msgid "How VORNEQ works"
+msgstr "So funktioniert VORNEQ"
+
+msgid "From information to trusted knowledge."
+msgstr "Von Informationen zu vertrauenswürdigem Wissen."
+
+msgid "A structured path from source material to information you can inspect, connect, and explore."
+msgstr "Ein strukturierter Weg vom Ausgangsmaterial zu Informationen, die Sie prüfen, verknüpfen und erkunden können."
+
+msgid "Collect"
+msgstr "Sammeln"
+
+msgid "Bring documents, media, and structured information into a consistent system."
+msgstr "Dokumente, Medien und strukturierte Informationen in ein einheitliches System überführen."
+
+msgid "Structure"
+msgstr "Strukturieren"
+
+msgid "Organize information into clear, addressable records."
+msgstr "Informationen in klaren, adressierbaren Datensätzen organisieren."
+
+msgid "Verify"
+msgstr "Verifizieren"
+
+msgid "Connect claims with evidence and preserve their context."
+msgstr "Behauptungen mit Evidenz verknüpfen und ihren Kontext bewahren."
+
+msgid "Connect"
+msgstr "Verknüpfen"
+
+msgid "Build meaningful relationships across records, entities, and sources."
+msgstr "Aussagekräftige Beziehungen zwischen Datensätzen, Entitäten und Quellen herstellen."
+
+msgid "Explore connected information through VORNEQ's discovery surfaces."
+msgstr "Verknüpfte Informationen über die Entdeckungsoberflächen von VORNEQ erkunden."
+
+msgid "Trust by architecture"
+msgstr "Vertrauen durch Architektur"
+
+msgid "Infrastructure designed for clarity and accountability."
+msgstr "Infrastruktur, die für Klarheit und Verantwortlichkeit entwickelt wurde."
+
+msgid "Trust is supported by visible structure, evidence, boundaries, and traceable system behavior."
+msgstr "Vertrauen wird durch sichtbare Strukturen, Evidenz, klare Grenzen und nachvollziehbares Systemverhalten unterstützt."
+
+msgid "Privacy by architecture"
+msgstr "Datenschutz durch Architektur"
+
+msgid "Privacy boundaries are considered as part of the system design."
+msgstr "Datenschutzgrenzen werden als Bestandteil des Systemdesigns berücksichtigt."
+
+msgid "Auditability"
+msgstr "Prüfbarkeit"
+
+msgid "Important actions and state changes can remain inspectable and traceable."
+msgstr "Wichtige Aktionen und Zustandsänderungen können überprüfbar und nachvollziehbar bleiben."
+
+msgid "Sources and supporting material stay connected to the information they support."
+msgstr "Quellen und unterstützendes Material bleiben mit den Informationen verbunden, die sie stützen."
+
+msgid "Resilience"
+msgstr "Resilienz"
+
+msgid "Infrastructure is designed with continuity, recovery, and long-term operation in mind."
+msgstr "Die Infrastruktur wird mit Blick auf Kontinuität, Wiederherstellung und langfristigen Betrieb entwickelt."
+
+msgid "Information should be understood in context, not reduced to a single, opaque score."
+msgstr "Informationen sollen im Kontext verstanden und nicht auf eine einzelne undurchsichtige Bewertung reduziert werden."
+
+msgid "Explore a more structured way to work with information."
+msgstr "Entdecken Sie eine strukturiertere Art, mit Informationen zu arbeiten."
+
+msgid "Search, discover, and navigate the connected surfaces of the VORNEQ platform."
+msgstr "Durchsuchen, entdecken und navigieren Sie die verknüpften Bereiche der VORNEQ-Plattform."
+
+msgid "VORNEQ positioning"
+msgstr "VORNEQ-Positionierung"
+
+msgid "Section navigation"
+msgstr "Abschnittsnavigation"
+
+msgid "How it works"
+msgstr "So funktioniert es"
+
+msgid "Trust"
+msgstr "Vertrauen"
+
+# Notes navigation
+msgid "Notes"
+msgstr "Notizen"
+
+msgid "Notes — VORNEQ"
+msgstr "Notizen — VORNEQ"
+
+msgid "My Notes"
+msgstr "Meine Notizen"
+
+# Homepage content upgrade
+
+msgid "Evidence-aware infrastructure for connected knowledge."
+msgstr "Evidenzbewusste Infrastruktur für vernetztes Wissen."
+
+msgid "VORNEQ connects discovery, evidence, provenance, and structured records so information can be inspected in context."
+msgstr "VORNEQ verbindet Entdeckung, Evidenz, Provenienz und strukturierte Datensätze, damit Informationen im Kontext geprüft werden können."
+
+msgid "Inspect Evidence"
+msgstr "Evidenz prüfen"
+
+msgid "Evidence connected"
+msgstr "Evidenz verknüpft"
+
+msgid "Source → evidence → context"
+msgstr "Quelle → Evidenz → Kontext"
+
+msgid "Provenance recorded"
+msgstr "Provenienz erfasst"
+
+msgid "Inspectable relationship"
+msgstr "Prüfbare Beziehung"
+
+msgid "Search directly across VORNEQ when you know the topic, record, product, or source you need."
+msgstr "Durchsuchen Sie VORNEQ direkt, wenn Sie das benötigte Thema, den Datensatz, das Produkt oder die Quelle kennen."
+
+msgid "Find records across VORNEQ through a focused search surface."
+msgstr "Finden Sie Datensätze in VORNEQ über eine fokussierte Suchoberfläche."
+
+msgid "Explore public information through connected context, evidence, and relationships."
+msgstr "Erkunden Sie öffentliche Informationen über verknüpften Kontext, Evidenz und Beziehungen."
+
+msgid "Browse published offerings through VORNEQ's marketplace surface."
+msgstr "Durchsuchen Sie veröffentlichte Angebote über die Marktplatzoberfläche von VORNEQ."
+
+msgid "From source material to inspectable context."
+msgstr "Vom Quellenmaterial zum prüfbaren Kontext."
+
+msgid "VORNEQ keeps records, evidence, provenance, and relationships connected so context remains visible as information moves through the platform."
+msgstr "VORNEQ hält Datensätze, Evidenz, Provenienz und Beziehungen verbunden, damit der Kontext sichtbar bleibt, während Informationen die Plattform durchlaufen."
+
+msgid "Bring supported records and source material into structured VORNEQ surfaces."
+msgstr "Bringen Sie unterstützte Datensätze und Quellenmaterial in strukturierte VORNEQ-Oberflächen ein."
+
+msgid "Represent information as clear records that can be referenced and inspected."
+msgstr "Stellen Sie Informationen als klare Datensätze dar, die referenziert und geprüft werden können."
+
+msgid "Associate claims with recorded evidence while preserving public context."
+msgstr "Verknüpfen Sie Aussagen mit erfasster Evidenz und bewahren Sie dabei den öffentlichen Kontext."
+
+msgid "Connect records, entities, sources, and evidence through explicit relationships."
+msgstr "Verbinden Sie Datensätze, Entitäten, Quellen und Evidenz durch explizite Beziehungen."
+
+msgid "Navigate connected public information through Search, Discover, Context, and Evidence Graph surfaces."
+msgstr "Navigieren Sie durch verknüpfte öffentliche Informationen über Suche, Entdecken, Kontext und Evidenzgraph."
+
+msgid "Context, evidence, and provenance remain visible."
+msgstr "Kontext, Evidenz und Provenienz bleiben sichtbar."
+
+msgid "VORNEQ presents recorded context and relationships without turning them into a hidden trust score or a claim of truth."
+msgstr "VORNEQ stellt erfassten Kontext und Beziehungen dar, ohne sie in einen verborgenen Vertrauenswert oder eine Wahrheitsbehauptung umzuwandeln."
+
+msgid "Public views are bounded to information intended for disclosure; private data remains outside those public evidence surfaces."
+msgstr "Öffentliche Ansichten sind auf zur Offenlegung bestimmte Informationen begrenzt; private Daten bleiben außerhalb dieser öffentlichen Evidenzoberflächen."
+
+msgid "Recorded attribution, verification, and provenance provide inspectable context where those records are available."
+msgstr "Erfasste Zuordnung, Verifikation und Provenienz liefern prüfbaren Kontext, soweit entsprechende Datensätze verfügbar sind."
+
+msgid "Public evidence relationships keep supporting material connected to the records and claims they contextualize."
+msgstr "Öffentliche Evidenzbeziehungen halten unterstützendes Material mit den Datensätzen und Aussagen verbunden, die sie kontextualisieren."
+
+msgid "Platform infrastructure is organized around explicit records, boundaries, and operational continuity."
+msgstr "Die Plattforminfrastruktur ist auf explizite Datensätze, Grenzen und betriebliche Kontinuität ausgerichtet."
+
+msgid "Explore information with its context still attached."
+msgstr "Erkunden Sie Informationen mit ihrem erhaltenen Kontext."
+
+msgid "Move from search and discovery into recorded context, evidence relationships, provenance, documents, and marketplace surfaces."
+msgstr "Wechseln Sie von Suche und Entdeckung zu erfasstem Kontext, Evidenzbeziehungen, Provenienz, Dokumenten und Marktplatzoberflächen."
+
+# UI-12A V1.7.1 — German search-page translations
+#: templates/search.html
+msgid "Discover knowledge"
+msgstr "Wissen entdecken"
+
+#: templates/search.html
+msgid "Filter public knowledge and marketplace metadata across supported content types."
+msgstr "Filtern Sie öffentliches Wissen und Marktplatz-Metadaten nach unterstützten Inhaltstypen."
+
+#: templates/search.html
+msgid "Advanced search filters"
+msgstr "Erweiterte Suchfilter"
+
+#: templates/search.html
+msgid "Search query"
+msgstr "Suchbegriff"
+
+#: templates/search.html
+msgid "Search VORNEQ…"
+msgstr "VORNEQ durchsuchen…"
+
+#: templates/search.html
+msgid "Content type"
+msgstr "Inhaltstyp"
+
+#: templates/search.html
+msgid "Browse by type"
+msgstr "Nach Typ durchsuchen"
+
+#: templates/search.html
+msgid "All types"
+msgstr "Alle Typen"
+
+#: templates/search.html
+msgid "Show filters"
+msgstr "Filter anzeigen"
+
+#: templates/search.html
+msgid "Search filters"
+msgstr "Suchfilter"
+
+#: templates/search.html
+msgid "Close filters"
+msgstr "Filter schließen"
+
+#: templates/search.html
+msgid "Library item type"
+msgstr "Bibliothekseintragstyp"
+
+#: templates/search.html
+msgid "Any library type"
+msgstr "Alle Bibliothekstypen"
+
+#: templates/search.html
+msgid "Any media type"
+msgstr "Alle Medientypen"
+
+#: templates/search.html
+msgid "Image"
+msgstr "Bild"
+
+#: templates/search.html
+msgid "Video"
+msgstr "Video"
+
+#: templates/search.html
+msgid "Minimum price"
+msgstr "Mindestpreis"
+
+#: templates/search.html
+msgid "Min price"
+msgstr "Mindestpreis"
+
+#: templates/search.html
+msgid "Maximum price"
+msgstr "Höchstpreis"
+
+#: templates/search.html
+msgid "Max price"
+msgstr "Höchstpreis"
+
+#: templates/search.html
+msgid "Apply filters"
+msgstr "Filter anwenden"
+
+#: templates/search.html
+msgid "Results"
+msgstr "Ergebnisse"
+
+#: templates/search.html
+msgid "Try adjusting your keywords or filters."
+msgstr "Versuchen Sie, Ihre Suchbegriffe oder Filter anzupassen."
+
+#: templates/index.html
+msgid "Conceptual illustration — no live data"
+msgstr "Schematische Darstellung — keine Live-Daten"
+
+#: templates/index.html
+msgid "Conceptual evidence process"
+msgstr "Schematischer Nachweisprozess"
+
+#: templates/index.html
+msgid "Evidence process steps"
+msgstr "Schritte des Nachweisprozesses"
+
+#: templates/index.html
+msgid "Verification"
+msgstr "Prüfung"
+
+#: templates/index.html
+msgid "Identify where a statement or record originates."
+msgstr "Erkennen, woher eine Aussage oder ein Datensatz stammt."
+
+#: templates/index.html
+msgid "Link supporting material to the statement it describes."
+msgstr "Verknüpfen Sie unterstützende Unterlagen mit der zugehörigen Aussage."
+
+#: templates/index.html
+msgid "Keep relevant conditions and limitations visible."
+msgstr "Halten Sie relevante Bedingungen und Einschränkungen sichtbar."
+
+#: templates/index.html
+msgid "Document review steps without claiming automatic truth or approval."
+msgstr "Dokumentieren Sie Prüfschritte, ohne automatische Richtigkeit oder Freigabe zu behaupten."
+
+#: templates/index.html
+msgid "Sample source"
+msgstr "Beispielquelle"
+
+#: templates/index.html
+msgid "Fictional source reference: DEMO-SRC-001."
+msgstr "Fiktive Quellenreferenz: DEMO-SRC-001."
+
+#: templates/index.html
+msgid "Sample evidence"
+msgstr "Beispielnachweise"
+
+#: templates/index.html
+msgid "Fictional supporting note: DEMO-EVD-001."
+msgstr "Fiktive unterstützende Notiz: DEMO-EVD-001."
+
+#: templates/index.html
+msgid "Fictional attachment: DEMO-EVD-002."
+msgstr "Fiktiver Anhang: DEMO-EVD-002."
+
+#: templates/index.html
+msgid "Sample context"
+msgstr "Beispielkontext"
+
+#: templates/index.html
+msgid "Fictional condition: DEMO-CTX-001."
+msgstr "Fiktive Bedingung: DEMO-CTX-001."
+
+#: templates/index.html
+msgid "Sample verification"
+msgstr "Beispielprüfung"
+
+#: templates/index.html
+msgid "No verification was performed (DEMO-REV-001)."
+msgstr "Es wurde keine Prüfung durchgeführt (DEMO-REV-001)."
+
+#: templates/index.html
+msgid "All content in this panel is fictional."
+msgstr "Alle Inhalte in diesem Bereich sind frei erfunden."
+
+#: templates/index.html
+msgid "Read platform principles"
+msgstr "Plattformprinzipien lesen"
+
+#: templates/index.html
+msgid "Read how VORNEQ works"
+msgstr "Funktionsweise von VORNEQ lesen"
+
+#: templates/index.html
+msgid "Close demo panel"
+msgstr "Demo-Bereich schließen"
+
+msgid "Explore existing records"
+msgstr "Bestehende Einträge erkunden"
+
+msgid "Read about structured records"
+msgstr "Mehr über strukturierte Einträge erfahren"
+
+msgid "Inspect existing public context"
+msgstr "Vorhandenen öffentlichen Kontext ansehen"
+
+msgid "These links open existing read-only views; they do not create sources, structured records, or verification decisions."
+msgstr "Diese Links öffnen bestehende Ansichten mit Lesezugriff. Sie erstellen weder Quellen noch strukturierte Einträge oder Verifizierungsentscheidungen."
+
+msgid "Inspect information"
+msgstr "Informationen prüfen"
+
+msgid "Inspect the public context already recorded for a VORNEQ artifact."
+msgstr "Den bereits erfassten öffentlichen Kontext eines VORNEQ-Artefakts prüfen."
+
+msgid "Enter a VORNEQ URL, artifact ID, or title to inspect existing public context. This does not create new claims, evidence, or artifacts."
+msgstr "Geben Sie eine VORNEQ-URL, eine Artefakt-ID oder einen Titel ein, um den vorhandenen öffentlichen Kontext zu prüfen. Dabei werden keine neuen Aussagen, Evidenzen oder Artefakte erstellt."
+
+msgid "URL, artifact ID, or title"
+msgstr "URL, Artefakt-ID oder Titel"
+
+msgid "Paste a VORNEQ URL or enter a title"
+msgstr "VORNEQ-URL einfügen oder Titel eingeben"
+
+msgid "Inspect"
+msgstr "Prüfen"
+
+msgid "Inspect Context V1 currently supports public Products and Library items only."
+msgstr "Inspect Context V1 unterstützt derzeit nur öffentliche Produkte und Bibliothekseinträge."
+
+msgid "One Platform. Many Applications. Connected Possibilities."
+msgstr "Eine Plattform. Viele Anwendungen. Vernetzte Möglichkeiten."
+
+msgid "Explore connected applications through distinct capabilities, explicit permissions, and inspectable evidence."
+msgstr "Entdecken Sie vernetzte Anwendungen mit eigenständigen Funktionen, ausdrücklichen Berechtigungen und prüfbaren Nachweisen."
+
+msgid "A CONNECTED APPLICATION ECOSYSTEM"
+msgstr "EIN VERNETZTES ANWENDUNGSÖKOSYSTEM"
+
+msgid "Independent applications. Connected possibilities. Permissions remain explicit."
+msgstr "Eigenständige Anwendungen. Vernetzte Möglichkeiten. Berechtigungen bleiben ausdrücklich geregelt."
+
+msgid "VORNEQ · CONNECTED DISCOVERY"
+msgstr "VORNEQ · VERNETZTES ENTDECKEN"
+
+msgid "What would you like to explore?"
+msgstr "Was möchten Sie entdecken?"
+
+msgid "Start with a question, topic, or keyword. Explore matching records, sources and evidence across VORNEQ."
+msgstr "Beginnen Sie mit einer Frage, einem Thema oder einem Stichwort. Entdecken Sie passende Einträge, Quellen und Nachweise in VORNEQ."
+
+msgid "Search connected VORNEQ records"
+msgstr "Verknüpfte VORNEQ-Einträge durchsuchen"
+
+msgid "Your question"
+msgstr "Ihre Frage"
+
+msgid "Search by topic, document or source…"
+msgstr "Nach Thema, Dokument oder Quelle suchen …"
+
+msgid "Connected Search"
+msgstr "Vernetzte Suche"
+
+msgid "Characters used"
+msgstr "Verwendete Zeichen"
+
+msgid "Try a starting point"
+msgstr "Vorschläge zum Einstieg"
+
+msgid "Suggested searches"
+msgstr "Suchvorschläge"
+
+msgid "Find documents about identity"
+msgstr "Dokumente zur Identität finden"
+
+msgid "Explore available evidence"
+msgstr "Vorhandene Nachweise erkunden"
+
+msgid "Discover connected public records"
+msgstr "Verknüpfte öffentliche Einträge entdecken"
+
+msgid "Find documents"
+msgstr "Dokumente finden"
+
+msgid "Explore evidence"
+msgstr "Nachweise erkunden"
+
+msgid "Discover sources"
+msgstr "Quellen entdecken"
+
+msgid "This sends your question to the existing Search page. Live AI chat answers are not enabled here."
+msgstr "Ihre Anfrage öffnet die vorhandene Suchseite. Live-Antworten eines KI-Chats sind hier noch nicht verfügbar."
+
+msgid "Platform principles"
+msgstr "Plattformprinzipien"
+
+# Homepage V2 — AI workspace
+
+msgid "AI answers · coming soon"
+msgstr "KI-Antworten · demnächst"
+
+msgid "AI workspace"
+msgstr "KI-Arbeitsbereich"
+
+msgid "Ask or search: a topic, document, product or source…"
+msgstr "Fragen oder suchen: ein Thema, Dokument, Produkt oder eine Quelle …"
+
+msgid "Browse public knowledge, media and products."
+msgstr "Öffentliches Wissen, Medien und Produkte durchsuchen."
+
+msgid "Create an account"
+msgstr "Konto erstellen"
+
+msgid "Digital products and services."
+msgstr "Digitale Produkte und Dienstleistungen."
+
+msgid "Documents about identity"
+msgstr "Dokumente zur Identität"
+
+msgid "Evidence and sources"
+msgstr "Nachweise und Quellen"
+
+msgid "Find records across VORNEQ."
+msgstr "Einträge in ganz VORNEQ finden."
+
+msgid "Go"
+msgstr "Los"
+
+msgid "Mode"
+msgstr "Modus"
+
+msgid "My workspace"
+msgstr "Mein Arbeitsbereich"
+
+msgid "New document"
+msgstr "Neues Dokument"
+
+msgid "New note"
+msgstr "Neue Notiz"
+
+msgid "Open marketplace"
+msgstr "Marktplatz öffnen"
+
+msgid "Quick actions"
+msgstr "Schnellaktionen"
+
+msgid "Quick notes linked to your work."
+msgstr "Schnelle Notizen zu Ihrer Arbeit."
+
+msgid "Recent and recently viewed documents."
+msgstr "Neue und zuletzt angesehene Dokumente."
+
+msgid "Search, documents, notes and marketplace in one VORNEQ workspace."
+msgstr "Suche, Dokumente, Notizen und Marktplatz in einem VORNEQ-Arbeitsbereich."
+
+msgid "Sign in to create documents and notes and to share them with exactly the people you choose."
+msgstr "Melden Sie sich an, um Dokumente und Notizen zu erstellen und sie genau mit den Personen zu teilen, die Sie auswählen."
+
+msgid "Use your own workspace"
+msgstr "Ihren eigenen Arbeitsbereich nutzen"
+
+msgid "VORNEQ AI workspace"
+msgstr "VORNEQ KI-Arbeitsbereich"
+
+msgid "Welcome back. What do you need?"
+msgstr "Willkommen zurück. Was brauchen Sie?"
+
+msgid "What do you need today?"
+msgstr "Was brauchen Sie heute?"
+
+msgid "Your private and shared documents."
+msgstr "Ihre privaten und geteilten Dokumente."
+
+msgid "Your text opens the Search page. AI answers are not enabled yet. Do not enter personal or confidential data."
+msgstr "Ihr Text öffnet die Suchseite. KI-Antworten sind noch nicht aktiviert. Bitte keine persönlichen oder vertraulichen Daten eingeben."
+
+msgid "Your tools"
+msgstr "Ihre Werkzeuge"
+
+# Homepage V3 (templates/home/*.html)
+msgid "AI answers are generated on the server, only from cited public sources. Quotes are checked; factual claims are not verified."
+msgstr "KI-Antworten entstehen nur auf dem Server und nur aus zitierten öffentlichen Quellen. Zitate werden geprüft; Sachaussagen werden nicht verifiziert."
+
+msgid "AI chat"
+msgstr "KI-Chat"
+
+msgid "Articles, library items and audio."
+msgstr "Artikel, Bibliothekseinträge und Audio."
+
+msgid "Available"
+msgstr "Verfügbar"
+
+msgid "Available for your account"
+msgstr "Für Ihr Konto verfügbar"
+
+msgid "Inspect an artifact"
+msgstr "Ein Artefakt prüfen"
+
+msgid "No AI answer is generated on this page."
+msgstr "Auf dieser Seite wird keine KI-Antwort erzeugt."
+
+msgid "Not enabled"
+msgstr "Nicht aktiviert"
+
+msgid "Open AI chat"
+msgstr "KI-Chat öffnen"
+
+msgid "Open the public context of a known artifact."
+msgstr "Öffentlichen Kontext eines bekannten Artefakts öffnen."
+
+msgid "Press Ctrl + Enter to search."
+msgstr "Mit Strg + Enter suchen."
+
+msgid "Private"
+msgstr "Privat"
+
+msgid "Private workspace"
+msgstr "Privater Arbeitsbereich"
+
+msgid "Public"
+msgstr "Öffentlich"
+
+msgid "Public knowledge"
+msgstr "Öffentliches Wissen"
+
+msgid "Sign in required"
+msgstr "Anmeldung erforderlich"
+
+msgid "Signed in"
+msgstr "Angemeldet"
+
+msgid "Terms for evidence, provenance and context."
+msgstr "Begriffe für Belege, Herkunft und Kontext."
+
+msgid "This box opens Search. AI chat is a separate page; its answers are drafts whose source quotes are checked, not verified facts. Do not enter personal or confidential data."
+msgstr "Dieses Feld öffnet die Suche. Der KI-Chat ist eine eigene Seite; seine Antworten sind Entwürfe mit geprüften Quellenzitaten, keine verifizierten Fakten. Bitte keine persönlichen oder vertraulichen Daten eingeben."
+
+msgid "Workspace context"
+msgstr "Arbeitsbereich-Kontext"
+
+msgid "Workspace status"
+msgstr "Status des Arbeitsbereichs"
+
+# Marketplace UI V2
+
+msgid "A moderator reviews it"
+msgstr "Eine Moderation prüft es"
+
+msgid "After approval it can be published"
+msgstr "Nach der Freigabe kann es veröffentlicht werden"
+
+msgid "All products"
+msgstr "Alle Produkte"
+
+msgid "Apply"
+msgstr "Anwenden"
+
+
+msgid "Breadcrumb"
+msgstr "Brotkrumen-Navigation"
+
+
+
+msgid "Create your product with a description and file"
+msgstr "Produkt mit Beschreibung und Datei anlegen"
+
+msgid "Digital file delivered only to entitled accounts"
+msgstr "Digitale Datei nur für berechtigte Konten"
+
+msgid "Download digital file"
+msgstr "Digitale Datei herunterladen"
+
+msgid "Editing an approved product sends it back to review before it can be published again."
+msgstr "Wird ein freigegebenes Produkt bearbeitet, geht es erneut in die Prüfung, bevor es wieder veröffentlicht werden kann."
+
+msgid "Every product is reviewed by a moderator before it is published."
+msgstr "Jedes Produkt wird vor der Veröffentlichung von einer Moderation geprüft."
+
+
+msgid "Free first"
+msgstr "Kostenlose zuerst"
+
+
+
+msgid "Latest moderation decision"
+msgstr "Letzte Moderationsentscheidung"
+
+
+msgid "Newest"
+msgstr "Neueste"
+
+
+msgid "No products have been published yet."
+msgstr "Es wurden noch keine Produkte veröffentlicht."
+
+msgid "No products match your search"
+msgstr "Keine Produkte passen zu Ihrer Suche"
+
+
+msgid "Not published yet"
+msgstr "Noch nicht veröffentlicht"
+
+
+msgid "Paid product"
+msgstr "Kostenpflichtiges Produkt"
+
+
+
+msgid "Price and availability"
+msgstr "Preis und Verfügbarkeit"
+
+msgid "Product status overview"
+msgstr "Übersicht der Produktstatus"
+
+
+
+msgid "Purchasing is not available yet."
+msgstr "Ein Kauf ist noch nicht möglich."
+
+msgid "Reviewed by a moderator before publication"
+msgstr "Vor der Veröffentlichung moderiert"
+
+msgid "Sign in to check your access"
+msgstr "Anmelden, um den Zugriff zu prüfen"
+
+msgid "Sign in to submit a product"
+msgstr "Anmelden, um ein Produkt einzureichen"
+
+msgid "Sort by"
+msgstr "Sortieren nach"
+
+msgid "Submit a new product"
+msgstr "Neues Produkt einreichen"
+
+msgid "The marketplace is open for its first creators. Submitted products are reviewed before they become publicly available."
+msgstr "Der Marktplatz ist offen für die ersten Anbieterinnen und Anbieter. Eingereichte Produkte werden geprüft, bevor sie öffentlich erscheinen."
+
+msgid "Title A–Z"
+msgstr "Titel A–Z"
+
+
+
+msgid "Waiting for a moderator."
+msgstr "Wartet auf die Moderation."
+
+msgid "Trust Infrastructure"
+msgstr "Vertrauensinfrastruktur"
+
+msgid "Explore a connected digital platform for knowledge, research and creation."
+msgstr "Entdecken Sie eine vernetzte digitale Plattform für Wissen, Forschung und kreatives Schaffen."
+
+msgid "Discover Applications"
+msgstr "Anwendungen entdecken"
+
+msgid "About VORNEQ"
+msgstr "Über VORNEQ"
+
+msgid "Application Explorer"
+msgstr "Anwendungen entdecken"
+
+msgid "Explore public destinations and your private workspace when signed in."
+msgstr "Entdecken Sie öffentliche Bereiche und nach der Anmeldung Ihren privaten Arbeitsbereich."
+
+msgid "AI Studio"
+msgstr "KI-Studio"
+
+msgid "AI features require separate authorization. This page does not start paid operations."
+msgstr "KI-Funktionen erfordern eine gesonderte Freigabe. Diese Seite startet keine kostenpflichtigen Vorgänge."
+
+msgid "Availability not confirmed"
+msgstr "Verfügbarkeit nicht bestätigt"
+
+msgid "Image Studio"
+msgstr "Bildstudio"
+
+msgid "Voice Lab"
+msgstr "Sprachlabor"
+
+msgid "Check the application for current access and availability."
+msgstr "Prüfen Sie die Anwendung auf aktuellen Zugang und Verfügbarkeit."
+
+msgid "Trust Center"
+msgstr "Vertrauenszentrum"
+
+msgid "Inspect sources and context. A citation is not a guarantee of truth."
+msgstr "Prüfen Sie Quellen und Kontext. Ein Zitat garantiert keine Wahrheit."
+
+msgid "Platform Philosophy"
+msgstr "Plattformphilosophie"
+
+msgid "Our direction emphasizes user control, scoped authorization and inspectable evidence. Philosophy V4.1 remains a proposal, not a claim of completed features."
+msgstr "Unsere Ausrichtung betont Nutzerkontrolle, begrenzte Berechtigungen und prüfbare Belege. Philosophie V4.1 bleibt ein Vorschlag und keine Behauptung fertiggestellter Funktionen."
+
+msgid "Notes access restricted"
+msgstr "Zugriff auf Notizen eingeschränkt"
+
+msgid "Your account requires an identity binding. Contact the platform administrator."
+msgstr "Ihr Konto benötigt eine Identitätsbindung. Wenden Sie sich an den Plattformadministrator."
+
+msgid "Your bound identity is inactive. Contact the platform administrator."
+msgstr "Ihre gebundene Identität ist inaktiv. Wenden Sie sich an den Plattformadministrator."
+
+msgid "You do not have access to this note."
+msgstr "Sie haben keinen Zugriff auf diese Notiz."
+
+#: apps/notes/templates/notes/list.html
+msgid "App"
+msgstr "App"
+
+#: apps/notes/templates/notes/list.html
+msgid "Private notes owned by your bound VORNEQ identity."
+msgstr "Private Notizen Ihrer verknüpften VORNEQ-Identität."
+
+#: apps/notes/templates/notes/list.html
+msgid "New Note"
+msgstr "Neue Notiz"
+
+#: apps/notes/templates/notes/list.html
+msgid "No notes yet."
+msgstr "Es sind noch keine Notizen vorhanden."
+
+#: apps/notes/templates/notes/detail.html
+msgid "Back to Notes"
+msgstr "Zurück zu den Notizen"
+
+#: apps/notes/templates/notes/detail.html
+msgid "Note"
+msgstr "Notiz"
+
+#: apps/notes/templates/notes/detail.html
+#, python-format
+msgid "Updated %(date)s"
+msgstr "Aktualisiert am %(date)s"
+
+#: apps/notes/templates/notes/detail.html
+msgid "Delete Note"
+msgstr "Notiz löschen"
+
+#: apps/notes/templates/notes/form.html
+msgid "Edit Note"
+msgstr "Notiz bearbeiten"
+
+#: apps/notes/templates/notes/form.html
+msgid "Content"
+msgstr "Inhalt"
+
+#: apps/notes/templates/notes/form.html
+msgid "Save Note"
+msgstr "Notiz speichern"
+
+#: templates/base.html
+msgid "Back"
+msgstr "Zurück"
+
+#: templates/base.html
+msgid "Go back to the previous page"
+msgstr "Zur vorherigen Seite zurückkehren"
+
+#: templates/partials/_standalone_nav.html
+msgid "Choose language"
+msgstr "Sprache wählen"
+
+#: templates/partials/_standalone_nav.html
+msgid "Open profile"
+msgstr "Profil öffnen"
+
+#: templates/home/_rail.html
+msgid "Destinations"
+msgstr "Ziele"
+
+#: templates/home/_bottom_nav.html
+msgid "Quick navigation"
+msgstr "Schnellnavigation"
+
+#: templates/home/v6
+msgid "A citation is not a guarantee of truth."
+msgstr "Eine Quellenangabe ist keine Garantie für Wahrheit."
+
+#: templates/home/v6
+msgid "AI chat · limited access"
+msgstr "KI-Chat · eingeschränkter Zugang"
+
+#: templates/home/v6
+msgid "Account menu"
+msgstr "Kontomenü"
+
+#: templates/home/v6
+msgid "Answers from cited public sources"
+msgstr "Antworten aus zitierten öffentlichen Quellen"
+
+#: templates/home/v6
+msgid "Applications"
+msgstr "Anwendungen"
+
+#: templates/home/v6
+msgid "Chat"
+msgstr "Chat"
+
+#: templates/home/v6
+msgid "Controlled testing"
+msgstr "Kontrollierter Test"
+
+#: templates/home/v6
+msgid "Create"
+msgstr "Erstellen"
+
+#: templates/home/v6
+msgid "Create and manage images"
+msgstr "Bilder erstellen und verwalten"
+
+#: templates/home/v6
+msgid "Create image"
+msgstr "Bild erstellen"
+
+#: templates/home/v6
+msgid "Ctrl + Enter to search"
+msgstr "Strg + Enter zum Suchen"
+
+#: templates/home/v6
+msgid "Dark theme"
+msgstr "Dunkles Design"
+
+#: templates/home/v6
+msgid "Get started"
+msgstr "Loslegen"
+
+#: templates/home/v6
+msgid "Knowledge, media and products"
+msgstr "Wissen, Medien und Produkte"
+
+#: templates/home/v6
+msgid "Main navigation"
+msgstr "Hauptnavigation"
+
+#: templates/home/v6
+msgid "More"
+msgstr "Mehr"
+
+#: templates/home/v6
+msgid "New chat"
+msgstr "Neuer Chat"
+
+#: templates/home/v6
+msgid "Not available yet"
+msgstr "Noch nicht verfügbar"
+
+#: templates/home/v6
+msgid "Nothing here yet"
+msgstr "Noch nichts vorhanden"
+
+#: templates/home/v6
+msgid "Recent work"
+msgstr "Zuletzt bearbeitet"
+
+#: templates/home/v6
+msgid "Search documents, products, sources or a topic…"
+msgstr "Dokumente, Produkte, Quellen oder ein Thema suchen …"
+
+#: templates/home/v6
+msgid "Spoken conversations"
+msgstr "Gesprochene Unterhaltungen"
+
+#: templates/home/v6
+msgid "This box searches VORNEQ. AI chat opens separately; its answers are drafts, not verified facts."
+msgstr "Dieses Feld durchsucht VORNEQ. Der KI-Chat öffnet sich separat; seine Antworten sind Entwürfe, keine geprüften Fakten."
+
+#: templates/home/v6
+msgid "This box searches VORNEQ. No AI answer is generated here."
+msgstr "Dieses Feld durchsucht VORNEQ. Hier wird keine KI-Antwort erzeugt."
+
+#: templates/home/v6
+msgid "Toggle sidebar"
+msgstr "Seitenleiste ein-/ausblenden"
+
+#: templates/home/v6
+msgid "VORNEQ — Precision Digital Infrastructure"
+msgstr "VORNEQ — Präzise digitale Infrastruktur"
+
+#: templates/home/v6
+msgid "Voice"
+msgstr "Sprache"
+
+#: templates/home/v6
+msgid "Welcome back"
+msgstr "Willkommen zurück"
+
+#: templates/home/v6
+msgid "What will you create today?"
+msgstr "Was möchten Sie heute erstellen?"
+
+#: templates/home/v6
+msgid "Workspace"
+msgstr "Arbeitsbereich"
+
+#: templates/home/v6
+msgid "Workspace, documents and notes"
+msgstr "Arbeitsbereich, Dokumente und Notizen"
+
+#: templates/home/v6
+msgid "Your newest documents and notes will appear here."
+msgstr "Ihre neuesten Dokumente und Notizen erscheinen hier."
+
+#: templates/home/v6
+msgid "Your personal hub"
+msgstr "Ihr persönlicher Bereich"
+
+#: templates/home/v6
+msgid "Your private work, shared only with people you choose."
+msgstr "Ihre private Arbeit, nur mit Personen geteilt, die Sie auswählen."
+
+# UI-01 App Shell V8 (templates/shell/)
+msgid "Open navigation"
+msgstr "Navigation öffnen"
+
+msgid "Close navigation"
+msgstr "Navigation schließen"
+
+msgid "Search or jump to…"
+msgstr "Suchen oder springen zu …"
+
+msgid "Light theme"
+msgstr "Helles Design"
+
+msgid "System theme"
+msgstr "Systemdesign"
+
+msgid "My area"
+msgstr "Mein Bereich"
+
+msgid "Navigation"
+msgstr "Navigation"
+
+msgid "AI assistant"
+msgstr "KI-Assistent"
+
+msgid "AI"
+msgstr "KI"
+
+msgid "Command palette"
+msgstr "Befehlspalette"
+
+msgid "Type a page name…"
+msgstr "Seitennamen eingeben …"
+
+msgid "Search pages"
+msgstr "Seiten durchsuchen"
+
+msgid "Pages"
+msgstr "Seiten"
+
+msgid "No matching page."
+msgstr "Keine passende Seite."
+
+msgid "App shell preview"
+msgstr "Vorschau des App-Rahmens"
+
+msgid "Internal preview of the new application frame. Existing pages are unchanged."
+msgstr "Interne Vorschau des neuen Anwendungsrahmens. Bestehende Seiten bleiben unverändert."
+
+msgid "Sidebar on large screens, drawer on small screens."
+msgstr "Seitenleiste auf großen Bildschirmen, Schublade auf kleinen."
+
+msgid "Open with the keyboard shortcut and move with the arrow keys."
+msgstr "Mit dem Tastenkürzel öffnen und mit den Pfeiltasten bewegen."
+
+msgid "Uses the existing theme preference without flicker."
+msgstr "Nutzt die bestehende Design-Einstellung ohne Flackern."
+
+msgid "AI chat is a separate page. It drafts answers from cited public sources; you check the quotes."
+msgstr "Der KI-Chat ist eine eigene Seite. Er entwirft Antworten anhand zitierter öffentlicher Quellen; Sie prüfen die Zitate."
+
+msgid "Books, articles and other library items."
+msgstr "Bücher, Artikel und weitere Bibliotheksinhalte."
+
+msgid "Search VORNEQ, open your work and move between applications from one place."
+msgstr "Durchsuchen Sie VORNEQ, öffnen Sie Ihre Arbeit und wechseln Sie zentral zwischen Anwendungen."
+
+msgid "Search finds records already in VORNEQ and links to them. It never writes an answer."
+msgstr "Die Suche findet vorhandene Einträge in VORNEQ und verlinkt sie. Sie verfasst keine Antwort."
+
+msgid "Search or AI chat?"
+msgstr "Suche oder KI-Chat?"
+
+msgid "Continue your discovery journey."
+msgstr "Setzen Sie Ihre Entdeckungsreise fort."
+
+msgid "Sign in to access your workspace, saved context, documents, notes, and identity-linked activity."
+msgstr "Melden Sie sich an, um auf Ihren Arbeitsbereich, gespeicherten Kontext, Dokumente, Notizen und identitätsbezogene Aktivitäten zuzugreifen."
+
+msgid "Secure sign-in"
+msgstr "Sichere Anmeldung"
+
+msgid "Your credentials are used only to authenticate your VORNEQ account."
+msgstr "Ihre Zugangsdaten dienen ausschließlich der Anmeldung bei Ihrem VORNEQ-Konto."
+
+msgid "Use your email address or username and password."
+msgstr "Verwenden Sie Ihre E-Mail-Adresse oder Ihren Benutzernamen und Ihr Passwort."
+
+msgid "We couldn't sign you in"
+msgstr "Die Anmeldung ist fehlgeschlagen"
+
+msgid "New to VORNEQ?"
+msgstr "Neu bei VORNEQ?"
+
+msgid "Verify your email address to access your personal workspace."
+msgstr "Bestätigen Sie Ihre E-Mail-Adresse, um auf Ihren persönlichen Arbeitsbereich zuzugreifen."
+
+msgid "Grid"
+msgstr "Raster"
+
+msgid "List"
+msgstr "Liste"
+
+msgid "New Document"
+msgstr "Neues Dokument"
+
+msgid "Edit Document"
+msgstr "Dokument bearbeiten"
+
+msgid "Create, organize, and collaborate on your private documents."
+msgstr "Erstellen, organisieren und gemeinsam bearbeiten Sie Ihre privaten Dokumente."
+
+msgid "No documents yet."
+msgstr "Noch keine Dokumente."
+
+msgid "Search documents"
+msgstr "Dokumente suchen"
+
+msgid "Back to Documents"
+msgstr "Zurück zu Dokumenten"
+
+msgid "Collaboration"
+msgstr "Zusammenarbeit"
+
+msgid "Share access"
+msgstr "Zugriff teilen"
+
+msgid "Revoke access"
+msgstr "Zugriff widerrufen"
+
+msgid "No collaborators yet."
+msgstr "Noch keine Mitwirkenden."
+
+msgid "Share"
+msgstr "Teilen"
+
+msgid "Revoke"
+msgstr "Widerrufen"
+
+msgid "Editor"
+msgstr "Bearbeiter"
+
+msgid "Viewer"
+msgstr "Betrachter"
+
+msgid "User not found."
+msgstr "Benutzer nicht gefunden."
+
+msgid "Search notes"
+msgstr "Notizen suchen"
+
+msgid "No matching notes."
+msgstr "Keine passenden Notizen."
+
+
+msgid "Email status"
+msgstr "E-Mail-Status"
+
+
+msgid "Sending verification email..."
+msgstr "Bestätigungs-E-Mail wird gesendet..."
+
+
+msgid "Unable to send the verification email. Please try again later."
+msgstr "Die Bestätigungs-E-Mail konnte nicht gesendet werden. Bitte versuchen Sie es später erneut."
+
+
+msgid "No new verification email was sent. Check the selected address or try again later."
+msgstr "Es wurde keine neue Bestätigungs-E-Mail gesendet. Prüfen Sie die ausgewählte Adresse oder versuchen Sie es später erneut."
+
+
+msgid "Choose an email address before sending verification."
+msgstr "Wählen Sie vor dem Senden eine E-Mail-Adresse aus."
+
+#: templates/home/v10
+msgid "Search, discover, create and continue your work in one workspace."
+msgstr "Suchen, entdecken, erstellen und weiterarbeiten – in einem gemeinsamen Arbeitsbereich."
+
+#: templates/home/v10
+msgid "Continue your work"
+msgstr "Weiterarbeiten"
+
+#: templates/home/v10
+msgid "All documents"
+msgstr "Alle Dokumente"
+
+#: templates/home/v10
+msgid "All notes"
+msgstr "Alle Notizen"
+
+#: templates/home/v10
+msgid "Sign in to see your recent documents and notes."
+msgstr "Melden Sie sich an, um Ihre letzten Dokumente und Notizen zu sehen."
+
+#: templates/home/v10
+msgid "Intelligence"
+msgstr "Intelligenz"
+
+#: templates/home/v10
+msgid "Creation"
+msgstr "Kreativität"
+
+#: templates/home/v10
+msgid "Workspace and marketplace"
+msgstr "Arbeitsbereich und Marktplatz"
+
+#. MUSIC-STUDIO-02A
+msgid "All projects"
+msgstr "Alle Projekte"
+
+msgid "Ambient"
+msgstr "Ambient"
+
+msgid "Automation"
+msgstr "Automation"
+
+msgid "Bars"
+msgstr "Takte"
+
+msgid "Classical"
+msgstr "Klassik"
+
+msgid "Compose a new version"
+msgstr "Neue Version komponieren"
+
+msgid "Compose and save"
+msgstr "Komponieren und speichern"
+
+msgid "Create project"
+msgstr "Projekt erstellen"
+
+msgid "Created"
+msgstr "Erstellt"
+
+msgid "Delete permanently"
+msgstr "Endgültig löschen"
+
+msgid "Delete project"
+msgstr "Projekt löschen"
+
+msgid "Drums"
+msgstr "Schlagzeug"
+
+msgid "Export"
+msgstr "Export"
+
+msgid "Fingerprint"
+msgstr "Fingerabdruck"
+
+msgid "Generator"
+msgstr "Generator"
+
+msgid "Jazz"
+msgstr "Jazz"
+
+msgid "Key"
+msgstr "Tonart"
+
+msgid "Length (quarters)"
+msgstr "Länge (Viertel)"
+
+msgid "MIDI channel"
+msgstr "MIDI-Kanal"
+
+msgid "Meter"
+msgstr "Taktart"
+
+msgid "Music Studio"
+msgstr "Music Studio"
+
+msgid "Music Studio — VORNEQ"
+msgstr "Music Studio — VORNEQ"
+
+msgid "Music project"
+msgstr "Musikprojekt"
+
+msgid "My music projects"
+msgstr "Meine Musikprojekte"
+
+msgid "New project"
+msgstr "Neues Projekt"
+
+msgid "No music projects yet. Create your first one above."
+msgstr "Noch keine Musikprojekte. Erstellen Sie oben Ihr erstes."
+
+msgid "No versions yet. Compose the first one."
+msgstr "Noch keine Versionen. Komponieren Sie die erste."
+
+msgctxt "music notes"
+msgid "Notes"
+msgstr "Noten"
+
+msgid "Please enter a valid title (1–120 characters)."
+msgstr "Bitte geben Sie einen gültigen Titel ein (1–120 Zeichen)."
+
+msgid "Pop"
+msgstr "Pop"
+
+msgid "Private projects. Every saved version is immutable and can be exported."
+msgstr "Private Projekte. Jede gespeicherte Version ist unveränderlich und exportierbar."
+
+msgid "Program"
+msgstr "Programm"
+
+msgid "Project deleted."
+msgstr "Projekt gelöscht."
+
+msgid "Project saved."
+msgstr "Projekt gespeichert."
+
+msgid "Project settings"
+msgstr "Projekteinstellungen"
+
+msgid "Project title"
+msgstr "Projekttitel"
+
+msgid "Projects"
+msgstr "Projekte"
+
+msgid "Renaming does not change files of versions already saved."
+msgstr "Umbenennen ändert die Dateien bereits gespeicherter Versionen nicht."
+
+msgid "Rights status: not verified — private export only."
+msgstr "Rechtestatus: nicht geprüft – nur privater Export."
+
+msgid "Save project"
+msgstr "Projekt speichern"
+
+msgid "Saved version"
+msgstr "Gespeicherte Version"
+
+msgid "Seed"
+msgstr "Seed"
+
+msgid "Style"
+msgstr "Stil"
+
+msgid "Tempo (BPM)"
+msgstr "Tempo (BPM)"
+
+msgid "The same settings and seed always produce the same piece."
+msgstr "Gleiche Einstellungen und gleicher Seed ergeben immer dasselbe Stück."
+
+msgid "These settings cannot be composed. Please use fewer bars."
+msgstr "Diese Einstellungen können nicht komponiert werden. Bitte weniger Takte wählen."
+
+msgid "This permanently deletes the project, all versions and all exported files. Type the project title to confirm."
+msgstr "Dies löscht das Projekt, alle Versionen und alle exportierten Dateien endgültig. Geben Sie zur Bestätigung den Projekttitel ein."
+
+msgid "This project has reached the maximum number of versions."
+msgstr "Dieses Projekt hat die maximale Anzahl an Versionen erreicht."
+
+msgid "This version contains data that %(format)s cannot represent without loss. Download V2 JSON to keep everything."
+msgstr "Diese Version enthält Daten, die %(format)s nicht verlustfrei darstellen kann. Laden Sie V2 JSON herunter, um alles zu behalten."
+
+msgid "To delete, type the exact project title."
+msgstr "Zum Löschen den exakten Projekttitel eingeben."
+
+msgid "Track"
+msgstr "Spur"
+
+msgid "Tracks"
+msgstr "Spuren"
+
+msgid "V2 JSON keeps the complete score. MIDI and MusicXML are refused rather than silently dropping data they cannot represent (e.g. microtones or automation)."
+msgstr "V2 JSON bewahrt die vollständige Partitur. MIDI und MusicXML werden verweigert, statt nicht darstellbare Daten (z. B. Mikrotöne oder Automation) stillschweigend zu verwerfen."
+
+msgid "Version %(number)s saved."
+msgstr "Version %(number)s gespeichert."
+
+msgid "Version %(number)s"
+msgstr "Version %(number)s"
+
+msgid "Version history"
+msgstr "Versionsverlauf"
+
+msgid "You have reached the maximum number of music projects."
+msgstr "Sie haben die maximale Anzahl an Musikprojekten erreicht."
+
+msgid "stored"
+msgstr "gespeichert"
+
+msgid "Uses the built-in deterministic composer. Up to %(max_versions)s versions per project."
+msgstr "Verwendet den eingebauten deterministischen Komponisten. Bis zu %(max_versions)s Versionen pro Projekt."
+
+msgid "%(counter)s of %(max_projects)s project"
+msgid_plural "%(counter)s of %(max_projects)s projects"
+msgstr[0] "%(counter)s von %(max_projects)s Projekt"
+msgstr[1] "%(counter)s von %(max_projects)s Projekten"
+
+msgid "%(counter)s version"
+msgid_plural "%(counter)s versions"
+msgstr[0] "%(counter)s Version"
+msgstr[1] "%(counter)s Versionen"
+
+#. MUSIC-STUDIO-02A review fixes
+msgid "Your music storage is full. Delete projects to free space."
+msgstr "Ihr Musikspeicher ist voll. Löschen Sie Projekte, um Platz freizugeben."
+
+msgid "Another music job is still running. Please try again in a moment."
+msgstr "Ein anderer Musikauftrag läuft noch. Bitte versuchen Sie es gleich erneut."
+
+msgid "This item cannot be opened"
+msgstr "Dieses Element kann nicht geöffnet werden"
+
+msgid "The stored data failed its integrity check. Nothing was changed. The incident has been logged for the operators."
+msgstr "Die gespeicherten Daten haben die Integritätsprüfung nicht bestanden. Es wurde nichts geändert. Der Vorfall wurde für die Betreiber protokolliert."
+
+msgid "Storage used: %(used)s of %(limit)s"
+msgstr "Belegter Speicher: %(used)s von %(limit)s"
+
+#. MUSIC-STUDIO-02A FIX-05
+msgid "The music job was stopped"
+msgstr "Der Musikauftrag wurde abgebrochen"
+
+msgid "It took too long or lost its connection. Nothing was saved. Please try again."
+msgstr "Er dauerte zu lange oder verlor die Verbindung. Es wurde nichts gespeichert. Bitte erneut versuchen."
+
+msgid "Music Studio is busy"
+msgstr "Music Studio ist ausgelastet"
+
+msgid "This score is too large to open here"
+msgstr "Diese Partitur ist zu groß, um sie hier zu öffnen"
+
+msgid "It exceeds the memory budget of a single music job on this server. Nothing was changed."
+msgstr "Sie überschreitet das Speicherbudget eines einzelnen Musikauftrags auf diesem Server. Es wurde nichts geändert."
