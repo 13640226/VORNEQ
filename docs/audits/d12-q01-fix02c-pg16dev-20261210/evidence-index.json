@@ -1,0 +1,91 @@
+{
+  "schema": "VORNEQ-D12-PG16DEV-PUBLIC-EVIDENCE-V1",
+  "target_sha": "0fd253b85fd2daecc363d29bbff026b4c14be316",
+  "target_tree": "a19c5559f823388a0f7761c94cc8387547feb580",
+  "scope": "Selected byte-exact documentation from verified local ZIPs; ZIPs and executable harnesses remain local; no new test execution.",
+  "status": "DEVELOPMENT_ONLY_PG16",
+  "deploy_go": "NO",
+  "live_release_hold": "PRESERVED",
+  "stages": [
+    {
+      "stage": "PG16DEV01",
+      "zip_sha256": "1bcbf1429ef2766280fcfce96cda1a0c900beb359d219e6cf220d8055fd17fb6",
+      "manifest_sha256": "56e2aba8f0d23ffd2f5e93d3e2a56f8e7d61a79ac38badcd6718ff6f0db28326",
+      "manifest_entries": 14,
+      "pass": 66,
+      "fail": 0,
+      "unscored": 2,
+      "files": [
+        {
+          "name": "FINAL_SUMMARY.json",
+          "sha256": "f1040c6810097053bf8bd4d41af62d0b95de0559e3a602b4010cb175de0db27c"
+        },
+        {
+          "name": "FINAL_SHA256SUMS.txt",
+          "sha256": "56e2aba8f0d23ffd2f5e93d3e2a56f8e7d61a79ac38badcd6718ff6f0db28326"
+        }
+      ]
+    },
+    {
+      "stage": "PG16DEV02",
+      "zip_sha256": "453828ff0e437cc5700e3ac2fe9e446470260a1404fc54b1dab198d8461cdb78",
+      "manifest_sha256": "9a115f0b1e5ba28efaf35b5830d67a2a6113457fa525ed107d576130a4d7adec",
+      "manifest_entries": 14,
+      "pass": 75,
+      "fail": 0,
+      "unscored": 3,
+      "files": [
+        {
+          "name": "FINAL_SUMMARY.json",
+          "sha256": "b0f259d1607ebe8292dd30b6a50fdec35c06d57e3b7f75dc0099ad7720a715fb"
+        },
+        {
+          "name": "FINAL_SHA256SUMS.txt",
+          "sha256": "9a115f0b1e5ba28efaf35b5830d67a2a6113457fa525ed107d576130a4d7adec"
+        }
+      ]
+    },
+    {
+      "stage": "PG16DEV03",
+      "zip_sha256": "85bff73d8e2d737a20a31782b1502e33f35998421327d85e06d6073fea09b166",
+      "manifest_sha256": "e53aec1c7d6f79abad57db15b19cd20510f5e71788b391b903689f15c340c49e",
+      "manifest_entries": 16,
+      "pass": 118,
+      "fail": 0,
+      "unscored": 3,
+      "files": [
+        {
+          "name": "FINAL_SUMMARY.json",
+          "sha256": "9bf2b005c734b989c9bb95a7e2578a4726c20fb54c8465e0452b777163363e64"
+        },
+        {
+          "name": "FINAL_SHA256SUMS.txt",
+          "sha256": "e53aec1c7d6f79abad57db15b19cd20510f5e71788b391b903689f15c340c49e"
+        }
+      ]
+    },
+    {
+      "stage": "PG16DEV04",
+      "zip_sha256": "bda8f9c54a35812296ec2abcb7e46947d40d4a6b3b4720075ee00a8a0dbba344",
+      "manifest_sha256": "00c1ef9baafeb5efd15fdae89a6cd750926fad53b38c4a54139fca9af037d4df",
+      "manifest_entries": 19,
+      "pass": 164,
+      "fail": 0,
+      "unscored": 3,
+      "files": [
+        {
+          "name": "FINAL_SUMMARY.json",
+          "sha256": "c461720162280e24517305a5b6a2f958934f0f479b27e60b240619c171489f34"
+        },
+        {
+          "name": "FINAL_SHA256SUMS.txt",
+          "sha256": "00c1ef9baafeb5efd15fdae89a6cd750926fad53b38c4a54139fca9af037d4df"
+        },
+        {
+          "name": "W1_W2_DESIGN.md",
+          "sha256": "e8758a71d6d59ed2001360f83c00faa6e9c6e7c4588be66e83c44c99d805b31a"
+        }
+      ]
+    }
+  ]
+}
