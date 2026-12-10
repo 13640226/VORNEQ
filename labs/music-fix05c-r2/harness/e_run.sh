@@ -14,6 +14,9 @@ stage=translations
 pybabel --version
 find . -path ./node_modules -prune -o -type f -name django.po -exec sh -ec 'for po do pybabel compile -i "$po" -o "${po%.po}.mo"; done' sh {} +
 echo PREPARATION_TRANSLATIONS_PASS
+stage=fixture_contract_preflight
+PYTHONPATH=/tmp/app:/harness python -B /harness/fixture_preflight.py > "/out/${DB_LABEL}-${TREE}-fixture-preflight.json"
+cat "/out/${DB_LABEL}-${TREE}-fixture-preflight.json"
 stage=django_check
 python manage.py check
 stage=collectstatic

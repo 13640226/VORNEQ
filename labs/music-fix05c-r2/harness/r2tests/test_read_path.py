@@ -25,17 +25,7 @@ _UNSET = object()
 WRITE_SQL = re.compile(r"^\s*(INSERT|UPDATE|DELETE|ALTER|CREATE|DROP|TRUNCATE)\b", re.I)
 
 
-def make_score(owner_pk, *, tracks=2, notes=64, title="R2 synthetic"):
-    trs = tuple(Track("t%02d" % k, "Track %d — فارسی 音楽 🎵" % k, "vorneq:role:generic", "AUTHORED",
-                      InstrumentAssignment(k % 16, k),
-                      tuple(MusicEvent(MusicTime.of(i, 4),
-                                       NoteEvent(SoundingPitch.from_midi(40 + k * 5, (i % 7) - 3),
-                                                 MusicTime.of(1, 8), 1 + (i % 127)))
-                            for i in range(notes)))
-                for k in range(tracks))
-    return Score(title, Provenance("USER_AUTHORED", OwnerRef("user", f"user-{owner_pk}")),
-                 MusicTime.of(notes // 4 + 4), TempoMap((TempoPoint(ZERO, 120000),)),
-                 MeterMap((MeterPoint(ZERO, 4, 4),)), KeyMap((KeyPoint(ZERO, "C major"),)), trs)
+from r2tests.fixture import make_score, UNICODE_TITLE
 
 
 @override_settings(VORNEQ_MUSIC_STUDIO_ENABLED=True)
@@ -74,8 +64,10 @@ class ReadPathTests(TestCase):
 
     def test_unicode_roundtrip(self):
         ver = s.read_score_version(self.u1, self.v1.pk)
-        self.assertEqual(ver.score, make_score(self.u1.pk))          # multilingual names survive exactly
-        self.assertIn("فارسی 音楽 🎵", repr(ver.score.tracks[0]))
+        self.assertEqual(ver.score, make_score(self.u1.pk))
+        self.assertEqual(ver.score.title, UNICODE_TITLE)
+        self.assertIn("فارسی 音楽 🎵", ver.score.title)
+        self.assertTrue(all(track.name.isascii() for track in ver.score.tracks))
 
     def test_read_is_side_effect_free(self):
         before = self._snapshot()
@@ -114,6 +106,7 @@ class ReadPathTests(TestCase):
 
     def test_invalid_unicode_rejected(self):
         bad = self.v1.score_json.replace("R2 synthetic", "R2 \ud800", 1)        # lone surrogate
+        self.assertNotEqual(bad, self.v1.score_json, "Unicode negative fixture must differ")
         row = self._row(bad, number=1, core_id=self.v1.core_version_id)
         with self.assertRaises(s.IntegrityFailure):
             s._checked_version(row)

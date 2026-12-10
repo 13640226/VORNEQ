@@ -17,8 +17,9 @@ MADE_NET=0; MADE_PG=0; TREES=0
 test "$GITHUB_REPOSITORY" = 13640226/VORNEQ
 test "$GITHUB_REF" = refs/heads/test/music-fix05c-r2-runner
 test "$GITHUB_EVENT_NAME" = push
-test "$(git -C "$GITHUB_WORKSPACE" rev-parse HEAD^)" = "de268d089629aef302a0503efc9fd123f2f574e6"
-test "$(git -C "$GITHUB_WORKSPACE" rev-parse HEAD^^)" = "$BASE"
+test "$(git -C "$GITHUB_WORKSPACE" rev-parse HEAD^)" = "159175b803bc4c0dfeddaf108ab9a1232adbc9f0"
+test "$(git -C "$GITHUB_WORKSPACE" rev-parse HEAD^^)" = "de268d089629aef302a0503efc9fd123f2f574e6"
+test "$(git -C "$GITHUB_WORKSPACE" rev-parse HEAD^^^)" = "$BASE"
 test "$(git -C "$GITHUB_WORKSPACE" rev-parse HEAD)" = "$GITHUB_SHA"
 test -z "$(git -C "$GITHUB_WORKSPACE" status --porcelain)"
 mkdir -p "$OUT"
@@ -56,7 +57,7 @@ finish(){
 }
 trap finish EXIT
 printf 'utc,point,available_mib,min_mib\n' >"$OUT/resources.csv"
-note "R2_RETRY03_RUN_START $GITHUB_SHA"
+note "R2_RETRY04_RUN_START $GITHUB_SHA"
 python3 -I -B "$LAB/test_gate.py" >"$OUT/harness-gate-tests.log" 2>&1
 note "HARNESS_GATE_SELFTEST_PASS"
 { uname -m; uname -r; nproc; cat /proc/meminfo | grep -E '^MemTotal:|^MemAvailable:'; df -h "$RUNNER_TEMP"; docker version --format '{{.Server.Version}}'; } >"$OUT/runner-environment.txt"

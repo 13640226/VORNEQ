@@ -20,7 +20,7 @@ jobs:
       - name: Checkout exact experimental commit and its parent
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          fetch-depth: 3
+          fetch-depth: 4
           persist-credentials: false
       - name: Run isolated synthetic LAB
         shell: bash
@@ -37,7 +37,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: fix05c-r2-retry03-evidence-${{ github.run_id }}-${{ github.run_attempt }}
+          name: fix05c-r2-retry04-evidence-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/fix05c-evidence
           retention-days: 7
           if-no-files-found: error
