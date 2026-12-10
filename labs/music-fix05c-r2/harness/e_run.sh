@@ -43,6 +43,8 @@ run_test() {
 run_test integration r2tests
 if ! grep -Eq '^Ran 16 tests? in ' "/out/${DB_LABEL}-${TREE}-integration.log" || ! grep -qx 'OK' "/out/${DB_LABEL}-${TREE}-integration.log"; then rc=1; fi
 run_test studio apps.music_studio
+run_test differential differential_tests
+if ! grep -Eq '^Ran 5 tests? in ' "/out/${DB_LABEL}-${TREE}-differential.log" || ! grep -qx 'OK' "/out/${DB_LABEL}-${TREE}-differential.log"; then rc=1; fi
 set -- apps.ai_core.tests.test_music_core_fix05b_stream \
     apps.ai_core.tests.test_music_core_v2 apps.ai_core.tests.test_music_core_v2_compat \
     apps.ai_core.tests.test_music_core_v2_fix01 apps.ai_core.tests.test_music_core_v2_fix02 \

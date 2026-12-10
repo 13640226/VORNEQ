@@ -17,9 +17,10 @@ MADE_NET=0; MADE_PG=0; TREES=0
 test "$GITHUB_REPOSITORY" = 13640226/VORNEQ
 test "$GITHUB_REF" = refs/heads/test/music-fix05c-r2-runner
 test "$GITHUB_EVENT_NAME" = push
-test "$(git -C "$GITHUB_WORKSPACE" rev-parse HEAD^)" = "159175b803bc4c0dfeddaf108ab9a1232adbc9f0"
-test "$(git -C "$GITHUB_WORKSPACE" rev-parse HEAD^^)" = "de268d089629aef302a0503efc9fd123f2f574e6"
-test "$(git -C "$GITHUB_WORKSPACE" rev-parse HEAD^^^)" = "$BASE"
+test "$(git -C "$GITHUB_WORKSPACE" rev-parse HEAD^)" = "b2a214d1d8c3ee9c6085a85c7ce3daf27f9fd9a2"
+test "$(git -C "$GITHUB_WORKSPACE" rev-parse HEAD^^)" = "159175b803bc4c0dfeddaf108ab9a1232adbc9f0"
+test "$(git -C "$GITHUB_WORKSPACE" rev-parse HEAD^^^)" = "de268d089629aef302a0503efc9fd123f2f574e6"
+test "$(git -C "$GITHUB_WORKSPACE" rev-parse HEAD^^^^)" = "$BASE"
 test "$(git -C "$GITHUB_WORKSPACE" rev-parse HEAD)" = "$GITHUB_SHA"
 test -z "$(git -C "$GITHUB_WORKSPACE" status --porcelain)"
 mkdir -p "$OUT"
@@ -39,13 +40,16 @@ finish(){
     local rc=$?
     trap - EXIT
     set +e
-    if (( MADE_PG )); then docker rm -f -v "$PG" >"$OUT/pg-cleanup.log" 2>&1 || rc=1; fi
-    if (( MADE_NET )); then docker network rm "$NET" >"$OUT/network-cleanup.log" 2>&1 || rc=1; fi
+    local cleanup_rc=0
+    if (( MADE_PG )); then docker rm -f -v "$PG" >"$OUT/pg-cleanup.log" 2>&1 || cleanup_rc=1; fi
+    if (( MADE_NET )); then docker network rm "$NET" >"$OUT/network-cleanup.log" 2>&1 || cleanup_rc=1; fi
     local left netleft
-    left=$(docker ps -a --filter "label=$LABEL" --format '{{.Names}}'); test $? -eq 0 || rc=1
-    netleft=$(docker network ls --filter "label=$LABEL" --format '{{.Name}}'); test $? -eq 0 || rc=1
-    if [[ -n "$left$netleft" ]]; then rc=1; fi
+    left=$(docker ps -a --filter "label=$LABEL" --format '{{.Names}}') || cleanup_rc=1
+    netleft=$(docker network ls --filter "label=$LABEL" --format '{{.Name}}') || cleanup_rc=1
+    if [[ -n "$left$netleft" ]]; then cleanup_rc=1; fi
     note "CLEANUP containers=[$left] networks=[$netleft]"
+    note "CLEANUP_VERIFICATION_EXIT=$cleanup_rc"
+    if (( cleanup_rc )); then rc=1; fi
     if (( TREES )); then
         python3 -I -B "$LAB/verify_trees.py" post "$WORK/trees" >"$OUT/post-trees.json" 2>"$OUT/post-trees.err" || rc=1
     else
@@ -57,9 +61,11 @@ finish(){
 }
 trap finish EXIT
 printf 'utc,point,available_mib,min_mib\n' >"$OUT/resources.csv"
-note "R2_RETRY04_RUN_START $GITHUB_SHA"
+note "R2_RETRY05_RUN_START $GITHUB_SHA"
 python3 -I -B "$LAB/test_gate.py" >"$OUT/harness-gate-tests.log" 2>&1
 note "HARNESS_GATE_SELFTEST_PASS"
+python3 -I -B "$LAB/test_differential_gate.py" >"$OUT/differential-gate-selftests.log" 2>&1
+note "DIFFERENTIAL_GATE_SELFTEST_PASS"
 { uname -m; uname -r; nproc; cat /proc/meminfo | grep -E '^MemTotal:|^MemAvailable:'; df -h "$RUNNER_TEMP"; docker version --format '{{.Server.Version}}'; } >"$OUT/runner-environment.txt"
 python3 -I -B "$LAB/verify_trees.py" prepare "$WORK/trees" >"$OUT/pre-trees.json"
 TREES=1
@@ -148,6 +154,10 @@ for t in fix05b fix05c; do test_phase pg18 "$t" "$NET" "$DB" || test_rc=1; done
 # errors can support diagnostics, never an overall PASS.
 if ! python3 -I -B "$LAB/check_test_gate.py" "$OUT" >"$OUT/benchmark-gate.json"; then
     note "HOLD_TEST_OR_PREPARATION_EVIDENCE_INCOMPLETE_BENCHMARK_NOT_RUN"
+    exit 1
+fi
+if ! python3 -I -B "$LAB/differential_gate.py" tests "$OUT" >"$OUT/differential-test-gate.json"; then
+    note "HOLD_DIFFERENTIAL_EVIDENCE_BENCHMARK_NOT_RUN"
     exit 1
 fi
 if (( test_rc )); then
