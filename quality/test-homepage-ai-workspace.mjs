@@ -28,13 +28,14 @@ function emitter() {
     }
   };
 }
-function setup({ readyState = 'complete', withRoot = true, requestSubmit = true } = {}) {
+function setup({ readyState = 'complete', withRoot = true, requestSubmit = true, withClear = true } = {}) {
   const input = Object.assign(emitter(), {
     value: '', maxLength: 200, focused: false, selection: null,
     focus() { this.focused = true; },
     setSelectionRange(a, b) { this.selection = [a, b]; }
   });
   const count = { textContent: '' };
+  const clear = Object.assign(emitter(), { hidden: true });
   const send = { disabled: false, clicks: 0, click() { this.clicks += 1; form.emit('submit'); } };
   const form = Object.assign(emitter(), {
     querySelector(selector) { assert.equal(selector, 'button[type="submit"]'); return send; },
@@ -49,7 +50,8 @@ function setup({ readyState = 'complete', withRoot = true, requestSubmit = true 
       return ({
         '[data-vq-composer]': form,
         '[data-vq-composer-input]': input,
-        '[data-vq-composer-count]': count
+        '[data-vq-composer-count]': count,
+        '[data-vq-composer-clear]': withClear ? clear : null
       })[selector];
     },
     querySelectorAll(selector) { assert.equal(selector, '[data-vq-example]'); return [example]; }
@@ -62,7 +64,7 @@ function setup({ readyState = 'complete', withRoot = true, requestSubmit = true 
     }
   });
   vm.runInNewContext(script, { document });
-  return { input, count, send, form, example, document };
+  return { input, count, clear, send, form, example, document };
 }
 
 {
@@ -123,4 +125,40 @@ function setup({ readyState = 'complete', withRoot = true, requestSubmit = true 
   assert.equal(x.input.value.length, 200);
   assert.equal(x.count.textContent, '200/200');
 }
-console.log('Homepage AI workspace interaction tests passed (6 scenarios).');
+{
+  const x = setup();
+  assert.equal(x.clear.hidden, true);
+  x.input.value = '   ';
+  x.input.emit('input');
+  assert.equal(x.clear.hidden, false);
+  assert.equal(x.send.disabled, true);
+  x.clear.emit('click');
+  assert.equal(x.input.value, '');
+  assert.equal(x.count.textContent, '0/200');
+  assert.equal(x.clear.hidden, true);
+  assert.equal(x.send.disabled, true);
+  assert.equal(x.input.focused, true);
+  assert.equal(x.form.submissions, 0);
+  assert.equal(x.send.clicks, 0);
+}
+{
+  const x = setup();
+  x.example.emit('click');
+  assert.equal(x.clear.hidden, false);
+  x.input.focused = false;
+  x.clear.emit('click');
+  assert.equal(x.input.value, '');
+  assert.equal(x.input.focused, true);
+  assert.equal(x.clear.hidden, true);
+  assert.equal(x.count.textContent, '0/200');
+  assert.equal(x.send.disabled, true);
+  assert.equal(x.form.submissions, 0);
+}
+{
+  const x = setup({ withClear: false });
+  x.input.value = 'search';
+  x.input.emit('input');
+  assert.equal(x.send.disabled, false);
+  assert.equal(x.form.emit('submit').defaultPrevented, false);
+}
+console.log('Homepage AI workspace interaction tests passed (9 scenarios).');
