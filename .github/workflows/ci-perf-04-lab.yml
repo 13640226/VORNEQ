@@ -1,0 +1,176 @@
+name: VORNEQ CI-PERF-04 Native Predictive Scheduling Pilot
+on:
+  push:
+    branches:
+      - test/ci-perf-04
+    paths:
+      - 'labs/ci-perf-04/**'
+      - '.github/workflows/ci-perf-04-lab.yml'
+permissions:
+  contents: read
+concurrency:
+  group: ci-perf-04-independent
+  cancel-in-progress: false
+jobs:
+  preflight:
+    if: github.repository == '13640226/VORNEQ' && github.ref == 'refs/heads/test/ci-perf-04' && github.event_name == 'push'
+    permissions:
+      contents: read
+      actions: read
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 20
+          persist-credentials: false
+      - name: Verify unchanged scope and all architecture controls
+        run: |
+          bash labs/ci-perf-04/run.sh guard
+          python3 -I -B labs/ci-perf-01/test_architecture.py
+          python3 -I -B labs/ci-perf-02/test_policy.py
+          python3 -I -B labs/ci-perf-03/test_lab.py
+          python3 -I -B labs/ci-perf-03/test_barrier.py
+          python3 -I -B labs/ci-perf-04/test_barrier.py
+          python3 -I -B labs/ci-perf-04/test_native.py
+      - name: Verify exact successful cache source
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/perf04-cache"
+          python3 -I -B labs/ci-perf-04/cache.py metadata "$RUNNER_TEMP/perf04-cache/origin.json"
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          artifact-ids: '16491311617'
+          repository: 13640226/VORNEQ
+          run-id: 48722915817
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/perf04-origin
+      - name: Admit exact dependency cache
+        run: |
+          python3 -I -B labs/ci-perf-04/cache.py verify "$RUNNER_TEMP/perf04-origin" "$GITHUB_WORKSPACE" "$RUNNER_TEMP/perf04-cache/origin.json" "$RUNNER_TEMP/perf04-cache/cache-receipt.json"
+          python3 -I -B labs/music-fix05c-r2/final_manifest.py "$RUNNER_TEMP/perf04-cache"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: perf04-cache-0-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/perf04-cache
+          retention-days: 7
+          if-no-files-found: error
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: perf04-deps-0-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/perf04-origin/ci-perf02-deps-48722915817-1
+          retention-days: 1
+          if-no-files-found: error
+  worker:
+    needs: preflight
+    permissions:
+      contents: read
+      actions: read
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix:
+        slot: [1, 2, 3, 4, 5, 6, 7, 8]
+    env:
+      SLOT: ${{ matrix.slot }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 20
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: perf04-deps-0-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/perf04-deps
+      - name: Calibrate and run fixed native modules
+        run: bash labs/ci-perf-04/run.sh static "$SLOT"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: perf04-static-${{ matrix.slot }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/perf04/static-out
+          retention-days: 7
+          if-no-files-found: error
+      - name: Wait for two consistent observations of combined calibration and fixed arm
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -I -B labs/ci-perf-04/host.py wait "$SLOT" "$RUNNER_TEMP/perf04/static-barrier.json"
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          pattern: perf04-static-*-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/perf04/static-input
+          merge-multiple: false
+      - name: Predict from actual native timings and execute same complete modules
+        run: bash labs/ci-perf-04/run.sh adaptive "$SLOT"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: perf04-adaptive-${{ matrix.slot }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/perf04/adaptive-out
+          retention-days: 7
+          if-no-files-found: error
+      - name: Freeze failed worker diagnostics without admitting them to barrier
+        if: failure()
+        run: |
+          mkdir -p "$RUNNER_TEMP/perf04-failed"
+          for arm in static adaptive; do
+            d="$RUNNER_TEMP/perf04/$arm-out"
+            if [[ -d "$d" ]]; then
+              mkdir -p "$RUNNER_TEMP/perf04-failed/$arm"
+              cp -r "$d/." "$RUNNER_TEMP/perf04-failed/$arm/"
+            fi
+          done
+          echo HOLD > "$RUNNER_TEMP/perf04-failed/status.txt"
+          python3 -I -B labs/music-fix05c-r2/final_manifest.py "$RUNNER_TEMP/perf04-failed"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: failure()
+        with:
+          name: perf04-failed-${{ matrix.slot }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/perf04-failed
+          retention-days: 7
+          if-no-files-found: error
+  aggregate:
+    if: always()
+    needs: [preflight, worker]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 20
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          pattern: perf04-static-*-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/perf04-input/static
+          merge-multiple: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          pattern: perf04-adaptive-*-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/perf04-input/adaptive
+          merge-multiple: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: perf04-cache-0-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/perf04-input/cache
+      - name: Independently verify native test identities, outcomes, timings and manifests
+        if: always()
+        run: |
+          mkdir -p "$RUNNER_TEMP/perf04-final"
+          python3 -I -B labs/ci-perf-04/host.py aggregate "$RUNNER_TEMP/perf04-input" "$RUNNER_TEMP/perf04-final"
+      - name: Freeze final evidence
+        if: always()
+        run: |
+          mkdir -p "$RUNNER_TEMP/perf04-final"
+          if [[ ! -f "$RUNNER_TEMP/perf04-final/qualification.json" ]]; then
+            printf '%s\n' '{"status":"HOLD","live_release_hold":"PRESERVED","reason":"Missing successful independent aggregate; inspect worker evidence and logs"}' > "$RUNNER_TEMP/perf04-final/qualification.json"
+          fi
+          python3 -I -B labs/music-fix05c-r2/final_manifest.py "$RUNNER_TEMP/perf04-final"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: perf04-final-0-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/perf04-final
+          retention-days: 7
+          if-no-files-found: error
