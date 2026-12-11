@@ -350,6 +350,12 @@ class SystemCheckTests(SimpleTestCase):
         messages = platform_checks()
         self.assertEqual([m.id for m in messages if m.level >= 40], [])
 
+    def test_real_navigation_orders_are_unique_and_stable(self):
+        messages = platform_checks()
+        self.assertNotIn("platform_shell.W001", [message.id for message in messages])
+        primary = [manifest.slug for manifest in registry.all() if manifest.show_in_primary_nav]
+        self.assertEqual(primary, ["discover", "notes", "documents", "marketplace"])
+
     def test_detects_missing_route_order_collision_unknown_slug_and_bad_adapter(self):
         platform = PlatformRegistry()
         platform.register(AppManifest(slug="x", label="X", url_name="missing:route", order=5))
