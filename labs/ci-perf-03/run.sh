@@ -3,7 +3,7 @@ set -Eeuo pipefail
 umask 022
 LAB="$GITHUB_WORKSPACE/labs/ci-perf-03"
 BASE=923addbd876516a6a224545601aa03d350896477
-PARENT=77579abdb012df9131f651758d042863fced98ac
+PARENT=e671e068d5b094586f56d2dfdb6d4b74b3a09fd6
 PY_IMAGE=python:3.14.3-bookworm@sha256:084a6aca614be8c886f856f671010adeb3658b1bf64b76bbcb81eeca28bf46e0
 test "$GITHUB_REPOSITORY" = 13640226/VORNEQ
 test "$GITHUB_REF" = refs/heads/test/ci-perf-03
@@ -62,6 +62,9 @@ if [[ "$mode" == cal ]]; then
     cp "$root/pull.log" "$root/cal-out/"
     freeze "$root/cal-out"
 elif [[ "$mode" == static || "$mode" == adaptive ]]; then
+    if [[ "$mode" == static ]]; then previous_phase=cal; else previous_phase=static; fi
+    receipt="$root/$previous_phase-barrier.json"
+    python3 -I -B "$LAB/control.py" verify-barrier "$previous_phase" "$receipt" "$slot"
     if [[ "$mode" == static ]]; then
         python3 -I -B "$LAB/control.py" schedule "$root/cal-input" "$root/schedule.json"
     fi
@@ -72,5 +75,6 @@ elif [[ "$mode" == static || "$mode" == adaptive ]]; then
     clean
     python3 -I -B "$LAB/control.py" arm "$slot" "$mode" "$root/$mode-raw.json" "$root/cal-out/calibration.json" "$root/schedule.json" "$root/$mode-out/result.json" "$image" "$model"
     cp "$root/schedule.json" "$root/$mode-out/"
+    cp "$receipt" "$root/$mode-out/barrier.json"
     freeze "$root/$mode-out"
 else exit 91; fi
