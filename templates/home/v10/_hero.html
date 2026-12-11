@@ -6,8 +6,8 @@
     <span class="vq-ix10-led" aria-hidden="true"></span>
     {% if request.user.is_authenticated %}{% trans "Welcome back" %}{% else %}{% trans "VORNEQ AI workspace" %}{% endif %}
   </p>
-  <h1 class="vq-ix10-title" id="vq-ix-title">{% trans "What will you create today?" %}</h1>
-  <p class="vq-ix10-lead">{% trans "Search, discover, create and continue your work in one workspace." %}</p>
+  <h1 class="vq-ix10-title" id="vq-ix-title">{% trans "Research. Discover. Create." %}</h1>
+  <p class="vq-ix10-lead">{% trans "One intelligent workspace for knowledge, creativity and your work." %}</p>
 
   <form class="vq-ix10-composer" method="get" action="{% url 'search_page' %}" role="search"
         aria-label="{% trans 'Search across VORNEQ' %}" data-vq-composer>
@@ -33,13 +33,13 @@
 
   <div class="vq-ix10-assist">
     {% if phase_c_chat_enabled %}
-    <a class="vq-ix10-ai vq-ix10-ai--on" href="{% url 'ai_core:chat' %}?lang={{ LANG|slice:':2' }}" data-vq-phase-c-link>
+    <a class="vq-ix10-ai vq-ix10-ai--on" href="{{ chat_destination }}?lang={{ LANG|slice:':2' }}" data-vq-phase-c-link>
       <svg class="vq-icon" aria-hidden="true" focusable="false"><use href="#vq-i-chat"></use></svg>
       {% trans "Open AI chat" %}
       <svg class="vq-icon vq-ix10-flip" aria-hidden="true" focusable="false"><use href="#vq-ix-arrow"></use></svg>
     </a>
     {% elif chat_history_available %}
-    <a class="vq-ix10-ai" href="{% url 'ai_core:chat' %}?lang={{ LANG|slice:':2' }}" data-vq-history-link>
+    <a class="vq-ix10-ai" href="{{ history_destination }}?lang={{ LANG|slice:':2' }}" data-vq-history-link>
       <svg class="vq-icon" aria-hidden="true" focusable="false"><use href="#vq-i-chat"></use></svg>
       {{ chat_history_label }}
     </a>
@@ -62,6 +62,7 @@
     {% else %}
       {% trans "Your text opens the Search page. AI answers are not enabled yet. Do not enter personal or confidential data." %}
     {% endif %}
+    {% trans "Search retrieves existing records; it does not generate an AI answer." %}
     <span class="vq-visually-hidden">{% trans "Ctrl + Enter to search" %}</span>
   </p>
 </section>

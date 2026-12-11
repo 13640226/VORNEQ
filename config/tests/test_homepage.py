@@ -30,7 +30,7 @@ class HomepageSimplificationTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, 'class="vq-ix10"')
         # V6-02: owner-specified product title replaces "What do you need today?".
-        self.assertContains(response, "What will you create today?")
+        self.assertContains(response, "Research. Discover. Create.")
         for section_id in self.REMOVED_SECTION_IDS:
             self.assertNotIn(f'id="{section_id}"', html)
         self.assertNotIn("data-homepage-signal-section", html)

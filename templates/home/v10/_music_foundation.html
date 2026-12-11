@@ -1,0 +1,18 @@
+{% load i18n %}
+{# Engine foundation only: deliberately no link, input, or playback control. #}
+<section data-vq-music-foundation aria-labelledby="vq-ix11-music-title">
+  <div class="vq-ix10-app vq-ix10-app--off vq-ix-tone-2" data-state="FOUNDATION" aria-disabled="true">
+    <span class="vq-ix10-icontile"><svg class="vq-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 18V5l12-2v13M9 9l12-2"/><ellipse cx="6" cy="18" rx="3" ry="2.5"/><ellipse cx="18" cy="16" rx="3" ry="2.5"/></svg></span>
+    <h4 class="vq-ix10-app__name" id="vq-ix11-music-title">Music Core V2</h4>
+    <span class="vq-ix10-app__desc">{% trans "Exact musical timing" %} · {% trans "Microtonal pitch" %} · {% trans "Score and MIDI contracts" %}</span>
+    <span class="vq-ix10-status">{% trans "Engine foundation" %}</span>
+  </div>
+  <p class="vq-ix11-foundation-note">{% trans "Core engine integrated. Interactive music studio, playback and file intake are not available." %}</p>
+  <div class="vq-ix10-app vq-ix10-app--off vq-ix-tone-2" data-state="FOUNDATION" data-vq-music-studio-foundation aria-disabled="true">
+    <span class="vq-ix10-icontile"><svg class="vq-icon" aria-hidden="true" focusable="false"><use href="#vq-i-note"></use></svg></span>
+    <h4 class="vq-ix10-app__name">Music Studio</h4>
+    <span class="vq-ix10-app__desc">{% trans "Private music projects, immutable score versions and export contracts" %}</span>
+    <span class="vq-ix10-status">{% trans "Engine foundation" %}</span>
+  </div>
+  <p class="vq-ix11-foundation-note">{% trans "MIDI, MusicXML and native score export are service foundations, not interactive tools." %}</p>
+</section>

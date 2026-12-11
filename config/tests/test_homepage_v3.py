@@ -142,9 +142,9 @@ class HomepageShellTests(NoProviderMixin, TestCase):
     def test_languages_and_rtl(self):
         expected = {
             # V6-02: new product title; the app grid replaces the status panel.
-            "en": ("What will you create today?", "Applications", "Evidence vocabulary"),
-            "de": ("Was möchten Sie heute erstellen?", "Anwendungen", "Öffentliches Wissen"),
-            "fa": ("امروز چه چیزی می‌خواهید بسازید؟", "برنامه‌ها", "دانش عمومی"),
+            "en": ("Research. Discover. Create.", "Applications", "Evidence vocabulary"),
+            "de": ("Recherchieren. Entdecken. Erschaffen.", "Anwendungen", "Öffentliches Wissen"),
+            "fa": ("پژوهش. کشف. خلق.", "برنامه‌ها", "دانش عمومی"),
         }
         for lang, strings in expected.items():
             response = self.client.get(f"/{lang}/")

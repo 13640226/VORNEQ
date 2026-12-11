@@ -2694,3 +2694,66 @@ msgstr "آفرینش"
 #: templates/home/v10
 msgid "Workspace and marketplace"
 msgstr "فضای کار و بازارچه"
+
+#: templates/home/v10/_music_foundation.html
+msgid "Creative workspace"
+msgstr "فضای کار خلاقانه"
+
+#: templates/home/v10/_music_foundation.html
+msgid "Engine foundation"
+msgstr "زیرساخت موتور"
+
+#: templates/home/v10/_music_foundation.html
+msgid "A precise foundation for digital composition."
+msgstr "زیرساختی دقیق برای آهنگ‌سازی دیجیتال."
+
+#: templates/home/v10/_music_foundation.html
+msgid "Illustrative score preview"
+msgstr "نمای شماتیک نت‌های موسیقی"
+
+#: templates/home/v10/_music_foundation.html
+msgid "Exact musical timing"
+msgstr "زمان‌بندی دقیق موسیقی"
+
+#: templates/home/v10/_music_foundation.html
+msgid "Microtonal pitch"
+msgstr "زیر و بمی میکروتونال"
+
+#: templates/home/v10/_music_foundation.html
+msgid "Score and MIDI contracts"
+msgstr "قراردادهای پارتیتور و MIDI"
+
+#: templates/home/v10/_music_foundation.html
+msgid "Arrangement and versioning"
+msgstr "تنظیم و نسخه‌بندی"
+
+#: templates/home/v10/_music_foundation.html
+msgid "Core engine integrated. Interactive music studio, playback and file intake are not available."
+msgstr "موتور پایه یکپارچه شده است. استودیوی تعاملی موسیقی، پخش صدا و ورود فایل هنوز در دسترس نیست."
+
+#: templates/home/v10/_hero.html templates/home/v10/_apps.html
+msgid "Research. Discover. Create."
+msgstr "پژوهش. کشف. خلق."
+
+#: templates/home/v10/_hero.html templates/home/v10/_apps.html
+msgid "One intelligent workspace for knowledge, creativity and your work."
+msgstr "یک فضای کار هوشمند برای دانش، خلاقیت و فعالیت‌های شما."
+
+#: templates/home/v10/_hero.html templates/home/v10/_apps.html
+msgid "Conversation history"
+msgstr "تاریخچه گفت‌وگو"
+
+#: templates/home/v10/_hero.html templates/home/v10/_apps.html
+msgid "Restricted"
+msgstr "محدود"
+
+#: templates/home/v10/_music_foundation.html
+msgid "Private music projects, immutable score versions and export contracts"
+msgstr "پروژه‌های خصوصی موسیقی، نسخه‌های تغییرناپذیر پارتیتور و قراردادهای خروجی"
+
+#: templates/home/v10/_music_foundation.html
+msgid "MIDI, MusicXML and native score export are service foundations, not interactive tools."
+msgstr "خروجی MIDI، MusicXML و پارتیتور بومی زیرساخت سرویس هستند، نه ابزار تعاملی."
+
+msgid "Search retrieves existing records; it does not generate an AI answer."
+msgstr "جست‌وجو رکوردهای موجود را پیدا می‌کند؛ پاسخ هوش مصنوعی تولید نمی‌کند."
