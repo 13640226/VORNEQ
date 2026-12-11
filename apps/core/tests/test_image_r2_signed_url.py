@@ -51,6 +51,7 @@ class PresignedUrlFormatTests(SimpleTestCase):
         self.assertIn("X-Amz-Algorithm=AWS4-HMAC-SHA256", url)
         self.assertIn("%2Fauto%2Fs3%2Faws4_request", url)
         self.assertNotIn("AWSAccessKeyId=", url)
+        self.assertIn("X-Amz-Expires=900", url)
 
     def test_previous_options_presign_sigv2_and_are_rejected(self):
         legacy = {k: v for k, v in options().items()
@@ -69,6 +70,25 @@ class StorageOptionTests(SimpleTestCase):
         self.assertEqual((opts["default_acl"], opts["querystring_auth"],
                           opts["custom_domain"], opts["file_overwrite"]),
                          ("private", True, None, False))
+
+    def test_presigned_ttl_is_explicit_and_bounded(self):
+        self.assertEqual(options()["querystring_expire"], 900)
+        for ttl in (1, 900, 3600):
+            stores = {"ai_images": {"BACKEND": "storages.backends.s3.S3Storage",
+                                    "OPTIONS": options(querystring_expire=ttl)}}
+            with self.subTest(ttl=ttl), override_settings(STORAGES=stores):
+                self.assertTrue(durable_storage_ready())
+        for ttl in (None, True, False, 0, -1, 3601, 86400, "900", 900.0):
+            stores = {"ai_images": {"BACKEND": "storages.backends.s3.S3Storage",
+                                    "OPTIONS": options(querystring_expire=ttl)}}
+            with self.subTest(ttl=ttl), override_settings(STORAGES=stores):
+                self.assertFalse(durable_storage_ready())
+        opts = options()
+        del opts["querystring_expire"]
+        stores = {"ai_images": {"BACKEND": "storages.backends.s3.S3Storage",
+                                "OPTIONS": opts}}
+        with override_settings(STORAGES=stores):
+            self.assertFalse(durable_storage_ready())
 
     def test_invalid_endpoints_still_rejected(self):
         for endpoint in ("http://acct.r2.cloudflarestorage.com", "https://evil.example",

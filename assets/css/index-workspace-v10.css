@@ -155,7 +155,15 @@ html[lang="fa"] .vq-ix10-title { max-width: 34ch; line-height: 1.4; letter-spaci
   padding: 1px 6px; border: 1px solid var(--vq10-line); border-radius: 6px;
   font: inherit; font-size: 11px; line-height: 1.6;
 }
-.vq-ix10-composer__end { display: flex; align-items: center; gap: 12px; margin-inline-start: auto; }
+.vq-ix10-composer__end { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 12px; margin-inline-start: auto; }
+.vq-ix10-clear {
+  min-height: var(--vq-target); min-width: 44px; padding-inline: 12px;
+  border: 1px solid var(--vq10-line-strong); border-radius: var(--vq10-control-radius);
+  background: var(--vq10-panel); color: var(--vq-text);
+  font: inherit; font-size: var(--vq10-fs-support); cursor: pointer;
+}
+.vq-ix10-clear:hover { background: var(--vq-hover); }
+.vq-ix10-clear[hidden] { display: none; }
 .vq-ix10-count { color: var(--vq-muted); font-size: var(--vq10-fs-caption); font-variant-numeric: tabular-nums; }
 .vq-ix10-send {
   display: inline-flex; align-items: center; gap: 8px;

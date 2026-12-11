@@ -9,6 +9,8 @@ from urllib.parse import urlsplit
 
 SIGNATURE_VERSION = "s3v4"
 R2_REGION = "auto"
+PRESIGNED_URL_TTL_SECONDS = 900
+MAX_PRESIGNED_URL_TTL_SECONDS = 3600
 
 
 class InvalidImageStorage(ValueError):
@@ -30,6 +32,7 @@ def image_storage_options(*, bucket, endpoint_url, access_key, secret_key):
         "secret_key": secret_key,
         "default_acl": "private",
         "querystring_auth": True,
+        "querystring_expire": PRESIGNED_URL_TTL_SECONDS,
         "file_overwrite": False,
         "custom_domain": None,
         "signature_version": SIGNATURE_VERSION,
