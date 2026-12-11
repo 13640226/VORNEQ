@@ -46,6 +46,36 @@ Cache: Ein positives Ergebnis gilt 10 Minuten, ein negatives 30 Sekunden. Wird C
 
 Der Schalter hebt nur den früheren *bedingungslosen* Hold auf.
 
+## Nachtrag 1 (2026-12-07): Geltungsbereich von AACEF-02 und AACEF-03
+
+**Befund.** Im Repository gibt es kein Dokument, keinen Code und keinen Workflow zu AACEF-02 oder AACEF-03 (Volltextsuche auf `main` @ `c859aae`; einziger AACEF-Treffer ist dieses ADR). Die AACEF-Artefakte liegen außerhalb des Repositorys. Keine CI-Prüfung, kein Gate und keine Laufzeitprüfung verweist auf sie.
+
+**Kein Widerruf.** Dass die Dokumente nicht im Repository liegen, hebt frühere gültige Owner-Entscheidungen zu AACEF-02 und AACEF-03 **nicht** auf. Dieser Nachtrag ersetzt nur den unten genau benannten Teil.
+
+**Ersetzungsumfang (abschließend).**
+| Bereich | Status nach diesem Nachtrag |
+|---|---|
+| AACEF als **allgemeine Vorbedingung** für Arbeiten der Klassen „Niedrig“ und „Mittel“ (UI, Workspace, Music Studio, Game Studio, Creation Core, Dokumentation, Tests, Refactoring, Features hinter Default-aus-Schaltern) | **Ersetzt.** Es gelten nur noch die Kontrollen aus §1 (grüne Required Checks, Owner-Merge, Fail-closed-Tests). |
+| AACEF-Bestimmungen zu **Hoch-Risiko-Operationen** (Tabelle unten) | **Gelten weiter**, soweit sie früher gültig beschlossen wurden. Vor der nächsten Ausführung einer solchen Operation trägt der Owner die einschlägige Bestimmung mit Fundstelle in die Tabelle ein. Fehlt diese Zuordnung, kann sie also nicht geprüft werden, gilt **HOLD für genau diese Operation**, nicht für die übrige Entwicklung. |
+| Externer Reviewer aus Vertrag, Gesetz oder Zertifizierung | Unverändert (§1). |
+| Forschungsarbeit in Track D (AACEF-Lab, Gate D/Q/E, CR, PQC, D-Series) | `PARKED`. Die Nachweise bleiben erhalten. Das ist weder Behebung noch Risikoakzeptanz. |
+
+| Hoch-Risiko-Operation | Bestehende, im Repo erzwungene Kontrolle (bleibt unverändert) | AACEF-Bestimmung (vom Owner einzutragen) |
+|---|---|---|
+| Merge nach `main` | Ruleset 28308775 (Required Checks, kein Bypass, kein Force Push) + `merge-authorization` (Owner-Freigabe gebunden an SHA) | offen |
+| Production-Deploy | `deploy.yml` / Render-Deploy nur durch den Owner, Auto-Deploy aus; Chat-Release nur für getesteten `main`-SHA (§3) | offen |
+| Live-Migration | `migrate-staging.yml`, `migrate-production*.yml` mit Owner-Auslösung | offen |
+| Bezahlte Provider-Calls und Budgets | Fail-closed Ledger, Staging-Budget-Validator mit Sicherheitsmaxima, Emergency Stop, kein Retry nach Dispatch, `UNCERTAIN` | offen |
+| Bezahlte Image-Verarbeitung | Worker-Preflight (SHA-Bindung), Cutover-Barriere in der Claim-Transaktion, Owner-Schalter, Ledger-Worker-Client-Prüfung | offen |
+| Ledger-Umzug (ADR-022) | Abgleichsbericht `move_ready`, Schreibstopp, Digest-Prüfung, idempotenter Rollback, DB-Rechte und -Trigger | offen |
+| Secrets, ACL, DB-Rollen, Nutzerdaten löschen oder exportieren | Owner-Freigabe (Klasse „Hoch“, §1) | offen |
+
+**Ausdrücklich nicht betroffen** sind UI, Workspace, Music Studio, Game Studio, Creation Core, Dokumentation, Tests und alle anderen Arbeiten der Klassen „Niedrig“ und „Mittel“. Sie hängen nicht vom Abschluss historischer Forschung ab. Ausnahme: Eine konkrete, im Repo nachvollziehbare technische Abhängigkeit wird im jeweiligen PR benannt.
+
+**Nicht erlaubt.** Ein offener Befund wird nicht dadurch geschlossen, dass man die Risikoklasse ändert. Track D bleibt `PARKED`, und `PARKED` bedeutet weder Behebung noch Risikoakzeptanz. Fehlt bei einer Hoch-Risiko-Operation ein Nachweis für die Kontrolle in der Tabelle, gilt HOLD für genau diese Operation.
+
+**Bezug.** Dieser Nachtrag bestätigt die bestehenden Owner-Entscheidungen `OWNER-DEC-REVIEWER-REMOVAL-01` (2026-11-04) und `OWNER-DEC-DIRECT-MERGE-NO-INDEPENDENT-REVIEW-01` (2026-11-06). Er ersetzt sie nicht. Neue Schemas, Register, Manifeste oder Qualifikationsstufen entstehen nicht.
+
 ## Restrisiken
 - Cutover: Gegen einen *gleichzeitig* laufenden Legacy-Worker (alter Code, ohne gemeinsamen Lock) gibt es keine vollständige Atomarität. Ein Job kann trotzdem nie doppelt geclaimt werden, denn der Claim nutzt `FOR UPDATE SKIP LOCKED` und Fencing. Gegenmaßnahme im Betrieb: Der Worker-Deploy ersetzt den alten Prozess, und der Schalter für die Verarbeitung bleibt während des Cutovers aus.
 - Wer Zugriff auf das Render-Dashboard hat, kann Env-Werte ändern. Das gilt genauso für den alten Pin. Gegenmaßnahme: Render- und GitHub-Konto mit 2FA, keine weiteren Mitglieder.
