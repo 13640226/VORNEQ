@@ -69,6 +69,13 @@ class Admission(unittest.TestCase):
     def test_cache_origin_tampered(self):
         import cache
         with self.assertRaises(ValueError):cache.metadata({"id":0},{})
+    def test_exact_artifact_directory(self):
+        import cache,tempfile
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d);child=root/"ci-perf02-deps-48722915817-1";child.mkdir()
+            self.assertEqual(cache.artifact_root(root),child)
+            (root/"extra").touch()
+            with self.assertRaises(ValueError):cache.artifact_root(root)
     def test_exact_cache_origin(self):
         import cache,control
         r=dict(id=cache.SOURCE_RUN,run_attempt=1,head_sha=cache.SOURCE_COMMIT,head_branch="test/ci-perf-02",status="completed",conclusion="success",event="push",repository=dict(id=control.REPO_ID),head_repository=dict(full_name=control.REPO))
