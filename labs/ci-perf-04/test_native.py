@@ -45,10 +45,11 @@ class Evidence(unittest.TestCase):
     def setUp(self):
         self.tmp=tempfile.TemporaryDirectory();self.addCleanup(self.tmp.cleanup);self.p=Path(self.tmp.name)/"test.log"
         self.r=dict(unit="voice",label=plan.UNITS["voice"][1],domain="VOICE_MEDIA",
-          discovered=["A.test_a","A.test_b"],outcomes=[dict(id="A.test_a",status="ok",reason=""),dict(id="A.test_b",status="skip",reason="synthetic")],
+          discovered=["A.test_a","A.test_b"],outcomes=[dict(id="A.test_a",status="ok",reason="",events=[dict(status="ok",reason="")],subtests=[]),dict(id="A.test_b",status="skip",reason="synthetic",events=[dict(status="skip",reason="synthetic")],subtests=[])],
+          identity_schema="frozen-discovery-v1",started=["A.test_a","A.test_b"],stopped=["A.test_a","A.test_b"],missing=[],fixture_events=[],diagnostics=[],unittest_skipped=1,
           tests=2,exit=0,native_s=2.0,runtime=host.runtime("123"),failure=0,error=0,skipped=1,expected_failures=0,unexpected_successes=0)
     def parse(self,arm="static",prep="1.0",extra="",count=2):
-        self.p.write_text(f"COPY_S 0.1\nPREPARE_S {prep}\nCHECK_S 0.2\nRan {count} tests in 0.005s\nOK\nNATIVE_RESULT "+json.dumps(self.r)+"\n"+extra,encoding="utf-8")
+        self.p.write_text(f"COPY_S 0.1\nPREPARE_S {prep}\nCHECK_S 0.2\nRan {count} tests in 0.005s\nOK (skipped=1)\nNATIVE_RESULT "+json.dumps(self.r)+"\n"+extra,encoding="utf-8")
         return host.parse_task(self.p,"voice",arm,"123")
     def test_exact_receipt(self):self.assertEqual(self.parse()["tests"],2)
     def test_adaptive_no_repeated_prep(self):self.assertEqual(self.parse("adaptive","0")["prepare_s"],0)

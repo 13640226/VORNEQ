@@ -33,6 +33,7 @@ jobs:
           python3 -I -B labs/ci-perf-03/test_barrier.py
           python3 -I -B labs/ci-perf-04/test_barrier.py
           python3 -I -B labs/ci-perf-04/test_native.py
+          python3 -I -B labs/ci-perf-04/test_identity.py
       - name: Verify exact successful cache source
         env:
           GH_TOKEN: ${{ github.token }}

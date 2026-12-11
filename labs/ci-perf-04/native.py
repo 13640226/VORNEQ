@@ -2,7 +2,7 @@
 import hashlib,json,os,sys,time,unittest
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parent))
-import plan
+import plan,native_identity
 sys.path.insert(0,os.getcwd())
 os.environ.setdefault("DJANGO_SETTINGS_MODULE","config.settings")
 import django
@@ -38,27 +38,11 @@ def runtime():
     need(db==user=="vorneq" and ipaddress.ip_address(addr).is_private and not ipaddress.ip_address(addr).is_loopback and version=="180007" and fsync==sync=="on","database runtime")
     connections.close_all()
     return dict(uid=1001,memory=2*2**30,swap=0,cpu=2,pids=256,network="internal",capabilities=0,no_new_privileges=True,pg_id=identity,pg_version=version,fsync=fsync,synchronous_commit=sync)
-class Result(unittest.TextTestResult):
-    def __init__(self,*a,**kw):
-        super().__init__(*a,**kw);self.outcomes={}
-    def put(self,test,status,reason=""):
-        k=test.id();need(k not in self.outcomes,"duplicate test outcome "+k)
-        self.outcomes[k]={"id":k,"status":status,"reason":reason}
-    def addSuccess(self,test):super().addSuccess(test);self.put(test,"ok")
-    def addSkip(self,test,reason):super().addSkip(test,reason);self.put(test,"skip",reason)
-    def addFailure(self,test,err):super().addFailure(test,err);self.put(test,"failure")
-    def addError(self,test,err):super().addError(test,err);self.put(test,"error")
-    def addExpectedFailure(self,test,err):super().addExpectedFailure(test,err);self.put(test,"expected_failure")
-    def addUnexpectedSuccess(self,test):super().addUnexpectedSuccess(test);self.put(test,"unexpected_success")
-def flatten(suite):
-    if isinstance(suite,unittest.TestSuite):
-        for test in suite:yield from flatten(test)
-    else:yield suite.id()
 class Runner(DiscoverRunner):
-    def get_resultclass(self):return Result
+    def get_resultclass(self):return self.registry.resultclass()
     def build_suite(self,*a,**kw):
         suite=super().build_suite(*a,**kw)
-        self.ids=sorted(flatten(suite));need(self.ids and len(self.ids)==len(set(self.ids)),"invalid discovered test roster")
+        self.registry=native_identity.Registry(suite)
         return suite
     def suite_result(self,suite,result,**kw):
         self.result=result
@@ -70,12 +54,8 @@ if __name__=="__main__":
     runner=Runner(verbosity=2,interactive=False,parallel=0,failfast=False)
     rc=runner.run_tests([plan.UNITS[unit][1]])
     elapsed=time.perf_counter()-start
-    rows=sorted(runner.result.outcomes.values(),key=lambda x:x["id"])
-    need([x["id"] for x in rows]==runner.ids and len(rows)==runner.result.testsRun,"test coverage mismatch")
-    receipt=dict(unit=unit,label=plan.UNITS[unit][1],domain=plan.UNITS[unit][0],discovered=runner.ids,
-        outcomes=rows,tests=runner.result.testsRun,exit=rc,native_s=elapsed,runtime=r,
-        failure=len(runner.result.failures),error=len(runner.result.errors),
-        skipped=len(runner.result.skipped),expected_failures=len(runner.result.expectedFailures),
-        unexpected_successes=len(runner.result.unexpectedSuccesses))
+    receipt=dict(unit=unit,label=plan.UNITS[unit][1],domain=plan.UNITS[unit][0],
+        exit=rc,native_s=elapsed,runtime=r,**runner.result.snapshot())
     print("NATIVE_RESULT "+json.dumps(receipt,sort_keys=True),flush=True)
-    need(rc==0 and all(x["status"] in ("ok","skip") for x in rows),"native regression failed")
+    native_identity.validate_success(receipt)
+    need(rc==0,"native regression failed")

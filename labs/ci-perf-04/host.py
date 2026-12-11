@@ -2,7 +2,7 @@
 import hashlib,json,math,os,re,statistics,sys,time,urllib.request
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parent))
-import plan,barrier
+import plan,barrier,native_identity
 from plan import need,canon,digest
 for stage in ("ci-perf-01","ci-perf-02","ci-perf-03"):
     sys.path.append(str(Path(__file__).resolve().parents[1]/stage))
@@ -30,13 +30,13 @@ def parse_task(p,unit,arm,pg):
         need(len(a)==1,"missing/duplicate marker "+prefix);return a[0]
     r=json.loads(one("NATIVE_RESULT "))
     need(r["unit"]==unit and (r["domain"],r["label"])==plan.UNITS[unit] and r["runtime"]==runtime(pg),"native identity")
-    need(r["exit"]==r["failure"]==r["error"]==r["expected_failures"]==r["unexpected_successes"]==0,"native test failure")
-    ids=r["discovered"];rows=r["outcomes"]
-    need(ids==sorted(set(ids)) and len(ids)>0 and [x["id"] for x in rows]==ids and len(ids)==r["tests"],"test inventory")
-    need(all(x["status"] in ("ok","skip") and isinstance(x["reason"],str) for x in rows),"test result")
-    need(sum(x["status"]=="skip" for x in rows)==r["skipped"],"skip inventory")
-    counts=[int(m.group(1)) for l in lines if (m:=re.fullmatch(r"Ran (\d+) tests? in [0-9.]+s",l))]
-    need(counts==[r["tests"]],"native unittest count")
+    need(type(r["exit"]) is int and r["exit"]==0,"native test failure")
+    native_identity.validate_success(r)
+    counts=[(i,int(m.group(1))) for i,l in enumerate(lines) if (m:=re.fullmatch(r"Ran (\d+) tests? in [0-9.]+s",l))]
+    need(len(counts)==1 and counts[0][1]==r["tests"],"native unittest count")
+    summary=next((x for x in lines[counts[0][0]+1:] if x.strip()),"")
+    expected="OK" if not r["unittest_skipped"] else f'OK (skipped={r["unittest_skipped"]})'
+    need(summary==expected,"native unittest summary")
     r.update(copy_s=float(one("COPY_S ")),check_s=float(one("CHECK_S ")),prepare_s=float(one("PREPARE_S ")))
     need(all(plan.positive(r[k]) for k in ("native_s","copy_s","check_s")),"invalid native timing")
     need(plan.positive(r["prepare_s"]) if arm=="static" else r["prepare_s"]==0,"preparation scope")
@@ -100,7 +100,7 @@ def aggregate(root,out,i):
     new={u:v for r in adaptive.values() for u,v in r["results"].items()}
     need(set(old)==set(new)==set(plan.UNITS),"unit coverage")
     for u in old:
-        need(all(old[u][k]==new[u][k] for k in ("discovered","outcomes","tests","skipped","failure","error")),"native outcome drift "+u)
+        need(all(old[u][k]==new[u][k] for k in ("identity_schema","discovered","outcomes","started","stopped","missing","fixture_events","diagnostics","tests","skipped","unittest_skipped","failure","error","expected_failures","unexpected_successes")),"native outcome drift "+u)
     domains={}
     for u,v in old.items():
         d=domains.setdefault(v["domain"],dict(units=0,tests=0,passed=0,skipped=0));d["units"]+=1;d["tests"]+=v["tests"];d["passed"]+=v["tests"]-v["skipped"];d["skipped"]+=v["skipped"]
