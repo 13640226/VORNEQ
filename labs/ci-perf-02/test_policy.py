@@ -38,6 +38,14 @@ class ResourceTests(unittest.TestCase):
         for args in (("fast",True,6000),("fast",4,6000.0),("serial",4,6000)):
             with self.assertRaises(ValueError):p.choose(*args)
 class CacheTests(unittest.TestCase):
+    def test_exact_api_routes(self):
+        base="https://api.github.com/repos/13640226/VORNEQ/actions"
+        for path in ("/runs/48715697692","/artifacts/16487642038","/runs/48715697692/attempts/1/jobs?per_page=100"):
+            self.assertEqual(c.api_url(path),base+path)
+    def test_api_paths_fail_closed(self):
+        for path in ("https://example.com","/actions/runs/1","/runs/1/../../secrets","/runs/1?extra=1",
+                     "/runs/1/attempts/0/jobs?per_page=100","/artifacts/0","/runs/1/attempts/1/jobs?per_page=99",None):
+            with self.assertRaises(ValueError):c.api_url(path)
     def test_exact_origin(self):
         r,a=metadata();self.assertEqual(c.admit_metadata(r,a)["origin_artifact"],c.ORIGIN_ARTIFACT)
     def test_run_not_successful(self):

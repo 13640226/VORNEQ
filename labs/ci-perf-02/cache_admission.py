@@ -1,5 +1,5 @@
 """Pinned cross-run artifact admission. No mutable branch caches or live credentials."""
-import json,os,subprocess,sys,urllib.request
+import json,os,re,subprocess,sys,urllib.request
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"ci-perf-01"))
 import evidence
@@ -12,9 +12,12 @@ ORIGIN_NAME="ci-perf-deps-48715697692-1"
 ZIP_SHA="a35c0f4cb08ecea798beac5219756edd28450045f6008284aed717b14677226f"
 ANCHOR="345910fc6cf40ae7f780c80e74574f5d20ea97ca88cea11f8c5fae499ea0a599"
 BASE="python:3.14.3-bookworm@sha256:084a6aca614be8c886f856f671010adeb3658b1bf64b76bbcb81eeca28bf46e0"
+def api_url(path):
+    # The caller supplies only the allowlisted resource path; prefix Actions once.
+    need(type(path) is str and re.fullmatch(r"/(?:runs/[1-9][0-9]*(?:/attempts/[1-9][0-9]*/jobs\?per_page=100)?|artifacts/[1-9][0-9]*)",path),"API path refused")
+    return "https://api.github.com/repos/"+REPO+"/actions"+path
 def api(path):
-    need(path.startswith("/actions/"),"API path refused")
-    req=urllib.request.Request("https://api.github.com/repos/"+REPO+path,headers={
+    req=urllib.request.Request(api_url(path),headers={
         "Authorization":"Bearer "+os.environ["GH_TOKEN"],"Accept":"application/vnd.github+json",
         "X-GitHub-Api-Version":"2022-11-28","User-Agent":"VORNEQ-CI-PERF-02"})
     # Do not forward the read-only token to redirected locations.
