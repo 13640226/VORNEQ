@@ -1,0 +1,145 @@
+{
+  "run": 48722915817,
+  "commit": "1acf4dc603fe462595e61eb4d1e2a23716901c35",
+  "archives": [
+    {
+      "name": "deps",
+      "artifact_id": 16491311617,
+      "files": 7,
+      "manifest_sha256": "345910fc6cf40ae7f780c80e74574f5d20ea97ca88cea11f8c5fae499ea0a599",
+      "zip_sha256": "3ef1300486e7166413c4b1bfcecbd4b72b2f126c1922e49151f0513e670c5f3c"
+    },
+    {
+      "name": "fast",
+      "artifact_id": 16491460403,
+      "files": 30,
+      "manifest_sha256": "80876ee0365c671f6b6b857449c7d9434985b5a9f6af5b4765b9eb673c97d2b6",
+      "zip_sha256": "9daf56fb1aa82a37e5342b5bca030ce5ef442835099c452f5600f8f57c5db2ba"
+    },
+    {
+      "name": "final",
+      "artifact_id": 16492906875,
+      "files": 43,
+      "manifest_sha256": "31dfcab4a50f7cdc7ed3c5e3560e2de395e0e7d565cc1251ec249f7dac4292b7",
+      "zip_sha256": "fb126566c064c2f4b5e7c84d83d3eb3a3f2494a1d3f2b775825d0b97cd8b65b1"
+    },
+    {
+      "name": "high",
+      "artifact_id": 16491206315,
+      "files": 55,
+      "manifest_sha256": "21e1c6fdb407d516b694855fa94fe212b5f961884f7b7aa9eebe7543dd3779ac",
+      "zip_sha256": "0ca9ed448611a3ddf4bfbf3201535f899a650e0b7335b1edcc62ba945be4b533"
+    },
+    {
+      "name": "p1",
+      "artifact_id": 16492337728,
+      "files": 216,
+      "manifest_sha256": "634daf929d79e648d39f44583e22f8e68c4306f336f72b743bd35f69bc0fccfe",
+      "zip_sha256": "0a88ea6ffc3b9fd20ac0de178c2ec0dbaf5bc4e77bb1dbcbaeea1c482f2f279d"
+    },
+    {
+      "name": "p2",
+      "artifact_id": 16492437483,
+      "files": 212,
+      "manifest_sha256": "bc9d0452612ce0864fd60deef6aa6b250056f044e5eba7596e8b2b84746a94aa",
+      "zip_sha256": "16ecd63d604fe741327d9e77cdd5f68b2bfa6edac8cb9370bc190d0b437cd97b"
+    },
+    {
+      "name": "p3",
+      "artifact_id": 16492915744,
+      "files": 211,
+      "manifest_sha256": "a569a599c89a3a03097318dad9fd347c5e92417a2f0c3da56fe1aff758712a5d",
+      "zip_sha256": "1561600dbbda1c16e65ea729a2a1cc61a0335eb9eea8da1f736f5bec3aff3e40"
+    },
+    {
+      "name": "p4",
+      "artifact_id": 16492885674,
+      "files": 212,
+      "manifest_sha256": "1395679a7ef6d4fbce6fc810cef8b974ba2a949594bf773a0588b7b025b66214",
+      "zip_sha256": "dd15e01773bcee6a34850e1dfd93d2c67096708ea80a06059a3d944bbfb8a254"
+    },
+    {
+      "name": "p5",
+      "artifact_id": 16492546124,
+      "files": 190,
+      "manifest_sha256": "94aff16397158299643523ede044c6ede1f9d163f22b0af4e5dbd0716354a341",
+      "zip_sha256": "b17dad4f3c91476400672df5e7b98c7c22fd149ba16cf37bc0eb1ec642368377"
+    },
+    {
+      "name": "p6",
+      "artifact_id": 16491058713,
+      "files": 189,
+      "manifest_sha256": "105d75d2605d81539c4975203eaa7475314a08df5c84046e43ed38dfc857b169",
+      "zip_sha256": "16452a77ec9ee0d892f6514790f3d2a34ffd4d47ca93565ab13b8028b76da429"
+    },
+    {
+      "name": "p7",
+      "artifact_id": 16491568085,
+      "files": 190,
+      "manifest_sha256": "9694d2e6a071b72a9361cbee406578bafa6294b3e10831979befa8fd9563dfea",
+      "zip_sha256": "27453b1383db6137372ac4dc9cdb1f7434416bed0a54e72e525bc84199a9071e"
+    },
+    {
+      "name": "p8",
+      "artifact_id": 16492511496,
+      "files": 189,
+      "manifest_sha256": "694ddfb3d4627fdc1133b49d740e4e670f98801dfbfe72817e452155ccf407fc",
+      "zip_sha256": "da017128325bea49e5ee9a8974f969d84ef6779a0758d7dd42b3957bc3fa536f"
+    },
+    {
+      "name": "pg-e",
+      "artifact_id": 16490996767,
+      "files": 42,
+      "manifest_sha256": "ccb0023ba15d3cdb1267577406b62acc7dbd46a80b2441265c6616baf57bc0d5",
+      "zip_sha256": "34ea660bc32b6803047079125786c19ee0fc3c6609bc3878796669e85624da5a"
+    },
+    {
+      "name": "pg-r1",
+      "artifact_id": 16491675345,
+      "files": 43,
+      "manifest_sha256": "da6dfe259159ab9b4e47ded9551f12a86dee962a0aaee5be1111a42bf9081958",
+      "zip_sha256": "23d4457fe1f4889d317f018b62e77a7929d7d83e666c74793610bef05cb6d933"
+    },
+    {
+      "name": "receipt",
+      "artifact_id": 16490817679,
+      "files": 2,
+      "manifest_sha256": "0c4fae735269790ff4efe8e9a86e918fbaef35d8467292bd188bdda1249144b8",
+      "zip_sha256": "dff1be51952f0801c0f1f347520388a112f105de314956988592ef63e5c906c7"
+    },
+    {
+      "name": "sqlite-e",
+      "artifact_id": 16491330941,
+      "files": 34,
+      "manifest_sha256": "6e0c5ec21491afc31f752eeb51dc27f050f31cccca82870d377f2e34164612cb",
+      "zip_sha256": "496e41dbbbcf5089c8093214e94817c386b760c02c1948e14f65c0bf122b5f1f"
+    },
+    {
+      "name": "sqlite-r1",
+      "artifact_id": 16491382324,
+      "files": 35,
+      "manifest_sha256": "a8daaae1b7f1e4230019d2b70ad2e9eea22648a4e9e4a4d3c8c149dca975345d",
+      "zip_sha256": "5437f8f8ed7c23398218d126c4c11b4ec0c6128a3103bc12ecf8cab347cc04e8"
+    }
+  ],
+  "manifest_count": 1900,
+  "raw_samples": 960,
+  "identity_groups": 121,
+  "pg_clusters": 11,
+  "regression": 948,
+  "skipped": 36,
+  "parallel_wall_s": 1551.595020641,
+  "parallel_loop_s": 1503.61048523,
+  "historical_ratio": 8.025934496010033,
+  "calibration_median_wall_s": [
+    0.3009607790000004,
+    0.2975045160000036,
+    0.29880540999999994,
+    0.3700394540000005,
+    0.28196878500000366,
+    0.20385285900000127,
+    0.28397262099998954,
+    0.20371403100000407
+  ],
+  "scope": "Independent archive hash/CRC, sample identities, metrics and GitHub artifact digest match; recorded outputs, not a new product execution."
+}

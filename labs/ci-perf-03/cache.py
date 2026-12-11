@@ -1,0 +1,30 @@
+"""Verify the exact prior successful cache handoff, never execute a downloaded artifact."""
+import json,os,sys
+from pathlib import Path
+sys.path.insert(0,str(Path(__file__).resolve().parent))
+import control
+from lab import need,write
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"ci-perf-02"))
+import cache_admission as previous
+SOURCE_RUN=48722915817
+SOURCE_COMMIT="1acf4dc603fe462595e61eb4d1e2a23716901c35"
+SOURCE_ARTIFACT=16491311617
+SOURCE_ZIP="3ef1300486e7166413c4b1bfcecbd4b72b2f126c1922e49151f0513e670c5f3c"
+def metadata(r,a):
+    need(r["id"]==SOURCE_RUN and r["run_attempt"]==1 and r["head_sha"]==SOURCE_COMMIT and r["head_branch"]=="test/ci-perf-02" and r["status"]=="completed" and r["conclusion"]=="success" and r["event"]=="push" and r["repository"]["id"]==control.REPO_ID and r["head_repository"]["full_name"]==control.REPO,"source run")
+    w=a["workflow_run"]
+    need(a["id"]==SOURCE_ARTIFACT and a["name"]=="ci-perf02-deps-48722915817-1" and a["expired"] is False and a["digest"]=="sha256:"+SOURCE_ZIP and a["size_in_bytes"]==72988487 and w["id"]==SOURCE_RUN and w["repository_id"]==control.REPO_ID and w["head_repository_id"]==control.REPO_ID and w["head_sha"]==SOURCE_COMMIT and w["head_branch"]=="test/ci-perf-02","source artifact")
+    return dict(source_run=SOURCE_RUN,source_commit=SOURCE_COMMIT,source_artifact=SOURCE_ARTIFACT,source_zip_sha256=SOURCE_ZIP,source_status="SUCCESS")
+if __name__=="__main__":
+    mode,*args=sys.argv[1:]
+    if mode=="metadata":
+        write(args[0],metadata(control.api(f"/runs/{SOURCE_RUN}"),control.api(f"/artifacts/{SOURCE_ARTIFACT}")))
+    elif mode=="verify":
+        path,workspace,meta,out=args
+        r=previous.verified_bundle(Path(path))
+        previous.check_current_locks(Path(path),Path(workspace))
+        m=json.loads(Path(meta).read_text())
+        need(m==dict(source_run=SOURCE_RUN,source_commit=SOURCE_COMMIT,source_artifact=SOURCE_ARTIFACT,source_zip_sha256=SOURCE_ZIP,source_status="SUCCESS"),"source receipt")
+        write(out,{**control.env_id(),**r,**m,"current_locks":"MATCH","dependency_reinstall":False,
+            "cache_used_by_synthetic_workers":False,"reason":"stdlib-only workers need no dependency bundle; validate reusable cache once separately"})
+    else:raise ValueError("mode")
