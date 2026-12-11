@@ -1,0 +1,11 @@
+# FIX05E — Hosted Runtime & End-to-End Performance Optimization LAB
+
+Parent R1 commit f399bc1923495984e647ecf532358719ed1a5abf, artifact 16472081584.
+Historical archive SHA-256 6e6d7f7979ad33b8c5e87e90c5ab9b48e7aa73d5775e0f0227922cc99afa06ac.
+Manifest 81/81 verified; SHA-256 463fb1bc8e8b66f6becdb39fe50268c03f5ed70c0d429ff723b5a0afd74ff85c.
+852 methods, 816 passed, 36 skipped, zero failures/errors; 36 streaming controls; 12 benchmark samples and paired digest 9f27f654f7c735b5f1b47f80317775ce246229ec2d81d8dab2e881e14a44617b (16682183 bytes).
+
+Changes isolated to two product modules in overlay: decoder reader-local bounded cache of exact validated immutable rational time/pitch values; original per-value charges unchanged; optional cache separately budgeted, reclaimed if budget falls; exact int type checked before lookup; ASCII UTF-8 preflight/hash uses bounded chunks, same size/resource and canonical checks. No change to ContractMeta, ScoreVersion, serialization format, validators, or Unicode rules.
+POST retains private canonical staging, readback, quota, DB locks and transaction. Full stored BinaryField chunk length/digest verification remains; only redundant second private file is avoided for non-download POST. GET/HEAD and bytes compatibility retain verified private file. BinaryField INSERT still requires bounded materialization; no schema change and no claim that this bottleneck is removed.
+
+D/R1 and E: all existing 222 methods per backend (including streaming) plus eleven new optimization methods per backend on E: 910 total methods. Profile two full persisted read/POST/GET chains independently with cProfile and SQL timing, then twenty paired fresh-process chains per tree with alternating order. Setup separately measures build, canonical serialization, save. 0.5 CPU, 512 MiB, no swap, unchanged network and quotas; P95 nearest rank n=20 diagnostic, RSS/cgroup peak cumulative within each chain, not isolated per-step memory. Target P95 <2s and both process/cgroup max <256 MiB reported without claiming performance release. No MIDI/MusicXML, ASGI/proxy, global concurrency or production qualification. No merge/deploy/live migration/main modification. LIVE_RELEASE_HOLD = PRESERVED.

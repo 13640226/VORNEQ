@@ -1,0 +1,48 @@
+name: FIX05E Hosted Runtime and Performance LAB
+on:
+  push:
+    branches:
+      - test/music-fix05c-r2-runner
+    paths:
+      - 'labs/music-fix05e/**'
+      - '.github/workflows/music-fix05e-lab.yml'
+permissions:
+  contents: read
+concurrency:
+  group: music-fix05e-independent-lab
+  cancel-in-progress: false
+jobs:
+  qualify:
+    if: github.repository == '13640226/VORNEQ' && github.ref == 'refs/heads/test/music-fix05c-r2-runner' && github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 100
+    steps:
+      - name: Checkout exact experimental commit and its parent
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 8
+          persist-credentials: false
+      - name: Run isolated synthetic LAB
+        shell: bash
+        run: |
+          set -o pipefail
+          mkdir -p "$RUNNER_TEMP/fix05e-evidence"
+          bash labs/music-fix05e/run.sh 2>&1 | tee "$RUNNER_TEMP/fix05e-evidence/launcher.log"
+      - name: Independently evaluate FIX05E evidence
+        if: always()
+        shell: bash
+        run: |
+          python3 -I -B labs/music-fix05e/verify_results.py final "$RUNNER_TEMP/fix05e-evidence" > "$RUNNER_TEMP/fix05e-evidence/qualification.json"
+      - name: Freeze completed logs and verify evidence
+        if: always()
+        shell: bash
+        run: |
+          python3 -I -B labs/music-fix05c-r2/final_manifest.py "$RUNNER_TEMP/fix05e-evidence"
+      - name: Upload synthetic evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: fix05e-evidence-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/fix05e-evidence
+          retention-days: 7
+          if-no-files-found: error
