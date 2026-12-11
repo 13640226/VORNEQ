@@ -2,7 +2,7 @@
 {% with ai_nav=vorneq_ai_navigation %}
 <li><a class="vq-nav__link" href="{% url 'home' %}" {% if request.resolver_match.url_name == "home" %}aria-current="page"{% endif %}><svg class="vq-icon" aria-hidden="true"><use href="#vq-i-home"/></svg><span>{% trans "Home" %}</span></a></li>
 {% if ai_nav.phase_c_chat_enabled %}
-<li><a class="vq-nav__link" href="{{ ai_nav.chat_destination }}?lang={{ LANG|slice:':2' }}" data-vq-nav-capability="ai.chat"{% if chat_active %} aria-current="page"{% endif %}><svg class="vq-icon" aria-hidden="true"><use href="#vq-i-chat"/></svg><span>{% trans "AI assistant" %}</span></a></li>
+<li><a class="vq-nav__link" href="{{ ai_nav.chat_destination }}?lang={{ LANG|slice:':2' }}" {% if chat_active %}aria-current="page" {% endif %}data-vq-nav-capability="ai.chat"><svg class="vq-icon" aria-hidden="true"><use href="#vq-i-chat"/></svg><span>{% trans "AI assistant" %}</span></a></li>
 {% elif ai_nav.chat_history_available %}
 <li><a class="vq-nav__link" href="{{ ai_nav.history_destination }}?lang={{ LANG|slice:':2' }}" data-vq-nav-capability="ai.chat_history"><svg class="vq-icon" aria-hidden="true"><use href="#vq-i-chat"/></svg><span>{{ ai_nav.chat_history_label }}</span></a></li>
 {% endif %}
