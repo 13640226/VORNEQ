@@ -18,6 +18,7 @@ stage=fixture_contract_preflight
 PYTHONPATH=/tmp/app:/harness python -B /harness/fixture_preflight.py > "/out/${DB_LABEL}-${TREE}-fixture-preflight.json"
 cat "/out/${DB_LABEL}-${TREE}-fixture-preflight.json"
 stage=django_check
+python -c 'import django; assert django.get_version()=="5.2.19"; print("DJANGO_VERSION="+django.get_version())'
 python manage.py check
 stage=collectstatic
 python manage.py collectstatic --noinput -v 0
@@ -58,7 +59,7 @@ run_test core "$@"
 if ! grep -Eq "^Ran $n tests? in " "/out/${DB_LABEL}-${TREE}-core.log" || ! grep -qx 'OK' "/out/${DB_LABEL}-${TREE}-core.log"; then rc=1; fi
 if [ "$TREE" = fix05d ]; then
     run_test streaming fix05d_tests
-    if ! grep -Eq '^Ran 17 tests? in ' "/out/${DB_LABEL}-${TREE}-streaming.log" || ! grep -qx 'OK' "/out/${DB_LABEL}-${TREE}-streaming.log"; then rc=1; fi
+    if ! grep -Eq '^Ran 18 tests? in ' "/out/${DB_LABEL}-${TREE}-streaming.log" || ! grep -qx 'OK' "/out/${DB_LABEL}-${TREE}-streaming.log"; then rc=1; fi
 fi
 stage=complete
 echo "E_RUN_COMPLETE rc=$rc"

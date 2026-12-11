@@ -18,8 +18,9 @@ def tests(out):
             need(next(r["exit"] for r in rows if (r["backend"],r["tree"])==(d,t))=="0","test phase exit "+tag)
             r=read(out,tag+"-runner.log")
             need(re.findall(r"^PREPARATION_COMPLETE$",r,re.M)==["PREPARATION_COMPLETE"] and re.findall(r"^E_RUN_COMPLETE rc=0$",r,re.M)==["E_RUN_COMPLETE rc=0"] and re.findall(r"^E_RUN_EXIT stage=complete code=0$",r,re.M)==["E_RUN_EXIT stage=complete code=0"],"runner markers "+tag)
+            need(re.findall(r"^DJANGO_VERSION=(.*)$",r,re.M)==["5.2.19"],"Django version "+tag)
             wanted=[("integration",16,0),("studio",83,13 if d=="sqlite" else 5),("differential",5,0),("core",100,0)]
-            if t=="fix05d":wanted.append(("streaming",17,0))
+            if t=="fix05d":wanted.append(("streaming",18,0))
             counts={}
             for label,n,skip in wanted:
                 need(re.findall(rf"^TEST_START {label}$",r,re.M)==[f"TEST_START {label}"] and re.findall(rf"^TEST_EXIT {label} (\d+)$",r,re.M)==["0"],"test exit "+tag+label)
@@ -39,7 +40,7 @@ def tests(out):
                     positives[d,t]=x["stored"]
             result.append({"backend":d,"tree":t,"counts":counts})
     for d in D:need(positives[d,"fix05c"]==positives[d,"fix05d"],"parent and candidate positive identity")
-    return {"status":"PASS_TESTS_ONLY","phases":result,"targeted_streaming_tests":34}
+    return {"status":"PASS_TESTS_ONLY","phases":result,"targeted_streaming_tests":36}
 def final(out):
     r=tests(out)
     need(r==obj(out,"test-gate.json"),"test gate readback")

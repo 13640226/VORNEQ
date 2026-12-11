@@ -3,7 +3,7 @@ import hashlib
 from unittest import mock
 from contextlib import contextmanager
 from django.contrib.auth import get_user_model
-from django.test import SimpleTestCase, TestCase, override_settings
+from django.test import SimpleTestCase, TransactionTestCase, override_settings
 from django.db import connection
 from django.test.utils import CaptureQueriesContext
 from apps.ai_core.music_core import serialize
@@ -64,7 +64,9 @@ class PrivateStageTests(SimpleTestCase):
             second.close()
 
 @override_settings(VORNEQ_MUSIC_STUDIO_ENABLED=True,ROOT_URLCONF=URLS)
-class StreamingIntegrationTests(TestCase):
+class StreamingIntegrationTests(TransactionTestCase):
+    # Actual commit/rollback boundaries; do not suppress request_finished or
+    # close_old_connections. A TestCase would wrap each request in an outer transaction.
     def setUp(self):
         self.user=get_user_model().objects.create_user("fix05d-owner")
         self.other=get_user_model().objects.create_user("fix05d-other")
@@ -74,6 +76,40 @@ class StreamingIntegrationTests(TestCase):
         self.get_url=url("download",version_id=self.version.pk,kind="v2json")
         self.post_url=url("export",version_id=self.version.pk,kind="v2json")
     def count(self):return MusicArtifact.objects.filter(version=self.version).count()
+    def assert_db_usable(self):
+        self.assertFalse(connection.in_atomic_block)
+        self.assertTrue(connection.get_autocommit())
+        with connection.cursor() as cur:
+            cur.execute("SELECT 1")
+            self.assertEqual(cur.fetchone()[0],1)
+        self.assertEqual(self.count(),1)
+
+    @contextmanager
+    def capture_download(self, *, head=False):
+        # Capture the actual service-owned handle before Django's test handler
+        # replaces streaming_content. No fake file, no fake response.
+        real=s.open_stored_v2json
+        opened=[]
+        def observe(*args,**kwargs):
+            result=real(*args,**kwargs)
+            opened.append(result.file)
+            return result
+        response=None
+        try:
+            with mock.patch.object(s,"open_stored_v2json",side_effect=observe):
+                response=(self.client.head if head else self.client.get)(self.get_url)
+            self.assertEqual(len(opened),1)
+            self.assertFalse(opened[0].closed)
+            yield response,opened[0]
+        finally:
+            if response is not None and not response.closed:
+                response.close()
+            # A failure before response construction must not leak a real file.
+            for f in opened:
+                if not f.closed:
+                    f.close()
+        self.assertTrue(opened[0].closed)
+        self.assert_db_usable()
     def expected(self):return serialize.dumps(s.read_score_version(self.user,self.version.pk))
     def create(self):
         r=self.client.post(self.post_url)
@@ -86,21 +122,19 @@ class StreamingIntegrationTests(TestCase):
         a=MusicArtifact.objects.get(version=self.version)
         self.create()
         self.assertEqual(MusicArtifact.objects.get(version=self.version).pk,a.pk)
-        r=self.client.get(self.get_url)
-        self.assertTrue(r.streaming)
-        self.assertEqual(r.status_code,200)
-        self.assertEqual(int(r["Content-Length"]),len(expected))
-        self.assertEqual(r["X-VORNEQ-Export-SHA256"],hashlib.sha256(expected).hexdigest())
-        self.assertIn("no-store",r["Cache-Control"])
-        f=r.file_to_stream
-        try:
+        with self.capture_download() as (r,f):
+            self.assertTrue(r.streaming)
+            self.assertEqual(r.status_code,200)
+            self.assertEqual(int(r["Content-Length"]),len(expected))
+            self.assertEqual(r["X-VORNEQ-Export-SHA256"],hashlib.sha256(expected).hexdigest())
+            self.assertIn("no-store",r["Cache-Control"])
             with CaptureQueriesContext(connection) as q:
                 chunks=list(r.streaming_content)
             self.assertEqual(len(q),0)
             self.assertTrue(all(0<len(c)<=65536 for c in chunks))
             self.assertEqual(b"".join(chunks),expected)
-        finally:r.close()
-        self.assertTrue(f.closed)
+            self.assertTrue(r.closed)
+            self.assertTrue(f.closed)
     def test_unprepared_get_and_head_never_create(self):
         self.assertEqual(self.client.get(self.get_url).status_code,404)
         self.assertEqual(self.client.head(self.get_url).status_code,404)
@@ -113,18 +147,41 @@ class StreamingIntegrationTests(TestCase):
         self.assertEqual(self.count(),1)
     def test_head_verified_and_closed(self):
         self.create()
-        r=self.client.head(self.get_url)
-        try:
+        with self.capture_download(head=True) as (r,f):
             self.assertEqual(r.status_code,200)
             self.assertGreater(int(r["Content-Length"]),0)
             self.assertEqual(b"".join(r.streaming_content),b"")
-        finally:r.close()
+            self.assertTrue(r.closed)
+            self.assertTrue(f.closed)
     def test_early_close_releases_private_handle(self):
         self.create()
-        r=self.client.get(self.get_url)
-        f=r.file_to_stream
-        r.close()
-        self.assertTrue(f.closed)
+        with self.capture_download() as (r,f):
+            self.assertEqual(r.status_code,200)
+            r.close()
+            self.assertTrue(r.closed)
+            self.assertTrue(f.closed)
+    def test_midstream_disconnect_releases_handle_and_preserves_artifact(self):
+        from r2tests.fixture import make_score
+        self.version=s.save_score_version(self.user,self.project.pk,make_score(self.user.pk,notes=512))
+        self.get_url=url("download",version_id=self.version.pk,kind="v2json")
+        self.post_url=url("export",version_id=self.version.pk,kind="v2json")
+        self.create()
+        original=MusicArtifact.objects.get(version=self.version)
+        with self.capture_download() as (r,f):
+            self.assertGreater(int(r["Content-Length"]),65536)
+            it=iter(r.streaming_content)
+            chunk=next(it)
+            self.assertEqual(len(chunk),65536)
+            self.assertFalse(f.closed)
+            r.close()
+            self.assertTrue(r.closed)
+            self.assertTrue(f.closed)
+        self.assertEqual(MusicArtifact.objects.get(version=self.version).pk,original.pk)
+        with self.capture_download() as (r,f):
+            raw=b"".join(r.streaming_content)
+            self.assertEqual(hashlib.sha256(raw).hexdigest(),original.sha256)
+            self.assertEqual(len(raw),original.size)
+            self.assertTrue(f.closed)
     def test_partial_encoder_error_rolls_back_and_releases_stage(self):
         real=streaming.tempfile.TemporaryFile
         opened=[]

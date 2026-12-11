@@ -18,9 +18,9 @@ MADE_NET=0; MADE_PG=0; TREES=0
 test "$GITHUB_REPOSITORY" = 13640226/VORNEQ
 test "$GITHUB_REF" = refs/heads/test/music-fix05c-r2-runner
 test "$GITHUB_EVENT_NAME" = push
-test "$(git -C "$GITHUB_WORKSPACE" rev-parse HEAD^)" = "d001ecdf373d84435d15bf38d2c11611cea2fd62"
-test "$(git -C "$GITHUB_WORKSPACE" rev-parse HEAD^^)" = "b2a214d1d8c3ee9c6085a85c7ce3daf27f9fd9a2"
-test "$(git -C "$GITHUB_WORKSPACE" rev-parse HEAD^^^^^)" = "$BASE"
+test "$(git -C "$GITHUB_WORKSPACE" rev-parse HEAD^)" = "10abf89439e1cd89d58b6d3d8776d8af9eb7d44b"
+test "$(git -C "$GITHUB_WORKSPACE" rev-parse HEAD^^)" = "d001ecdf373d84435d15bf38d2c11611cea2fd62"
+test "$(git -C "$GITHUB_WORKSPACE" rev-parse HEAD^^^^^^)" = "$BASE"
 test -z "$(git -C "$GITHUB_WORKSPACE" diff --name-only HEAD^ HEAD -- labs/music-fix05c-r2)"
 test "$(git -C "$GITHUB_WORKSPACE" rev-parse HEAD)" = "$GITHUB_SHA"
 test -z "$(git -C "$GITHUB_WORKSPACE" status --porcelain)"
@@ -63,7 +63,7 @@ finish(){
 }
 trap finish EXIT
 printf 'utc,point,available_mib,min_mib\n' >"$OUT/resources.csv"
-note "FIX05D_RUN_START $GITHUB_SHA"
+note "FIX05D_R1_RUN_START $GITHUB_SHA"
 { uname -m; uname -r; nproc; cat /proc/meminfo | grep -E '^MemTotal:|^MemAvailable:'; df -h "$RUNNER_TEMP"; docker version --format '{{.Server.Version}}'; } >"$OUT/runner-environment.txt"
 python3 -I -B "$PARENT_LAB/verify_trees.py" prepare "$WORK/trees" >"$OUT/pre-parent-trees.json"
 python3 -I -B "$LAB/derive.py" prepare "$WORK/trees" >"$OUT/pre-fix05d.json"

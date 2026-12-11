@@ -1,4 +1,4 @@
-name: FIX05D Streaming Export and Download LAB
+name: FIX05D-R1 Streaming Response Lifecycle LAB
 on:
   push:
     branches:
@@ -20,7 +20,7 @@ jobs:
       - name: Checkout exact experimental commit and its parent
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          fetch-depth: 6
+          fetch-depth: 7
           persist-credentials: false
       - name: Run isolated synthetic LAB
         shell: bash
@@ -42,7 +42,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: fix05d-evidence-${{ github.run_id }}-${{ github.run_attempt }}
+          name: fix05d-r1-evidence-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/fix05d-evidence
           retention-days: 7
           if-no-files-found: error

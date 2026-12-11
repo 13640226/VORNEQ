@@ -269,8 +269,10 @@ class WorkspaceTests(TestCase):
         self.assertTrue(js.streaming)
         try:
             self.assertEqual(serialize.loads(b"".join(js.streaming_content)).score, score)
+            self.assertTrue(js.closed)
         finally:
-            js.close()
+            if not js.closed:
+                js.close()
         self.assertFalse(MusicArtifact.objects.filter(version=v, kind="midi").exists())
 
     # ---- bounded memory: list pages never load score payloads
