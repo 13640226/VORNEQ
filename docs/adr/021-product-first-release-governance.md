@@ -46,6 +46,42 @@ Cache: Ein positives Ergebnis gilt 10 Minuten, ein negatives 30 Sekunden. Wird C
 
 Der Schalter hebt nur den früheren *bedingungslosen* Hold auf.
 
+## Nachtrag 1 (Entwurf zur Owner-Prüfung, 2026-12-11): Geltungsbereich von AACEF-02 und AACEF-03
+
+Dieser Nachtrag bleibt ein Entwurf bis zur ausdrücklichen inhaltlichen Annahme durch den Owner. Eine SHA-gebundene Merge-Freigabe ist davon getrennt und ersetzt weder die inhaltliche Annahme noch eine operative Autorisierung, unabhängige Verifizierung oder Risikoakzeptanz. Historische Befunde (insbesondere C02, SC_07, GOV_BREACH_01) werden nicht als behoben erklärt; der Owner ist kein unabhängiger Reviewer. Kein Widerruf früherer gültiger Entscheidungen. `LIVE_RELEASE_HOLD = PRESERVED`; `R2 Operational Qualification = HOLD`; `DEPLOY_GO = NO`.
+
+**Befund.** Die historische Suche auf `main` @ `c859aae` und die erneute Suche (`git grep -i AACEF`) auf `b1c1090c724ac37aa1848e9fcd775370b355d4ba` fanden AACEF-Bezüge nur in diesem ADR. Das ist keine Aussage über die Vollständigkeit externer AACEF-Unterlagen oder früherer Owner-Entscheidungen; deren Inhalt ist hier nicht unabhängig verifiziert. Die maßgeblichen Originalklauseln von AACEF-02/03 und ihre Rangfolge sind nicht authentifiziert; dieser Entwurf belegt weder historische Geltung noch deren Aufhebung. Eine rechtliche, vertragliche oder zertifizierungsbezogene Prüfung ist damit nicht erfolgt. Konkrete bindende Anforderungen bleiben im jeweiligen Umfang bestehen; wenn eine für eine Hochrisiko-Operation tatsächlich erforderliche Zuordnung oder ein erforderlicher Nachweis fehlt, bleibt genau diese Operation im HOLD. Die offene Nachweisübersicht ersetzt keine bestehende Pflicht und begründet keine neue.
+
+**Kein Widerruf.** Dieser Nachtrag erläutert ausschließlich den bereits geltenden Anwendungsbereich von ADR-021 §1 und §2 sowie der mit PR #620 wirksam gewordenen prospektiven Regel für gewöhnliche Entwicklung. Er ersetzt oder widerruft keine konkrete AACEF-02/03-Bestimmung, frühere gültige Entscheidung oder höherrangige Verpflichtung.
+
+**Erläuterung des geltenden Anwendungsbereichs (keine neue Ersetzung).**
+| Bereich | Status nach diesem Nachtrag |
+|---|---|
+| AACEF als **allgemeine Vorbedingung** für Arbeiten der Klassen „Niedrig“ und „Mittel“ (UI, Workspace, Music Studio, Game Studio, Creation Core, Dokumentation, Tests, Refactoring, Features hinter Default-aus-Schaltern) | Für gewöhnliche Arbeiten niedrigen und mittleren Risikos gilt bereits die risikobasierte Regel des ADR-021 §1: Allein historische AACEF-Forschung oder ein pauschales internes Review-Erfordernis ist kein zusätzlicher allgemeiner Freigabevorbehalt. Diese Erläuterung schafft keine neue Ausnahme und hebt keine konkret anwendbare Verpflichtung auf. Alle übrigen anwendbaren Kontrollen nach §1 bleiben erhalten: grüne Required Checks, Selbst-Review, SHA-gebundener Owner-Merge, bei mittlerem Risiko gezielte Fail-closed-Tests und Rollback-Hinweis sowie alle konkreten technischen Schutzmaßnahmen. |
+| AACEF-Bestimmungen zu **Hoch-Risiko-Operationen** (Tabelle unten) | **Gelten weiter**, soweit sie früher gültig beschlossen wurden. Die Tabelle dient ausschließlich der offenen Nachweis- und Zuordnungsübersicht. Vor einer betroffenen Operation bleiben alle bereits geltenden, konkret anwendbaren Freigabe- und Nachweispflichten unverändert zu erfüllen; fehlende erforderliche Nachweise begründen HOLD für genau diese Operation. Die Tabelle selbst schafft weder eine neue allgemeine Freigabepflicht noch einen Erlass. |
+| Externer Reviewer aus Vertrag, Gesetz oder Zertifizierung | Unverändert (§1). |
+| Forschungsarbeit in Track D (AACEF-Lab, Gate D/Q/E, CR, PQC, D-Series) | `PARKED`. Die Nachweise bleiben erhalten. PARKED allein begründet keinen pauschalen Entwicklungsstopp und ist weder Behebung noch Risikoakzeptanz. `LIVE_RELEASE_HOLD = PRESERVED`, `R2 Operational Qualification = HOLD`, C02 und konkrete Release-/Sicherheits-Gates bleiben unberührt. |
+
+| Hoch-Risiko-Operation | Bestehende technische Kontrollen, geltende Freigabepflichten oder ausdrücklich als Vorschlag gekennzeichnete Maßnahmen | AACEF-Zuordnung (offene Nachweisübersicht) |
+|---|---|---|
+| Merge nach `main` **mit tatsächlich hochriskantem Inhalt** | Ruleset 28308775 (Required Checks, kein Bypass, kein Force Push) + `merge-authorization` (Owner-Freigabe gebunden an SHA); diese Merge-Kontrollen gelten auch für niedrige und mittlere Risiken, ohne deren Risikoklasse zu erhöhen. | offen |
+| Production-Deploy | `deploy.yml` / Render-Deploy nur durch den Owner; Auto-Deploy muss aus bleiben (Ist-Zustand separat nachweisen); Chat-Release nur für getesteten `main`-SHA (§3) | offen |
+| Live-Migration / Production-DR | `migrate-staging.yml` und `migrate-production-db.yml`: C02-Hard-Stop (`if: false`). `migrate-production.yml`: manueller Start und unveränderter Fail-closed-Target-Guard (`scripts/db_target_guard.py`); keine Schreibfreigabe. Gesonderte technische Qualifikation und zielgebundene Owner-Autorisierung erforderlich. | offen |
+| Bezahlte Provider-Calls und Budgets | Fail-closed Ledger, Staging-Budget-Validator mit Sicherheitsmaxima, Emergency Stop, kein Retry nach Dispatch, `UNCERTAIN` | offen |
+| Bezahlte Image-Verarbeitung | Worker-Preflight (SHA-Bindung), Cutover-Barriere in der Claim-Transaktion, Owner-Schalter, Ledger-Worker-Client-Prüfung | offen |
+| Ledger-Umzug (ADR-022, PR #820 noch nicht in `main`) | Bestehende Ledger-Kontrollen bleiben erhalten; Abgleichsbericht `move_ready`, Schreibstopp, Digest-Prüfung, idempotenter Rollback, DB-Rechte und -Trigger sind vorgeschlagene, separat zu qualifizierende Voraussetzungen, keine bereits nachgewiesenen Main-Kontrollen. | offen |
+| Secrets, ACL, DB-Rollen, Nutzerdaten löschen oder exportieren | Owner-Freigabe (Klasse „Hoch“, §1); technische Zugriffskontrollen bleiben bestehen. | offen |
+| Ruleset-Änderungen | Gesonderte schriftliche Owner-Freigabe nach §1 mit Umfang, Rollback und Kostenrahmen; keine Änderung oder Umgehung durch diesen Nachtrag. | offen |
+| Sicherheitskritische CI-Berechtigungen, Tenant-/Actor-Autorisierung | Gesonderte eng begrenzte Owner-Freigabe und technische Nachweise gemäß bestehender Governance; keine Aufhebung von Secrets-, Isolation-, Autorisierungs- oder Audit-Kontrollen. | offen |
+
+`offen` ist weder ein PASS noch ein Erlass einer einschlägigen Hoch-Risiko-Bedingung. Die Zuordnung darf nicht als pauschaler HOLD für gewöhnliche Code-Merges missverstanden werden.
+
+**Gewöhnliche Entwicklung** in UI, Workspace, Music Studio, Game Studio, Creation Core, Dokumentation und Tests fällt nur insoweit unter die Klassen „Niedrig“ und „Mittel“, wie der konkrete Änderungsumfang diese Einordnung tatsächlich rechtfertigt. Sie hängt nicht pauschal vom Abschluss historischer Forschung ab. Konkrete anwendbare technische, rechtliche, vertragliche, zertifizierungsbezogene oder frühere gültige Anforderungen bleiben unabhängig davon bestehen, ob ihre Quelle im Repository liegt; ihre Relevanz ist im jeweiligen Umfang zu prüfen.
+
+**Nicht erlaubt.** Ein offener Befund wird nicht dadurch geschlossen, dass man die Risikoklasse ändert. Track D bleibt `PARKED`, und `PARKED` bedeutet weder Behebung noch Risikoakzeptanz. Fehlt bei einer Hoch-Risiko-Operation ein nach bestehender Regel tatsächlich erforderlicher Nachweis, gilt HOLD für genau diese Operation. Als Vorschlag bezeichnete Maßnahmen werden dadurch nicht zu bereits geltenden Freigabebedingungen.
+
+**Bezug.** Dieser Nachtrag bestätigt die bestehenden Owner-Entscheidungen `OWNER-DEC-REVIEWER-REMOVAL-01` (2026-11-04) und `OWNER-DEC-DIRECT-MERGE-NO-INDEPENDENT-REVIEW-01` (2026-11-06). Er ersetzt sie nicht. Neue Schemas, Register, Manifeste oder Qualifikationsstufen entstehen nicht.
+
 ## Restrisiken
 - Cutover: Gegen einen *gleichzeitig* laufenden Legacy-Worker (alter Code, ohne gemeinsamen Lock) gibt es keine vollständige Atomarität. Ein Job kann trotzdem nie doppelt geclaimt werden, denn der Claim nutzt `FOR UPDATE SKIP LOCKED` und Fencing. Gegenmaßnahme im Betrieb: Der Worker-Deploy ersetzt den alten Prozess, und der Schalter für die Verarbeitung bleibt während des Cutovers aus.
 - Wer Zugriff auf das Render-Dashboard hat, kann Env-Werte ändern. Das gilt genauso für den alten Pin. Gegenmaßnahme: Render- und GitHub-Konto mit 2FA, keine weiteren Mitglieder.
