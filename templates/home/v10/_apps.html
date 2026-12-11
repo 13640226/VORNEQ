@@ -5,119 +5,103 @@
   <h2 class="vq-ix10-section__title" id="vq-ix-apps-title">{% trans "Applications" %}</h2>
   <div class="vq-ix10-groups">
 
-    <section class="vq-ix10-group" aria-labelledby="vq-ix10-g-intel">
+    <section class="vq-ix10-group" aria-labelledby="vq-ix10-g-intel" data-workspace="intelligence">
       <h3 class="vq-ix10-group__title" id="vq-ix10-g-intel">{% trans "Intelligence" %}</h3>
       <ul class="vq-ix10-group__list">
         <li>{% if phase_c_chat_enabled %}
-          <a class="vq-ix10-app vq-ix-tone-1" href="{% url 'ai_core:chat' %}?lang={{ LANG|slice:':2' }}">
+          <a class="vq-ix10-app vq-ix-tone-1" data-state="AVAILABLE" href="{{ chat_destination }}?lang={{ LANG|slice:':2' }}">
             <span class="vq-ix10-icontile"><svg class="vq-icon" aria-hidden="true" focusable="false"><use href="#vq-i-chat"></use></svg></span>
             <span class="vq-ix10-app__name">{% trans "AI chat" %}</span>
             <span class="vq-ix10-app__desc">{% trans "Answers from cited public sources" %}</span>
             <span class="vq-ix10-status vq-ix10-status--on">{% trans "Available for your account" %}</span>
           </a>{% elif request.user.is_authenticated %}
-          <div class="vq-ix10-app vq-ix10-app--off vq-ix-tone-1" aria-disabled="true">
+          <div class="vq-ix10-app vq-ix10-app--off vq-ix-tone-1" data-state="RESTRICTED" aria-disabled="true">
             <span class="vq-ix10-icontile"><svg class="vq-icon" aria-hidden="true" focusable="false"><use href="#vq-i-chat"></use></svg></span>
             <span class="vq-ix10-app__name">{% trans "AI chat" %}</span>
             <span class="vq-ix10-app__desc">{% trans "Answers from cited public sources" %}</span>
             <span class="vq-ix10-status">{% trans "Controlled testing" %}</span>
           </div>{% else %}
-          <a class="vq-ix10-app vq-ix-tone-1" href="{% url 'account_login' %}">
+          <a class="vq-ix10-app vq-ix-tone-1" data-state="RESTRICTED" href="{% url 'account_login' %}">
             <span class="vq-ix10-icontile"><svg class="vq-icon" aria-hidden="true" focusable="false"><use href="#vq-i-chat"></use></svg></span>
             <span class="vq-ix10-app__name">{% trans "AI chat" %}</span>
             <span class="vq-ix10-app__desc">{% trans "Answers from cited public sources" %}</span>
             <span class="vq-ix10-status">{% trans "Sign in required" %}</span>
           </a>{% endif %}</li>
-        <li><a class="vq-ix10-app vq-ix-tone-3" href="{% url 'search_page' %}">
+        <li><a class="vq-ix10-app vq-ix-tone-3" data-state="AVAILABLE" href="{% url 'search_page' %}">
           <span class="vq-ix10-icontile"><svg class="vq-icon" aria-hidden="true" focusable="false"><use href="#vq-i-search"></use></svg></span>
           <span class="vq-ix10-app__name">{% trans "Search" %}</span>
           <span class="vq-ix10-app__desc">{% trans "Find records across VORNEQ." %}</span>
           <span class="vq-ix10-status vq-ix10-status--on">{% trans "Available" %}</span></a></li>
-        <li><div class="vq-ix10-app vq-ix10-app--off vq-ix-tone-6" aria-disabled="true">
+        <li>{% if chat_history_available %}
+          <a class="vq-ix10-app vq-ix-tone-1" data-state="AVAILABLE" data-vq-workspace-history href="{{ history_destination }}?lang={{ LANG|slice:':2' }}">
+            <span class="vq-ix10-icontile"><svg class="vq-icon" aria-hidden="true" focusable="false"><use href="#vq-i-chat"></use></svg></span>
+            <span class="vq-ix10-app__name">{{ chat_history_label }}</span>
+            <span class="vq-ix10-app__desc">{{ chat_history_notice }}</span>
+            <span class="vq-ix10-status vq-ix10-status--on">{% trans "Available for your account" %}</span>
+          </a>
+        {% else %}
+          <div class="vq-ix10-app vq-ix10-app--off vq-ix-tone-1" data-state="RESTRICTED" aria-disabled="true">
+            <span class="vq-ix10-icontile"><svg class="vq-icon" aria-hidden="true" focusable="false"><use href="#vq-i-chat"></use></svg></span>
+            <span class="vq-ix10-app__name">{% trans "Conversation history" %}</span>
+            <span class="vq-ix10-app__desc">{% trans "Not available yet" %}</span>
+            <span class="vq-ix10-status">{% trans "Restricted" %}</span>
+          </div>
+        {% endif %}</li>
+      </ul>
+    </section>
+
+    <section class="vq-ix10-group" aria-labelledby="vq-ix10-g-create" data-workspace="creative">
+      <h3 class="vq-ix10-group__title" id="vq-ix10-g-create">{% trans "Creative workspace" %}</h3>
+      <ul class="vq-ix10-group__list">
+        <li>{% if image_studio_enabled %}
+          <a class="vq-ix10-app vq-ix-tone-2" data-state="AVAILABLE" href="{{ image_destination }}?lang={{ LANG|slice:':2' }}">
+            <span class="vq-ix10-icontile"><svg class="vq-icon" aria-hidden="true" focusable="false"><use href="#vq-ix-image"></use></svg></span>
+            <span class="vq-ix10-app__name">{% trans "Image Studio" %}</span>
+            <span class="vq-ix10-app__desc">{% trans "Create and manage images" %}</span>
+            <span class="vq-ix10-status vq-ix10-status--on">{% trans "Available for your account" %}</span>
+          </a>{% elif request.user.is_authenticated %}
+          <div class="vq-ix10-app vq-ix10-app--off vq-ix-tone-2" data-state="RESTRICTED" aria-disabled="true">
+            <span class="vq-ix10-icontile"><svg class="vq-icon" aria-hidden="true" focusable="false"><use href="#vq-ix-image"></use></svg></span>
+            <span class="vq-ix10-app__name">{% trans "Image Studio" %}</span>
+            <span class="vq-ix10-app__desc">{% trans "Create and manage images" %}</span>
+            <span class="vq-ix10-status">{% trans "Controlled testing" %}</span>
+          </div>{% else %}
+          <a class="vq-ix10-app vq-ix-tone-2" data-state="RESTRICTED" href="{% url 'account_login' %}">
+            <span class="vq-ix10-icontile"><svg class="vq-icon" aria-hidden="true" focusable="false"><use href="#vq-ix-image"></use></svg></span>
+            <span class="vq-ix10-app__name">{% trans "Image Studio" %}</span>
+            <span class="vq-ix10-app__desc">{% trans "Create and manage images" %}</span>
+            <span class="vq-ix10-status">{% trans "Sign in required" %}</span>
+          </a>{% endif %}</li>
+        <li>{% include "home/v10/_music_foundation.html" %}</li>
+        <li><div class="vq-ix10-app vq-ix10-app--off vq-ix-tone-6" data-state="COMING" aria-disabled="true">
           <span class="vq-ix10-icontile"><svg class="vq-icon" aria-hidden="true" focusable="false"><use href="#vq-ix-mic"></use></svg></span>
           <span class="vq-ix10-app__name">{% trans "Voice" %}</span>
           <span class="vq-ix10-app__desc">{% trans "Spoken conversations" %}</span>
           <span class="vq-ix10-status">{% trans "Not available yet" %}</span></div></li>
       </ul>
     </section>
-
-    <section class="vq-ix10-group" aria-labelledby="vq-ix10-g-know">
+    <section class="vq-ix10-group" aria-labelledby="vq-ix10-g-know" data-workspace="knowledge">
       <h3 class="vq-ix10-group__title" id="vq-ix10-g-know">{% trans "Knowledge" %}</h3>
       <ul class="vq-ix10-group__list">
-        <li><a class="vq-ix10-app vq-ix-tone-4" href="{% url 'discover' %}">
+        <li><a class="vq-ix10-app vq-ix-tone-4" data-state="AVAILABLE" href="{% url 'discover' %}">
           <span class="vq-ix10-icontile"><svg class="vq-icon" aria-hidden="true" focusable="false"><use href="#vq-i-compass"></use></svg></span>
           <span class="vq-ix10-app__name">{% trans "Discover" %}</span>
           <span class="vq-ix10-app__desc">{% trans "Knowledge, media and products" %}</span>
           <span class="vq-ix10-status vq-ix10-status--on">{% trans "Available" %}</span></a></li>
-        <li><a class="vq-ix10-app vq-ix-tone-5" href="{% url 'discover_knowledge' %}">
+        <li><a class="vq-ix10-app vq-ix-tone-5" data-state="AVAILABLE" href="{% url 'discover_knowledge' %}">
           <span class="vq-ix10-icontile"><svg class="vq-icon" aria-hidden="true" focusable="false"><use href="#vq-i-book"></use></svg></span>
           <span class="vq-ix10-app__name">{% trans "Knowledge" %}</span>
           <span class="vq-ix10-app__desc">{% trans "Articles, library items and audio." %}</span>
           <span class="vq-ix10-status vq-ix10-status--on">{% trans "Available" %}</span></a></li>
-        <li><a class="vq-ix10-app vq-ix-tone-6" href="{% url 'discover' %}?type=libraryitem">
+        <li><a class="vq-ix10-app vq-ix-tone-6" data-state="AVAILABLE" href="{% url 'discover_knowledge' %}?type=libraryitem">
           <span class="vq-ix10-icontile"><svg class="vq-icon" aria-hidden="true" focusable="false"><use href="#vq-ix-books"></use></svg></span>
           <span class="vq-ix10-app__name">{% trans "Library" %}</span>
           <span class="vq-ix10-app__desc">{% trans "Books, articles and other library items." %}</span>
           <span class="vq-ix10-status vq-ix10-status--on">{% trans "Available" %}</span></a></li>
-      </ul>
-    </section>
-
-    <section class="vq-ix10-group" aria-labelledby="vq-ix10-g-create">
-      <h3 class="vq-ix10-group__title" id="vq-ix10-g-create">{% trans "Creation" %}</h3>
-      <ul class="vq-ix10-group__list">
-        <li>{% if image_studio_enabled %}
-          <a class="vq-ix10-app vq-ix-tone-2" href="{% url 'ai_core:image-studio' %}?lang={{ LANG|slice:':2' }}">
-            <span class="vq-ix10-icontile"><svg class="vq-icon" aria-hidden="true" focusable="false"><use href="#vq-ix-image"></use></svg></span>
-            <span class="vq-ix10-app__name">{% trans "Image Studio" %}</span>
-            <span class="vq-ix10-app__desc">{% trans "Create and manage images" %}</span>
-            <span class="vq-ix10-status vq-ix10-status--on">{% trans "Available for your account" %}</span>
-          </a>{% elif request.user.is_authenticated %}
-          <div class="vq-ix10-app vq-ix10-app--off vq-ix-tone-2" aria-disabled="true">
-            <span class="vq-ix10-icontile"><svg class="vq-icon" aria-hidden="true" focusable="false"><use href="#vq-ix-image"></use></svg></span>
-            <span class="vq-ix10-app__name">{% trans "Image Studio" %}</span>
-            <span class="vq-ix10-app__desc">{% trans "Create and manage images" %}</span>
-            <span class="vq-ix10-status">{% trans "Controlled testing" %}</span>
-          </div>{% else %}
-          <a class="vq-ix10-app vq-ix-tone-2" href="{% url 'account_login' %}">
-            <span class="vq-ix10-icontile"><svg class="vq-icon" aria-hidden="true" focusable="false"><use href="#vq-ix-image"></use></svg></span>
-            <span class="vq-ix10-app__name">{% trans "Image Studio" %}</span>
-            <span class="vq-ix10-app__desc">{% trans "Create and manage images" %}</span>
-            <span class="vq-ix10-status">{% trans "Sign in required" %}</span>
-          </a>{% endif %}</li>
-        {% if request.user.is_authenticated %}
-        <li><a class="vq-ix10-app vq-ix-tone-3" href="{% url 'documents:list' %}">
-          <span class="vq-ix10-icontile"><svg class="vq-icon" aria-hidden="true" focusable="false"><use href="#vq-i-doc"></use></svg></span>
-          <span class="vq-ix10-app__name">{% trans "Documents" %}</span>
-          <span class="vq-ix10-app__desc">{% trans "Your private and shared documents." %}</span>
-          <span class="vq-ix10-status vq-ix10-status--private">{% trans "Private" %}</span></a></li>
-        <li><a class="vq-ix10-app vq-ix-tone-4" href="{% url 'notes:list' %}">
-          <span class="vq-ix10-icontile"><svg class="vq-icon" aria-hidden="true" focusable="false"><use href="#vq-i-note"></use></svg></span>
-          <span class="vq-ix10-app__name">{% trans "Notes" %}</span>
-          <span class="vq-ix10-app__desc">{% trans "Quick notes linked to your work." %}</span>
-          <span class="vq-ix10-status vq-ix10-status--private">{% trans "Private" %}</span></a></li>
-        {% endif %}
-      </ul>
-    </section>
-
-    <section class="vq-ix10-group" aria-labelledby="vq-ix10-g-work">
-      <h3 class="vq-ix10-group__title" id="vq-ix10-g-work">{% trans "Workspace and marketplace" %}</h3>
-      <ul class="vq-ix10-group__list">
-        {% if request.user.is_authenticated %}
-        <li><a class="vq-ix10-app vq-ix-tone-1" href="{% url 'platform_shell:personal_home' %}">
-          <span class="vq-ix10-icontile"><svg class="vq-icon" aria-hidden="true" focusable="false"><use href="#vq-ix-layers"></use></svg></span>
-          <span class="vq-ix10-app__name">{% trans "My workspace" %}</span>
-          <span class="vq-ix10-app__desc">{% trans "Your personal hub" %}</span>
-          <span class="vq-ix10-status vq-ix10-status--private">{% trans "Private" %}</span></a></li>
-        {% else %}
-        <li><a class="vq-ix10-app vq-ix-tone-1" href="{% url 'account_login' %}">
-          <span class="vq-ix10-icontile"><svg class="vq-icon" aria-hidden="true" focusable="false"><use href="#vq-ix-layers"></use></svg></span>
-          <span class="vq-ix10-app__name">{% trans "Workspace, documents and notes" %}</span>
-          <span class="vq-ix10-app__desc">{% trans "Your private work, shared only with people you choose." %}</span>
-          <span class="vq-ix10-status">{% trans "Sign in required" %}</span></a></li>
-        {% endif %}
-        <li><a class="vq-ix10-app vq-ix-tone-2" href="{% url 'marketplace:index' %}">
-          <span class="vq-ix10-icontile"><svg class="vq-icon" aria-hidden="true" focusable="false"><use href="#vq-i-bag"></use></svg></span>
-          <span class="vq-ix10-app__name">{% trans "Marketplace" %}</span>
-          <span class="vq-ix10-app__desc">{% trans "Digital products and services." %}</span>
+        <li><a class="vq-ix10-app vq-ix-tone-5" data-state="AVAILABLE" href="{% url 'orientation' %}">
+          <span class="vq-ix10-icontile"><svg class="vq-icon" aria-hidden="true" focusable="false"><use href="#vq-ix-shield"></use></svg></span>
+          <span class="vq-ix10-app__name">{% trans "Evidence vocabulary" %}</span>
+          <span class="vq-ix10-app__desc">{% trans "A citation is not a guarantee of truth." %}</span>
           <span class="vq-ix10-status vq-ix10-status--on">{% trans "Available" %}</span></a></li>
       </ul>
     </section>

@@ -1,0 +1,14 @@
+{% load i18n %}
+  <footer class="vq-ix10-section vq-ix10-panel vq-ix10-trust" data-vq-index-footer aria-labelledby="vq-ix-trust-title">
+    <h2 class="vq-ix10-section__title" id="vq-ix-trust-title">
+      <svg class="vq-icon" aria-hidden="true" focusable="false"><use href="#vq-ix-shield"></use></svg>
+      {% trans "Evidence and sources" %}
+    </h2>
+    <p class="vq-ix10-trust__copy">{% trans "A citation is not a guarantee of truth." %}</p>
+    <ul class="vq-ix10-trust__links">
+      <li><a href="{% url 'orientation' %}">{% trans "Evidence vocabulary" %}<svg class="vq-icon vq-ix10-flip" aria-hidden="true" focusable="false"><use href="#vq-ix-arrow"></use></svg></a></li>
+      <li><a href="{% url 'inspect_entry' %}">{% trans "Inspect an artifact" %}<svg class="vq-icon vq-ix10-flip" aria-hidden="true" focusable="false"><use href="#vq-ix-arrow"></use></svg></a></li>
+      <li><a href="{% url 'discover_knowledge' %}">{% trans "Public knowledge" %}<svg class="vq-icon vq-ix10-flip" aria-hidden="true" focusable="false"><use href="#vq-ix-arrow"></use></svg></a></li>
+      <li><a href="{% url 'marketplace:index' %}">{% trans "Marketplace" %}<svg class="vq-icon vq-ix10-flip" aria-hidden="true" focusable="false"><use href="#vq-ix-arrow"></use></svg></a></li>
+    </ul>
+  </footer>

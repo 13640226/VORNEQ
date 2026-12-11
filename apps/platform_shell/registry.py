@@ -47,8 +47,23 @@ def validate_capabilities(capabilities: tuple[str, ...]) -> None:
 class PlatformRegistry:
     def __init__(self):
         self._apps: dict[str, AppManifest] = {}
+        self._frozen = False
+
+    def freeze(self) -> None:
+        """Reject further registrations (V11.1F-B1). Opt-in; see FREEZE note in the B1 evidence.
+
+        The global registry is NOT frozen automatically yet: existing launcher and
+        workspace tests register into it at runtime.
+        """
+        self._frozen = True
+
+    @property
+    def frozen(self) -> bool:
+        return self._frozen
 
     def register(self, manifest: AppManifest) -> None:
+        if self._frozen:
+            raise RuntimeError("VORNEQ platform registry is frozen")
         if manifest.contract_version != PLATFORM_CONTRACT_VERSION:
             raise ValueError(
                 f"Unsupported VORNEQ app contract version: {manifest.contract_version}"

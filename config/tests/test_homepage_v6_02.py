@@ -170,7 +170,7 @@ class HomepageV602RenderingTests(NoProviderMixin, TestCase):
         self.client.force_login(self.user)
         html = self.get()
         # VIS-02: the launcher is grouped; it is the last block of the Index workspace.
-        grid = section(html, '<div class="vq-ix10-groups">', "</main>")
+        grid = html[html.index('<div class="vq-ix10-groups">'):html.index('<section class="vq-ix11-personal"')]
         cards = re.findall(r'<(a|div) class="vq-ix10-app[^"]*"([^>]*)>', grid)
         self.assertGreaterEqual(len(cards), 9)
         for tag, attrs in cards:
@@ -219,9 +219,9 @@ class HomepageV602RenderingTests(NoProviderMixin, TestCase):
 
     # --- i18n ----------------------------------------------------------------------------
     def test_three_languages_direction_and_titles(self):
-        expected = {"fa": ("rtl", "امروز چه چیزی می‌خواهید بسازید؟", "برنامه‌ها"),
-                    "de": ("ltr", "Was möchten Sie heute erstellen?", "Anwendungen"),
-                    "en": ("ltr", "What will you create today?", "Applications")}
+        expected = {"fa": ("rtl", "پژوهش. کشف. خلق.", "برنامه‌ها"),
+                    "de": ("ltr", "Recherchieren. Entdecken. Erschaffen.", "Anwendungen"),
+                    "en": ("ltr", "Research. Discover. Create.", "Applications")}
         for lang, (direction, title, apps) in expected.items():
             html = self.get(lang)
             self.assertIn(f'lang="{lang}"', html)
@@ -232,7 +232,7 @@ class HomepageV602RenderingTests(NoProviderMixin, TestCase):
     def test_farsi_does_not_leak_new_english_strings(self):
         self.client.force_login(self.user)
         html = self.get("fa", **DEV_AI)
-        for english in ("What will you create today?", "Applications", "Controlled testing", "Recent work",
+        for english in ("Research. Discover. Create.", "What will you create today?", "Applications", "Controlled testing", "Recent work",
                         "New chat", "Toggle sidebar", "Dark theme", "Account menu", "Main navigation",
                         "Not available yet", "Welcome back", "Account settings", ">Settings<", ">More<"):
             self.assertNotIn(english, html, english)

@@ -10,3 +10,4 @@ class PlatformShellConfig(AppConfig):
         from .registry import autodiscover
 
         autodiscover()
+        from . import checks  # noqa: F401  (registers platform_shell.E00x/W001 system checks)

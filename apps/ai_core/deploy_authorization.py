@@ -6,6 +6,8 @@ import json
 import os
 import re
 import time
+from contextlib import contextmanager
+from contextvars import ContextVar
 from threading import Lock
 from urllib.parse import urlencode
 from urllib.request import HTTPRedirectHandler, Request, build_opener
@@ -23,6 +25,37 @@ LOG_URL = re.compile(r"https://github\.com/13640226/VORNEQ/actions/runs/([1-9][0
 MARKER = re.compile(r"authorized by ([A-Za-z0-9][A-Za-z0-9._-]{2,79})\Z")
 _lock = Lock()
 _cache = {}
+
+# V11.1F-B1: navigation/presentation must never start a GitHub request. Inside
+# ``cached_release_evidence_only()`` the release checks answer from the existing,
+# time-bounded caches only; with no valid cached verdict they raise
+# ``ReleaseEvidenceUnavailable`` BEFORE any network call and WITHOUT writing a
+# cache entry, so the real admission path (chat page, APIs, workers) is unchanged.
+_CACHE_ONLY = ContextVar("vorneq_release_evidence_cache_only", default=False)
+
+
+class ReleaseEvidenceUnavailable(Exception):
+    """No unexpired cached release verdict exists and network use is disallowed."""
+
+
+@contextmanager
+def cached_release_evidence_only():
+    token = _CACHE_ONLY.set(True)
+    try:
+        yield
+    finally:
+        _CACHE_ONLY.reset(token)
+
+
+@contextmanager
+def _release_cache_lock():
+    """Presentation never waits behind an in-flight network verification."""
+    if not _lock.acquire(blocking=not _CACHE_ONLY.get()):
+        raise ReleaseEvidenceUnavailable("release evidence cache busy")
+    try:
+        yield
+    finally:
+        _lock.release()
 
 
 class NoRedirect(HTTPRedirectHandler):
@@ -187,10 +220,12 @@ def tested_main_commit(sha):
     if not token:
         return "DEPLOY_READ_TOKEN_MISSING"
     key = (sha, hashlib.sha256(token.encode()).digest())
-    with _lock:
+    with _release_cache_lock():
         saved = _tested_cache.get(key)
         if saved is not None and time.monotonic() < saved[0]:
             return saved[1]
+        if _CACHE_ONLY.get():
+            raise ReleaseEvidenceUnavailable("tested-main evidence not cached")
         try:
             reason = _tested_main_reason(sha, token)
         except Exception:
@@ -255,10 +290,12 @@ def _verified_release(environment, live):
     if not token:
         return False
     key = (environment, live, hashlib.sha256(token.encode()).digest())
-    with _lock:
+    with _release_cache_lock():
         saved = _cache.get(key)
         if saved is not None and time.monotonic() < saved[0]:
             return saved[1]
+        if _CACHE_ONLY.get():
+            raise ReleaseEvidenceUnavailable("deployment evidence not cached")
         try:
             allowed = verify_deployment(environment, live, token) is True
         except Exception:

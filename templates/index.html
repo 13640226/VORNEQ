@@ -34,11 +34,15 @@
 {# The shared V8 icon sprite (vq-ix-*) is reused unchanged; search, chat, studio and knowledge pages include it too. #}
 {% include "home/v8/_icons.html" %}
 <div class="vq-ix10" data-vq-ai-workspace data-vq-index-v10>
-  {% include "home/v10/_hero.html" %}
-  {% include "home/v10/_quick_actions.html" %}
-  {% include "home/v10/_modes.html" %}
-  {% include "home/v10/_activity.html" %}
-  {% include "home/v10/_apps.html" %}
+  <div class="vq-ix11-home" data-vq-index-v11>
+    {% include "home/v10/_hero.html" %}
+    {% include "home/v10/_apps.html" %}
+    <section class="vq-ix11-personal" data-vq-personal-workspace aria-labelledby="vq-ix10-continue-title">
+      {% include "home/v10/_activity.html" %}
+      {% include "home/v10/_quick_actions.html" %}
+    </section>
+    {% include "home/v10/_footer.html" %}
+  </div>
 </div>
 {% endblock %}
 

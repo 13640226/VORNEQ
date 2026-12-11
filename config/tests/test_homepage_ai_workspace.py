@@ -16,9 +16,9 @@ class HomepageAIWorkspaceTests(TestCase):
 
     def test_renders_all_languages(self):
         titles = {  # V6-02: owner-specified product titles
-            "en": "What will you create today?",
-            "de": "Was möchten Sie heute erstellen?",
-            "fa": "امروز چه چیزی می‌خواهید بسازید؟",
+            "en": "Research. Discover. Create.",
+            "de": "Recherchieren. Entdecken. Erschaffen.",
+            "fa": "پژوهش. کشف. خلق.",
         }
         for language, title in titles.items():
             with self.subTest(language=language):

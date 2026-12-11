@@ -22,6 +22,7 @@
     <symbol id="vq-i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 16l4.5 4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
     <symbol id="vq-i-home" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
     <symbol id="vq-i-chat" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+    <symbol id="vq-i-image" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="8" cy="9" r="1.5" fill="currentColor"/><path d="m3 17 5-5 4 4 4-6 5 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
     <symbol id="vq-i-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15.5 8.5l-2 5-5 2 2-5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
     <symbol id="vq-i-book" viewBox="0 0 24 24"><path d="M5 4h10a4 4 0 014 4v12H9a4 4 0 01-4-4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
     <symbol id="vq-i-bag" viewBox="0 0 24 24"><path d="M5 8h14l-1 12H6zM9 8a3 3 0 016 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
@@ -85,21 +86,7 @@
             </button>
         </div>
         <ul class="vq-nav" data-vq-nav>
-            {% block sidebar_items %}
-            <li><a class="vq-nav__link" href="{% url 'home' %}"><svg class="vq-icon" aria-hidden="true"><use href="#vq-i-home"/></svg><span>{% trans "Home" %}</span></a></li>
-            <li><a class="vq-nav__link" href="{{ url_chat }}?lang={{ LANG|slice:':2' }}"><svg class="vq-icon" aria-hidden="true"><use href="#vq-i-chat"/></svg><span>{% trans "AI assistant" %}</span></a></li>
-            <li><a class="vq-nav__link" href="{% url 'discover' %}"><svg class="vq-icon" aria-hidden="true"><use href="#vq-i-compass"/></svg><span>{% trans "Discover" %}</span></a></li>
-            <li><a class="vq-nav__link" href="{% url 'discover_knowledge' %}"><svg class="vq-icon" aria-hidden="true"><use href="#vq-i-book"/></svg><span>{% trans "Knowledge" %}</span></a></li>
-            <li><a class="vq-nav__link" href="{% url 'marketplace:index' %}"><svg class="vq-icon" aria-hidden="true"><use href="#vq-i-bag"/></svg><span>{% trans "Marketplace" %}</span></a></li>
-            <li><a class="vq-nav__link" href="{% url 'documents:list' %}"><svg class="vq-icon" aria-hidden="true"><use href="#vq-i-doc"/></svg><span>{% trans "Documents" %}</span></a></li>
-            <li><a class="vq-nav__link" href="{% url 'notes:list' %}"><svg class="vq-icon" aria-hidden="true"><use href="#vq-i-note"/></svg><span>{% trans "Notes" %}</span></a></li>
-            {% if request.user.is_authenticated %}
-            <li><a class="vq-nav__link" href="{% url 'platform_shell:personal_home' %}"><svg class="vq-icon" aria-hidden="true"><use href="#vq-i-home"/></svg><span>{% trans "My area" %}</span></a></li>
-            <li><a class="vq-nav__link" href="{% url 'profile' %}"{% if request.resolver_match.url_name == 'profile_edit' %} aria-current="location"{% endif %}><svg class="vq-icon" aria-hidden="true"><use href="#vq-i-user"/></svg><span>{% trans "Profile" %}</span></a></li>
-            <li><a class="vq-nav__link" href="{% url 'profile' %}#settings"><span>{% trans "Settings" %}</span></a></li>
-            <li><a class="vq-nav__link" href="{% url 'account_logout' %}"><span>{% trans "Sign out" %}</span></a></li>
-            {% endif %}
-            {% endblock %}
+            {% block sidebar_items %}{% include "shell/_workspace_sidebar.html" %}{% endblock %}
         </ul>
     </nav>
 
@@ -108,12 +95,7 @@
     </main>
 
     <nav class="vq-bottomnav" aria-label="{% trans 'Quick navigation' %}">
-        {% block bottomnav_items %}
-        <a class="vq-bottomnav__link" href="{% url 'home' %}"><svg class="vq-icon" aria-hidden="true"><use href="#vq-i-home"/></svg><span>{% trans "Home" %}</span></a>
-        <a class="vq-bottomnav__link" href="{{ url_chat }}?lang={{ LANG|slice:':2' }}"><svg class="vq-icon" aria-hidden="true"><use href="#vq-i-chat"/></svg><span>{% trans "AI" %}</span></a>
-        <a class="vq-bottomnav__link" href="{% url 'discover' %}"><svg class="vq-icon" aria-hidden="true"><use href="#vq-i-compass"/></svg><span>{% trans "Discover" %}</span></a>
-        <button type="button" class="vq-bottomnav__link" data-vq-cmd-open aria-haspopup="dialog" aria-controls="vq-cmd"><svg class="vq-icon" aria-hidden="true"><use href="#vq-i-search"/></svg><span>{% trans "Search" %}</span></button>
-        {% endblock %}
+        {% block bottomnav_items %}{% include "shell/_workspace_bottomnav.html" %}{% endblock %}
     </nav>
 </div>
 

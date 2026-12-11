@@ -121,18 +121,25 @@ class ShellMarkupTests(TestCase):
         self.assertIn('id="vq-main"', html)
 
     def test_navigation_targets_resolve(self):
-        html = self.client.get(_url()).content.decode()
-        for name in (
-            "home",
-            "discover",
-            "discover_knowledge",
-            "marketplace:index",
-            "documents:list",
-            "notes:list",
-        ):
-            with translation.override("fa"):
-                self.assertIn(f'href="{reverse(name)}"', html, name)
-        self.assertIn(reverse("ai_core:chat"), html)
+        guest = self.client.get(_url()).content.decode()
+        public = ("home", "discover", "discover_knowledge", "marketplace:index", "search_page")
+        private = ("documents:list", "notes:list", "platform_shell:personal_home")
+        with translation.override("fa"):
+            for name in public:
+                self.assertIn(f'href="{reverse(name)}"', guest, name)
+            for name in private:
+                self.assertNotIn(f'href="{reverse(name)}"', guest, name)
+            self.assertNotIn(reverse("ai_core:chat"), guest)
+        self.client.force_login(get_user_model().objects.create_user(username="ui01-nav-member"))
+        disabled = self.client.get(_url()).content.decode()
+        with translation.override("fa"):
+            for name in public + private:
+                self.assertIn(f'href="{reverse(name)}"', disabled, name)
+            self.assertNotIn(reverse("ai_core:chat"), disabled)
+        with override_settings(VORNEQ_AI_PHASE_B_ENABLED=True, VORNEQ_AI_PHASE_C_ENABLED=True):
+            enabled = self.client.get(_url()).content.decode()
+        self.assertIn(reverse("ai_core:chat") + "?lang=fa", enabled)
+        self.assertIn('data-vq-nav-capability="ai.chat"', enabled)
 
     def test_no_inline_script_or_handlers(self):
         html = self.client.get(_url()).content.decode()
