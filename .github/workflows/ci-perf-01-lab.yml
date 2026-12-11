@@ -1,0 +1,220 @@
+name: VORNEQ CI-PERF-01 Architecture Pilot
+on:
+  push:
+    branches:
+      - test/ci-perf-01
+    paths:
+      - 'labs/ci-perf-01/**'
+      - '.github/workflows/ci-perf-01-lab.yml'
+permissions:
+  contents: read
+concurrency:
+  group: ci-perf-01-independent
+  cancel-in-progress: false
+env:
+  CI_PERF_PLAN: pilot
+jobs:
+  deps:
+    if: github.repository == '13640226/VORNEQ' && github.ref == 'refs/heads/test/ci-perf-01' && github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    outputs:
+      bundle_sha: ${{ steps.bundle.outputs.bundle_sha }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 10
+          persist-credentials: false
+      - name: Verify architecture policy
+        run: python3 -I -B labs/ci-perf-01/test_architecture.py
+      - name: Build hash-bound same-run dependency cache
+        id: bundle
+        run: bash labs/ci-perf-01/build.sh
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ci-perf-deps-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/ci-perf-deps
+          retention-days: 1
+          if-no-files-found: error
+  fast:
+    needs: deps
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 10
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: ci-perf-deps-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/ci-perf-deps
+      - name: Run fast isolated LAB
+        env:
+          BUNDLE_SHA: ${{ needs.deps.outputs.bundle_sha }}
+          SLOT: 0
+        run: bash labs/ci-perf-01/run.sh fast "$SLOT"
+      - name: Freeze per-runner evidence
+        if: always()
+        run: python3 -I -B labs/music-fix05c-r2/final_manifest.py "$RUNNER_TEMP/ci-perf-evidence"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: ci-perf-evidence-fast-0-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/ci-perf-evidence
+          retention-days: 7
+          if-no-files-found: error
+  regression:
+    needs: deps
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        slot: [sqlite-fix05e, sqlite-fix05e-r1, pg18-fix05e, pg18-fix05e-r1]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 10
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: ci-perf-deps-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/ci-perf-deps
+      - name: Run regression isolated LAB
+        env:
+          BUNDLE_SHA: ${{ needs.deps.outputs.bundle_sha }}
+          SLOT: ${{ matrix.slot }}
+        run: bash labs/ci-perf-01/run.sh regression "$SLOT"
+      - name: Freeze per-runner evidence
+        if: always()
+        run: python3 -I -B labs/music-fix05c-r2/final_manifest.py "$RUNNER_TEMP/ci-perf-evidence"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: ci-perf-evidence-regression-${{ matrix.slot }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/ci-perf-evidence
+          retention-days: 7
+          if-no-files-found: error
+  serial:
+    needs: [deps, regression]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 70
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 10
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: ci-perf-deps-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/ci-perf-deps
+      - name: Run serial isolated LAB
+        env:
+          BUNDLE_SHA: ${{ needs.deps.outputs.bundle_sha }}
+          SLOT: 0
+        run: bash labs/ci-perf-01/run.sh serial "$SLOT"
+      - name: Freeze per-runner evidence
+        if: always()
+        run: python3 -I -B labs/music-fix05c-r2/final_manifest.py "$RUNNER_TEMP/ci-perf-evidence"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: ci-perf-evidence-serial-0-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/ci-perf-evidence
+          retention-days: 7
+          if-no-files-found: error
+  high:
+    needs: [deps, regression]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 10
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: ci-perf-deps-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/ci-perf-deps
+      - name: Run high isolated LAB
+        env:
+          BUNDLE_SHA: ${{ needs.deps.outputs.bundle_sha }}
+          SLOT: 0
+        run: bash labs/ci-perf-01/run.sh high "$SLOT"
+      - name: Freeze per-runner evidence
+        if: always()
+        run: python3 -I -B labs/music-fix05c-r2/final_manifest.py "$RUNNER_TEMP/ci-perf-evidence"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: ci-perf-evidence-high-0-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/ci-perf-evidence
+          retention-days: 7
+          if-no-files-found: error
+  parallel:
+    needs: [deps, regression, serial, high, fast]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix:
+        slot: [1, 2, 3, 4, 5, 6, 7, 8]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 10
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: ci-perf-deps-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/ci-perf-deps
+      - name: Run parallel isolated LAB
+        env:
+          BUNDLE_SHA: ${{ needs.deps.outputs.bundle_sha }}
+          SLOT: ${{ matrix.slot }}
+        run: bash labs/ci-perf-01/run.sh parallel "$SLOT"
+      - name: Freeze per-runner evidence
+        if: always()
+        run: python3 -I -B labs/music-fix05c-r2/final_manifest.py "$RUNNER_TEMP/ci-perf-evidence"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: ci-perf-evidence-parallel-${{ matrix.slot }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/ci-perf-evidence
+          retention-days: 7
+          if-no-files-found: error
+  aggregate:
+    if: always()
+    needs: [deps, fast, regression, serial, high, parallel]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 10
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          pattern: ci-perf-evidence-*-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/ci-perf-input
+          merge-multiple: false
+      - name: Independently verify all manifests and compare timing
+        if: always()
+        env:
+          BUNDLE_SHA: ${{ needs.deps.outputs.bundle_sha }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/ci-perf-final"
+          python3 -I -B labs/ci-perf-01/aggregate.py "$RUNNER_TEMP/ci-perf-input" "$RUNNER_TEMP/ci-perf-final" "$CI_PERF_PLAN" "$GITHUB_SHA" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" "$BUNDLE_SHA" > "$RUNNER_TEMP/ci-perf-final/qualification.json"
+      - name: Freeze aggregate evidence
+        if: always()
+        run: python3 -I -B labs/music-fix05c-r2/final_manifest.py "$RUNNER_TEMP/ci-perf-final"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: ci-perf-final-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/ci-perf-final
+          retention-days: 7
+          if-no-files-found: error

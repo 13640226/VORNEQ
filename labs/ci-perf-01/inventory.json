@@ -1,0 +1,1085 @@
+{
+  "entries": [
+    {
+      "blob_sha1": "44598cc4befa74134cfc98ec8ea057a0038abf5a",
+      "bytes": 750,
+      "path": ".github/workflows/ai-staging-sdk-preflight.yml",
+      "sha256": "f1c97c3aebaf494b01d3521e4e5d0c6d0ba4e26156b6cfd0cecc143de9d3ccd1",
+      "static_markers": {
+        "pip_install": 1,
+        "runner": 1
+      }
+    },
+    {
+      "blob_sha1": "a353557fed11416581c0e9b694723da9c8e13498",
+      "bytes": 2873,
+      "path": ".github/workflows/audit-search-index-staging.yml",
+      "sha256": "6b257c9182112b4096effc8fe17f217f45aca0f938f450d248dd0ff221ee2cc8",
+      "static_markers": {
+        "pip_install": 2,
+        "runner": 1
+      }
+    },
+    {
+      "blob_sha1": "43d9e671c6be043b86974bf8a2bdddc03a400e9a",
+      "bytes": 2264,
+      "path": ".github/workflows/backup-restore.yml",
+      "sha256": "1993935dd227cdd8c65495bcb7d1c40d4f5263b4c6e7ca5ee6501712272f729a",
+      "static_markers": {
+        "internal_network": 2,
+        "runner": 1,
+        "sequential_loop": 1
+      }
+    },
+    {
+      "blob_sha1": "e03af6ca9a1adac0209e929735e2e3d250df54f9",
+      "bytes": 2439,
+      "path": ".github/workflows/benchmark-staging.yml",
+      "sha256": "efcf4711200f287f191a2cac628e1740c96e0f38f1a243d7b17298a74ef186a0",
+      "static_markers": {
+        "pip_install": 2,
+        "runner": 1,
+        "sequential_loop": 1
+      }
+    },
+    {
+      "blob_sha1": "229b2acd151818cd746c4be91587b1a7ea779004",
+      "bytes": 19527,
+      "path": ".github/workflows/ci.yml",
+      "sha256": "f50be0ce55071a53c9167498c277fa29ffe198e9a6e7e5c72e6275b96fd97aab",
+      "static_markers": {
+        "hash_lock": 6,
+        "internal_network": 6,
+        "matrix": 3,
+        "pip_download": 5,
+        "runner": 5,
+        "sequential_loop": 9
+      }
+    },
+    {
+      "blob_sha1": "f31f80f0c04ccca62842372ec569eac661ca003b",
+      "bytes": 1912,
+      "path": ".github/workflows/deploy-watch.yml",
+      "sha256": "ec152d56d986ab82f51e01f3090532b16f91b217611a44dfffbb0f21422c1e86",
+      "static_markers": {
+        "runner": 1
+      }
+    },
+    {
+      "blob_sha1": "aa39251c6d3f896299516fc3765f89d800626ddd",
+      "bytes": 5607,
+      "path": ".github/workflows/deploy.yml",
+      "sha256": "0fa1500f50c46423279e9a610f2ca3435309a89c0f19c1f596c1438e0631770f",
+      "static_markers": {
+        "runner": 2
+      }
+    },
+    {
+      "blob_sha1": "2959fe9f9c4daecdedb210138159d8ad69f563fa",
+      "bytes": 2333,
+      "path": ".github/workflows/dr-staging-rehearsal.yml",
+      "sha256": "6dabc8046a6ada49db9c2ef83ab5cdba4686c42fe2aba3534b9dc292cf152547",
+      "static_markers": {
+        "runner": 1
+      }
+    },
+    {
+      "blob_sha1": "46cb683bd9d8399db65334cbf90518b6ca732e2c",
+      "bytes": 1678,
+      "path": ".github/workflows/inspect-database-identity.yml",
+      "sha256": "44cbf0412fd6f58d173e822ec1d3fa5c13f785a1b975e3f7d36b10e292a80b61",
+      "static_markers": {
+        "runner": 1
+      }
+    },
+    {
+      "blob_sha1": "630a3ca7a1b4992fe1d06298f8b03a81bd2408d7",
+      "bytes": 2956,
+      "path": ".github/workflows/inspect-production-db-identity.yml",
+      "sha256": "e84e4ddcf394eef88740a17715c4c81a70d0c2f25380b8a9d3eb1077eb8d8e02",
+      "static_markers": {
+        "pip_install": 2,
+        "runner": 1
+      }
+    },
+    {
+      "blob_sha1": "95e2fa93ea9899f999d7ec0595bbb6a074e57114",
+      "bytes": 2377,
+      "path": ".github/workflows/inspect-production-migration-preflight.yml",
+      "sha256": "dfb5e4ea63880f7adfc4df8c3944cc06936e202f145f25ac7b718882d34c009b",
+      "static_markers": {
+        "pip_install": 2,
+        "runner": 1
+      }
+    },
+    {
+      "blob_sha1": "42d0ddb9b39417a1687e76f6c889fda5756e47d8",
+      "bytes": 1935,
+      "path": ".github/workflows/inspect-staging-migration-preflight.yml",
+      "sha256": "e2e784e5eed3ff72a0aa81f72082facb4fa5e6d9e72dd55df378695f4597b5a1",
+      "static_markers": {
+        "pip_install": 2,
+        "runner": 1
+      }
+    },
+    {
+      "blob_sha1": "2c44c5d139cc64f293e3bb5d187445a341c586ed",
+      "bytes": 1813,
+      "path": ".github/workflows/inspect-staging-smoke.yml",
+      "sha256": "c7a93ee5a110f69be5c1c744c86e5522f0934f147b49cc5ed071f81735afaceb",
+      "static_markers": {
+        "pip_install": 2,
+        "runner": 1
+      }
+    },
+    {
+      "blob_sha1": "c4eabd3ec691d6ad649298b2fbf01c4ee02948b4",
+      "bytes": 934,
+      "path": ".github/workflows/lighthouse-unit-test.yml",
+      "sha256": "5ab755dd31e0f6cd4f14485b48cbfc7babb464149b57f0ec5324e56673a24e15",
+      "static_markers": {
+        "runner": 1
+      }
+    },
+    {
+      "blob_sha1": "b6476384d5f454e40ef7654f9320e233df247184",
+      "bytes": 1883,
+      "path": ".github/workflows/merge-authorization.yml",
+      "sha256": "acba2a76e3b66d9e6ef28017f608720b4d5e6814d9aa6ad18a67a1bae73530cd",
+      "static_markers": {
+        "runner": 1
+      }
+    },
+    {
+      "blob_sha1": "c1149b7d5192ec3f967a93ebdf6063eb80ab5485",
+      "bytes": 2422,
+      "path": ".github/workflows/migrate-production-db.yml",
+      "sha256": "2b36229a2b2d54b538cb4ce3ae5bef1ec4efb8e67f3b75742f3368f63dd85e97",
+      "static_markers": {
+        "runner": 1
+      }
+    },
+    {
+      "blob_sha1": "03f3c202a90f659553c02ea86e82d3f593b65ff6",
+      "bytes": 3454,
+      "path": ".github/workflows/migrate-production.yml",
+      "sha256": "d2bd26a742ff7ea9770af2be16b796e16a1bfb8d963d63e852e0d817716cf93e",
+      "static_markers": {
+        "pip_install": 2,
+        "runner": 1
+      }
+    },
+    {
+      "blob_sha1": "7fa1398deb153b251c6bb4651b15d59cb238c21a",
+      "bytes": 3592,
+      "path": ".github/workflows/migrate-staging.yml",
+      "sha256": "7d43ca5ab8d5aa4f152a55ee903f9ee455048368ed6f2616b25766c28a0d3595",
+      "static_markers": {
+        "pip_install": 2,
+        "runner": 1
+      }
+    },
+    {
+      "blob_sha1": "d563fe16a95517a717537564ccfe83bc38825200",
+      "bytes": 1836,
+      "path": ".github/workflows/music-fix05c-r2-lab.yml",
+      "sha256": "833d533bd084b67db6623d6d69510121aac894dff84008d223c0faeae83d479c",
+      "static_markers": {
+        "runner": 1
+      }
+    },
+    {
+      "blob_sha1": "0c415c11f076a3ff8fb2575720d7e56f1f96f107",
+      "bytes": 1799,
+      "path": ".github/workflows/music-fix05d-lab.yml",
+      "sha256": "9da30bd0eb2ade39f8d7846b4f5faac160db78915f5b67b888c20df4f5995f82",
+      "static_markers": {
+        "runner": 1
+      }
+    },
+    {
+      "blob_sha1": "4089096824f1bd6c103e647d8f36a64fcc3be8ad",
+      "bytes": 1795,
+      "path": ".github/workflows/music-fix05e-lab.yml",
+      "sha256": "cb9211b314cd1f911f1d83ae46d16a710a871f5e5b73cbcf15d463470f3f3966",
+      "static_markers": {
+        "runner": 1
+      }
+    },
+    {
+      "blob_sha1": "42fbc26181c21a890823abe2b3f275c2dfd1ff49",
+      "bytes": 1825,
+      "path": ".github/workflows/music-fix05e-r1-lab.yml",
+      "sha256": "e61919181cc82b93eaf5671eaba795f14042ccb2f7b8dc7535a474392b2831ce",
+      "static_markers": {
+        "runner": 1
+      }
+    },
+    {
+      "blob_sha1": "91952ace41a473a5827ee4b80d42fda82f3c031c",
+      "bytes": 2869,
+      "path": ".github/workflows/profile-narrow-window-poc.yml",
+      "sha256": "c91a48f9b013accb8f6cd0d3aeab9ae2fa911eb80ad556c82ebb5a98737edd76",
+      "static_markers": {
+        "pip_install": 2,
+        "runner": 1,
+        "sequential_loop": 1
+      }
+    },
+    {
+      "blob_sha1": "503638b5c650e608cc368b8a05cf2385d2a3090c",
+      "bytes": 4921,
+      "path": ".github/workflows/profile-search-phases-staging.yml",
+      "sha256": "66ecfb53ff075e50185c8579926c4a9c14fc8fbcbd1390a73a30ddce509d5f0e",
+      "static_markers": {
+        "pip_install": 2,
+        "runner": 1,
+        "sequential_loop": 2
+      }
+    },
+    {
+      "blob_sha1": "16e59be13c51cb018f2010f211f45e6aa12fe679",
+      "bytes": 2860,
+      "path": ".github/workflows/profile-search-tail-staging.yml",
+      "sha256": "d312313db95f7c3a993d49cfb2860ebaf10e47596d647fe38b3ff4e8c507d83f",
+      "static_markers": {
+        "pip_install": 2,
+        "runner": 1
+      }
+    },
+    {
+      "blob_sha1": "75b9939c5ff8185fed8298ea7a02194977c95c2e",
+      "bytes": 4037,
+      "path": ".github/workflows/quality-verification.yml",
+      "sha256": "17babbd5ef11b3776bc3332a6d2176d55f3c93bd24f4ce7aed61795f5daac15d",
+      "static_markers": {
+        "hash_lock": 1,
+        "internal_network": 2,
+        "pip_download": 1,
+        "runner": 1
+      }
+    },
+    {
+      "blob_sha1": "df86cc3be61dbc15434bfb62df240e7490bee9d2",
+      "bytes": 4399,
+      "path": ".github/workflows/security.yml",
+      "sha256": "19aae0bf4735662412ed044f62e256599e3f61d1083c729c6f52ad459e295aea",
+      "static_markers": {
+        "hash_lock": 5,
+        "pip_download": 1,
+        "pip_install": 1,
+        "runner": 1
+      }
+    },
+    {
+      "blob_sha1": "6cdadf11199d944351a05b11ce4f58f0d02444f7",
+      "bytes": 4032,
+      "path": ".github/workflows/seed-staging.yml",
+      "sha256": "421262fc7311a0cf7389114149b0c2ec6d03711b2a1f4eeeffbc8c626f12dc61",
+      "static_markers": {
+        "pip_install": 2,
+        "runner": 1
+      }
+    },
+    {
+      "blob_sha1": "10f1edce2d079d39450821ff5b04e5220c58a56d",
+      "bytes": 1454,
+      "path": ".github/workflows/worker-release-preflight.yml",
+      "sha256": "2b57b8aec582b3cc03b0614c281f1e50c455e46e38873ac9ddafa6c34c902fe5",
+      "static_markers": {
+        "runner": 1
+      }
+    },
+    {
+      "blob_sha1": "c9abfc81c32f5d1158514074159faaece2b96258",
+      "bytes": 2019,
+      "path": "labs/music-fix05c-r2/README.md",
+      "sha256": "ad2d64a2d87821cc85b0ad017ce1f2b2b7197c0fd6c5bd7a1aa2b3949be12266"
+    },
+    {
+      "blob_sha1": "3afb1e268c2a4db568866bea249743fbd22985dc",
+      "bytes": 5164,
+      "path": "labs/music-fix05c-r2/check_test_gate.py",
+      "sha256": "765ec5fc829146160bcbf3ba1c9767e2a09fcabe4cf01209324ababd3a21d957",
+      "static_markers": {
+        "sequential_loop": 3
+      }
+    },
+    {
+      "blob_sha1": "59978b01b205a0b1e250951e5eec39f651f3d8f4",
+      "bytes": 10083,
+      "path": "labs/music-fix05c-r2/differential_gate.py",
+      "sha256": "e3fc3b38b353821c3820bc6475b1c7f4b403cc3d07dd449834d02ed8246eb684",
+      "static_markers": {
+        "sequential_loop": 13
+      }
+    },
+    {
+      "blob_sha1": "4383f6d94fea0ad2d4296f4c130a578f4c434c17",
+      "bytes": 899,
+      "path": "labs/music-fix05c-r2/final_manifest.py",
+      "sha256": "f87149c1d89b30c47c24d8dbb8fee4904fbc1af8ec21175f0628c8e70a38499b",
+      "static_markers": {
+        "sequential_loop": 1
+      }
+    },
+    {
+      "blob_sha1": "5e6b182d89c5c5cf5661e56d003ad7b875ad4423",
+      "bytes": 180450,
+      "path": "labs/music-fix05c-r2/fix05b.sha256",
+      "sha256": "b7b53ee0bea8e65ba24baab0acc4c5c7219afb86b2881daecc741b219d11fafb"
+    },
+    {
+      "blob_sha1": "b25ef22f2de501e68df74599cbe460dae85830b4",
+      "bytes": 180567,
+      "path": "labs/music-fix05c-r2/fix05c.sha256",
+      "sha256": "cb6fbc0d61f5bf3e9f9fd62046efe5c6dd07d84f549426835dbef783a9e6238b"
+    },
+    {
+      "blob_sha1": "1ea2c5ec45b878d7e2e630dbed9bb9438e43eb4f",
+      "bytes": 5605,
+      "path": "labs/music-fix05c-r2/harness/differential_tests.py",
+      "sha256": "9a1e8a19e7475119e30ce2cd5621a1878d2b4e7e72590067934734a00f94ae06",
+      "static_markers": {}
+    },
+    {
+      "blob_sha1": "68cc48b0e6ab398d645d5c69fda1fbc4c923cbff",
+      "bytes": 2654,
+      "path": "labs/music-fix05c-r2/harness/e_run.sh",
+      "sha256": "b7e0f7187df6a4914ec2a5876baab24ecc8a795ea26276d99150653ded02e05c",
+      "static_markers": {
+        "source_copy": 1
+      }
+    },
+    {
+      "blob_sha1": "dec7df3a8b15869fbbf6d995defaf31d139f6d76",
+      "bytes": 2520,
+      "path": "labs/music-fix05c-r2/harness/fixture_preflight.py",
+      "sha256": "cd4ee8aa8c6c949f8838c891378fc2ebc856f5cf1dacb1adccf9a342a6333b0d",
+      "static_markers": {
+        "sequential_loop": 2
+      }
+    },
+    {
+      "blob_sha1": "1ea96bc69e1c79e50c7e51c9b1dec5fc16c3bccb",
+      "bytes": 4692,
+      "path": "labs/music-fix05c-r2/harness/g_bench.py",
+      "sha256": "f2cb3c523c4ad49289acb4e40bb89396c720f541c9f857075baa8310baad0c6e",
+      "static_markers": {
+        "sequential_loop": 2
+      }
+    },
+    {
+      "blob_sha1": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "bytes": 0,
+      "path": "labs/music-fix05c-r2/harness/r2tests/__init__.py",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "static_markers": {}
+    },
+    {
+      "blob_sha1": "99f73ff10a11e7f6268f9ac93d50a229a0bce918",
+      "bytes": 1211,
+      "path": "labs/music-fix05c-r2/harness/r2tests/fixture.py",
+      "sha256": "4b8b5072d01cf5b18392deeed4a7e2e9916ca7b0e14e4a05a6d0231532e139ac",
+      "static_markers": {
+        "sequential_loop": 2
+      }
+    },
+    {
+      "blob_sha1": "bcb58bbf2a6df786d12dbb378887c7a070f216d5",
+      "bytes": 10985,
+      "path": "labs/music-fix05c-r2/harness/r2tests/test_read_path.py",
+      "sha256": "54210cc7a5355ed33b0590be8c251c55e13306fc92c27a6f60a3f9e649498404",
+      "static_markers": {
+        "sequential_loop": 7
+      }
+    },
+    {
+      "blob_sha1": "70ec48ea6811ecd74028e09710d2436500afe9ad",
+      "bytes": 1959,
+      "path": "labs/music-fix05c-r2/harness/verify_env.py",
+      "sha256": "4fdf47b3dafd2543491709f102b4ad4f1f8d1525df47f46807298c4d8cad0320",
+      "static_markers": {}
+    },
+    {
+      "blob_sha1": "40007b073b5ce003701421dfa672858b29685fd6",
+      "bytes": 2979,
+      "path": "labs/music-fix05c-r2/overlay/common/apps/ai_core/tests/test_music_core_fix05b_stream.py",
+      "sha256": "448af91dd985fd0af3e7b9de23d1f058b37fc216fffb56337616fa8907b99ef9",
+      "static_markers": {
+        "sequential_loop": 4
+      }
+    },
+    {
+      "blob_sha1": "3be867a7738f008a8d376cd9e2af2774d87c6dd3",
+      "bytes": 1775,
+      "path": "labs/music-fix05c-r2/overlay/common/apps/music_studio/forms.py",
+      "sha256": "6816d2ee96c4e3eccf52b1f69421bd2d09311f0354de5569cebc2f17d3198fd3",
+      "static_markers": {}
+    },
+    {
+      "blob_sha1": "f8983e23c0c306e239284c928fc0f5f24f2741be",
+      "bytes": 7017,
+      "path": "labs/music-fix05c-r2/overlay/common/apps/music_studio/jobs.py",
+      "sha256": "d71207ccd6d2e67432be893280d879a1cd982188d68baf4f7702abf1750d6fe2",
+      "static_markers": {
+        "sequential_loop": 4
+      }
+    },
+    {
+      "blob_sha1": "9fb179a7e44c360a44ff276cb8759aa4a040e8d2",
+      "bytes": 5375,
+      "path": "labs/music-fix05c-r2/overlay/common/apps/music_studio/static/music_studio/studio.css",
+      "sha256": "c3f00173699437189059bb5f0c5e0a473986f57ab05f9b3d99a869719609a743"
+    },
+    {
+      "blob_sha1": "3009bb3aba3943ccb14d7f16a07ba20028d803ed",
+      "bytes": 293,
+      "path": "labs/music-fix05c-r2/overlay/common/apps/music_studio/templates/music_studio/_field.html",
+      "sha256": "759d2f195f3876d1c8fa39b726edaacc5cc48a3408582192de880a1b1c32206e"
+    },
+    {
+      "blob_sha1": "112e20ee1888aa6a083d5d68bf6a8b0bc0eea3e4",
+      "bytes": 162,
+      "path": "labs/music-fix05c-r2/overlay/common/apps/music_studio/templates/music_studio/_messages.html",
+      "sha256": "423f5f085f2b81440766f75bdc2c7e4efb02ec8caa23fb7f228a6a93dfa61544"
+    },
+    {
+      "blob_sha1": "67f6e2f78dfaaf91e2a49fd5eae84ff171baef08",
+      "bytes": 1191,
+      "path": "labs/music-fix05c-r2/overlay/common/apps/music_studio/templates/music_studio/busy.html",
+      "sha256": "fc2415783872e33584754eef780d55481c7b5a5aded30dad5d3551d3f09d42e1"
+    },
+    {
+      "blob_sha1": "dcc484b441bef9f5143fd6beaf90c2c1ef228942",
+      "bytes": 751,
+      "path": "labs/music-fix05c-r2/overlay/common/apps/music_studio/templates/music_studio/integrity_error.html",
+      "sha256": "c0c4c7578c9ce7358f081cfd85773a15b0a176a868587cfaa9b0a2c144731821"
+    },
+    {
+      "blob_sha1": "27eba18e3e88cf3b1db1bb38d823940b4274f5d8",
+      "bytes": 2388,
+      "path": "labs/music-fix05c-r2/overlay/common/apps/music_studio/templates/music_studio/list.html",
+      "sha256": "ed7c83b7ff74b997d18874a3f8bc3ee60ace7cdd7d7759aa7f6804ee16cc5f44"
+    },
+    {
+      "blob_sha1": "3e7edce73cdae757e22b8a4de391bfcacbcf3516",
+      "bytes": 4714,
+      "path": "labs/music-fix05c-r2/overlay/common/apps/music_studio/templates/music_studio/project.html",
+      "sha256": "8a98c14b2c618c153c6eccc8f0e215855caa7b42637dfced23fa319f26eb4c8b"
+    },
+    {
+      "blob_sha1": "d7ab7d76f1b92e065c212161aad3eda6f97b464a",
+      "bytes": 4448,
+      "path": "labs/music-fix05c-r2/overlay/common/apps/music_studio/templates/music_studio/version.html",
+      "sha256": "2974a392c862be6aa8b24f42f04754f5bca470a614cbc34d6a13e0289c85d98e"
+    },
+    {
+      "blob_sha1": "a83761979b238b3ab0ff76c0f776f08715b57a3d",
+      "bytes": 18823,
+      "path": "labs/music-fix05c-r2/overlay/common/apps/music_studio/tests/test_music_studio_02a.py",
+      "sha256": "e0b811771c2171e8b0bf73ff35d5adf4b22c3227fe1c87f85c797c990ca677f1",
+      "static_markers": {
+        "sequential_loop": 13
+      }
+    },
+    {
+      "blob_sha1": "360f004126ff2eff23cdefd4e8ef7e261ef57b9a",
+      "bytes": 17348,
+      "path": "labs/music-fix05c-r2/overlay/common/apps/music_studio/tests/test_music_studio_02a_fix05.py",
+      "sha256": "3b2aa25ebdcaa85b5c3d4094d22182b22a23d1ac446fd1ab8ce1c38e21024942",
+      "static_markers": {
+        "sequential_loop": 4
+      }
+    },
+    {
+      "blob_sha1": "afb381d8b52a265ce5cfa3d6e75f6ab514d13fb7",
+      "bytes": 12275,
+      "path": "labs/music-fix05c-r2/overlay/common/apps/music_studio/tests/test_music_studio_02a_fixes.py",
+      "sha256": "0861c26510040c55ed0b1e7f68d47d5214fc12bea5d3f1fb8fc368a76df189ac",
+      "static_markers": {
+        "sequential_loop": 7
+      }
+    },
+    {
+      "blob_sha1": "132280df948eb9ca92b6fc06e6909ff4f36b2a54",
+      "bytes": 2279,
+      "path": "labs/music-fix05c-r2/overlay/common/apps/music_studio/tests/test_music_studio_deadline_final.py",
+      "sha256": "ee5e3d9b3904aae749afce06d6a7ecc6ce1db6b9dbedccc06d4a8707dd5d6ec6",
+      "static_markers": {}
+    },
+    {
+      "blob_sha1": "ad36380e6edf0df0c511a89715faecd0d931ae04",
+      "bytes": 2988,
+      "path": "labs/music-fix05c-r2/overlay/common/apps/music_studio/tests/test_music_studio_fix05a_bytes.py",
+      "sha256": "c0dc90dcb02e30054f9f0aa682d6c6686e6e04d8f942912043f73ca931d6f555",
+      "static_markers": {
+        "sequential_loop": 1
+      }
+    },
+    {
+      "blob_sha1": "32df5ae278306c75ec1870414a5e0ec46d401323",
+      "bytes": 1204,
+      "path": "labs/music-fix05c-r2/overlay/common/apps/music_studio/tests/test_music_studio_hosted_final.py",
+      "sha256": "526d8dc745fbffdd95b8aaec9585b44815e2edcc68128ecaa7c6b2642e65befd",
+      "static_markers": {
+        "sequential_loop": 3
+      }
+    },
+    {
+      "blob_sha1": "4cc284f50f8b767c2d39f6a5192ba17d47272eda",
+      "bytes": 431,
+      "path": "labs/music-fix05c-r2/overlay/common/apps/music_studio/tests/urls.py",
+      "sha256": "9326ccc2f18122a86abc7a8841cc35832f60dbe8f67cd3b85052b75a7e032a76",
+      "static_markers": {}
+    },
+    {
+      "blob_sha1": "e187eaaba38bae5dcab30a7b081892ca51bc7b00",
+      "bytes": 759,
+      "path": "labs/music-fix05c-r2/overlay/common/apps/music_studio/urls.py",
+      "sha256": "db0cb48fe82863ec7763111bf1c3a8abee31ca9f6b729ca3ef46d59ce05cff51",
+      "static_markers": {}
+    },
+    {
+      "blob_sha1": "6d220659f4088cf0d0ebac73a031fa64a7cd5774",
+      "bytes": 9134,
+      "path": "labs/music-fix05c-r2/overlay/common/apps/music_studio/views.py",
+      "sha256": "4380f4068f3d222e687fbcbc487635d46700657db33e355e3899dead68eb7e97",
+      "static_markers": {}
+    },
+    {
+      "blob_sha1": "76ad68907c5a2b58581c8e5615162bcc87f4e11d",
+      "bytes": 1076,
+      "path": "labs/music-fix05c-r2/overlay/common/apps/music_studio/vorneq_app.py",
+      "sha256": "56e957529692f6dac8eb3b848abe01ba3249d4b9a4a753730fff246648127cf8",
+      "static_markers": {}
+    },
+    {
+      "blob_sha1": "76348d593caf1f0040b80b065447fbe0253588ac",
+      "bytes": 7962,
+      "path": "labs/music-fix05c-r2/overlay/common/docs/music/MUSIC_STUDIO_02A.md",
+      "sha256": "c30dc8353f0f30c91226c609d346a9fbdcec0e95b0717ead9ff1cf41a9d8719f"
+    },
+    {
+      "blob_sha1": "a6aa26dc03609294b6ceb049a90b20ff54c00602",
+      "bytes": 450,
+      "path": "labs/music-fix05c-r2/overlay/common/docs/music/evidence/FIX05/MANIFEST.sha256",
+      "sha256": "bf8cbad94fe5cf13cd60c7714fa49da8055f2659e2255c2db273b688f49cacf0"
+    },
+    {
+      "blob_sha1": "5522a1ed63f0fdbfba4de9678222d8c7daf7da0b",
+      "bytes": 7663,
+      "path": "labs/music-fix05c-r2/overlay/common/docs/music/evidence/FIX05/benchmark_100k.json",
+      "sha256": "a769a5cca3562035969b492b47909a4020354bb5c9162db417f18711b52bfd0b"
+    },
+    {
+      "blob_sha1": "e2bf08e16357d5f797665d73d91237b158ba2c9d",
+      "bytes": 1272,
+      "path": "labs/music-fix05c-r2/overlay/common/docs/music/evidence/FIX05/neg_control.py",
+      "sha256": "6459e09a3ec173ba801749fe1ee3a97b36aa448d1f83e36ae805b8d71f96cb6a",
+      "static_markers": {}
+    },
+    {
+      "blob_sha1": "8a4f060479aefc411f4faeab794b28fc695c10cd",
+      "bytes": 292,
+      "path": "labs/music-fix05c-r2/overlay/common/docs/music/evidence/FIX05/neg_control_ffcd090_locmem.json",
+      "sha256": "24974969c8424468989db1134a08030c5ff77a3ddc288596cc31407f96d8ba15"
+    },
+    {
+      "blob_sha1": "8a4f060479aefc411f4faeab794b28fc695c10cd",
+      "bytes": 292,
+      "path": "labs/music-fix05c-r2/overlay/common/docs/music/evidence/FIX05/neg_control_ffcd090_redis.json",
+      "sha256": "24974969c8424468989db1134a08030c5ff77a3ddc288596cc31407f96d8ba15"
+    },
+    {
+      "blob_sha1": "e17507a5c97784a841c7d7a252fab0f1e28b800e",
+      "bytes": 7322,
+      "path": "labs/music-fix05c-r2/overlay/common/docs/music/evidence/FIX05/tests_pg16_fix05.json",
+      "sha256": "38bbda2b056dca9053463751e91581c434507310449dd156d150d19f9ea1c3ad"
+    },
+    {
+      "blob_sha1": "47ac55fe367e3392c5b6416c31efbf4c182f3796",
+      "bytes": 91577,
+      "path": "labs/music-fix05c-r2/overlay/common/locale/de/LC_MESSAGES/django.po",
+      "sha256": "70f70e4d609c6a8aa67c2dedd183937ec2923b870d630e0bd6d56f03507b2622"
+    },
+    {
+      "blob_sha1": "1d701412510503dd3e1c27504ee5ba9df9a1f622",
+      "bytes": 100070,
+      "path": "labs/music-fix05c-r2/overlay/common/locale/fa/LC_MESSAGES/django.po",
+      "sha256": "787007b14cbd0e558385eef3badd09a2c5e7b6dff6541316521c4e42875fc360"
+    },
+    {
+      "blob_sha1": "13b0ff755e3ad96e4d75f57fbf824547e880a8cc",
+      "bytes": 9339,
+      "path": "labs/music-fix05c-r2/overlay/common/scripts/music_studio_benchmark.py",
+      "sha256": "e67fb9b045f782a7a1d8f1680efdea0853a438c6cc02c8e817f3dd0323de7334",
+      "static_markers": {
+        "sequential_loop": 5
+      }
+    },
+    {
+      "blob_sha1": "192016566702d7e336dc0b318925044949644536",
+      "bytes": 695,
+      "path": "labs/music-fix05c-r2/overlay/common/templates/shell/_music_studio_nav.html",
+      "sha256": "aafa5c8f2664b4cc6640895041344e68ffb36015719b2973f4c1dbd77ad63054"
+    },
+    {
+      "blob_sha1": "9637c3270b760fe52e69c933b1c5b8d32bf1b498",
+      "bytes": 3201,
+      "path": "labs/music-fix05c-r2/overlay/common/templates/shell/_workspace_sidebar.html",
+      "sha256": "d6e9e790fb791765edf05cc83d7940f0f75f985f0bb608c0b4f2e74c1348e7ff"
+    },
+    {
+      "blob_sha1": "827c18b85504b79aeb45f493bcf9d42935d76f96",
+      "bytes": 12353,
+      "path": "labs/music-fix05c-r2/overlay/common/templates/shell/app_base.html",
+      "sha256": "1a775b083abd03e0c643d26c67157525349d57dfc3e229b2b372bb18b0d0bfa5"
+    },
+    {
+      "blob_sha1": "4825098bb19d18eea4747c26e8842b66e2d900fc",
+      "bytes": 20937,
+      "path": "labs/music-fix05c-r2/overlay/fix05b/apps/ai_core/music_core/serialize.py",
+      "sha256": "9d813b01133ae9634dc802e5b76735d2956ca8e9c866be9ac66f8cb4dd343ba1",
+      "static_markers": {
+        "sequential_loop": 4
+      }
+    },
+    {
+      "blob_sha1": "3c73e72bd0da12c744c158db5cbfdb014ed881f8",
+      "bytes": 21697,
+      "path": "labs/music-fix05c-r2/overlay/fix05b/apps/music_studio/services.py",
+      "sha256": "f891d3a93ce861186c19b44e91eb68ca1edf967a8f4593bc55aee31777ebdff7",
+      "static_markers": {
+        "sequential_loop": 3
+      }
+    },
+    {
+      "blob_sha1": "9f559686ba7532189fcb823280d1aeba5fc43fdd",
+      "bytes": 21976,
+      "path": "labs/music-fix05c-r2/overlay/fix05c/apps/ai_core/music_core/serialize.py",
+      "sha256": "4f13334889f88485d782063ca08770537be67f5cea590f3f95851cf4097fab53",
+      "static_markers": {
+        "sequential_loop": 4
+      }
+    },
+    {
+      "blob_sha1": "14c5ec2877a622b8ffa1f444c585ec8c0290145c",
+      "bytes": 2257,
+      "path": "labs/music-fix05c-r2/overlay/fix05c/apps/ai_core/tests/test_music_core_fix05c_text.py",
+      "sha256": "6a4ec43f155f97437ba6453079de95aa53f9d084dda5fb6a05df323b04f388dd",
+      "static_markers": {
+        "sequential_loop": 5
+      }
+    },
+    {
+      "blob_sha1": "71c6c70d15ff43b43ed74da621a5976a0bf1a620",
+      "bytes": 21494,
+      "path": "labs/music-fix05c-r2/overlay/fix05c/apps/music_studio/services.py",
+      "sha256": "75d3119fece406617ebb0e18ac5153b32fd0d87b07728aaabc5610ee32137bf6",
+      "static_markers": {
+        "sequential_loop": 3
+      }
+    },
+    {
+      "blob_sha1": "5d187317002fdc65882a0c69278d6d823309164c",
+      "bytes": 10413,
+      "path": "labs/music-fix05c-r2/run.sh",
+      "sha256": "8d625dd9b9818882ffb659bedc38dc07ca2e3d3b5653a7f81d271084404826ef",
+      "static_markers": {
+        "cpu_cap": 3,
+        "durability": 2,
+        "hash_lock": 2,
+        "internal_network": 1,
+        "memory_cap": 3,
+        "pip_download": 1,
+        "pip_install": 1,
+        "sequential_loop": 12,
+        "source_copy": 1
+      }
+    },
+    {
+      "blob_sha1": "48ad70c3a0bdaf38798280996844a41cad14cddb",
+      "bytes": 1650,
+      "path": "labs/music-fix05c-r2/summarize.py",
+      "sha256": "a2b5a51dda22704d017d52992dd09918fd794a224173e36e889d65b398d35dfd",
+      "static_markers": {
+        "sequential_loop": 5
+      }
+    },
+    {
+      "blob_sha1": "a2c4ed1d49ac825305c10a267f301603230a9705",
+      "bytes": 2610,
+      "path": "labs/music-fix05c-r2/test_differential_gate.py",
+      "sha256": "931a5e16eb648899aabac5f31f51f80e7f1b8c16349cd9542ff010c8fae0997c",
+      "static_markers": {
+        "sequential_loop": 1
+      }
+    },
+    {
+      "blob_sha1": "2b3f9ae203bb57373dd43aefaa06d7202ce494ef",
+      "bytes": 3825,
+      "path": "labs/music-fix05c-r2/test_gate.py",
+      "sha256": "afc59720535a28f29ee51e563c874ffe1a8e90c8b1a2cfe3196bf934b7eda113",
+      "static_markers": {
+        "sequential_loop": 2
+      }
+    },
+    {
+      "blob_sha1": "502309af2c90d04229f5db06a1dd5dc4ee0d2544",
+      "bytes": 2159,
+      "path": "labs/music-fix05c-r2/verify_trees.py",
+      "sha256": "5b35544f95a2353c32f729f10f3a6d64e3925af3ce0254be8f4f15dfb03a5bb3",
+      "static_markers": {
+        "sequential_loop": 4
+      }
+    },
+    {
+      "blob_sha1": "ef09df07704703dd80b85663636849ee182e9c81",
+      "bytes": 1635,
+      "path": "labs/music-fix05d/R1.md",
+      "sha256": "1ad1243da779fc4e0e97488fd4cc2b71865c791c08e20cac5ae7cbfb100c712c"
+    },
+    {
+      "blob_sha1": "792b5b5fb551955e34f8e976cee39a013bee1222",
+      "bytes": 2249,
+      "path": "labs/music-fix05d/README.md",
+      "sha256": "651fe35ba170b3b275ec8e6fe7363ca9a86e95a6be9a7a199605678cf72f8d54"
+    },
+    {
+      "blob_sha1": "4e34bc018744a0f9bd278dc8c33a4a167689552d",
+      "bytes": 2599,
+      "path": "labs/music-fix05d/derive.py",
+      "sha256": "f1459e0025d1679f15ad800f5317576ef170d31fd781c4a61c7e8e7208f4db4a",
+      "static_markers": {
+        "sequential_loop": 3
+      }
+    },
+    {
+      "blob_sha1": "3a5042ba5c14726a1b9383e75d1bf0b45b98de38",
+      "bytes": 178999,
+      "path": "labs/music-fix05d/fix05d.sha256",
+      "sha256": "e432dfe8b78d2b7fa5b5fc177dd1e1e36e83915ff4db6079e9621549b104eb78"
+    },
+    {
+      "blob_sha1": "1f09249dc67466f797aed725cc2bebd4a7ecccca",
+      "bytes": 5367,
+      "path": "labs/music-fix05d/harness/bench.py",
+      "sha256": "9fb0ac207b205bc53083cf2420cdef94b7e7311e1401def282c46970eed572df",
+      "static_markers": {
+        "sequential_loop": 2
+      }
+    },
+    {
+      "blob_sha1": "cb125d875b724a9b25127ea747a66bb4ab91f85a",
+      "bytes": 5629,
+      "path": "labs/music-fix05d/harness/differential_tests.py",
+      "sha256": "563b6ca96d386a408a77169d6949ea05bcda159439e23db46f99b46b3975688e",
+      "static_markers": {}
+    },
+    {
+      "blob_sha1": "ad02a3e05121ba5e2d053fcbaf6f28669658238b",
+      "bytes": 3032,
+      "path": "labs/music-fix05d/harness/e_run.sh",
+      "sha256": "ad9edd473e8e9b65f3850ae387783a19717e93d1e2da582728c10392cf248918",
+      "static_markers": {
+        "source_copy": 1
+      }
+    },
+    {
+      "blob_sha1": "47bec1fbb93d75fbaffe598988f5c8cf241f0839",
+      "bytes": 12658,
+      "path": "labs/music-fix05d/harness/fix05d_tests.py",
+      "sha256": "ef35374aa61e8925e38afe244c96c25b2cdb8498b1fcb15342141674dd5d5a8c",
+      "static_markers": {
+        "sequential_loop": 2
+      }
+    },
+    {
+      "blob_sha1": "f9daab981222da58b297e5986574b5a118fa732d",
+      "bytes": 28947,
+      "path": "labs/music-fix05d/overlay/apps/music_studio/services.py",
+      "sha256": "fab4fa92c103eef060255071b637eb5e2c9637d2d6893d587d88815473e4a47e",
+      "static_markers": {
+        "sequential_loop": 4
+      }
+    },
+    {
+      "blob_sha1": "4e9f0a7238ee4ff6cddcca726d37370063708fef",
+      "bytes": 3735,
+      "path": "labs/music-fix05d/overlay/apps/music_studio/streaming.py",
+      "sha256": "1e7d69fb4efef4698b046b0f3d7e09873d83df35a81a0a94eead1cfc3b155afd",
+      "static_markers": {}
+    },
+    {
+      "blob_sha1": "63c30f5e6a47d4559b043dab71e813b925aaa2d8",
+      "bytes": 19011,
+      "path": "labs/music-fix05d/overlay/apps/music_studio/tests/test_music_studio_02a.py",
+      "sha256": "a87512f4f52613a7bed8e2baac7c03ca087d39fcfb878cf99f9eee57235d66cd",
+      "static_markers": {
+        "sequential_loop": 13
+      }
+    },
+    {
+      "blob_sha1": "0003a464648c9ae40714955cd525357b882bdda5",
+      "bytes": 9567,
+      "path": "labs/music-fix05d/overlay/apps/music_studio/views.py",
+      "sha256": "27bdab4c50f4bc4c9103741b301ee43d4d3865cedb972310de39bc6b63528620",
+      "static_markers": {}
+    },
+    {
+      "blob_sha1": "62744910b1aef4a503f78e430b7c9c9811ee91bb",
+      "bytes": 9714,
+      "path": "labs/music-fix05d/run.sh",
+      "sha256": "f6c569782550fcd0256c70923d5b5e273b8bb2a0f5e6039a5e0354f83294c206",
+      "static_markers": {
+        "cpu_cap": 3,
+        "durability": 2,
+        "hash_lock": 2,
+        "internal_network": 1,
+        "memory_cap": 3,
+        "pip_download": 1,
+        "pip_install": 1,
+        "sequential_loop": 8,
+        "source_copy": 1
+      }
+    },
+    {
+      "blob_sha1": "e12e77d936494a0a655cc1e420fa52c74d7f7c39",
+      "bytes": 2281,
+      "path": "labs/music-fix05d/summarize.py",
+      "sha256": "53543ce28a085a3d32575d45a653f1b939fdf4b574d34a15a56d18ff24ffce61",
+      "static_markers": {
+        "sequential_loop": 6
+      }
+    },
+    {
+      "blob_sha1": "8ecd3f928c1c8feef01a80afff0cce215a3eb9be",
+      "bytes": 4714,
+      "path": "labs/music-fix05d/verify_results.py",
+      "sha256": "69de5bb98f6494a8c4f607e9a78b4b71718f8e57f523e0fbb0f40e8118380282",
+      "static_markers": {
+        "sequential_loop": 7
+      }
+    },
+    {
+      "blob_sha1": "c7d883d0c1813e90c8d626e62d283e3fc3364d18",
+      "bytes": 3540,
+      "path": "labs/music-fix05e-r1/README.md",
+      "sha256": "9be4cf34f4c61b9eb601a74b7a5a03c4d7dc513c3e54832c671b174571a30cae"
+    },
+    {
+      "blob_sha1": "3c914a0ab2f17dddddf9bd86ab077777ef763013",
+      "bytes": 1933,
+      "path": "labs/music-fix05e-r1/derive.py",
+      "sha256": "017a805c3d2bee2a19f4475aed4ed428c63362506157c96f587a84e3f35b9338",
+      "static_markers": {
+        "sequential_loop": 3
+      }
+    },
+    {
+      "blob_sha1": "4062df79dbee7f4997818cdbabd45d1152f8cdbf",
+      "bytes": 8978,
+      "path": "labs/music-fix05e-r1/harness/bench.py",
+      "sha256": "ad372f7f2b78a9af8037cef35b5ce46a5112710a60feea8086f14146d4684e8b",
+      "static_markers": {
+        "sequential_loop": 6
+      }
+    },
+    {
+      "blob_sha1": "eb5abed1da97c8ce174c39a1ea6eedf8e64b4d23",
+      "bytes": 5625,
+      "path": "labs/music-fix05e-r1/harness/differential_tests.py",
+      "sha256": "da3b5591122d5d5178eee1b9c5081705d4d51b578fefca83ac9aec123efb71ba",
+      "static_markers": {}
+    },
+    {
+      "blob_sha1": "db9da2cbab2bf353f2f1f548413fb4c595a99fd9",
+      "bytes": 3413,
+      "path": "labs/music-fix05e-r1/harness/e_run.sh",
+      "sha256": "96823a4f9abc2c88893c53615099d1560fae2fbac0fa98e0ba060d11939c23a4",
+      "static_markers": {
+        "source_copy": 1
+      }
+    },
+    {
+      "blob_sha1": "7cf6e44ed2f2e73bca6fb0c7116811eba518f05c",
+      "bytes": 12772,
+      "path": "labs/music-fix05e-r1/harness/fix05d_tests.py",
+      "sha256": "934d9c656edd98718157b19d168782d14c54d29e03703f3ad1b487894340d11d",
+      "static_markers": {
+        "sequential_loop": 2
+      }
+    },
+    {
+      "blob_sha1": "288a7e343535cdbc7a991188845929ebb6b8bacb",
+      "bytes": 5440,
+      "path": "labs/music-fix05e-r1/harness/hotpath_tests.py",
+      "sha256": "cd63e74fa69cab3b34f66326080ef100db6779aff59472daeb9dae2dd34b3024",
+      "static_markers": {
+        "sequential_loop": 2
+      }
+    },
+    {
+      "blob_sha1": "ce1179206f51efcfb0f8b16bce283156d6ef31b0",
+      "bytes": 25184,
+      "path": "labs/music-fix05e-r1/overlay/apps/ai_core/music_core/serialize.py",
+      "sha256": "45c3072dd05677304981c2dd068215cabadc0942065c520245e6d1c275d87f49",
+      "static_markers": {
+        "sequential_loop": 5
+      }
+    },
+    {
+      "blob_sha1": "348265c29c5b5d9cb893ad97daa6d376d048ff0f",
+      "bytes": 32701,
+      "path": "labs/music-fix05e-r1/overlay/apps/music_studio/services.py",
+      "sha256": "c9686a5f48ccb7d790a9ec644f90487a1997bb4837b78140c15ca21da57404f5",
+      "static_markers": {
+        "sequential_loop": 8
+      }
+    },
+    {
+      "blob_sha1": "bbdffd24814c6303e8014c47374da94a8b55714e",
+      "bytes": 11515,
+      "path": "labs/music-fix05e-r1/run.sh",
+      "sha256": "27a4521fd4020b8a26226808263d9eeafde3c776735070b506828aef07ca1dee",
+      "static_markers": {
+        "cpu_cap": 3,
+        "durability": 2,
+        "hash_lock": 2,
+        "internal_network": 1,
+        "memory_cap": 3,
+        "pip_download": 1,
+        "pip_install": 1,
+        "sequential_loop": 11,
+        "source_copy": 1
+      }
+    },
+    {
+      "blob_sha1": "279ee59ec3d1c3883d7a80817beb2d6137417479",
+      "bytes": 4954,
+      "path": "labs/music-fix05e-r1/summarize.py",
+      "sha256": "122e574f066fc5bef394269aa0ab71dec99570f5ae557636004d44d5f3607300",
+      "static_markers": {
+        "sequential_loop": 7
+      }
+    },
+    {
+      "blob_sha1": "5fbe60f5bd79e7c59804755aced1dc622b2e074c",
+      "bytes": 5216,
+      "path": "labs/music-fix05e-r1/verify_results.py",
+      "sha256": "aef3810a70c98471fa411d64e70bc6d8053a12449e17a6ce8e193a46b8cdf440",
+      "static_markers": {
+        "sequential_loop": 7
+      }
+    },
+    {
+      "blob_sha1": "d2c1d32ffa4161f55d204f451eff104f1eb76ee0",
+      "bytes": 2217,
+      "path": "labs/music-fix05e/README.md",
+      "sha256": "2370e6c89dcab227ef37d573be3bd47e005e5c1d42580e4dbaeb8978e2369547"
+    },
+    {
+      "blob_sha1": "589ed5519ef624ee061ecc1800aa0f8fd91d526b",
+      "bytes": 1962,
+      "path": "labs/music-fix05e/derive.py",
+      "sha256": "1f8cc2574212f52f1c8f90cfb3fa272d0b84c64594089d2aaff354490a9bf06c",
+      "static_markers": {
+        "sequential_loop": 3
+      }
+    },
+    {
+      "blob_sha1": "63314239a6534ead8cb1a86c6b0b07ee61f19211",
+      "bytes": 7004,
+      "path": "labs/music-fix05e/harness/bench.py",
+      "sha256": "e02e7bea0a505a5d9c9a2aa620214b3cb09660a3e458fef0c60439ab7d7ec07b",
+      "static_markers": {
+        "sequential_loop": 3
+      }
+    },
+    {
+      "blob_sha1": "5120b315e800364eaba969add7fd5029455da326",
+      "bytes": 5619,
+      "path": "labs/music-fix05e/harness/differential_tests.py",
+      "sha256": "7d5ead1c9c11f042b1bd8bc06aec7985e2589de449c4348f0707cc9a81e7dade",
+      "static_markers": {}
+    },
+    {
+      "blob_sha1": "6e1cb120dbd4bb76842f9d2651f0edddce376351",
+      "bytes": 3230,
+      "path": "labs/music-fix05e/harness/e_run.sh",
+      "sha256": "27d37ac661de449f13d239309997567ac25b5f9b3f0ffd8732e19586a436c4a5",
+      "static_markers": {
+        "source_copy": 1
+      }
+    },
+    {
+      "blob_sha1": "ff4568faacbb237a13de61a03bd0e1704c1653f2",
+      "bytes": 6548,
+      "path": "labs/music-fix05e/harness/optimization_tests.py",
+      "sha256": "09312f3d49c84054974dbb8f17563879b16ed52f19c24bcffdcbff75ceb24fcd",
+      "static_markers": {
+        "sequential_loop": 6
+      }
+    },
+    {
+      "blob_sha1": "f044eac812653d45b9caf36e060f06bfdf119d66",
+      "bytes": 24331,
+      "path": "labs/music-fix05e/overlay/apps/ai_core/music_core/serialize.py",
+      "sha256": "d67ea3d2a16c208503e6881c183986d476f55cc1c6bedd68974005d551e2ed24",
+      "static_markers": {
+        "sequential_loop": 5
+      }
+    },
+    {
+      "blob_sha1": "87d896543e34d52cdec5a8f650ff2c4b1bbc317b",
+      "bytes": 29897,
+      "path": "labs/music-fix05e/overlay/apps/music_studio/services.py",
+      "sha256": "a3202a3988854cf79780fd52b3f45655fa82de7cef86b8648bbfdc6230496629",
+      "static_markers": {
+        "sequential_loop": 6
+      }
+    },
+    {
+      "blob_sha1": "d039ef84ffac9b49e781a28f9c77f0266444e8c3",
+      "bytes": 10188,
+      "path": "labs/music-fix05e/run.sh",
+      "sha256": "c8758479faa97fbc17cda3491146aa6cc2d7e1a32d78e981af0d78aea94494e1",
+      "static_markers": {
+        "cpu_cap": 3,
+        "durability": 2,
+        "hash_lock": 2,
+        "internal_network": 1,
+        "memory_cap": 3,
+        "pip_download": 1,
+        "pip_install": 1,
+        "sequential_loop": 8,
+        "source_copy": 1
+      }
+    },
+    {
+      "blob_sha1": "2c86bc3131df810a60de37dc09239452887a5376",
+      "bytes": 3638,
+      "path": "labs/music-fix05e/summarize.py",
+      "sha256": "2a5a31cacb78130a2a4d512031505df8de42c4472c1d88a98c115224adcbbe3e",
+      "static_markers": {
+        "sequential_loop": 8
+      }
+    },
+    {
+      "blob_sha1": "916c2e31ab4f0464d2d748b7150ed86c46b9e852",
+      "bytes": 5088,
+      "path": "labs/music-fix05e/verify_results.py",
+      "sha256": "7586524696b852861376dc014576dcb8c295707695ab2d3904fc55bbebbb24d9",
+      "static_markers": {
+        "sequential_loop": 7
+      }
+    }
+  ],
+  "experimental_tree": "ba785e9385ea1df276e1d440a6b3225c5e723124",
+  "lab_files": 96,
+  "main_commit": "923addbd876516a6a224545601aa03d350896477",
+  "main_workflows": 25,
+  "scope": "Exact snapshot, not historical branches or local-only LABs; static markers are not security qualification.",
+  "workflows": 29
+}
