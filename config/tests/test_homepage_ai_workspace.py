@@ -6,7 +6,7 @@ from django.conf import settings
 from django.templatetags.static import static
 from django.test import TestCase
 from django.urls import reverse
-from django.utils.translation import override
+from django.utils.translation import gettext, override
 
 
 class HomepageAIWorkspaceTests(TestCase):
@@ -53,6 +53,19 @@ class HomepageAIWorkspaceTests(TestCase):
         self.assertNotIn("homepage-ai-cloud-v2.css", html)
         self.assertIn(static("js/homepage-ai-workspace-v1.js"), html)
         self.assertEqual(html.count("<h1"), 1)
+
+    def test_clear_search_is_localized_and_non_submit(self):
+        for language in ("en", "de", "fa"):
+            with self.subTest(language=language), override(language):
+                label = gettext("Clear search")
+                if language != "en":
+                    self.assertNotEqual(label, "Clear search")
+                self.assertContains(
+                    self.get_home(language),
+                    '<button class="vq-ix10-clear" type="button" data-vq-composer-clear hidden>'
+                    + label + "</button>",
+                    html=True,
+                )
 
     def test_css_js_are_local_and_non_generative(self):
         base = Path(settings.BASE_DIR)
