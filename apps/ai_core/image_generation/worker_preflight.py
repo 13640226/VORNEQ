@@ -85,7 +85,7 @@ def require_live_release():
 
 def check_dependencies():
     # Version checks at startup are not an attestation of installed file hashes.
-    if sys.version_info[:3] != (3, 14, 3) or django.get_version() != "5.2.19":
+    if sys.version_info[:3] != (3, 14, 3) or django.get_version() != "5.2.20":
         raise CommandError("IMAGE_WORKER_RUNTIME_VERSION_MISMATCH")
     try:
         pins = read_worker_lock(Path(settings.BASE_DIR) / "requirements-worker.lock")
