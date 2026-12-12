@@ -1,0 +1,1919 @@
+{
+  "scope": "public GitHub branch-head inventory; reachability is exact SHA ancestry, not semantic patch equivalence",
+  "main": "941cb5c8548f32d2b38c3ad2053fe3e31161cef4",
+  "branch_count": 381,
+  "main_history_unique_commits": 1447,
+  "history_pages": 15,
+  "history_complete": true,
+  "counts": {
+    "HEAD_NOT_REACHABLE_FROM_MAIN": 206,
+    "HEAD_REACHABLE_FROM_MAIN": 175
+  },
+  "branches": [
+    {
+      "branch": "13640226-patch-1",
+      "head": "2465252dc85e3162de495a8b819c31b4e6bca7a7",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "audit/c02-controlplane-toctou-20261115",
+      "head": "2022b0d8f916a0c9760204c100fe679d3ede84b0",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "audit/c02-resource-host-binding-20261115",
+      "head": "11f65dd5cc7e1782e30f0231fa45bc024286f121",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "audit/c02-sha-session-atomic-gate-v2-20261115",
+      "head": "8ed09bdd3125e92d01e0068124972b8bb4e2d0ce",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "audit/marketplace-seed-release-20261111",
+      "head": "63f5a2e1da35f60ce7038c0a67f42530c8382813",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "audit/synthetic-product-readonly-v1-2-20261111",
+      "head": "c5c0bb142dc82ec3f0ce2391d5402cfc1987f948",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "chore/ai-runtime-v2-release-diagnostics",
+      "head": "0114224e7b7c4c74e804f4d5b82b73cb6befa010",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "chore/bind-staging-migration-environment",
+      "head": "2911ff9cd85e971ca7c3b9f8eb16a4ab8956c114",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "chore/image-paid-activation-preflight-20261119",
+      "head": "7ade6ca6813f4216a27de3642e0be292fd5d3e05",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "chore/p0-production-foundation-hardening-v1",
+      "head": "09e6dbb1d352bedfbd420c43617ff1b7edbdbcd3",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "chore/pin-python-3.14",
+      "head": "113c60ae16d35551f50934d0982977aee79eb239",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "chore/runtime-audit-readonly",
+      "head": "47d61d0da3b988ab530d2bd4bce4fe3af0db32ff",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "ci/audit-lock-hashes-20261104",
+      "head": "ebc5aea458dba68c73c060a5182aaeac1c7d5c36",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "ci/ci-01-nonroot-container-20261104",
+      "head": "74ef1339b02671e9ffe7e569146fcc7c9de0ecb5",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "ci/ci-02-egress-internal-network-20261104",
+      "head": "e69c1fd6a545cb18332d7da6d21821ff3b6eb72c",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "ci/ci-03-db-isolation-20261104",
+      "head": "d1e538b5911cac18fa28aa493a2a409ac17f94ce",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "ci/deploy-control-02-20261105",
+      "head": "b774bfb18128caf9a0f5cc658b42a80d71abe036",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "ci/deploy-control-20261105",
+      "head": "71beb319bcb8f4cc49ff2f8e35e6de1c84bc4898",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "ci/main-release-gates-01",
+      "head": "ba1f89bc02362401967160e67f1301dca0d029b0",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "ci/merge-auth-noise-20261105",
+      "head": "c6113b82b7800f2e403a9c4f9e68e20723b883e1",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "ci/merge-authorization-20261105",
+      "head": "5fa633a4892b362ae9a456e520d90dafac20e586",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "ci/pin-actions-and-images-20261104",
+      "head": "aab8796f8ddbae32c3aa3d0a1a4dc2d3bafa4fd9",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "ci/postgresql-18-compatibility",
+      "head": "ffd12fae874bb95c0f751c55b3959143c2e91aba",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "ci/qv-sandbox-20261104",
+      "head": "312b1f13fb03c28182910c3a4950d758c77f387a",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "design/g4-external-render-attestation-contract-v1-20261112",
+      "head": "286b3f450c4e956d1912f42a4ebd6a60fc822775",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "diagnostic/lighthouse-no-navstart-v4",
+      "head": "9d8e66db219ca1c400431a27f6a70c379fbe3b29",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "diagnostic/lighthouse-no-navstart-v5-bounded",
+      "head": "d9da4ab920a36bfc3f1033811336a4e94dc4de17",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "diagnostics/v01-runner-isolation-one-shot-20261010",
+      "head": "8626e4a0e6c9e8abd1a7d93cbfda2a873c24879d",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "docs/ac-ci2-08-run-evidence-ledger-20261104",
+      "head": "37864746c3af3bb28f3e579ff447ce94242cdc95",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "docs/ac-ci2-10-rollback-failure-audit-20261104",
+      "head": "a9f3afe05563cf353754a90c1dd10127a308d9cc",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "docs/adr-021-aacef-scope",
+      "head": "6fbe57811d09efa63d18ddf309dc8faa40bb78fd",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "docs/ai-core-governance-clarification-20261106",
+      "head": "81d1a841b67771d3b57f6c488962565cf44b9a9c",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "docs/ai-core-room-handoff-20261106",
+      "head": "7a3482830d8433b5cc86ff13498c929788c398db",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "docs/ai-core-source-audit-governance-correction-v11-20261106",
+      "head": "45be51dfd2d0f7d3fc5fda77fba6e1c3d45c0edb",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "docs/ai-freemium-billing-contract-v1-20261107",
+      "head": "23a01e9951ee8a0540c17dfe82ae8166447bef17",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "docs/ai-freemium-phase-a-audit-html-v1-1-20261107",
+      "head": "108f4cbd48245ed932915baf3b9d7124d1ec319d",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "docs/ai-source-audit-v1-20261107",
+      "head": "b42d5d43db96333c876f45b8f8359a7f5b0ff70e",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "docs/ai-staging-paid-smoke-evidence-20261115",
+      "head": "70faa81826b51eb94c3836b59bbaf674cff5d047",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "docs/audit-11q-evidence-20261212",
+      "head": "b6fdafe5cebbee36a30938b23e24515c1f8c3df1",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "docs/bp-src02-sha01-security-addendum-v1-2-20261112",
+      "head": "c391c5f6aca9f0162e1adb5dbd58a9c25fca0f12",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "docs/c02-0003-local-restore-evidence-20261117",
+      "head": "4fa77df24bdd00e248f2baa0a622fd06bed32120",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "docs/c02-db-identity-scope-v1-3-draft",
+      "head": "0848d331acca1f3c68dac10db5f44cce19e6afe6",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "docs/c02-inventory-20261105",
+      "head": "d211a2c4b2f2ea2df007ef8ca401c50888d7ecef",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "docs/c02-private-render-job-owner-release-v1-20261116",
+      "head": "a2b8c48b774f777e35fec8f7e3dc2de28e7f067c",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "docs/c02-python-371-audit-evidence-20261027",
+      "head": "d748abdb7a969f5c0b04d0162aa03b3baa347d6e",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "docs/cap-actor02-hobby-s10-evidence-20261111",
+      "head": "ca3028ff94eab7c787abcd9cc3a6fd67c75394cf",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "docs/ci487-03-phase-g-r23-r2-review-20261102",
+      "head": "4ce3cfb7c4390fa7ee0ccd0cd5f806decd966dcb",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "docs/ci-required-check-dispatch-contract-20261102",
+      "head": "d2ab45366a580a00e1f61db04267dcb11eb3d972",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "docs/ci-security-architecture-v2-20261101",
+      "head": "857b165849b481318032df53f41dcfdadbe6156d",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "docs/ci-security-static-review-20261103",
+      "head": "880f12d790ed867b1c9c44c6f3dc9fe70a864121",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "docs/ci-v2-trust-root-v1-3-chat-archive-20261102",
+      "head": "468e338b2b022b8e09329f398c8f5e5afced3d5a",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "docs/d3-2-preliminary-archive-v1-1-20261031",
+      "head": "4b7bc31a9335cc2999a2b2b944acef5ba28c3c33",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "docs/d12-fix02c-pg16dev04-20261210",
+      "head": "264932aed5da9766ee0a96c96b9e6005b53c4d8c",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "docs/d12-fix02c-rebind-20261210",
+      "head": "231606f06244f9a7133446bff398b94c6089dfea",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "docs/d12-q01-fix02c-evidence-20261209",
+      "head": "1218fc4565c7358308cc6f14a66bc724d8b7cacc",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "docs/d36-github-account-contacts",
+      "head": "0b7667bee0aced9d3db41ff73e90d05b644e2068",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "docs/d36w15b-mainc-status-806",
+      "head": "9976bb2ce6d496d16075e0157eecb53eaa05c544",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "docs/gov474-rfi-option-c-documentary-review-20261101",
+      "head": "3e15bbb61ca414581b55608ab731f5e3d514e142",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "docs/issue-440-ui-audit-freeze",
+      "head": "11f662671176cdf5ce5c4da868a6787343dfb5fe",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "docs/od10-approved-baseline-v1-2-20261101",
+      "head": "27d744dd2458b85159d49e1ded46f3a7ae892ea6",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "docs/owner-dec-reviewer-removal-01-20261104",
+      "head": "d8a5fc326c54fe1dc6551d73c6fde62eda1d083a",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "docs/owner-direct-merge-policy-20261106",
+      "head": "765114f3747c12cc3afa5dbfad284076a7fe5635",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "docs/owner-full-development-reopening-20261107",
+      "head": "9e76ce99a2614ec1d264c722814dce0188505857",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "docs/owner-reviewer-policy-restoration-20261106",
+      "head": "5f5b8db6bb8b5208d042075bd70b40e8b2f2c132",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "docs/p0a-room-handoff-redacted-20261109",
+      "head": "4b94d194f00d20be045ee20725fea966a535d497",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "docs/p1-acceptance-matrix-v2-f11-20261103",
+      "head": "e87ae24aff65500921e9ae00b74600f2030faeee",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "docs/platform-philosophy-v3-1-20261106",
+      "head": "ee2fcfbbf7e8d7b80fb3db1f030dc5be5fff5a7f",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "docs/platform-philosophy-v4-1",
+      "head": "9b9579645ee0faf47d2d9fff65ecc16544e7a0fb",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "docs/platform-philosophy-v4",
+      "head": "a49aec2b26a9c60f2a1a670e7fe74fb410dfe857",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "docs/pr418-cc04-assessor-v1-2-20261101",
+      "head": "751197520b2231b96dc0b0adc44d2924d8358d05",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "docs/pr418-cc04-assessor-v1-2-reissue-20261101",
+      "head": "751197520b2231b96dc0b0adc44d2924d8358d05",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "docs/pr476-ci-pending-safe-hold-20261101",
+      "head": "dbd49c98cce4ebf59c67a5cb060c3ec2a62ca2e6",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "docs/remove-independent-review-merge-gates-20261106",
+      "head": "c32b5196c52be4a8e4a8058bc3b41f685bfcf9e8",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "docs/render-db-inventory-20261106",
+      "head": "b0a53747927712932b0bfafc3dff3f98bbc8e804",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "docs/sc07-reviewer-independence-v1-6",
+      "head": "9a0911c0ba7094c431c0c94abf8f59e074871519",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "docs/search-concept-design-notes-v1",
+      "head": "dd13ac799c58d5b036079bdd07e685fbb992131b",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "docs/v4-1-status-correction",
+      "head": "8de3815a30acefa1b11f4f6be45e035640f2a670",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "docs/visual-specification-v1",
+      "head": "83ce99c1dcf871151cd161e41156573aa6bf8ffe",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "docs/voice-staging-controlled-release",
+      "head": "66f7602f200bc15bb486cb5662c01a94ac5f6782",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "feat/ai-10-01-model-limits-consolidation",
+      "head": "e4edf9255e9688c68dfa55342c1481ca43d67c4d",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "feat/ai-10-02-mock-model-selection",
+      "head": "b7696695781aa90ab7a01af6a4b4ae3f15e1b80f",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "feat/ai-10-03-claude-offline-foundation",
+      "head": "f52179c1d0a96b0db9633d8a277a30a48a2bb853",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "feat/ai-10-03b-bound-dispatch-lab",
+      "head": "0558ad59a17ea0f3c54ac77cbb8cb3547c53ec14",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "feat/ai-10-03c-postgres-ledger-binding",
+      "head": "5e7317b449adfcd428129b18df48cc295c12b63d",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "feat/ai-10-03d-claude-streaming-fixture",
+      "head": "04b4b87f38031fc89d09ce598685b8145d1c884b",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "feat/ai-10-03e-loopback-https-authorization",
+      "head": "073463e8276a3b41752ab34049fa4c63dcdcf721",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "feat/ai-10-03f-readiness-restore-lab",
+      "head": "7edd2d5f4560a58b5e2c49d8f097327d7a2f5393",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "feat/ai-10-04-model-selection",
+      "head": "523ab356249c9a41591be6f022851229a7439b31",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "feat/ai-10-05-private-file-intake",
+      "head": "f2a56e8610d62ab4f117873740ea4edb0e24fe65",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "feat/ai-chat-ui-v2-integrated-20261117",
+      "head": "34a2a97f55c6a49e871b68cf84b67577eb79b898",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "feat/ai-conversation-0003-guarded-runner-20261117",
+      "head": "8bf24057cb02c4b7a5e4c3de0473bf38126a48b4",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "feat/ai-core-global-ai-public-grounding-phase-a-20261112",
+      "head": "71265603b642bba782172b2a7234f5501b1b9b7e",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "feat/ai-core-hosted-dev-guard-g02",
+      "head": "6538f281e3b5224a0b2f2071f493600d44eff3e6",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "feat/ai-core-image-generation-mock-20261119",
+      "head": "fd4e8b358088fa75f72610210870eb86b62e7431",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "feat/ai-core-phase-b-grounded-llm",
+      "head": "82c2a97302e537ec481d6b05700ef3686f92033e",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "feat/ai-core-phase-c-real-llm-chat-ui",
+      "head": "beab78eeb3c3bb32c0e60fff0a72fdd8b376d2b7",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "feat/ai-core-staging-build-integration-g01",
+      "head": "d49d0b47010d061987928512b2c4ecaffeff737c",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "feat/ai-core-staging-enablement-v1-20261113",
+      "head": "060dca03858522950ff61ccae4b97c45fcc8fbc9",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "feat/ai-core-staging-sdk-g01",
+      "head": "02675ba9bc8a96e4886b43abc172a94510daf4ff",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "feat/ai-core-v3-intelligent-response-engine",
+      "head": "2514f0a893cdb2d07216fa7167cf9eafed57b057",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "feat/ai-development-live-provider-e2e-20261112",
+      "head": "171d24ee83b4026ca6ed47635d8566cb0c96c20d",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "feat/ai-fa-retrieval-keywords-reviewed-20261117",
+      "head": "5e09e86a31c16eff2b88708d5bd02ba25972a239",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "feat/ai-image-0004-staging-oneuse-20261120",
+      "head": "d046c11117071234be9102df82f8e09a85b0c216",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "feat/ai-official-public-sources-20261113",
+      "head": "a83251d0146cc1b7e39d9fc1e5fba39954c74c92",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "feat/ai-persistent-conversation-v1",
+      "head": "85c84be446649a1b051e7ef5fbba4fbe68f54f0e",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "feat/ai-persistent-owner-policy-20261122",
+      "head": "9d03aa937b6be754bd758453424bf0a30b43b2d3",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "feat/ai-production-durable-guard-default-off-20261115",
+      "head": "34085d718b599337919d0e7c6ba88fba3c5a23c2",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "feat/ai-shared-prepaid-budget-20261114",
+      "head": "2336fb990750e9824c48860e4751b5ab1919cbdf",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "feat/ai-staging-owner-chat-ui-20261113",
+      "head": "373ce2c89ccca1b9cb715d12a20c98a8de2c9147",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "feat/ai-staging-owner-unmetered-optin-20261113",
+      "head": "2149d82b15e474ab073b095e96b31ce8e9d6265a",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "feat/ai-v3-stage2-sectioned",
+      "head": "602508d61869f06b500db513323e2043c855f373",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "feat/ai-v7-01-gateway-completion",
+      "head": "c1e4bd6274dd3bf0e4698d5f6a1764a255d5108e",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "feat/ai-v7-01-registry-completion",
+      "head": "e329d06aca6a56e680718faa033c792e6b0f936f",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "feat/ai-v7-02-1-dynamic-context-output",
+      "head": "5036b8344282bf6910486434fd727de2ae57419d",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "feat/ai-v7-02-configurable-model-limits",
+      "head": "56c0f17874d149b2536ed572be3dcbbff3318a5f",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "feat/ai-v7-03-1a-persistent-jobs",
+      "head": "c6de3235ec41ac1da840336f197938e2b5a51cd7",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "feat/ai-v7-03-streaming-stop-recovery",
+      "head": "590d1e7ed12fa81df12a65c083aee46cac7868c1",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "feat/ai-v7-provider-model-registry",
+      "head": "952557c578f453a34f300b9f197afe0fd4ad39d2",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "feat/benchmark-public-visibility-shield-20261119",
+      "head": "c959b54776ab083ceff7bc5cddbca322bbb4fdf0",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "feat/brand-logo-motion",
+      "head": "80f955f5b5260e59ed1e5258dbec0fbfc181378f",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "feat/c02-0006-feedback-runner",
+      "head": "1480b37e372e3d9bcc4bf505c7e77229304dc419",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "feat/c02-ai-core-guarded-migration-20261115",
+      "head": "0b03262acfe7db7453d466effe16afca0166928c",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "feat/c02-final-evidence-readonly-20261116",
+      "head": "e87dd980e1e7cd53551eaacb59cf4f84e3471a60",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "feat/c02-github-owner-issued-one-use-20261116",
+      "head": "48bbf05a0a167553e32bf6981f3a721085aaa8dc",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "feat/c02-one-use-toctou-hardening-20261116",
+      "head": "a9d212fb792575fadb390df54fe04c6f32b49eb8",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "feat/c02-postgres-session-guard-20261115",
+      "head": "a071b7f3f9cde689c33bd0d5c441f41db430c4d5",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "feat/c02-prod-runner-authorization-gate-20261116",
+      "head": "14cac409d753c25da4e8eb8a2c6ee7d2f7b6f2e0",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "feat/c02-sha-bound-conditional-runner-20261116",
+      "head": "c1e1f384c3cd26afd9619334b2632d767da7d16b",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "feat/c02-stage-c-runner",
+      "head": "374a32126ae30a2a5db1d4132009852caf9a4727",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "feat/chat-general-knowledge-gated-20261123",
+      "head": "379e99fe44f84d227d2ea0193faed7603d0b6156",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "feat/chat-inner-workspace-v9",
+      "head": "d6e8b7359b15c3ea41575fe657929c75f1920288",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "feat/chat-token-budget",
+      "head": "5d3644315934af2b0ff89d0239d58f49f95d454c",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "feat/chat-v9-2-message-feedback",
+      "head": "6aa8797c3c5fa4fbf133817357b50e768ecd9fef",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "feat/chat-v9-composer-polish",
+      "head": "25e705ecde9d047a5a83b7e1af6c7a860893a547",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "feat/chat-workspace-v8",
+      "head": "fec04598fd5876378a96cc4174f850a8633a6b2a",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "feat/config-01a-effective-chat-config",
+      "head": "52f72ecc4439735c7a8583a125d19341aef99114",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "feat/core-identity-lifecycle-v2",
+      "head": "fe1e1cc7b738b93c8a5768e4ab2132d7c0e3184c",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "feat/core-identity-targeted-backfill",
+      "head": "47586fb19926cac26f2b91f505da08d6f705985a",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "feat/core-identity-verified-account-lifecycle",
+      "head": "4fe5eea70ddd89481c86d3fe8a432518e6662e3e",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "feat/email-system-v2-localization",
+      "head": "24c28e4291cb5e116b1ba63a0969f0653aecfcba",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "feat/email-system-v3-professional-design",
+      "head": "760dcd9798be1c79ee2e968abe5a7d1a0518eeba",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "feat/environment-parity-v1",
+      "head": "654cd6742e6147acb26f14ef329f7a86926cf2aa",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "feat/funktionen-audit-20261105",
+      "head": "7b417df866eea1b9146ea951339e52580439f251",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "feat/global-ai-staging-quota-policy-v2",
+      "head": "f135c756b20c85dfe7d57991312f2b176f3c6f34",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "feat/global-ai-v2-multisource-grounding",
+      "head": "cbe660441c6903efe20d75fa6077a86ac58bd84a",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "feat/homepage-163-feature-cards",
+      "head": "fa75fd801e07393fe8d5058986f0169d8b4700e8",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "feat/homepage-ai-composer-safe-submit-v2-20261112",
+      "head": "6fb2c5740c9e134e9fa40224d9eb65abb66ab494",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "feat/homepage-ai-first-v3-recovered",
+      "head": "6896a8a2a45182353cbd2c3daa4e39ef4bf506ad",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "feat/homepage-bilingual-en",
+      "head": "23e8281fe44b65c9e0371feff94d4f3caf83f78d",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "feat/homepage-chat-handoff-20261122",
+      "head": "ebae1b4543656f392cd1814ac55ab954d55295d5",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "feat/homepage-responsive-modernization-v3",
+      "head": "615857499386617e64d0b1ae5d948f6671a3c11a",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "feat/homepage-v3-index",
+      "head": "9b8bfc38202318fb34ec05dc9fb302d4bd459f66",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "feat/homepage-v5-hero",
+      "head": "f645b8c0ebe8f5253ada5bdd0ff7ae145959e45e",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "feat/homepage-v5-sections",
+      "head": "3341106bd57f31923b00106534e2300f0d18eab1",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "feat/homepage-v5-tokens",
+      "head": "61ba73a52f3105bfdf7e995d86dc18200345180f",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "feat/image-follow-owner-deploys-20261122",
+      "head": "29566d021ce41d678e1230d948a1a65a65be3a87",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "feat/image-ledger-stop-resume-20261121",
+      "head": "5acefaf1945e76e91875577dceac67b45be41d62",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "feat/image-mock-worker-staging-isolation-20261120",
+      "head": "6170813d3c03308f60c5deb11acf969630126445",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "feat/image-paid-provider-readiness-20261121",
+      "head": "56c77390042d6a4718b853bcd7d9c17f9077cd96",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "feat/image-paid-staging-worker-20261121",
+      "head": "7cee9d63a744b2c8871880a77547d4b95c2b140d",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "feat/image-persistent-prepaid-20261122",
+      "head": "dc3149d4ffbd3951c632d3aeddffbadf0cab6084",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "feat/image-prod-combined-ci-20261123",
+      "head": "c6d6fa9cc20c10ec875909feb373ed2229fb5aa0",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "feat/image-prod-ledger-uncapped-20261123",
+      "head": "92336b5972231dc4c572f7f78015c7070767d0ed",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "feat/image-production-closed-gates-20261123",
+      "head": "b1bfcf4fdd61baa3c9c6a5110d5374bbac00d6de",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "feat/image-production-policy-708",
+      "head": "42de36e1733bb128f580c76efdbe882dc61915d2",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "feat/image-production-policy-phase2-20261123",
+      "head": "e9dff20bb3bd907c1dfc29bcd9582c11455f3bcb",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "feat/image-production-uncapped-ledger-accounting-20261123",
+      "head": "29cf1ce45030fe7958b7062c3885de8a95f2644a",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "feat/image-production-uncapped-policy-708",
+      "head": "a6ff5b055223d803e1641aa855fe175bf3be70f9",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "feat/image-production-unlimited-budget-design-20261123",
+      "head": "24b365314a57018080c64d2529bd134459e02051",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "feat/image-production-worker-ledger-708",
+      "head": "09f2b628b9e48a88fbef789a0349c0d0e9c08d4c",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "feat/image-studio-configurable-interval",
+      "head": "747c70184f70a8e6a931d8cf713553fcf8359a80",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "feat/image-studio-history-download-v2",
+      "head": "4843c4fbac8f5557259351c26fe2325223d5fae6",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "feat/image-studio-production-readonly-20261123",
+      "head": "59c4ad6c71473d99565a4aaad6789256db6bc5e9",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "feat/image-studio-production-ui-parity-20261123",
+      "head": "367676169f608a85bfa8508d633be008982ba90b",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "feat/image-studio-staging-ui-20261121",
+      "head": "b8e883aa97ac18fdace27b4883e925be8a5ec54b",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "feat/index-homepage-search-ux",
+      "head": "405318b4465cdc9b593075df945ef90b97a49a3b",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "feat/marketplace-fixture-cleanup-audited-v1-20261119",
+      "head": "427347e14cc0b2856961e12100a731cec945a87b",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "feat/marketplace-ui-v2-responsive-20261119",
+      "head": "71d6cac506ba03b0c315f88e69576ff3c95b015b",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "feat/memory-01-foundation",
+      "head": "b4b00bf8149a07ceff1ee911666966f51ba3c044",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "feat/music-studio-01",
+      "head": "5c6b0e5ea8bac8b99e503d092d7497400c4c8fbb",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "feat/music-studio-02a",
+      "head": "36c961f02cc24ee62d6a03675d06f435fe6ccae1",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "feat/nav-symbol",
+      "head": "632756c6fdfe832ada5d600c1b6d75a2196f3900",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "feat/product-ui-v6-02-visual-transformation",
+      "head": "7c209e15bfbe59a8644eef5394c85b09b9b70edb",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "feat/product-ui-v6-index",
+      "head": "7c40cd4e931bbd7c4ccb4930e8822c5ae2b573db",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "feat/production-image-preflight-20261122",
+      "head": "647fd2af58af9ace715230a89b1a6b25a82b3559",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "feat/runtime-db-identity-20261105",
+      "head": "957133e85ecdfa635cdd6d8b257824a0416a0cb7",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "feat/unified-page-shell-v2",
+      "head": "d717ab5a6c8d9f84f48a64ca8fe41673ca065589",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "feat/visual-v10-index-signature",
+      "head": "52df3edcfdba60207713d5c113f0ddc27b5778df",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "feat/voice-chat-v2-microphone-ui",
+      "head": "aa86426e6a87fd1249a4aab21e585c98a361ec86",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "feat/voice-core-foundation",
+      "head": "13507862604f513b0535fc51c11ed95ecd16ef08",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "feat/vorneq-app-shell-v8",
+      "head": "3138b1f0af3162dedad667f06a134be7bc278cf2",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "feat/vorneq-brand-identity-v2",
+      "head": "fb5ae60bbdca11c9d010243c099e112be756839e",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "feat/vorneq-brand-v2-ai",
+      "head": "a89d650385cfc089f3d0ede54c46f9ecb7e9be7b",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "feat/vorneq-brand-v2-integration",
+      "head": "b01490c2b38432e7c3c6de020a787f539b55d65f",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "feat/vorneq-global-ai-v1",
+      "head": "fe0db5535ce0d7b2b3da21318b46b9d5f12d494e",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "feat/vorneq-ui-02-index-workspace",
+      "head": "fa3f0ca63b3c099212be42cc3d57ec178ade1f7a",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "feat/vorneq-ui-03-image-studio-v8",
+      "head": "4de77960c5731399e6cd5d9c1060bdf5beab518b",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "feat/vorneq-ui-04-search-workspace-v8",
+      "head": "b5cf839da65d3833a7f7bd82aa82e004f72590e9",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "feat/vorneq-ui-05-discover-workspace-v8",
+      "head": "bea3b7aea9535ece51efe845551c78e8573613ee",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "feat/vorneq-ui-06-knowledge-workspace-v8",
+      "head": "837df9ac0cb8a46fcc8870af336d42968f032654",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "feat/vorneq-ui-07-unified-app-shell-v8",
+      "head": "ecc692e5713464f69921a2a9c30289df841a2459",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "feat/vorneq-ui-08-marketplace-v8",
+      "head": "f4eb2d9c4efb354e43020c6bf7e6f4ad80da57bc",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "feat/vorneq-ui-10-documents-v8",
+      "head": "6bc4f8f2d1aefc3f4160ee8bbb8788d61cb0909a",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "feat/vorneq-ui-11-notes-v8",
+      "head": "86331fbb615f465b78ec78028efa7b57cb5f68ab",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "feat/world-class-premium-home",
+      "head": "03dffc4a127f9f675f3915ac20ad7a3c792cec30",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "feat/wp02-ledger-reconciliation",
+      "head": "d9cfd864bf052045f1724f8a29ebd12930be0290",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "feature/ai-core-global-ai-v3",
+      "head": "1c0f38b871309b1d48deaf54bf86e81796e320ac",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "feature/cap-actor-01-trusted-binding-20261110",
+      "head": "51aa54433c50a0fc80809605345beb52065e90f9",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "feature/django-foundation",
+      "head": "164099b0a288a3f058eebf6aafe7b53b5d4fe78b",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "feature/evidence-signal-v2-1-semantic-ui",
+      "head": "0b16e6d766e6509a55c8fca9140c89e769d80b7c",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "feature/homepage-ai-first-v1-1-20261111",
+      "head": "1b0bcb9783d6a765ea10c341a526b6a588db5e64",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "feature/homepage-explore-cta",
+      "head": "eea376dd9352abd4fb42156bebec76fd58b50024",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "feature/homepage-v2-ai-workspace-20261111",
+      "head": "e3eb069c6c5bd8650979f71f5e6ab812d651f601",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "feature/how-it-works-full-upgrade-phase0-20261105",
+      "head": "2ed5a6a9f13b24276003d628c4112d800a1f605e",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "feature/platform-report-three-docs-20261107",
+      "head": "1167522b3b616dd3aae9dc8b8dbfa86035c0457b",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "feature/pr482-dependencies-isolated-manual-20261101",
+      "head": "7a7edd4961ead9a18afecf6ecb693a126d15d829",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "feature/task20-minimal-migration-wrapper",
+      "head": "85ecbf14a978e2f8a3ec65b62295f0a769146e76",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "feature/verification-complete-v1",
+      "head": "6f71b2cb8628f5a6ae7c05f13829d7ed3d17fc94",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "fix/ai-artifact-authorization-v1-1-20261109",
+      "head": "8e339661346bf5fac263ae0b4ff964daecf7d2a7",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "fix/ai-chat-durable-guard-v2-local-20261115",
+      "head": "0f88386e2cea298e9fe7aa4b30a5055fd800dd1f",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "fix/ai-chat-insufficient-evidence-ui-20261113",
+      "head": "478c4694bf7f3490fac9ac733a9af53d59763e8a",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "fix/ai-chat-mobile-source-evidence-20261114",
+      "head": "2cf4463b7b04f461df2c1539c68c1a4a0c6a7dba",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "fix/ai-chat-question-language-mobile-citations-20261114",
+      "head": "d9ddeee8f2d7cc01427ab334583dd3f24da20fd0",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "fix/ai-chat-recovery-v1-local-20261115",
+      "head": "31bbda0e8a8ac82dc1ba96f1c02105f19f5102ca",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "fix/ai-citation-quote-and-response-failclosed-20261118",
+      "head": "554f5e06f013b202a871f3960a6819127d2ad84d",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "fix/ai-citation-source-id-contract-v1-20261117",
+      "head": "2a27ad62fa8a26ebf6bb47352093c9ac21d96e5c",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "fix/ai-evidence-rejection-diagnostics-20261117",
+      "head": "1da6894e9543122c831d651c5da8eb0b9c964fdf",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "fix/ai-fa-multiword-retrieval-v1-20261117",
+      "head": "60b2ad035d185190b545724f3ed897d710a33023",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "fix/ai-grounded-public-brand-retrieval-20261113",
+      "head": "986b311d96793fa95ca6a3a52b3d4f9fcebf3234",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "fix/ai-image-r2-presigned-s3v4-20261119",
+      "head": "641ccc46960a12078d7a41767ade8e16515e2a7e",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "fix/ai-ledger-c15-concurrency-ci-20261115",
+      "head": "a1c2c949fd1611af934efeda8b6c0bda5fff6924",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "fix/ai-persian-writing-quality-v1",
+      "head": "c002bf194f8eb0da3f8f12aa18cfc407b5857776",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "fix/ai-production-output-compact-20261117",
+      "head": "6d8fa668a7e8983cf55b01c3c896ac020f8ae37e",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "fix/ai-production-sdk-build-20261114",
+      "head": "359db421306d61a0bbcf0d1f94414fd9c9e77dc0",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "fix/ai-provider-response-20261123",
+      "head": "e6903f750d1b1ee645945a675954a687d9f80ed9",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "fix/ai-provider-safe-http-error-diagnostics-20261117",
+      "head": "b7bfc6a05cf889fc2e1d6ae072c68e87033cb756",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "fix/ai-provider-structured-response-diagnostics-20261113",
+      "head": "589a2f671c11c67d8fa514843af2b08d61f2bafb",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "fix/ai-staging-2048-incomplete-ledger-20261114",
+      "head": "8c86896c6631bd4e4d71c602a62770c4d4afb0de",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "fix/ai-staging-2048-token-grounding-20261113",
+      "head": "f5f1b98e54668da54e9f91c761957a1259057742",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "fix/ai-staging-provider-timeout-30s-20261113",
+      "head": "f8a58b63c6b5c01916aaad3df0d8ef656876ca7e",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "fix/ai-staging-stage2-cost-cap",
+      "head": "9ad7e19d41ca76a9ce3f1d47aefceedc1a928df7",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "fix/ai-staging-timeout-and-incomplete-v1-20261117",
+      "head": "78da70fd961a656799d232853bcbb84967b60098",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "fix/ai-v4-centralized-ledger-enforcement",
+      "head": "3ce8727d4fa18911f7c27f292da09e237bdc9ddd",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "fix/backup-restore-pg16-review",
+      "head": "17b61a1d65501e14e23dba09a0e3da3a0c7347f7",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "fix/c02-credential-identity-split-20261116",
+      "head": "520ef45d5450ee4baf19b3f0fd4aa861b7460ace",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "fix/c02-dns-server-ip-nonauthoritative-20261115",
+      "head": "07f572493a5b6fd2784d39a5a392ac9695ccf4d4",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "fix/cap-actor-01-lazy-user-hotfix-20261110",
+      "head": "08f3e7bbc8e03336d80cc2708c478ab53ef4006a",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "fix/chat-deployment-evidence-recovery-20261123",
+      "head": "1b9a0c2853406415ef2a29b72c0411a2ad659e1e",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "fix/chat-feedback-visible-confirmation",
+      "head": "cf78eb7fa07734c0bdfc8e4fad4cfbc994160a2c",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "fix/chat-history-independent-of-paid-ai",
+      "head": "8eeb975ed93032c1531c737196b594509d7176d0",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "fix/chat-history-only-copy",
+      "head": "dc95bde6be2952cc70bb4c7dee31123800e1b300",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "fix/chat-production-gate-diagnostics-20261123",
+      "head": "50e87ddc8e45ac08c5e374a043f3ceae1bcfc128",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "fix/chat-production-input-budget-20261123",
+      "head": "8e3a4ed403752ab5872a20262e1f48102c55e883",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "fix/chat-production-labels-20261117",
+      "head": "34a2a97f55c6a49e871b68cf84b67577eb79b898",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "fix/chat-v8-release-recovery",
+      "head": "089e083c30cf76c04089d19d0f2331d8ee82b0ea",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "fix/ci-postgres-and-discover-tests-20261108",
+      "head": "e1600dbba14ab088e2b6fb5ecd147fe752e1aba3",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "fix/ci-security-hardening-draft-20261103",
+      "head": "085717b33ce3a6a903d1dca49cdc322fde0d79c5",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "fix/discover-parser-contract-v1-1-20261109",
+      "head": "a242b26475685c2c2abc2a6cec6880f855b18596",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "fix/doc-identity-02-central-resolver-20261109",
+      "head": "6528b18936881fc196962ee9dcef74b80eee7e5e",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "fix/email-verification-feedback",
+      "head": "61eff1452f844a7da901ad839b51ef1f1026f2f0",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "fix/entdecken-pagination-white-contrast-v1",
+      "head": "b1926d310277719f5c5eae91268f8c34b0d9e3ce",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "fix/g4-drift-issue-journal-20261111",
+      "head": "78190e244619e26d31ea0dfe3aa8b9dcc392ed0c",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "fix/gk-uncited-answer-hardening-20261124",
+      "head": "58fd1dc43ac4c73749a0779c07f27846b87a1419",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "fix/hero-copy-stable-evidence-demo-20261101",
+      "head": "fff0352ef32f988f8cd2644b3eba42ba786f22ea",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "fix/homepage-ltr-and-navigation",
+      "head": "1f3995083f2ade315637182fcef2d3e86af5721f",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "fix/homepage-remove-duplicate-ai-handoff-20261122",
+      "head": "636520d20d615d63a4e1ae5ddae1ff8bb7016f4a",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "fix/homepage-utf8",
+      "head": "9230272a310f5899f9a8c8cfb260bfd52318355d",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "fix/image-dedicated-openai-project-key-20261120",
+      "head": "b528b454f80b261d74575ad110cc68197459e33a",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "fix/image-production-preview-input-20261123",
+      "head": "7b18b724a07656566d59be129f1dd3fbcaf9f714",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "fix/image-provider-worker-gate-20261122",
+      "head": "8bb320371df65ce213bca8220fd99c3c2588b78c",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "fix/image-r2-sigv4-signed-url-20261120",
+      "head": "eee9144f0e6d17aca7b6c8d5d42bd5849c2ef4e9",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "fix/image-studio-status-recovery-v2",
+      "head": "77bdbaff4192747e22a040cc39021f2ae89bfe4a",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "fix/image-worker-ledger-defense-20261121",
+      "head": "0f25bb044bd75d84b5bd128d64e360040399ebbc",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "fix/inspect-mobile-de-i18n-20261105",
+      "head": "0a95bdd13ee429f432738524030ec464a184ae2a",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "fix/language-switcher",
+      "head": "9f88b7c51665c2f5650e8114976d05fcc4df7e04",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "fix/lighthouse-no-navstart-diagnostics-v1",
+      "head": "802a1dc9bae95f80404955b9931bcae463b38cf8",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "fix/lighthouse-no-navstart-v3",
+      "head": "8c6a0d0df15119e809f2eebc43dedcafa9d93b8d",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "fix/marketplace-hide-known-fixtures-public-20261119",
+      "head": "62561d8ed24f53e9c0efa4a6a70ca4c0be521f05",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "fix/marketplace-v1-blue-glass",
+      "head": "9f1ac64e4b22ebfaa1b9acc3c3b7e6575f36a452",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "fix/marketplace-v2-mobile-responsive-20261119",
+      "head": "5093d9465af827b0ab8f3bc3efa83bbbd7eb181b",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "fix/media-p0-authz-hold-20261123",
+      "head": "e016c997e08ee3cbe02ee4fa4e4a122336b82947",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "fix/mobile-bottom-nav-dynamic-clearance-v1",
+      "head": "7210dcd745ff7bdb7a8fa6d8e650c528a23ba00f",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "fix/mobile-header-compact",
+      "head": "b4503e6ac4f2019eaad39f8283eb972149a19568",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "fix/notes-identity-binding",
+      "head": "b00d8ff144e59c34a935d926596f3512113fb9b4",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "fix/notes-multilingual-localization",
+      "head": "0e46a3de7e4db8da0801b8874ae9d7ab32355f34",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "fix/ops02-c3-integration",
+      "head": "429a737e9674782b34556b13d53530c2ea88913a",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "fix/ops02-hosted-integration",
+      "head": "9766b334296d8d7689e3475e9a610ffaf062d327",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "fix/ops02-image-job-recovery",
+      "head": "d0da5d19929b57bef0fbcd0fd8e81b58f1bd56e5",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "fix/ops02-worker-dependency-parity",
+      "head": "f9cada2817f752a0f17edb9a8fbb444395605fe0",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "fix/ops02-worker-deployment-governance",
+      "head": "b68f0dd81f5996b4f19a335034bcae6c861c40f8",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "fix/ops02-worker-reliability",
+      "head": "c8e59021fb0bf97801526d17d90dfcd0bdef50c6",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "fix/ops02-worker-synchronization",
+      "head": "cdd6e971c2d04c7737e9fac3f707823d94aacbc8",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "fix/ops04c-bounded-production-pilot",
+      "head": "95744629f5c923712b94bbc378244c7be21da61f",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "fix/p1-discover-contrast-layout-v1",
+      "head": "1fe4601c5f36ea004a5e49824650ab2742f6d800",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "fix/p1-homepage-readability-contrast-v1",
+      "head": "3b2b90a75cb6010070a305ac24667427b30f85ae",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "fix/p1-lighthouse-no-navstart-diagnostics-v1",
+      "head": "6ee7e3bc7ce23196fce25d5a4c57d062dc6998b6",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "fix/p1-quality-runner-ubuntu-2404-v1",
+      "head": "dbb0a486981812a6cc43ddf9d6eeaee1968b56f7",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "fix/platform-report-mobile-overflow-vqa01-20261107",
+      "head": "79127735ec6cee85fbf078570e9ecd94f8e8ef75",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "fix/platform-report-vqa02-f01-f03-20261107",
+      "head": "3347c96b01d892b95dd9023a460257a0c3c2702d",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "fix/post-deploy-favicon-head-20261107",
+      "head": "4e4994d0e0d07fae11b782f6084445e62dd19fc8",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "fix/pr481-ci-isolation-v1-2-review-20261101",
+      "head": "6ad9bbf538aa313836f624d2218840bcd8e0d2f5",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "fix/pr482-quality-artifact-egress-v1",
+      "head": "f6ce360be6c2f32937fb59fdc8d3dcf3beac1f3d",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "fix/production-ai-provider-worker-timeout-v1-20261117",
+      "head": "ff535733b85f615878585e4ca4e8945e1c173b62",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "fix/public-smoke-homepage-meta-20261107",
+      "head": "5fd2466edcbe343058bf33a8f35c846525e66282",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "fix/qa69-accessibility-seo-fa-en-de-20261016",
+      "head": "46c0999bfda2d936f9c4ecb989fef50600aa00bc",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "fix/quality-ci-ubuntu-runner-review",
+      "head": "10a60938eb3b64327308bc5c8b50474d2f613249",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "fix/redis-runtime-dependency-20261110",
+      "head": "14ae8e35abf988a58ea9ede0886f525dcd83315d",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "fix/render-vorneq-env",
+      "head": "2347438716c52ad7b2651598358ee94ef3c95bcf",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "fix/resend-client-user-agent",
+      "head": "84f2d930c96d4fb007520697670897ad488cfb05",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "fix/rt04-a5-schema-readiness-20261208",
+      "head": "490533ec592e611c5c05c9e08724d054dd916f58",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "fix/staging-image-0004-owner-ttl-30m",
+      "head": "7479f0fc317c006f01ab56a73c145cf2bcb73680",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "fix/staging-image-ledger-daily-preflight-20261121",
+      "head": "829d0bf533f829434a9844c7d358ce6e28c4ee07",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "fix/staging-manual-deploy-recovery-20261122",
+      "head": "03efd1d47c55d5615d17963b4319115d69e3ba57",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "fix/staging-paid-image-smoke-quota-preflight-20261121",
+      "head": "ca834482296a338161db4d9ba2277b88245903b8",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "fix/suchen-ui-review",
+      "head": "fd6b4befbb7a2e7cdee88ef33bf4eb36091667c4",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "fix/ui07-personal-home-403",
+      "head": "71ef3ca7cb86ff6dc1b6add89b0d5b166ba7b284",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "fix/ui-consistent-page-shell",
+      "head": "562a1871f740710509486dc8e5eb894687846512",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "fix/verification-review-history-order-20261110",
+      "head": "662ac96cce8fcd034eb036a7e56bf9d0ddfbae53",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "fix/voice-staging-env-wiring",
+      "head": "486dd98d64edc5f82487bcef6c76f8a096c91d79",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "fix/vorneq-ui-03-image-size-parity",
+      "head": "138ccc53c46f41de22e33ce4b72094860905bb85",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "fix/windows-test-file-handles-20261108",
+      "head": "3dde4392ec7b74b867ba6a22429648a0ac4215e0",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "fix/wp01a-worker-reliability",
+      "head": "eb06f98aa739e52770d46a0f1416695c6c38973e",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "index/v11-integration-20261211",
+      "head": "e4df950648b94131c373ff86b90c5bc4dc9551e8",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "index/v11-postmerge-fix02-20261211",
+      "head": "1769b18ad449365ceb8281a273d0de54c32b7c38",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "isolated/claim-dossier-phase03-batch001-20261030",
+      "head": "996a7c17918534d05fe8dd67c57a9957cd73809a",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "lab/mm01-fix-20261205",
+      "head": "c3b1898023db410e342c07151aea5809086585b7",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "lab/mm01-fix-r2-20261205",
+      "head": "0f63f963dff175af87d67bac6cee360da0a3f1d9",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "lab/multimodal01-architecture-20261205",
+      "head": "bbc29c4dfbdcbdebc4cc943c339f8eb10260bdbf",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "lab/music-c01-20261205",
+      "head": "d34945e0f31b3ef00325444aedb7fcdc7ec4d19d",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "lab/music-c02a-20261205",
+      "head": "e0e42c2066f179355abb1d19180a8cdc04cd9ff5",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "lab/music-c02b-20261205",
+      "head": "5fc5f7afd1bf5f3253ab7775b25bb55361666aca",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "lab/ops02-external-release-anchor",
+      "head": "a0b1c920a2913dcacde4cebb4fb9e47bfb0f4ae8",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "lab/ops02-github-anchor-adapter",
+      "head": "0242ebcc0da25f82c29423bd2fbfd5f3677dd6e3",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "lab/ops02-operational-anchor",
+      "head": "f4704b62d91f79296f44d4fa517277216b4eb649",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "lab/ops06b-authenticated-transport",
+      "head": "b2411c13bafdf380efb002d54ef44d246711b1f4",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "lab/ops06b-durable-anchor",
+      "head": "b415bc68bab09c7fc10a69bb65e147c1317b818f",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "lab/ops06b-identity-audit-hardening",
+      "head": "60e53c538f0be3ce9ccf73375a71632c3caa5bd8",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "lab/ops10a-safe-qualification-20261205",
+      "head": "7d35e69b289d06680c001ded7dd56929f4cfec2e",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "lab/r4-fix14-release-candidate-20261205",
+      "head": "616c33968980810d8c62c8b1e9057fa985a736e3",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "lab/recovery18c-c02-fixture-20261211",
+      "head": "6f8bb1518c16263ad381338a2370fd1685c6e818",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "main",
+      "head": "941cb5c8548f32d2b38c3ad2053fe3e31161cef4",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "music-core-v2-fix09-20261206",
+      "head": "335db87e9a7f3c505541c2a3072b07e49d18343d",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "ops/migration-safety-hardening-20261204",
+      "head": "0edeac54ca6ab466cbf53cb8c9f42f60e146b151",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "ops/ops09a-historical-drift",
+      "head": "a42200285a8c0e2f24c19478d9a3e6cd1eea3950",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "ops/receipt-in-target-db-adr",
+      "head": "b05ff70afffcf0166ac4be2098a415654eb2f39d",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "ops/staging-image-mock-e2e-once-20261120",
+      "head": "dbc0fbceda44b7be67861a9034f73c572c483071",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "policy/owner-led-review-optional-20261108",
+      "head": "006e690c235b9853927dae0a6a7ff40746991c8d",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "policy/remove-independent-reviewer-gates-20261109",
+      "head": "8e93036b92c579c05eac878765d8d3e3dbb66bcb",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "policy/retire-global-stop340-20261115",
+      "head": "77c9236172c32c4bebf47a005ba8fb8dec1dc066",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "policy/stop-reference-cleanup-20261115",
+      "head": "8631202b4a20b1cc625b12d5034fd58af86272e7",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "recovery/pr662-r2-ttl-20261211",
+      "head": "0cd7b7146ddf073b266ee7fd028bd5e2f9fd448d",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "recovery/pr716-index-clear-20261211",
+      "head": "3c02cd06290b062ee7c3f78d18a817e1414220bd",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "recovery/pr821-adr021-scope-20261211",
+      "head": "5abc2257f1957153fd0a943e1a5e4a6d764e16cd",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "review/homepage-v3-1-local-evidence-20261106",
+      "head": "ff156de1d1bb083ba6864b4a89f54bb01505f47c",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "review/merge-auth-ma01-ma02-20261109",
+      "head": "1af096dfbb3695d2b8d89949ce0a264d3834530e",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "security/c02-db-target-guard-v1-1",
+      "head": "c88a4681bf3ff8c20b4b58310d48773f88807691",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "security/c02-fail-closed-workflows-20261102",
+      "head": "dad49304146870678a8de4b71c19e45cd7c02efe",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "security/ci-audit-install-hardening-20261106",
+      "head": "7ca2aeb7dc19c26caf0aaea9a4e2e9655edaaa7e",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "security/ci-skip-directive-preflight-v1-20261102",
+      "head": "902530a4be39130d18f4b9dbe30472b374e9a9fa",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "security/fail-closed-deploy-merge-v1",
+      "head": "eb42688632bbcfc1bcad44bcc1c78ca20eb1225d",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "security/g4-toctou-revalidate-v2-20261111",
+      "head": "03673c8af8da94a4c3cbc0666594090af22f8fa1",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "security/quality-npm-high-alerts",
+      "head": "c3f1ddf722c257b6ff3a5c3f66a6914453985cef",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "security/sec-03-django-lts-patch",
+      "head": "1416df26aca89d92cdaf8a96e61af9e0899e7922",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "test/ai-production-disabled-zero-provider-20261114",
+      "head": "7cb66e73a165ffe18df0203f4651b958ea644f36",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "test/ai-staging-budget-concurrency-20261113",
+      "head": "f30b1c2dbd74048788b5a3ad22fe792138d6db70",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "test/c02-real-postgres-isolated-20261115",
+      "head": "33027241008bc78943dbc4bf551b275d04908161",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "test/cap-actor-02-staging-redis-readiness-20261110",
+      "head": "460f904e222233c47ac41fa2f5ce9684d7bbf3cb",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "test/cap-actor-02-v2-diagnostics-20261110",
+      "head": "1da3d5f0e369083c51fc6db9173721169ff93ba3",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "test/ci-perf-01",
+      "head": "28bae6e07deed51312b335b20637b3fa3199bfcf",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "test/ci-perf-02",
+      "head": "1acf4dc603fe462595e61eb4d1e2a23716901c35",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "test/ci-perf-03",
+      "head": "5b9ff35b5ec5df46080152655201988a3edb3cd8",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "test/ci-perf-04",
+      "head": "8a9b0a349569d04ea97c648faca80056e079fc71",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "test/ci-recovery-known-good-20261207",
+      "head": "a66217ca858af8c5f7f171b0a07f72d77896a6be",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "test/image-production-preview-authorization-20261123",
+      "head": "8e1297677317a5430ff1867dc93c7fd8a9d5a100",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "test/music-fix05c-r2-runner",
+      "head": "1b0ce07d227d880ac3c76a59dde9f467aa47bd97",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "test/music-studio-01-v2-20261207",
+      "head": "5c6b0e5ea8bac8b99e503d092d7497400c4c8fbb",
+      "ancestry": "HEAD_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "test/p0a-6d7209c8",
+      "head": "2e0a2ae1fddd7831e8955dd35931b0c2cde4301b",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "test/playwright-e2e-foundation",
+      "head": "a52e78b5fd708f4c45fc1f2dda26aa63921526ad",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "test/production-image-worker-closed-gate-20261123",
+      "head": "2b6d130154cf38f9a5c4818e9e01f60026ac71f9",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "test/recovery-25b-r3-qualification",
+      "head": "6957aebfa6a0d243beb49ae3934d0f9e65a42bd2",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    },
+    {
+      "branch": "test/signed-synthetic-quarantine-20261113",
+      "head": "a4872627203ad3403407680443c7ce81a5d595ac",
+      "ancestry": "HEAD_NOT_REACHABLE_FROM_MAIN"
+    }
+  ]
+}
