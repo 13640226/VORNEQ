@@ -1,11 +1,23 @@
-"""Route the shared AI budget ledger to its own database alias ONLY.
+"""Route the AI budget ledger (ADR-022).
 
-The ledger is a single authority shared by Staging and Production; it must
-never be created inside either application database, and no application
-model may be migrated into the ledger database.
+* ``shared`` (default): ledger models live ONLY in the separate ``ai_ledger``
+  database alias; no application model is migrated there.
+* ``local``: ledger models live in this environment's application database
+  (``default``) so a reservation and its job binding can share ONE
+  transaction. The ``ai_ledger`` alias, if still configured, is then only the
+  read-only copy source and is never migrated.
 """
-LEDGER_ALIAS = "ai_ledger"
+from django.conf import settings
+
+SHARED_ALIAS = "ai_ledger"
 LEDGER_APP = "ai_ledger"
+
+
+def ledger_mode():
+    return getattr(settings, "VORNEQ_AI_LEDGER_MODE", "shared")
+
+
+LEDGER_ALIAS = "default" if ledger_mode() == "local" else SHARED_ALIAS
 
 
 class AILedgerRouter:
@@ -22,8 +34,9 @@ class AILedgerRouter:
         return None
 
     def allow_migrate(self, db, app_label, model_name=None, **hints):
+        if db == SHARED_ALIAS:
+            # Shared mode: only the ledger. Local mode: the old shared DB is frozen.
+            return app_label == LEDGER_APP and LEDGER_ALIAS == SHARED_ALIAS
         if app_label == LEDGER_APP:
             return db == LEDGER_ALIAS
-        if db == LEDGER_ALIAS:
-            return False
         return None
