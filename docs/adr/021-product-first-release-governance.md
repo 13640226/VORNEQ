@@ -46,6 +46,8 @@ Cache: Ein positives Ergebnis gilt 10 Minuten, ein negatives 30 Sekunden. Wird C
 
 Der Schalter hebt nur den früheren *bedingungslosen* Hold auf.
 
+> **Statusvermerk (2026-12-11):** Der nachstehende historische Entwurf R1 wurde durch den Owner inhaltlich angenommen: [OWNER-DEC-ADR021-R1-20261211-01](https://github.com/13640226/VORNEQ/pull/830#issuecomment-7634753560), Head `5abc2257f1957153fd0a943e1a5e4a6d764e16cd`, ADR-Blob `fcb60608bfc4e6cbda09811cd2de051833b738ec`. Die nachstehende angenommene Fassung bleibt unverändert. Die gesonderte Merge-Freigabe MERGE-830-20261211-01 erteilte keine operative Freigabe. Alle neun Zuordnungen bleiben offen; keine Risikoakzeptanz; R2 Operational Qualification = HOLD; LIVE_RELEASE_HOLD = PRESERVED; DEPLOY_GO = NO.
+
 ## Nachtrag 1 (Entwurf zur Owner-Prüfung, 2026-12-11): Geltungsbereich von AACEF-02 und AACEF-03
 
 Dieser Nachtrag bleibt ein Entwurf bis zur ausdrücklichen inhaltlichen Annahme durch den Owner. Eine SHA-gebundene Merge-Freigabe ist davon getrennt und ersetzt weder die inhaltliche Annahme noch eine operative Autorisierung, unabhängige Verifizierung oder Risikoakzeptanz. Historische Befunde (insbesondere C02, SC_07, GOV_BREACH_01) werden nicht als behoben erklärt; der Owner ist kein unabhängiger Reviewer. Kein Widerruf früherer gültiger Entscheidungen. `LIVE_RELEASE_HOLD = PRESERVED`; `R2 Operational Qualification = HOLD`; `DEPLOY_GO = NO`.
