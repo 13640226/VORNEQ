@@ -90,6 +90,22 @@ class StorageOptionTests(SimpleTestCase):
         with override_settings(STORAGES=stores):
             self.assertFalse(durable_storage_ready())
 
+    def test_querystring_auth_requires_explicit_true(self):
+        for auth in (False, None, 0, 1, "true", "false"):
+            stores = {"ai_images": {"BACKEND": "storages.backends.s3.S3Storage",
+                                    "OPTIONS": options(querystring_auth=auth)}}
+            with self.subTest(auth=auth), override_settings(STORAGES=stores):
+                self.assertFalse(durable_storage_ready())
+        opts = options()
+        del opts["querystring_auth"]
+        stores = {"ai_images": {"BACKEND": "storages.backends.s3.S3Storage",
+                                "OPTIONS": opts}}
+        with override_settings(STORAGES=stores):
+            self.assertFalse(durable_storage_ready())
+        stores["ai_images"]["OPTIONS"] = options(querystring_auth=True)
+        with override_settings(STORAGES=stores):
+            self.assertTrue(durable_storage_ready())
+
     def test_invalid_endpoints_still_rejected(self):
         for endpoint in ("http://acct.r2.cloudflarestorage.com", "https://evil.example",
                          "https://user:pw@acct.r2.cloudflarestorage.com",
