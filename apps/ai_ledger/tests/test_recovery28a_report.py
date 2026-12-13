@@ -137,3 +137,13 @@ class Recovery28AReportTests(TransactionTestCase):
                    side_effect=[100.0, 131.0]):
             with self.assertRaisesMessage(CommandError, "LEDGER_SNAPSHOT_DEADLINE_EXCEEDED"):
                 self.report()
+
+    def test_allocated_environment_reenabled_hold(self):
+        BudgetAccount.objects.using(LEDGER_ALIAS).filter(pk=self.acc.pk).update(
+            allowed_environments="staging")
+        ExternalUsageRecord.objects.using(LEDGER_ALIAS).create(
+            account=self.acc, amount_micro=1, note=f"allocation:production:{uuid.uuid4()}")
+        self.assertTrue(self.report()["move_ready"])
+        BudgetAccount.objects.using(LEDGER_ALIAS).filter(pk=self.acc.pk).update(
+            allowed_environments="staging,production")
+        self.assert_hold("ALLOCATION_INTEGRITY_MISMATCH")

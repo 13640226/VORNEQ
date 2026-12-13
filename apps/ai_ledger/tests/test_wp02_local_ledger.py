@@ -235,9 +235,13 @@ class CopyAndRollbackTests(LocalTablesMixin, TransactionTestCase):
         self.addCleanup(p.stop)
 
     def freeze(self, env):
-        envs = [e for e in self.src.allowed_environments.split(",") if e != env]
+        # Read current persisted state: freezing a second environment must not
+        # re-enable one already frozen. An empty allowlist denies all writes.
+        self.src.refresh_from_db(using=LEDGER_ALIAS)
+        envs = [e for e in self.src.allowed_environments.split(",") if e and e != env]
         BudgetAccount.objects.using(LEDGER_ALIAS).filter(pk=self.src.pk).update(
-            allowed_environments=",".join(envs) or "staging")
+            allowed_environments=",".join(envs))
+        self.src.refresh_from_db(using=LEDGER_ALIAS)
 
     def default_allowance(self):
         src = BudgetAccount.objects.using(LEDGER_ALIAS).get(pk=self.src.pk)
@@ -381,6 +385,8 @@ class TransferHardeningTests(CopyAndRollbackTests):
         self.freeze("production")
         self.copy(allowance=cap - staging_history)
         self.freeze("staging")
+        self.assertEqual(self.src.allowed_environments, "")
+        self.assertTrue(build_report(LEDGER_ALIAS)["move_ready"])
         args = ["--environment", "staging", "--source-ledger-id", str(h.LEDGER_ID), "--ledger-id",
                 str(self.STAGING_ID), "--allowance-micro", str(staging_history + 1), "--confirm"]
         with self.assertRaisesMessage(CommandError, "HOLD_ALLOWANCE_TOTAL_EXCEEDS_SOURCE"):
