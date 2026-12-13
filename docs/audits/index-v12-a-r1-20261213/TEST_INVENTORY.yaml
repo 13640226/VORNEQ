@@ -1,0 +1,104 @@
+baseline: 39dcbf4e3b0b514b97476b69b72017331614732d
+count_method: Count Python def test_ declarations in 13 inspected files, not executed tests or complete discovery
+python_definitions: 109
+files:
+- path: config/tests/test_index_v11.py
+  definition_count: 2
+  blob_sha: 4adc42863623c9dc6c535634b524f62907413215
+  coverage: preview and localization
+  last_execution_status: NOT_REEXECUTED; individual workflow job evidence not inspected
+  url: https://github.com/13640226/VORNEQ/blob/39dcbf4e3b0b514b97476b69b72017331614732d/config/tests/test_index_v11.py
+- path: config/tests/test_index_v11_1b.py
+  definition_count: 8
+  blob_sha: ac80fdfa6b0d930e15a618d2423b02348331324e
+  coverage: 3 groups, 4 blocks, 11 cards; foundation, guest, history, footer, localization, image
+  last_execution_status: NOT_REEXECUTED; individual workflow job evidence not inspected
+  url: https://github.com/13640226/VORNEQ/blob/39dcbf4e3b0b514b97476b69b72017331614732d/config/tests/test_index_v11_1b.py
+- path: config/tests/test_index_v11_1b_navigation.py
+  definition_count: 5
+  blob_sha: e94fae94d93b75face3b5e3c23b1bc924d0c45fb
+  coverage: negative markup, real gates, GET only, revocation
+  last_execution_status: NOT_REEXECUTED; individual workflow job evidence not inspected
+  url: https://github.com/13640226/VORNEQ/blob/39dcbf4e3b0b514b97476b69b72017331614732d/config/tests/test_index_v11_1b_navigation.py
+- path: config/tests/test_vis_02_index_v10.py
+  definition_count: 8
+  blob_sha: 6fd8dcbd984d1a6bd978bf66cc0201bab9d27ba6
+  coverage: hooks, order, owner scope, localization and CSS
+  last_execution_status: NOT_REEXECUTED; individual workflow job evidence not inspected
+  url: https://github.com/13640226/VORNEQ/blob/39dcbf4e3b0b514b97476b69b72017331614732d/config/tests/test_vis_02_index_v10.py
+- path: config/tests/test_homepage_ai_workspace.py
+  definition_count: 6
+  blob_sha: b485322bd23c1859a9dbc0ed5ed9e323974af329
+  coverage: real search, JS, a11y
+  last_execution_status: NOT_REEXECUTED; individual workflow job evidence not inspected
+  url: https://github.com/13640226/VORNEQ/blob/39dcbf4e3b0b514b97476b69b72017331614732d/config/tests/test_homepage_ai_workspace.py
+- path: config/tests/test_homepage_v5_hero.py
+  definition_count: 4
+  blob_sha: 22337e2983e32e90cfdea5673ae7c70475b7391d
+  coverage: hero and composer regression
+  last_execution_status: NOT_REEXECUTED; individual workflow job evidence not inspected
+  url: https://github.com/13640226/VORNEQ/blob/39dcbf4e3b0b514b97476b69b72017331614732d/config/tests/test_homepage_v5_hero.py
+- path: apps/platform_shell/tests/test_registry.py
+  definition_count: 6
+  blob_sha: b6180652ea232d599a3c3e2b2348cd2df39d73fe
+  coverage: manifest and route invariants
+  last_execution_status: NOT_REEXECUTED; individual workflow job evidence not inspected
+  url: https://github.com/13640226/VORNEQ/blob/39dcbf4e3b0b514b97476b69b72017331614732d/apps/platform_shell/tests/test_registry.py
+- path: apps/platform_shell/tests/test_launcher.py
+  definition_count: 5
+  blob_sha: 23da67dd8b4e24bb848a8f851d01a598acd00612
+  coverage: auth, ordering, unavailable route
+  last_execution_status: NOT_REEXECUTED; individual workflow job evidence not inspected
+  url: https://github.com/13640226/VORNEQ/blob/39dcbf4e3b0b514b97476b69b72017331614732d/apps/platform_shell/tests/test_launcher.py
+- path: apps/platform_shell/tests/test_workspace.py
+  definition_count: 7
+  blob_sha: 8971cebb6d625fee46da53a22255f06e354c4035
+  coverage: auth, route and workspace
+  last_execution_status: NOT_REEXECUTED; individual workflow job evidence not inspected
+  url: https://github.com/13640226/VORNEQ/blob/39dcbf4e3b0b514b97476b69b72017331614732d/apps/platform_shell/tests/test_workspace.py
+- path: apps/platform_shell/tests/test_capability_discovery.py
+  definition_count: 11
+  blob_sha: 84e2ad8390dfa13dc7fd5eb5cf46fd12d16c6788
+  coverage: declarative capability validation
+  last_execution_status: NOT_REEXECUTED; individual workflow job evidence not inspected
+  url: https://github.com/13640226/VORNEQ/blob/39dcbf4e3b0b514b97476b69b72017331614732d/apps/platform_shell/tests/test_capability_discovery.py
+- path: apps/platform_shell/tests/test_presentation_contract.py
+  definition_count: 13
+  blob_sha: a2f83e6c9fcb8c7b169ab477c7fe2af83664d3c3
+  coverage: I1–I7; immutable; negative controls
+  last_execution_status: NOT_REEXECUTED; individual workflow job evidence not inspected
+  url: https://github.com/13640226/VORNEQ/blob/39dcbf4e3b0b514b97476b69b72017331614732d/apps/platform_shell/tests/test_presentation_contract.py
+- path: apps/platform_shell/tests/test_presentation_snapshot.py
+  definition_count: 30
+  blob_sha: fb758ca3cbaf170f9f618aa5a86bd58681f10
+  coverage: isolation, guest, cache-only, missing route, failure, stale evidence
+  last_execution_status: NOT_REEXECUTED; individual workflow job evidence not inspected
+  url: https://github.com/13640226/VORNEQ/blob/39dcbf4e3b0b514b97476b69b72017331614732d/apps/platform_shell/tests/test_presentation_snapshot.py
+- path: apps/ai_core/tests/test_presentation_gate_matrix.py
+  definition_count: 4
+  blob_sha: 3d696171f2c868446bcab3395cbaef9b9c83d67e
+  coverage: '108 parameterized cases: 96 chat, 8 image, 4 music'
+  last_execution_status: NOT_REEXECUTED; individual workflow job evidence not inspected
+  url: https://github.com/13640226/VORNEQ/blob/39dcbf4e3b0b514b97476b69b72017331614732d/apps/ai_core/tests/test_presentation_gate_matrix.py
+other_tests:
+- path: quality/ui-01-shell-browser.mjs
+  blob_sha: 2e4dc4303d84f09e15588ffafa3e9921cdbe709d
+  coverage: RTL, drawer, palette, theme, widths, CSP, console, keyboard, authenticated navigation
+  execution: NOT_RUN
+- path: quality/test-homepage-ai-workspace.mjs
+  blob_sha: aaf40966c785c84b631eaf77536323afca14edbd
+  coverage: JS composer behavior, IME, trimming, clearing, keyboard
+  execution: NOT_RUN
+same_sha_workflow_runs:
+- id: 49074246730
+  name: CI
+  conclusion: success
+  url: https://github.com/13640226/VORNEQ/actions/runs/49074246730
+- id: 49074246776
+  name: Security Audit
+  conclusion: success
+  url: https://github.com/13640226/VORNEQ/actions/runs/49074246776
+limits: Workflow-level success does not prove each listed test executed. Full test inventory, job logs, test IDs,
+  coverage and browser qualification remain outstanding.
+preserve: All original negative assertions, hooks, user isolation, exact route semantics and foundation noninteractivity.
+  Structural counts may only change with explicit approved semantic replacement.

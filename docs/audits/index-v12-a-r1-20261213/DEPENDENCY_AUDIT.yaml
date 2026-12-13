@@ -1,0 +1,159 @@
+baseline: 39dcbf4e3b0b514b97476b69b72017331614732d
+source_paths:
+- path: index.html
+  blob_sha: 6e7a7d780905c7c8198ee5c58df406a79ae349e6
+  url: https://github.com/13640226/VORNEQ/blob/39dcbf4e3b0b514b97476b69b72017331614732d/index.html
+- path: assets/css/vorneq-home.css
+  blob_sha: 32e8e9b5cf5da173b2365517e2f3f797dd86b63e
+  url: https://github.com/13640226/VORNEQ/blob/39dcbf4e3b0b514b97476b69b72017331614732d/assets/css/vorneq-home.css
+- path: templates/index.html
+  blob_sha: 6cbcda9d709cc7a8e03f050a2c13e7ed34452130
+  url: https://github.com/13640226/VORNEQ/blob/39dcbf4e3b0b514b97476b69b72017331614732d/templates/index.html
+- path: templates/shell/app_base.html
+  blob_sha: ccba8b582ed19f1014cd4b6b5eae04f8c4c71fa7
+  url: https://github.com/13640226/VORNEQ/blob/39dcbf4e3b0b514b97476b69b72017331614732d/templates/shell/app_base.html
+- path: templates/shell/_workspace_sidebar.html
+  blob_sha: a801b593dc8375f33ebd9187684342a09d36556d
+  url: https://github.com/13640226/VORNEQ/blob/39dcbf4e3b0b514b97476b69b72017331614732d/templates/shell/_workspace_sidebar.html
+- path: templates/shell/_workspace_bottomnav.html
+  blob_sha: c7e1062b17482f0492861559d169fd0968849805
+  url: https://github.com/13640226/VORNEQ/blob/39dcbf4e3b0b514b97476b69b72017331614732d/templates/shell/_workspace_bottomnav.html
+- path: templates/shell/_music_studio_nav.html
+  blob_sha: a8d4cb97fa9307fcbef183473b01175001bcfbf1
+  url: https://github.com/13640226/VORNEQ/blob/39dcbf4e3b0b514b97476b69b72017331614732d/templates/shell/_music_studio_nav.html
+- path: templates/home/v10/_hero.html
+  blob_sha: 07ffc92f811a694da9a9b58ee55cad4ad52094d4
+  url: https://github.com/13640226/VORNEQ/blob/39dcbf4e3b0b514b97476b69b72017331614732d/templates/home/v10/_hero.html
+- path: templates/home/v10/_apps.html
+  blob_sha: ee8da5820a315ac1a4cec7745b499e2f7adca904
+  url: https://github.com/13640226/VORNEQ/blob/39dcbf4e3b0b514b97476b69b72017331614732d/templates/home/v10/_apps.html
+- path: templates/home/v10/_music_foundation.html
+  blob_sha: 0997c838b9851037a07bca42c216968a48af86fb
+  url: https://github.com/13640226/VORNEQ/blob/39dcbf4e3b0b514b97476b69b72017331614732d/templates/home/v10/_music_foundation.html
+- path: templates/home/v10/_activity.html
+  blob_sha: aaa410789661a72106080f7ec45d802264d57aa5
+  url: https://github.com/13640226/VORNEQ/blob/39dcbf4e3b0b514b97476b69b72017331614732d/templates/home/v10/_activity.html
+- path: templates/home/v10/_quick_actions.html
+  blob_sha: f2ee726c1bde7fb77486d60ea364b39b6c26e843
+  url: https://github.com/13640226/VORNEQ/blob/39dcbf4e3b0b514b97476b69b72017331614732d/templates/home/v10/_quick_actions.html
+- path: templates/home/v10/_footer.html
+  blob_sha: b097cd23e4d6de780e0d4f24058a6271cfe08fa7
+  url: https://github.com/13640226/VORNEQ/blob/39dcbf4e3b0b514b97476b69b72017331614732d/templates/home/v10/_footer.html
+- path: assets/css/tokens.css
+  blob_sha: 3a903528296caee29ef83b07341cfa4de1cefa97
+  url: https://github.com/13640226/VORNEQ/blob/39dcbf4e3b0b514b97476b69b72017331614732d/assets/css/tokens.css
+- path: assets/css/theme-palettes.css
+  blob_sha: ee6c5e787ea9a39c477daa388110af88f1ce7649
+  url: https://github.com/13640226/VORNEQ/blob/39dcbf4e3b0b514b97476b69b72017331614732d/assets/css/theme-palettes.css
+- path: assets/css/shell.css
+  blob_sha: 61f1797629f3207f5089cfe9ec53bbf0a2b3f97d
+  url: https://github.com/13640226/VORNEQ/blob/39dcbf4e3b0b514b97476b69b72017331614732d/assets/css/shell.css
+- path: assets/css/index-workspace-v10.css
+  blob_sha: 3636e0caa061fe52a8567d5b4b7a152ce8df49a6
+  url: https://github.com/13640226/VORNEQ/blob/39dcbf4e3b0b514b97476b69b72017331614732d/assets/css/index-workspace-v10.css
+- path: assets/js/homepage-ai-workspace-v1.js
+  blob_sha: 0f29576e64f481eaff3f118ff40f3e386a088f3d
+  url: https://github.com/13640226/VORNEQ/blob/39dcbf4e3b0b514b97476b69b72017331614732d/assets/js/homepage-ai-workspace-v1.js
+- path: assets/js/shell.js
+  blob_sha: c374286a5f6b5ee6e459b3a0c6cf0289b7021a4f
+  url: https://github.com/13640226/VORNEQ/blob/39dcbf4e3b0b514b97476b69b72017331614732d/assets/js/shell.js
+- path: assets/js/theme-bootstrap.js
+  blob_sha: 81e7d4eec797d5b25a2dda91929bf352cced8bf3
+  url: https://github.com/13640226/VORNEQ/blob/39dcbf4e3b0b514b97476b69b72017331614732d/assets/js/theme-bootstrap.js
+- path: assets/js/theme-preference.js
+  blob_sha: 7fd86ec38cdb975d0f66fdaddaee0ac561c63f11
+  url: https://github.com/13640226/VORNEQ/blob/39dcbf4e3b0b514b97476b69b72017331614732d/assets/js/theme-preference.js
+- path: config/views.py
+  blob_sha: b1fd25ff520d2591101a7cca4ecc66a6eb5e0cee
+  url: https://github.com/13640226/VORNEQ/blob/39dcbf4e3b0b514b97476b69b72017331614732d/config/views.py
+- path: config/urls.py
+  blob_sha: c0e300bb7cc166c5e3c4cb41e5829b9df6c5fa95
+  url: https://github.com/13640226/VORNEQ/blob/39dcbf4e3b0b514b97476b69b72017331614732d/config/urls.py
+- path: apps/ai_core/presentation.py
+  blob_sha: 869196a94fbd62c50e4f551c6d607b6fdecb20d8
+  url: https://github.com/13640226/VORNEQ/blob/39dcbf4e3b0b514b97476b69b72017331614732d/apps/ai_core/presentation.py
+- path: apps/platform_shell/context_processors.py
+  blob_sha: 57279a5a3323e7ad5209e60454dd811c7219fc2a
+  url: https://github.com/13640226/VORNEQ/blob/39dcbf4e3b0b514b97476b69b72017331614732d/apps/platform_shell/context_processors.py
+- path: apps/platform_shell/presentation/contract.py
+  blob_sha: d1846e1c1fedeba9142b72dc352ee4211e45b222
+  url: https://github.com/13640226/VORNEQ/blob/39dcbf4e3b0b514b97476b69b72017331614732d/apps/platform_shell/presentation/contract.py
+- path: apps/platform_shell/presentation/snapshot.py
+  blob_sha: 3795fc4676461cdd842314ff72bda14b105220e0
+  url: https://github.com/13640226/VORNEQ/blob/39dcbf4e3b0b514b97476b69b72017331614732d/apps/platform_shell/presentation/snapshot.py
+- path: apps/platform_shell/presentation/declarations.py
+  blob_sha: 1b1b002734201cb0077ae36955b1dce3e892a19c
+  url: https://github.com/13640226/VORNEQ/blob/39dcbf4e3b0b514b97476b69b72017331614732d/apps/platform_shell/presentation/declarations.py
+- path: apps/platform_shell/registry.py
+  blob_sha: be8c29070f17b86de62d47594cb0782e24b45da1
+  url: https://github.com/13640226/VORNEQ/blob/39dcbf4e3b0b514b97476b69b72017331614732d/apps/platform_shell/registry.py
+- path: apps/platform_shell/urls.py
+  blob_sha: c1a7b6ae8555fc8b0cbd16819f6277e520fdd03a
+  url: https://github.com/13640226/VORNEQ/blob/39dcbf4e3b0b514b97476b69b72017331614732d/apps/platform_shell/urls.py
+- path: apps/notes/vorneq_app.py
+  blob_sha: 4837562a0175e355642b31c97e9035578d491e08
+  url: https://github.com/13640226/VORNEQ/blob/39dcbf4e3b0b514b97476b69b72017331614732d/apps/notes/vorneq_app.py
+- path: marketplace/vorneq_app.py
+  blob_sha: 72068e20128491a7599657e0d416c68fa9ebd730
+  url: https://github.com/13640226/VORNEQ/blob/39dcbf4e3b0b514b97476b69b72017331614732d/marketplace/vorneq_app.py
+- path: apps/search/vorneq_app.py
+  blob_sha: aaa9b150e3e9f95d2f3e7f9f8b592fcbbb0b14c4
+  url: https://github.com/13640226/VORNEQ/blob/39dcbf4e3b0b514b97476b69b72017331614732d/apps/search/vorneq_app.py
+- path: apps/documents/vorneq_app.py
+  blob_sha: cfa91bebc8edf0f60e4890cd77f23aebfd3cbc32
+  url: https://github.com/13640226/VORNEQ/blob/39dcbf4e3b0b514b97476b69b72017331614732d/apps/documents/vorneq_app.py
+- path: apps/music_studio/vorneq_app.py
+  blob_sha: a23527aa6cc45b4ca1cbd6ad77edba4a7b87f7fd
+  url: https://github.com/13640226/VORNEQ/blob/39dcbf4e3b0b514b97476b69b72017331614732d/apps/music_studio/vorneq_app.py
+- path: apps/platform_shell/vorneq_app.py
+  blob_sha: 18df1b6c72886a07f285e78a09f13e4237fddcf9
+  url: https://github.com/13640226/VORNEQ/blob/39dcbf4e3b0b514b97476b69b72017331614732d/apps/platform_shell/vorneq_app.py
+- path: apps/ai_core/vorneq_app.py
+  blob_sha: 4389afaad118bbed8b17be0145ea74445b29373a
+  url: https://github.com/13640226/VORNEQ/blob/39dcbf4e3b0b514b97476b69b72017331614732d/apps/ai_core/vorneq_app.py
+- path: docs/design/GLOBAL_EXPERIENCE_V10.md
+  blob_sha: bd58225830dcb9ce73701cfefccdc6ae2ee05459
+  url: https://github.com/13640226/VORNEQ/blob/39dcbf4e3b0b514b97476b69b72017331614732d/docs/design/GLOBAL_EXPERIENCE_V10.md
+active_graph:
+  corporate: index.html -> assets/css/vorneq-home.css
+  product: templates/index.html -> shell/app_base.html -> tokens.css, theme-palettes.css, shell.css -> index-workspace-v10.css
+  includes:
+  - home/v8/_icons.html
+  - home/v10/_hero.html
+  - home/v10/_apps.html -> _music_foundation.html
+  - home/v10/_activity.html
+  - home/v10/_quick_actions.html
+  - home/v10/_footer.html
+  - shell/_workspace_sidebar.html
+  - shell/_workspace_bottomnav.html
+  - partials/_brand_symbol.html
+  scripts:
+  - theme-bootstrap.js before paint
+  - theme-preference.js defer
+  - shell.js defer
+  - homepage-ai-workspace-v1.js defer
+tokens:
+  header_px: 52
+  sidebar_px: 248
+  bottomnav_px: 60
+  v11_card_radius_px: 18
+  min_touch_px: 44
+  container_columns_threshold_px: 780
+  drawer_max_px: 959
+  bottomnav_max_px: 719
+  themes:
+  - navy
+  - light/vorneq
+  - dark
+  - blue
+  - gold
+  - emerald
+  - purple
+  - system preference
+  persistence: localStorage vorneq-theme
+  note: V10 800px composer token overridden by V11 max-width:none; computed styles NOT_RUN
+dead_selectors: NOT_VERIFIED; requires whole repository dependency scan and browser coverage. No deletion authorized.
+limitations:
+- Some SHA records from earlier same-pinned source extraction, not re-read this turn
+- No browser, CSS coverage, dynamic registry, full repository tree or exhaustive feature gate scan
+- No current live parity proof

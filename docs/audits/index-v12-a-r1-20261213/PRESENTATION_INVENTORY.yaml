@@ -1,0 +1,121 @@
+baseline: 39dcbf4e3b0b514b97476b69b72017331614732d
+source: templates/home/v10/_apps.html + _music_foundation.html
+classification: Conceptual kind only, not new registries
+cards:
+- id: card-01
+  title: AI chat
+  group: intelligence
+  kind: capability entry
+  canonical_mapping: ui.ai.chat
+  current_destination: chat_destination?lang=…
+  conditions: Gate offered; signed-in denied static; guest login CTA
+  readiness_semantics: RESTRICTED_PREVIEW
+  classification: CONFIRMED_SOURCE
+  runtime: NOT_VERIFIED
+- id: card-02
+  title: Search
+  group: intelligence
+  kind: retrieval surface
+  canonical_mapping: manifest:search
+  current_destination: search_page
+  conditions: Public; no inference
+  readiness_semantics: RELEASED navigation
+  classification: CONFIRMED_SOURCE
+  runtime: NOT_VERIFIED
+- id: card-03
+  title: Conversation history
+  group: intelligence
+  kind: read-only capability
+  canonical_mapping: ui.ai.chat_history
+  current_destination: history_destination?lang=…
+  conditions: Only authorized history; no inference
+  readiness_semantics: RESTRICTED_PREVIEW / READ_ONLY
+  classification: CONFIRMED_SOURCE
+  runtime: NOT_VERIFIED
+- id: card-04
+  title: Image Studio
+  group: creative
+  kind: capability entry
+  canonical_mapping: ui.ai.image_studio
+  current_destination: image_destination?lang=…
+  conditions: Domain preview/admission; guest login separate
+  readiness_semantics: RESTRICTED_PREVIEW
+  classification: CONFIRMED_SOURCE
+  runtime: NOT_VERIFIED
+- id: card-05
+  title: Music Core V2
+  group: creative
+  kind: engine foundation
+  canonical_mapping: ui.music.core_v2
+  current_destination: null
+  conditions: No interactive control
+  readiness_semantics: FOUNDATION
+  classification: CONFIRMED_SOURCE
+  runtime: NOT_VERIFIED
+- id: card-06
+  title: Music Studio
+  group: creative
+  kind: services foundation
+  canonical_mapping: ui.music.studio
+  current_destination: null
+  conditions: No link; separate conditional manifest music-studio
+  readiness_semantics: FOUNDATION
+  classification: CONFIRMED_SOURCE
+  runtime: NOT_VERIFIED
+- id: card-07
+  title: Voice
+  group: creative
+  kind: lab capability
+  canonical_mapping: ui.ai.voice
+  current_destination: null
+  conditions: COMING label; declaration category intelligence
+  readiness_semantics: LAB_ONLY
+  classification: CONFIRMED_SOURCE
+  runtime: NOT_VERIFIED
+- id: card-08
+  title: Discover
+  group: knowledge
+  kind: public discovery surface
+  canonical_mapping: manifest:discover (destination mismatch)
+  current_destination: discover
+  conditions: Public card route distinct from manifest home
+  readiness_semantics: Public navigation
+  classification: CONFIRMED_SOURCE
+  runtime: NOT_VERIFIED
+- id: card-09
+  title: Knowledge
+  group: knowledge
+  kind: public surface
+  canonical_mapping: manifest:knowledge
+  current_destination: discover_knowledge
+  conditions: Public
+  readiness_semantics: RELEASED navigation
+  classification: CONFIRMED_SOURCE
+  runtime: NOT_VERIFIED
+- id: card-10
+  title: Library
+  group: knowledge
+  kind: filtered information surface
+  canonical_mapping: NO_MATCHING_STANDALONE_ENTRY_IDENTIFIED
+  current_destination: discover_knowledge?type=libraryitem
+  conditions: Preserve query filter; named route projection required
+  readiness_semantics: Public navigation
+  classification: CONFIRMED_SOURCE
+  runtime: NOT_VERIFIED
+- id: card-11
+  title: Evidence vocabulary
+  group: knowledge
+  kind: information surface
+  canonical_mapping: NO_MATCHING_ENTRY_IDENTIFIED
+  current_destination: orientation
+  conditions: Public explanation, not verification
+  readiness_semantics: Public navigation
+  classification: CONFIRMED_SOURCE
+  runtime: NOT_VERIFIED
+mapping_rules:
+- Readiness and admission independent; AVAILABLE is legacy display shorthand not operational permission
+- FOUNDATION/LAB_ONLY/PLANNED/SUSPENDED/DEPRECATED cannot offer a destination
+- DENIED/UNKNOWN cannot carry destinations; separate auth CTA is not a capability destination
+- READ_ONLY only the read-only destination
+- Preserve 11 cards / 3 groups in migration baseline; new semantic changes require explicit review
+- No parallel registry; do not expose all manifest entries to guests
