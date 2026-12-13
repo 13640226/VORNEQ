@@ -3141,3 +3141,30 @@ msgstr "نتایج نامعتبر یا ناموفق، پژوهش تأییدشد�
 #: templates/financial_research/lab_dashboard.html
 msgid "Evidence is displayed for this request only; it is not durably stored."
 msgstr "شواهد فقط برای همین درخواست نمایش داده می‌شوند و ذخیره دائمی ندارند."
+
+msgid "Note preview"
+msgstr "پیش‌نمایش نت‌ها"
+
+msgid "First 64 notes in track order (read-only)."
+msgstr "۶۴ نت نخست به ترتیب ترک‌ها (فقط خواندنی)."
+
+msgid "Hide note preview"
+msgstr "پنهان کردن پیش‌نمایش نت‌ها"
+
+msgid "Show note preview"
+msgstr "نمایش پیش‌نمایش نت‌ها"
+
+msgid "Start (quarters)"
+msgstr "شروع (بر حسب نت سیاه)"
+
+msgid "Duration (quarters)"
+msgstr "مدت (بر حسب نت سیاه)"
+
+msgid "Pitch (semitones above MIDI 0)"
+msgstr "زیر و بمی (نیم‌پرده بالاتر از MIDI 0)"
+
+msgid "Note velocity (1–127)"
+msgstr "شدت ضربه نت (۱ تا ۱۲۷)"
+
+msgid "No notes in this version."
+msgstr "در این نسخه نتی وجود ندارد."
