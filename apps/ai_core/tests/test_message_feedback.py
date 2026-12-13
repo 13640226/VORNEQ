@@ -200,6 +200,8 @@ class FeedbackApiTests(NoNetworkMixin, TestCase):
             detail = self.client.get(reverse("ai_core:conversation-detail", args=[self.conv.pk]))
             self.assertEqual(detail.status_code, 200)
             self.assertNotIn("feedback", detail.json()["messages"][0])
+        # Export now reads feedback inside its single snapshot statement.
+        with patch("apps.ai_core.conversations.repository.export_rows", side_effect=DatabaseError("down")):
             export = self.client.get(reverse("ai_core:conversation-export", args=[self.conv.pk]))
             self.assertEqual(export.status_code, 503)
 
