@@ -149,7 +149,7 @@ class IndexV12B3Tests(NoProviderMixin, TestCase):
                     self.assertContains(response, reverse("notes:create"))
                     self.assertContains(response, reverse("platform_shell:personal_home"))
                     self.assertNotContains(response, "Interactive music studio, playback and file intake are not available.")
-                    self.assertEqual(sum("data-state" in a for _, a, _ in tree.nodes), 11)
+                    self.assertEqual(sum("data-state" in a for _, a, _ in tree.nodes), 12)
                     for tag, attrs, ancestors in tree.nodes:
                         if any("data-vq-music-foundation" in a for _, a in ancestors):
                             self.assertNotIn(tag, {"a", "button", "form", "input", "audio", "video", "iframe"})

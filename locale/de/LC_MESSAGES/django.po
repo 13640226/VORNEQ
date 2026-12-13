@@ -3280,3 +3280,23 @@ msgstr "Diese Partitur ist zu groß, um sie hier zu öffnen"
 
 msgid "It exceeds the memory budget of a single music job on this server. Nothing was changed."
 msgstr "Sie überschreitet das Speicherbudget eines einzelnen Musikauftrags auf diesem Server. Es wurde nichts geändert."
+
+
+#: config/index_composition.py
+msgid "Financial Intelligence"
+msgstr "Finanzanalyse"
+
+
+#: config/index_composition.py
+msgid "Financial Intelligence Studio"
+msgstr "Studio für Finanzanalyse"
+
+
+#: config/index_composition.py
+msgid "Synthetic research, strategy testing and reproducible evidence. No live trading."
+msgstr "Synthetische Forschung, Strategietests und reproduzierbare Nachweise. Kein Live-Handel."
+
+
+#: config/index_composition.py
+msgid "Laboratory only"
+msgstr "Nur Labor"

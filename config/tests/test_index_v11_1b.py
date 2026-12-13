@@ -76,7 +76,7 @@ class IndexV111BTests(NoProviderMixin, TestCase):
                 self.client.force_login(self.user)
             tree = Tree(home_fragment(self.page()))
             groups = [a["data-workspace"] for t,a,_ in tree.nodes if "data-workspace" in a]
-            self.assertEqual(groups, ["intelligence","creative","knowledge"])
+            self.assertEqual(groups, ["intelligence","creative","knowledge","financial"])
             blocks = [(t,a.get("class","")) for t,a,anc in tree.nodes if anc and "data-vq-index-v11" in anc[-1][1]]
             self.assertEqual(len(blocks),4)
             self.assertEqual([x[0] for x in blocks],["section","section","section","footer"])
@@ -108,7 +108,7 @@ class IndexV111BTests(NoProviderMixin, TestCase):
             for settings in ({},DEV_AI):
                 tree=Tree(home_fragment(self.page(**settings)))
                 cards=[(t,a) for t,a,_ in tree.nodes if "data-state" in a]
-                self.assertEqual(len(cards),11)
+                self.assertEqual(len(cards),12)
                 for t,a in cards:
                     state=a["data-state"]
                     self.assertIn(state,{"AVAILABLE","RESTRICTED","FOUNDATION","COMING"})
@@ -163,7 +163,7 @@ class IndexV111BTests(NoProviderMixin, TestCase):
 
     def test_v12_b2_exact_card_identity_order_and_destinations(self):
         expected = ["chat", "search", "history", "image", "music-core",
-                    "music-studio", "voice", "discover", "knowledge", "library", "evidence"]
+                    "music-studio", "voice", "discover", "knowledge", "library", "evidence", "financial-research"]
         for lang in ("en", "de", "fa"):
             with self.subTest(lang=lang), translation.override(lang):
                 tree = Tree(home_fragment(self.page(lang)))
@@ -182,7 +182,7 @@ class IndexV111BTests(NoProviderMixin, TestCase):
                 self.assertNotEqual(by_key["discover"][1]["href"], reverse("home"))
                 for key in ("chat", "image"):
                     self.assertEqual(by_key[key][1]["href"], reverse("account_login"))
-                for key in ("history", "music-core", "music-studio", "voice"):
+                for key in ("history", "music-core", "music-studio", "voice", "financial-research"):
                     self.assertNotIn("href", by_key[key][1])
                 assert_navigation_only(self, home_fragment(self.page(lang)))
 
@@ -194,7 +194,7 @@ class IndexV111BTests(NoProviderMixin, TestCase):
         build.assert_called_once()
         cards = {a["data-vq-index-card"]: (t, a)
                  for t, a, _ in Tree(home_fragment(html)).nodes if "data-vq-index-card" in a}
-        self.assertEqual(len(cards), 11)
+        self.assertEqual(len(cards), 12)
         for key, (tag, attrs) in cards.items():
             if key == "evidence":  # independent named information route
                 self.assertEqual(tag, "a")

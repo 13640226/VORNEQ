@@ -647,3 +647,9 @@ html[lang="fa"] .vq-ix11-home .vq-ix10-title {
   .vq-ix11-home .vq-ix10-composer:focus-within { outline: 2px solid Highlight; }
   .vq-ix11-home .vq-ix10-status::before { background: CanvasText; }
 }
+
+/* V12-B4: separate non-operational research group; preserve existing three-column layout. */
+.vq-ix11-home [data-workspace="financial"] { --v11-workspace-accent: var(--color-app-available); }
+@container (min-width: 780px) {
+  .vq-ix11-home [data-workspace="financial"] { grid-column: 1 / -1; }
+}

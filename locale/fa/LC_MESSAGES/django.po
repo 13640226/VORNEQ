@@ -2981,3 +2981,23 @@ msgstr "این قطعه برای باز شدن در اینجا بیش از حد 
 
 msgid "It exceeds the memory budget of a single music job on this server. Nothing was changed."
 msgstr "از سقف حافظه یک کار موسیقی روی این سرور بیشتر است. هیچ تغییری انجام نشد."
+
+
+#: config/index_composition.py
+msgid "Financial Intelligence"
+msgstr "هوش مالی"
+
+
+#: config/index_composition.py
+msgid "Financial Intelligence Studio"
+msgstr "استودیو هوش مالی"
+
+
+#: config/index_composition.py
+msgid "Synthetic research, strategy testing and reproducible evidence. No live trading."
+msgstr "پژوهش مصنوعی، آزمون استراتژی و شواهد بازتولیدپذیر. بدون معاملات واقعی."
+
+
+#: config/index_composition.py
+msgid "Laboratory only"
+msgstr "فقط آزمایشگاهی"

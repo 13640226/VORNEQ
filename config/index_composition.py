@@ -119,6 +119,10 @@ def compose_index(snapshot, navigation, *, authenticated):
               and voice.admission is Admission.DENIED and voice.reason is Reason.NOT_RELEASED)
     core_foundation = _foundation(snapshot, "ui.music.core_v2", authenticated)
     studio_foundation = _foundation(snapshot, "ui.music.studio", authenticated)
+    financial = _entry(snapshot, "ui.finance.research_studio", authenticated)
+    financial_lab = (financial is not None and financial.readiness is Readiness.LAB_ONLY
+                     and financial.admission is Admission.DENIED
+                     and financial.reason is Reason.NOT_RELEASED)
     groups = (
         Group("intelligence", "vq-ix10-g-intel", _("Intelligence"), (
             _ai_card(snapshot, navigation, authenticated, "chat", "ui.ai.chat", _("AI chat"),
@@ -143,6 +147,12 @@ def compose_index(snapshot, navigation, *, authenticated):
                          knowledge + "?type=libraryitem" if knowledge else None),
             _public_card("evidence", _("Evidence vocabulary"), _("A citation is not a guarantee of truth."),
                          5, "vq-ix-shield", _route("orientation")),
+        )),
+        Group("financial", "vq-ix10-g-financial", _("Financial Intelligence"), (
+            Card("financial-research", _("Financial Intelligence Studio"),
+                 _("Synthetic research, strategy testing and reproducible evidence. No live trading."),
+                 5, "vq-ix-shield", "RESTRICTED",
+                 _("Laboratory only") if financial_lab else _("Restricted")),
         )),
     )
     return groups, core_foundation, studio_foundation
