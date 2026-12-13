@@ -39,6 +39,7 @@ def committed_copy(gate, grant):
     if op != "copy":
         raise ValueError("OBSERVATION_OPERATION")
     with closing(gate.open("observer")) as conn, conn:
+        conn.set_session(isolation_level="REPEATABLE READ", readonly=True)
         session, role = t.query(conn, "SELECT session_user,current_user")[0]
         if session != gate.roles["observer"] or role != session:
             raise ValueError("OBSERVER_IDENTITY")
