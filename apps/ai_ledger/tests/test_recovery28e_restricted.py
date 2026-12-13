@@ -86,7 +86,7 @@ class Recovery28ERestrictedTests(TransferFixture, TransactionTestCase):
             tables = ",".join(self.tables[alias])
             cur.execute(f"CREATE FUNCTION {s}.lock_scope() RETURNS void LANGUAGE plpgsql "
                         "SECURITY DEFINER SET search_path=pg_catalog,pg_temp AS $$ BEGIN "
-                        f"LOCK TABLE {tables} IN SHARE ROW EXCLUSIVE MODE; END; $")
+                        f"LOCK TABLE {tables} IN SHARE ROW EXCLUSIVE MODE; END; $$")
             cur.execute(f"ALTER FUNCTION {s}.lock_scope() OWNER TO {r['owner']}")
             cur.execute(f"REVOKE ALL ON FUNCTION {s}.lock_scope() FROM PUBLIC")
             cur.execute(f"GRANT EXECUTE ON FUNCTION {s}.lock_scope() TO {actor}")
