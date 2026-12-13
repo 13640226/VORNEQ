@@ -22,6 +22,7 @@ from dataclasses import dataclass
 from datetime import datetime, time as dt_time, timezone as dt_timezone
 
 from django.conf import settings
+from django.core.exceptions import ImproperlyConfigured
 from django.db import connections, transaction
 from django.db.models import Count, F, Q, Sum
 from django.utils import timezone
@@ -29,7 +30,7 @@ from django.utils import timezone
 from apps.ai_core.engine.budget import BudgetExceeded
 from apps.ai_ledger.production_pilot import read_pilot
 
-LEDGER_ALIAS = "ai_ledger"
+from apps.ai_ledger.router import checked_alias, LEDGER_ALIAS  # noqa: E402  (ADR-022: mode-dependent)
 INPUT_OVERHEAD_TOKENS = 2000     # message framing + structured-output schema (conservative)
 SAFETY_FACTOR_NUM, SAFETY_FACTOR_DEN = 5, 4   # x1.25 on the worst-case estimate
 MAX_TOTAL_MICRO = 9_223_372_036_854_775_807  # PostgreSQL bigint bound; no fixed business spend cap
@@ -179,7 +180,7 @@ def _verify_identity(expected_db_name: str):
 
 
 def reserve(*, actor_id: int, model: str, input_bytes: int, max_output_tokens: int,
-            reservation_id=None, pilot_payload_sha256=None) -> Reservation:
+            reservation_id=None, pilot_payload_sha256=None, on_reserved=None) -> Reservation:
     """Reserve for the CURRENT runtime (environment, Render service and SHA).
 
     ``reservation_id`` (V7-03.1a, optional UUIDv4): vom Aufrufer VOR der Reservierung
@@ -206,7 +207,7 @@ def reserve(*, actor_id: int, model: str, input_bytes: int, max_output_tokens: i
         service_id=os.environ.get("RENDER_SERVICE_ID", ""),
         git_sha=os.environ.get("RENDER_GIT_COMMIT", ""), actor_id=actor_id, model=model,
         input_bytes=input_bytes, max_output_tokens=max_output_tokens, staging_daily=staging_daily,
-        reservation_id=reservation_id,
+        reservation_id=reservation_id, on_reserved=on_reserved,
         **({"pilot_payload_sha256": pilot_payload_sha256} if pilot_payload_sha256 is not None else {}))
 
 
@@ -319,8 +320,15 @@ def reserve_prepaid_image(config: LedgerConfig, *, service_id, git_sha, actor_id
 
 def reserve_with_config(config: LedgerConfig, *, environment, service_id, git_sha, actor_id, model,
                         input_bytes, max_output_tokens, staging_daily=None, image_only=False,
-                        reservation_id=None, pilot_payload_sha256=None) -> Reservation:
-    from apps.ai_ledger.models import BudgetAccount, BudgetReservation
+                        reservation_id=None, pilot_payload_sha256=None, on_reserved=None) -> Reservation:
+    from apps.ai_ledger.models import BudgetAccount, BudgetReservation, ExternalUsageRecord
+
+    # Deny new reservations before any DB access. Do not reroute or block
+    # settlement/reconciliation of existing reservations on the established alias.
+    try:
+        checked_alias(LEDGER_ALIAS)
+    except ImproperlyConfigured as exc:
+        raise LedgerUnavailable("ledger routing not qualified") from exc
 
     if not _approved_client(config, environment, service_id, git_sha):
         raise LedgerUnavailable("runtime is not an approved ledger client")
@@ -344,6 +352,12 @@ def reserve_with_config(config: LedgerConfig, *, environment, service_id, git_sh
                 raise EmergencyStop("emergency stop (ledger)")
             if environment not in account.allowed_environments.split(","):
                 raise LedgerUnavailable("environment not allowed by ledger")
+            # Allocation markers commit under this same account lock. Until a
+            # qualified cutover/recovery protocol exists, do not spend the
+            # shared account after any part of its allowance was allocated.
+            if LEDGER_ALIAS != "default" and ExternalUsageRecord.objects.using(LEDGER_ALIAS).filter(
+                    account=account, note__startswith="allocation:").exists():
+                raise LedgerUnavailable("shared ledger allowance allocated; cutover hold")
             if (image_only or service_id not in EXPECTED_SERVICES.values()) and account.allowed_environments != "staging":
                 raise LedgerUnavailable("worker client requires a staging-only account")
             if account.model_id != model:
@@ -389,6 +403,13 @@ def reserve_with_config(config: LedgerConfig, *, environment, service_id, git_sh
             reservation = BudgetReservation.objects.using(LEDGER_ALIAS).create(
                 id=reservation_id or uuid.uuid4(), account=account, environment=environment, service_id=service_id,
                 git_sha=git_sha, actor_id=actor_id, reserved_micro=amount)
+            if on_reserved is not None:
+                # ADR-022: only in local mode is the caller's write (e.g. the job's
+                # ledger binding) in the SAME database and therefore the SAME
+                # transaction. If it fails, the reservation is rolled back too.
+                if LEDGER_ALIAS != "default":
+                    raise LedgerUnavailable("atomic binding requires the local ledger")
+                on_reserved(reservation.id)
     except BudgetExceeded:
         raise
     except Exception as exc:  # DatabaseError, DoesNotExist, programming errors: fail closed

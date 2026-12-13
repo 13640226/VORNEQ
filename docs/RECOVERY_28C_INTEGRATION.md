@@ -1,0 +1,7 @@
+# RECOVERY-28C-I1 — Shared durable transfer and command integration
+
+Parent 840555d54e8aa82cc6333ca5037bcf8c2a5afef1: CI 49076242115, PostgreSQL 18.7 / Python 3.12: 3806 total, 3782 passed, 24 skipped. Four workflows succeeded. This qualifies the parent LAB only.
+
+The coordinator is now in apps.ai_ledger.durable_transfer, independent of test SQL and process exits. The 14 native LAB cases execute it. The product management command routes confirmed requests with stable transfer UUID to that same coordinator only after an explicit authority context is obtained. The production authority provider always denies: no environment switch, test import, legacy fallback, or superuser adapter in runtime. The historical copy implementation is confined to a synthetic regression fixture; existing test cases are retained and explicitly target that fixture. Dry-run planning remains read-only. Four new tests cover no identity, no qualified authority, lost acknowledgement recovery/replay through the actual management command with injected disposable adapter, and altered intent refusal.
+
+Scope remains same-cluster, frozen, single-account finalized production text only. Privileged synthetic adapter is not a qualified production financial authority. No migration, live journal installation, destination activation, cross-cluster claim, image/provider transfer, rollback qualification, or deploy. 28B authority/ACL integration and 28D rollback remain HOLD. No merge authorization. LIVE_RELEASE_HOLD=PRESERVED.

@@ -281,6 +281,11 @@ def checkpoint(lease, text, sequence, *, now=None):
         return job.status
 
 
+def _ledger_is_local():
+    from apps.ai_ledger.router import LEDGER_ALIAS
+    return LEDGER_ALIAS == "default"
+
+
 def bind_ledger(lease, *, reservation_id=None, ledger_state=None, request_sent=None, now=None):
     """Ledger-Bindung am Job festhalten (fencing-geschützt, unabhängig vom Status)."""
     fields = {}
@@ -456,6 +461,9 @@ class _JobStream:
         deadline = self.clock() + deadline_seconds()
         since, last = 0, self.clock()
         extra = {"reservation_id": self.reservation_id} if self.reservation_id is not None else {}
+        if self.reservation_id is not None and _ledger_is_local():
+            # ADR-022: reservation row + job binding commit (or roll back) together.
+            extra["on_reserved"] = self._bind_reserved_atomically
         stream = self.provider.stream_knowledge(question=clean, language=self.job.language,
                                                 prior_turns=self.turns, **extra)
         try:
@@ -505,6 +513,11 @@ class _JobStream:
                 reservation = getattr(self.provider, "last_reservation", None)
                 _log.warning("ai_chat_job_lease_lost job=%s reservation=%s settlement=%s", self.job.pk,
                              getattr(reservation, "id", None), getattr(self.provider, "last_settlement", None))
+
+    def _bind_reserved_atomically(self, reservation_id):
+        # Runs inside the ledger transaction (same DB in local mode). A stale lease
+        # raises and rolls back the reservation as well: nothing is dispatched.
+        bind_ledger(self.lease, reservation_id=reservation_id, ledger_state=J.LEDGER_RESERVED)
 
     def _bind_reservation(self):
         reservation = getattr(self.provider, "last_reservation", None)
