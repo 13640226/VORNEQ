@@ -1,0 +1,67 @@
+{% load i18n %}
+{# B5 standalone design fragment. No URL registration, user state, engine or action. #}
+<section class="vq-fin-preview" aria-labelledby="vq-fin-title" data-finance-preview="design-only">
+  <header class="vq-fin-preview__header">
+    <p>{% trans "Financial Intelligence Studio" %}</p>
+    <h1 id="vq-fin-title">{% trans "Financial research dashboard preview" %}</h1>
+    <p>{% trans "Design preview only — no execution or market connection." %}</p>
+    <p>{% trans "Live trading and broker access disabled." %}</p>
+  </header>
+  <div class="vq-fin-preview__grid">
+    <section class="vq-fin-preview__panel" aria-labelledby="vq-fin-spec">
+      <h2 id="vq-fin-spec">{% trans "Research specification preview" %}</h2>
+      <dl>
+        <dt>{% trans "Synthetic scenario" %}</dt><dd>{% trans "Synthetic uptrend" %}</dd>
+        <dt>{% trans "Fixed example strategy" %}</dt><dd><bdi dir="ltr">SMA (2, 4) · EUR/USD · H1</bdi></dd>
+        <dt>{% trans "Illustrative capital (USD)" %}</dt><dd><bdi dir="ltr">1000.00</bdi></dd>
+        <dt>{% trans "Round-trip example cost (USD)" %}</dt><dd><bdi dir="ltr">0.20</bdi></dd>
+      </dl>
+    </section>
+    <section class="vq-fin-preview__panel" aria-labelledby="vq-fin-prices">
+      <h2 id="vq-fin-prices">{% trans "Illustrative price series" %}</h2>
+      <p>{% trans "Synthetic example, not a market quotation." %}</p>
+      <figure class="vq-fin-preview__chart">
+        <svg viewBox="0 0 280 100" aria-hidden="true" focusable="false">
+          <path d="M10 15V90H270" fill="none" stroke="currentColor" opacity=".5"/>
+          <polyline points="10,80 75,65 140,50 205,35 270,20" fill="none"
+                    stroke="currentColor" stroke-width="2.5"/>
+          <g fill="currentColor">
+            <circle cx="10" cy="80" r="3"/><circle cx="75" cy="65" r="3"/>
+            <circle cx="140" cy="50" r="3"/><circle cx="205" cy="35" r="3"/>
+            <circle cx="270" cy="20" r="3"/>
+          </g>
+        </svg>
+        <table>
+          <caption>{% trans "Illustrative price series" %}</caption>
+          <thead><tr><th scope="col">{% trans "Example bar index" %}</th><th scope="col">{% trans "Example close price" %}</th></tr></thead>
+          <tbody>
+            <tr><th scope="row"><bdi dir="ltr">5</bdi></th><td><bdi dir="ltr">1.09005</bdi></td></tr>
+            <tr><th scope="row"><bdi dir="ltr">6</bdi></th><td><bdi dir="ltr">1.09006</bdi></td></tr>
+            <tr><th scope="row"><bdi dir="ltr">7</bdi></th><td><bdi dir="ltr">1.09007</bdi></td></tr>
+            <tr><th scope="row"><bdi dir="ltr">8</bdi></th><td><bdi dir="ltr">1.09008</bdi></td></tr>
+            <tr><th scope="row"><bdi dir="ltr">9</bdi></th><td><bdi dir="ltr">1.09009</bdi></td></tr>
+          </tbody>
+        </table>
+      </figure>
+    </section>
+    <section class="vq-fin-preview__panel" aria-labelledby="vq-fin-result">
+      <h2 id="vq-fin-result">{% trans "Illustrative result, not a verified run." %}</h2>
+      <dl>
+        <dt>{% trans "Expected net result (USD)" %}</dt><dd><bdi dir="ltr">−0.20</bdi></dd>
+      </dl>
+      <p>{% trans "Fixture only; no investment recommendation." %}</p>
+    </section>
+    <section class="vq-fin-preview__panel" aria-labelledby="vq-fin-evidence">
+      <h2 id="vq-fin-evidence">{% trans "Evidence and validity preview" %}</h2>
+      <p>{% trans "Not evaluated in this preview." %}</p>
+      <ul>
+        <li><bdi dir="ltr">PROVENANCE: NOT_TESTED</bdi></li>
+        <li><bdi dir="ltr">SPEC_BINDING: NOT_TESTED</bdi></li>
+        <li><bdi dir="ltr">TIMING: NOT_TESTED</bdi></li>
+        <li><bdi dir="ltr">ORACLE: NOT_TESTED</bdi></li>
+        <li><bdi dir="ltr">PROCESS_REPLAY: NOT_TESTED</bdi></li>
+      </ul>
+      <p>{% trans "Statistical qualification unavailable." %}</p>
+    </section>
+  </div>
+</section>

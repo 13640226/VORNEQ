@@ -3300,3 +3300,98 @@ msgstr "Synthetische Forschung, Strategietests und reproduzierbare Nachweise. Ke
 #: config/index_composition.py
 msgid "Laboratory only"
 msgstr "Nur Labor"
+
+
+#: templates/financial_research/_dashboard_preview.html
+msgid "Financial research dashboard preview"
+msgstr "Vorschau des Finanzforschungs-Dashboards"
+
+
+#: templates/financial_research/_dashboard_preview.html
+msgid "Design preview only — no execution or market connection."
+msgstr "Nur Designvorschau — keine Ausführung und keine Marktverbindung."
+
+
+#: templates/financial_research/_dashboard_preview.html
+msgid "Synthetic example, not a market quotation."
+msgstr "Synthetisches Beispiel, kein Marktkurs."
+
+
+#: templates/financial_research/_dashboard_preview.html
+msgid "Research specification preview"
+msgstr "Vorschau der Forschungsspezifikation"
+
+
+#: templates/financial_research/_dashboard_preview.html
+msgid "Synthetic scenario"
+msgstr "Synthetisches Szenario"
+
+
+#: templates/financial_research/_dashboard_preview.html
+msgid "Illustrative capital (USD)"
+msgstr "Beispielkapital (USD)"
+
+
+#: templates/financial_research/_dashboard_preview.html
+msgid "Round-trip example cost (USD)"
+msgstr "Beispielkosten für Hin- und Rücktransaktion (USD)"
+
+
+#: templates/financial_research/_dashboard_preview.html
+msgid "Fixed example strategy"
+msgstr "Feste Beispielstrategie"
+
+
+#: templates/financial_research/_dashboard_preview.html
+msgid "Illustrative price series"
+msgstr "Beispiel-Kursreihe"
+
+
+#: templates/financial_research/_dashboard_preview.html
+msgid "Illustrative result, not a verified run."
+msgstr "Beispielergebnis, kein verifizierter Lauf."
+
+
+#: templates/financial_research/_dashboard_preview.html
+msgid "Expected net result (USD)"
+msgstr "Erwartetes Nettoergebnis (USD)"
+
+
+#: templates/financial_research/_dashboard_preview.html
+msgid "Evidence and validity preview"
+msgstr "Vorschau der Nachweise und Validität"
+
+
+#: templates/financial_research/_dashboard_preview.html
+msgid "Not evaluated in this preview."
+msgstr "In dieser Vorschau nicht geprüft."
+
+
+#: templates/financial_research/_dashboard_preview.html
+msgid "Statistical qualification unavailable."
+msgstr "Statistische Qualifizierung nicht verfügbar."
+
+
+#: templates/financial_research/_dashboard_preview.html
+msgid "Live trading and broker access disabled."
+msgstr "Live-Handel und Brokerzugriff deaktiviert."
+
+
+#: templates/financial_research/_dashboard_preview.html
+msgid "Example bar index"
+msgstr "Beispiel-Kerzenindex"
+
+
+#: templates/financial_research/_dashboard_preview.html
+msgid "Example close price"
+msgstr "Beispiel-Schlusskurs"
+
+
+#: templates/financial_research/_dashboard_preview.html
+msgid "Synthetic uptrend"
+msgstr "Synthetischer Aufwärtstrend"
+
+
+#: templates/financial_research/_dashboard_preview.html
+msgid "Fixture only; no investment recommendation."
+msgstr "Nur Testbeispiel; keine Anlageempfehlung."
