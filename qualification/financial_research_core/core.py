@@ -56,6 +56,7 @@ def stamp(value):
 
 
 def number(value, scale, *, minimum=Decimal("0")):
+    require(type(scale) is int and 0 <= scale <= 12, "SCALE")
     require(type(value) is Decimal and value.is_finite(), "FINITE_DECIMAL")
     require(len(value.as_tuple().digits) <= 32
             and abs(value.as_tuple().exponent) <= 32, "DECIMAL_BOUND")
@@ -66,7 +67,11 @@ def number(value, scale, *, minimum=Decimal("0")):
     return abs(result) if result.is_zero() else result
 
 
-def _wire(value, depth=0):
+def _wire(value, depth=0, budget=None):
+    if budget is None:
+        budget = [120000, MAX_BYTES]
+    budget[0] -= 1
+    require(budget[0] >= 0, "NODE_BOUND")
     require(depth <= MAX_DEPTH, "DEPTH")
     t = type(value)
     if value is None or t is bool:
@@ -75,15 +80,18 @@ def _wire(value, depth=0):
         require(abs(value) <= 2**53 - 1, "INTEGER_RANGE")
         return value
     if t is str:
-        return text(value)
+        text(value)
+        budget[1] -= len(value.encode("utf-8"))
+        require(budget[1] >= 0, "TEXT_BUDGET")
+        return value
     if t in (list, tuple):
         require(len(value) <= MAX_BARS, "ARRAY_BOUND")
-        return [_wire(v, depth+1) for v in value]
+        return [_wire(v, depth+1, budget) for v in value]
     if t is dict:
         require(len(value) <= 128, "OBJECT_BOUND")
         for key in value:
-            text(key)
-        return {key: _wire(value[key], depth+1)
+            _wire(key, depth+1, budget)
+        return {key: _wire(value[key], depth+1, budget)
                 for key in sorted(value, key=lambda s: s.encode("utf-16-be"))}
     raise ValueError("WIRE_TYPE")
 
