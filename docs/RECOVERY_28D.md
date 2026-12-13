@@ -1,0 +1,9 @@
+# RECOVERY-28D — Exact history and durable rollback qualification
+
+Parent 2a0087b05b59722bf38973daab24bd1d101bb7c4: all four workflows passed; PG18.7/Python3.12: 3810 tests, 3786 passed, 24 skipped. The parent establishes scoped transfer command integration, not operational authority.
+
+The new rollback coordinator holds source and destination locks through source commit. A synthetic native adapter binds the original completed transfer intent, database identities, exact source and copied baseline history, destination policy, all additional finalized text postings and their amounts. The source booking, consumed-before increment and rollback receipt commit atomically. Exact replays including zero-cost rollback return the original digest; same amount with changed contents, missing receipts, changed identity, unbound markers, open rows and inconsistent totals HOLD. Destination remains unchanged and both accounts stay frozen; allocation remains retained. Two real child-process exit points and concurrent retry are tested.
+
+The product command no longer uses the ID-only historical algorithm. It requires a stable transfer UUID and qualified authority even for planning. Default authority always denies; test adapter is injected only in disposable CI. Historical rollback algorithm and existing test methods survive in a separate test-only fixture. The common 28C fixture is shared without duplicating test methods. Fifteen new native cases are added.
+
+Scope: single fully frozen source account, one destination, same cluster, production finalized text, zero prior external consumption. Images, external usage, provider-bound records, multi-environment/staged rollback, actual independent restricted-role authority, physical crash/fault-domain qualification, allocation release and reactivation remain HOLD. No runtime credential, schema migration, deployment, paid operation, or merge authorization. LIVE_RELEASE_HOLD=PRESERVED.

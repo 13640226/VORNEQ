@@ -34,6 +34,9 @@ def run(name, *args):
     if name == "ledger_copy_to_local":
         from apps.ai_ledger.tests.recovery28c_legacy_copy import Command
         name = Command()  # historical algorithm regression only
+    elif name == "ledger_rollback_to_shared":
+        from apps.ai_ledger.tests.recovery28d_legacy_rollback import Command
+        name = Command()  # historical algorithm regression only
     call_command(name, *args, stdout=out)
     return out.getvalue()
 

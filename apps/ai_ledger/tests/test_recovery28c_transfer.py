@@ -26,8 +26,7 @@ from apps.ai_ledger.tests.test_ledger_postgres import IS_PG, LEDGER_ALIAS, do_re
 from apps.ai_ledger.tests.test_wp02_local_ledger import LocalTablesMixin
 
 
-@skipUnless(IS_PG, "native PostgreSQL process-crash qualification required")
-class Recovery28CTransferTests(LocalTablesMixin, TransactionTestCase):
+class TransferFixture(LocalTablesMixin):
     databases = {"default", LEDGER_ALIAS}
 
     def setUp(self):
@@ -130,6 +129,9 @@ class Recovery28CTransferTests(LocalTablesMixin, TransactionTestCase):
         self.assertEqual(result.returncode, 2, result.stderr + result.stdout)
         self.assertEqual(result.stdout.strip(), "HOLD " + reason)
 
+
+@skipUnless(IS_PG, "native PostgreSQL process-crash qualification required")
+class Recovery28CTransferTests(TransferFixture, TransactionTestCase):
     def recover(self, point, intent_state, destination):
         first = self.child(crash=point)
         self.assertEqual(first.returncode, 73, first.stderr + first.stdout)
