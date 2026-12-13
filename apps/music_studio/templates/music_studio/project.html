@@ -1,0 +1,75 @@
+{% extends "shell/app_base.html" %}
+{% load static i18n %}
+{% block title %}{{ project.title }} — {% trans "Music Studio" %}{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'music_studio/studio.css' %}">{% endblock %}
+{% block body_class %}vq-music-studio{% endblock %}
+{% block content %}
+<section class="ms" aria-labelledby="ms-title">
+    <a class="ms__back" href="{% url 'music_studio:list' %}">{% trans "All projects" %}</a>
+    <header class="ms__header">
+        <div>
+            <p class="ms__eyebrow">{% trans "Music project" %}</p>
+            <h1 id="ms-title"><bdi>{{ project.title }}</bdi></h1>
+            <p class="ms__sub">{% blocktrans count counter=versions|length %}{{ counter }} version{% plural %}{{ counter }} versions{% endblocktrans %}</p>
+        </div>
+    </header>
+    {% include "music_studio/_messages.html" %}
+    <div class="ms-grid ms-grid--workspace">
+        <div class="ms-stack">
+            <section class="ms-card" aria-labelledby="ms-history">
+                <h2 id="ms-history">{% trans "Version history" %}</h2>
+                {% if versions %}
+                <div class="ms-table-wrap">
+                    <table class="ms-table">
+                        <thead><tr><th scope="col">{% trans "Version" %}</th><th scope="col">{% trans "Created" %}</th><th scope="col">{% trans "Generator" %}</th><th scope="col">{% trans "Fingerprint" %}</th></tr></thead>
+                        <tbody>
+                        {% for v in versions %}
+                        <tr>
+                            <td class="ms-num"><a href="{% url 'music_studio:version' version_id=v.pk %}">v{{ v.number }}</a></td>
+                            <td><time datetime="{{ v.created_at|date:'c' }}">{{ v.created_at|date:"Y-m-d H:i" }}</time></td>
+                            <td><bdi dir="ltr">{{ v.generator }}</bdi></td>
+                            <td class="ms-hash"><bdi dir="ltr">{{ v.digest|slice:":12" }}</bdi></td>
+                        </tr>
+                        {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <p class="ms-empty">{% trans "No versions yet. Compose the first one." %}</p>
+                {% endif %}
+            </section>
+        </div>
+        <div class="ms-stack">
+            <form class="ms-card ms-form" method="post" action="{% url 'music_studio:compose' project_id=project.pk %}" aria-labelledby="ms-compose">
+                {% csrf_token %}
+                <h2 id="ms-compose">{% trans "Compose a new version" %}</h2>
+                {% if compose_form.non_field_errors %}<ul class="ms-errors" role="alert">{% for e in compose_form.non_field_errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+                <div class="ms-fields">
+                    {% for field in compose_form %}{% include "music_studio/_field.html" with field=field %}{% endfor %}
+                </div>
+                <button class="ms-btn" type="submit">{% trans "Compose and save" %}</button>
+                <p class="ms-help">{% blocktrans %}Uses the built-in deterministic composer. Up to {{ max_versions }} versions per project.{% endblocktrans %}</p>
+            </form>
+            <form class="ms-card ms-form" method="post" action="{% url 'music_studio:rename' project_id=project.pk %}" aria-labelledby="ms-settings">
+                {% csrf_token %}
+                <h2 id="ms-settings">{% trans "Project settings" %}</h2>
+                {% include "music_studio/_field.html" with field=project_form.title %}
+                <button class="ms-btn ms-btn--ghost" type="submit">{% trans "Save project" %}</button>
+                <p class="ms-help">{% trans "Renaming does not change files of versions already saved." %}</p>
+            </form>
+            <details class="ms-card ms-danger">
+                <summary>{% trans "Delete project" %}</summary>
+                <form class="ms-form" method="post" action="{% url 'music_studio:delete' project_id=project.pk %}">
+                    {% csrf_token %}
+                    <p class="ms-help">{% trans "This permanently deletes the project, all versions and all exported files. Type the project title to confirm." %}</p>
+                    <div class="ms-field">
+                        <label for="ms-confirm">{% trans "Project title" %}</label>
+                        <input id="ms-confirm" name="confirm_title" autocomplete="off" required>
+                    </div>
+                    <button class="ms-btn ms-btn--danger" type="submit">{% trans "Delete permanently" %}</button>
+                </form>
+            </details>
+        </div>
+    </div>
+</section>
+{% endblock %}

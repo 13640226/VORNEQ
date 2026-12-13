@@ -49,6 +49,16 @@ def _reverse(name):
 def _manifest_entry(manifest, authenticated):
     url = _reverse(manifest.url_name)
     public = not manifest.requires_authentication
+    readiness = Readiness.RELEASED
+    if manifest.slug == "music-studio":
+        from apps.music_studio.vorneq_app import workspace_enabled
+        readiness = Readiness.RESTRICTED_PREVIEW
+        if not workspace_enabled():
+            return CapabilityPresentation(
+                presentation_id=app_presentation_id(manifest.slug), app_slug=manifest.slug,
+                title=manifest.label, category="app", readiness=readiness,
+                admission=Admission.DENIED, reason=Reason.FEATURE_DISABLED, destination=None,
+                read_only_destination=None, authenticated=authenticated, public=False)
     if url is False:
         admission, reason, url = Admission.DENIED, Reason.ROUTE_MISSING, None
     elif manifest.requires_authentication and not authenticated:
@@ -57,7 +67,7 @@ def _manifest_entry(manifest, authenticated):
         admission, reason = Admission.ENTRY_OFFERED, Reason.NONE
     return CapabilityPresentation(
         presentation_id=app_presentation_id(manifest.slug), app_slug=manifest.slug, title=manifest.label,
-        category="app", readiness=Readiness.RELEASED, admission=admission, reason=reason, destination=url,
+        category="app", readiness=readiness, admission=admission, reason=reason, destination=url,
         read_only_destination=None, authenticated=authenticated, public=public)
 
 

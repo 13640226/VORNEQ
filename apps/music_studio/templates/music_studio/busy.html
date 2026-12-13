@@ -1,0 +1,22 @@
+{% extends "shell/app_base.html" %}
+{% load static i18n %}
+{% block title %}{% trans "Music Studio" %}{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'music_studio/studio.css' %}">{% endblock %}
+{% block body_class %}vq-music-studio{% endblock %}
+{% block content %}
+<section class="ms" aria-labelledby="ms-title">
+    <a class="ms__back" href="{% url 'music_studio:list' %}">{% trans "All projects" %}</a>
+    <div class="ms-card" role="status">
+        {% if too_large %}
+        <h1 id="ms-title">{% trans "This score is too large to open here" %}</h1>
+        <p class="ms__sub">{% trans "It exceeds the memory budget of a single music job on this server. Nothing was changed." %}</p>
+        {% elif aborted %}
+        <h1 id="ms-title">{% trans "The music job was stopped" %}</h1>
+        <p class="ms__sub">{% trans "It took too long or lost its connection. Nothing was saved. Please try again." %}</p>
+        {% else %}
+        <h1 id="ms-title">{% trans "Music Studio is busy" %}</h1>
+        <p class="ms__sub">{% trans "Another music job is still running. Please try again in a moment." %}</p>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}
