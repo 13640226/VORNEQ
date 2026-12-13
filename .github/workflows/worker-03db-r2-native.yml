@@ -1,0 +1,22 @@
+name: Worker 03DB R2 native PostgreSQL transport LAB
+on:
+  push:
+    branches:
+      - test/worker-recovery-03db-r2-pg18-20261213
+permissions:
+  contents: read
+jobs:
+  native-pg18:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Native TLS and read-only transport qualification
+        run: bash qualification/worker_03db_r2/run.sh
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: worker-03db-r2-native-evidence
+          path: evidence/
+          retention-days: 7
