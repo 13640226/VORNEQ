@@ -321,21 +321,31 @@ def export(owner, conversation_id):
     from apps.ai_core.file_intake import metadata
     include_feedback = feedback.enabled()
     result = None
-    # Reserve envelope overhead; per-record accounting uses the same JSON encoder
-    # and ASCII escaping as JsonResponse. No bytes are returned on refusal.
-    size = 1024
+    # Account for the exact default JsonResponse encoding (ASCII JSON,
+    # default separators). Avoid serializing the entire result a second time.
+    size = 0
     count = 0
+
+    def wire_size(value):
+        return len(json.dumps(value, cls=DjangoJSONEncoder, ensure_ascii=True))
 
     def append(key, data):
         nonlocal size, count
         count += 1
-        size += len(json.dumps(data, cls=DjangoJSONEncoder).encode("utf-8")) + 2
-        if count > MAX_EXPORT_ROWS or size > MAX_EXPORT_BYTES:
-            raise ExportTooLarge("synchronous export resource limit")
-        result.setdefault(key, []).append(data)
+        if count > MAX_EXPORT_ROWS:
+            raise ExportTooLarge("synchronous export row limit")
+        if key not in result:
+            # Add the optional empty array field, including its comma and space.
+            size += wire_size({key: []})
+            result[key] = []
+        size += wire_size(data) + (2 if result[key] else 0)
+        if size > MAX_EXPORT_BYTES:
+            raise ExportTooLarge("synchronous export byte limit")
+        result[key].append(data)
 
     with closing(repository.export_rows(owner, conversation_id,
-                                        include_feedback=include_feedback)) as rows:
+                                        include_feedback=include_feedback,
+                                        max_data_rows=MAX_EXPORT_ROWS)) as rows:
         for row in rows:
             kind = row["x_kind"]
             if kind == 0:
@@ -345,6 +355,9 @@ def export(owner, conversation_id):
                     "language": row["x_language"], "selected_model": row["x_selected_model"],
                     "created_at": row["x_created"].isoformat(), "messages": [],
                 }
+                size = wire_size(result)
+                if size > MAX_EXPORT_BYTES:
+                    raise ExportTooLarge("synchronous export byte limit")
             elif kind == 1 and result is not None:
                 message = SimpleNamespace(
                     id=row["x_id"], sequence=row["x_sequence"], role=row["x_role"],
@@ -371,8 +384,6 @@ def export(owner, conversation_id):
                 raise RuntimeError("invalid export row ordering")
     if result is None:
         raise ConversationNotFound("conversation not found")
-    if len(json.dumps(result, cls=DjangoJSONEncoder).encode("utf-8")) > MAX_EXPORT_BYTES:
-        raise ExportTooLarge("synchronous export resource limit")
     return result
 
 

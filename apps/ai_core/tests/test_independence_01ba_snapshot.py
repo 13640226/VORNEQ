@@ -65,12 +65,45 @@ class ExportContractTests(ExactEvidenceMixin, TestCase):
         owner, conv, _, _ = fixture()
         self.client.force_login(owner)
         url = reverse("ai_core:conversation-export", args=[conv.pk])
-        for setting, limit in (("MAX_EXPORT_ROWS", 1), ("MAX_EXPORT_BYTES", 1024)):
+        full_size = len(json.dumps(service.export(owner, conv.pk), cls=DjangoJSONEncoder).encode("utf-8"))
+        for setting, limit in (("MAX_EXPORT_ROWS", 1), ("MAX_EXPORT_BYTES", full_size-1)):
             with self.subTest(setting=setting), patch.object(service, setting, limit):
                 response = self.client.get(url)
                 self.assertEqual(response.status_code, 413)
                 self.assertEqual(response.json(), {"error":"export_too_large"})
                 self.assertNotIn("Content-Disposition", response)
+
+    def test_exact_wire_byte_boundary_and_header_only(self):
+        owner, conv, msg, att = fixture()
+        AIMessage.objects.filter(pk=msg.pk).update(content="سلام 🎵 e\u0301 \"quoted\"")
+        self.client.force_login(owner)
+        url = reverse("ai_core:conversation-export", args=[conv.pk])
+        for empty in (False, True):
+            if empty:
+                AIMessage.objects.filter(conversation=conv).delete()
+                AIConversationAttachment.objects.filter(conversation=conv).delete()
+                AIConversation.objects.filter(pk=conv.pk).update(message_count=0)
+            full = self.client.get(url)
+            self.assertEqual(full.status_code, 200)
+            exact = len(full.content)
+            with patch.object(service, "MAX_EXPORT_BYTES", exact):
+                reply = self.client.get(url)
+                self.assertEqual(reply.status_code, 200)
+                self.assertEqual(reply.content, full.content)
+            with patch.object(service, "MAX_EXPORT_BYTES", exact-1):
+                refused = self.client.get(url)
+                self.assertEqual(refused.status_code, 413)
+                self.assertNotIn("Content-Disposition", refused)
+
+    def test_sql_row_limit_includes_overflow_sentinel(self):
+        owner, conv, _, _ = fixture()
+        with patch.object(service, "MAX_EXPORT_ROWS", 1):
+            with CaptureQueriesContext(connection) as queries:
+                with self.assertRaises(service.ExportTooLarge):
+                    service.export(owner, conv.pk)
+        selects = [q["sql"] for q in queries if "SELECT" in q["sql"].upper()]
+        self.assertEqual(len(selects), 1)
+        self.assertRegex(selects[0].upper(), r"\bLIMIT\s+3\b")
 
     def test_foreign_records_never_included(self):
         owner, conv, _, _ = fixture()

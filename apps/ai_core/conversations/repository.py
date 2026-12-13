@@ -64,8 +64,11 @@ def count_live(owner):
     return _owned(owner).count()
 
 
-def export_rows(owner, conversation_id, *, include_feedback):
-    """One owner-scoped SQL statement, one MVCC snapshot, no pagination caps.
+def export_rows(owner, conversation_id, *, include_feedback, max_data_rows):
+    """One owner-scoped SQL statement and one MVCC snapshot.
+
+    Return at most the header, max_data_rows and one overflow sentinel row.
+    The caller must refuse rather than emit any partial export.
 
     The UNION branches are independent (no message x attachment multiplication).
     Explicitly typed nulls keep PostgreSQL and SQLite union column types aligned.
@@ -132,4 +135,5 @@ def export_rows(owner, conversation_id, *, include_feedback):
     })
     rows = conversations.union(messages, attachments, all=True).order_by(
         "x_kind", "x_sequence", "x_created", "x_id")
-    yield from rows.iterator(chunk_size=128)
+    # A SQL result bound limits transferred rows, not planner work or sort memory.
+    yield from rows[:max_data_rows + 2].iterator(chunk_size=128)
