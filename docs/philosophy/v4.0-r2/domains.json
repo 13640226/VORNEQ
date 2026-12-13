@@ -1,0 +1,432 @@
+[
+  {
+    "id": "DOM-01",
+    "domain": "Human dignity",
+    "principles": [
+      "PHIL-15",
+      "PHIL-24"
+    ],
+    "normative_clause": "Intrinsic dignity; protected clause",
+    "reference": "RTS-07,RTS-16",
+    "status": "DESIGN_MAPPING_ONLY"
+  },
+  {
+    "id": "DOM-02",
+    "domain": "Autonomy",
+    "principles": [
+      "PHIL-07",
+      "PHIL-15"
+    ],
+    "normative_clause": "Meaningful choice and opt-out",
+    "reference": "RTS-12,AIA-02",
+    "status": "DESIGN_MAPPING_ONLY"
+  },
+  {
+    "id": "DOM-03",
+    "domain": "Context not score",
+    "principles": [
+      "PHIL-06",
+      "PHIL-13"
+    ],
+    "normative_clause": "No global human trust score",
+    "reference": "CTL-PHIL-13",
+    "status": "DESIGN_MAPPING_ONLY"
+  },
+  {
+    "id": "DOM-04",
+    "domain": "Evidence not truth",
+    "principles": [
+      "PHIL-06",
+      "PHIL-11",
+      "PHIL-14"
+    ],
+    "normative_clause": "Claim-specific evidence, correction",
+    "reference": "AIA-03,AIA-04",
+    "status": "DESIGN_MAPPING_ONLY"
+  },
+  {
+    "id": "DOM-05",
+    "domain": "Portable identity",
+    "principles": [
+      "PHIL-03",
+      "PHIL-07",
+      "PHIL-16"
+    ],
+    "normative_clause": "Eligible data and identity portability",
+    "reference": "RTS-04",
+    "status": "DESIGN_MAPPING_ONLY"
+  },
+  {
+    "id": "DOM-06",
+    "domain": "Discovery not manipulative engagement",
+    "principles": [
+      "PHIL-05",
+      "PHIL-13",
+      "PHIL-15"
+    ],
+    "normative_clause": "Active search, no covert ranking",
+    "reference": "RTS-16,RTS-17",
+    "status": "DESIGN_MAPPING_ONLY"
+  },
+  {
+    "id": "DOM-07",
+    "domain": "Pluralism",
+    "principles": [
+      "PHIL-12",
+      "PHIL-15"
+    ],
+    "normative_clause": "Cultural and language participation",
+    "reference": "THR-23",
+    "status": "DESIGN_MAPPING_ONLY"
+  },
+  {
+    "id": "DOM-08",
+    "domain": "Domain independence",
+    "principles": [
+      "PHIL-01",
+      "PHIL-02"
+    ],
+    "normative_clause": "Domain ownership",
+    "reference": "CTL-PHIL-01",
+    "status": "DESIGN_MAPPING_ONLY"
+  },
+  {
+    "id": "DOM-09",
+    "domain": "Interoperability",
+    "principles": [
+      "PHIL-02",
+      "PHIL-18"
+    ],
+    "normative_clause": "Reviewed cross-app contracts",
+    "reference": "CTL-PHIL-18",
+    "status": "DESIGN_MAPPING_ONLY"
+  },
+  {
+    "id": "DOM-10",
+    "domain": "Identity not authorization",
+    "principles": [
+      "PHIL-04"
+    ],
+    "normative_clause": "Object-level permission separate",
+    "reference": "CTL-PHIL-04",
+    "status": "DESIGN_MAPPING_ONLY"
+  },
+  {
+    "id": "DOM-11",
+    "domain": "AI proposal not authorization",
+    "principles": [
+      "PHIL-08"
+    ],
+    "normative_clause": "Independent tool grants",
+    "reference": "AIA-01",
+    "status": "DESIGN_MAPPING_ONLY"
+  },
+  {
+    "id": "DOM-12",
+    "domain": "Critique correction appeal",
+    "principles": [
+      "PHIL-10",
+      "PHIL-14"
+    ],
+    "normative_clause": "Reasoned correction and appeal",
+    "reference": "RTS-03,RTS-07",
+    "status": "DESIGN_MAPPING_ONLY"
+  },
+  {
+    "id": "DOM-13",
+    "domain": "Privacy and purpose",
+    "principles": [
+      "PHIL-07",
+      "PHIL-16"
+    ],
+    "normative_clause": "Scope and retention",
+    "reference": "RTS-01,RTS-19",
+    "status": "DESIGN_MAPPING_ONLY"
+  },
+  {
+    "id": "DOM-14",
+    "domain": "Transparency",
+    "principles": [
+      "PHIL-10",
+      "PHIL-24"
+    ],
+    "normative_clause": "Decision reasons and amendment log",
+    "reference": "RTS-20",
+    "status": "DESIGN_MAPPING_ONLY"
+  },
+  {
+    "id": "DOM-15",
+    "domain": "Provider independence",
+    "principles": [
+      "PHIL-22"
+    ],
+    "normative_clause": "Substitution evidence",
+    "reference": "AIA-10",
+    "status": "DESIGN_MAPPING_ONLY"
+  },
+  {
+    "id": "DOM-16",
+    "domain": "Financial integrity",
+    "principles": [
+      "PHIL-04",
+      "PHIL-17",
+      "PHIL-19"
+    ],
+    "normative_clause": "Protected native admission",
+    "reference": "CTL-FIN-01",
+    "status": "DESIGN_MAPPING_ONLY"
+  },
+  {
+    "id": "DOM-17",
+    "domain": "Least privilege",
+    "principles": [
+      "PHIL-04",
+      "PHIL-18",
+      "PHIL-19"
+    ],
+    "normative_clause": "Bounded domain authorization",
+    "reference": "AIA-07",
+    "status": "DESIGN_MAPPING_ONLY"
+  },
+  {
+    "id": "DOM-18",
+    "domain": "Fail closed recovery",
+    "principles": [
+      "PHIL-17"
+    ],
+    "normative_clause": "Hold until qualified",
+    "reference": "CTL-PHIL-17",
+    "status": "DESIGN_MAPPING_ONLY"
+  },
+  {
+    "id": "DOM-19",
+    "domain": "Continuity",
+    "principles": [
+      "PHIL-20"
+    ],
+    "normative_clause": "Isolate unsafe paths",
+    "reference": "CTL-PHIL-20",
+    "status": "DESIGN_MAPPING_ONLY"
+  },
+  {
+    "id": "DOM-20",
+    "domain": "Reversibility",
+    "principles": [
+      "PHIL-21"
+    ],
+    "normative_clause": "Typed recovery and reconciliation",
+    "reference": "CTL-PHIL-21",
+    "status": "DESIGN_MAPPING_ONLY"
+  },
+  {
+    "id": "DOM-21",
+    "domain": "Knowledge/economic separation",
+    "principles": [
+      "PHIL-14",
+      "PHIL-23"
+    ],
+    "normative_clause": "No purchased epistemic authority",
+    "reference": "RTS-17",
+    "status": "DESIGN_MAPPING_ONLY"
+  },
+  {
+    "id": "DOM-22",
+    "domain": "Sustainability",
+    "principles": [
+      "PHIL-23"
+    ],
+    "normative_clause": "Resource and economic transparency",
+    "reference": "Doc06",
+    "status": "DESIGN_MAPPING_ONLY"
+  },
+  {
+    "id": "DOM-23",
+    "domain": "Future generations",
+    "principles": [
+      "PHIL-23"
+    ],
+    "normative_clause": "Maintainability and fair burdens",
+    "reference": "Doc06",
+    "status": "DESIGN_MAPPING_ONLY"
+  },
+  {
+    "id": "DOM-24",
+    "domain": "Philosophy revision",
+    "principles": [
+      "PHIL-10",
+      "PHIL-24"
+    ],
+    "normative_clause": "Versioned critical review",
+    "reference": "Doc02,Doc07",
+    "status": "DESIGN_MAPPING_ONLY"
+  },
+  {
+    "id": "DOM-25",
+    "domain": "Creative autonomy",
+    "principles": [
+      "PHIL-07",
+      "PHIL-15"
+    ],
+    "normative_clause": "Non-destructive creative control",
+    "reference": "Doc06",
+    "status": "DESIGN_MAPPING_ONLY"
+  },
+  {
+    "id": "DOM-26",
+    "domain": "IP",
+    "principles": [
+      "PHIL-07",
+      "PHIL-16"
+    ],
+    "normative_clause": "Rights and license handling",
+    "reference": "RTS-13",
+    "status": "DESIGN_MAPPING_ONLY"
+  },
+  {
+    "id": "DOM-27",
+    "domain": "Accessibility",
+    "principles": [
+      "PHIL-15"
+    ],
+    "normative_clause": "Accessible interfaces",
+    "reference": "RTS-14",
+    "status": "DESIGN_MAPPING_ONLY"
+  },
+  {
+    "id": "DOM-28",
+    "domain": "Technological sovereignty",
+    "principles": [
+      "PHIL-22"
+    ],
+    "normative_clause": "Controlled replaceable dependencies",
+    "reference": "Doc06",
+    "status": "DESIGN_MAPPING_ONLY"
+  },
+  {
+    "id": "DOM-29",
+    "domain": "Education and empowerment",
+    "principles": [
+      "PHIL-03",
+      "PHIL-08",
+      "PHIL-15"
+    ],
+    "normative_clause": "Learning and assistance without coercion",
+    "reference": "Doc01,Doc03",
+    "status": "DESIGN_MAPPING_ONLY"
+  },
+  {
+    "id": "DOM-30",
+    "domain": "Limit power",
+    "principles": [
+      "PHIL-24"
+    ],
+    "normative_clause": "Scope, conflicts, review",
+    "reference": "Doc02",
+    "status": "DESIGN_MAPPING_ONLY"
+  },
+  {
+    "id": "DOM-31",
+    "domain": "Human-AI cooperation",
+    "principles": [
+      "PHIL-08"
+    ],
+    "normative_clause": "AI as scoped capability",
+    "reference": "AIA-01,AIA-02",
+    "status": "DESIGN_MAPPING_ONLY"
+  },
+  {
+    "id": "DOM-32",
+    "domain": "Historical evidence correction",
+    "principles": [
+      "PHIL-10",
+      "PHIL-14",
+      "PHIL-21"
+    ],
+    "normative_clause": "Versioned corrections and reconciliation",
+    "reference": "CTL-PHIL-21",
+    "status": "DESIGN_MAPPING_ONLY"
+  },
+  {
+    "id": "DOM-33",
+    "domain": "Financial authority independence",
+    "principles": [
+      "PHIL-04",
+      "PHIL-17"
+    ],
+    "normative_clause": "No AI-issued grants",
+    "reference": "AIA-08,CTL-FIN-01",
+    "status": "DESIGN_MAPPING_ONLY"
+  },
+  {
+    "id": "DOM-34",
+    "domain": "Technology choice",
+    "principles": [
+      "PHIL-07",
+      "PHIL-22"
+    ],
+    "normative_clause": "Documented alternatives and exits",
+    "reference": "Doc06",
+    "status": "DESIGN_MAPPING_ONLY"
+  },
+  {
+    "id": "DOM-35",
+    "domain": "Children and vulnerable users",
+    "principles": [
+      "PHIL-15"
+    ],
+    "normative_clause": "Proportionate safety and accessible review",
+    "reference": "Doc02,Doc05",
+    "status": "DESIGN_MAPPING_ONLY"
+  },
+  {
+    "id": "DOM-36",
+    "domain": "Responsibility by authority",
+    "principles": [
+      "PHIL-19",
+      "PHIL-24"
+    ],
+    "normative_clause": "Risk-based oversight",
+    "reference": "Doc02",
+    "status": "DESIGN_MAPPING_ONLY"
+  },
+  {
+    "id": "DOM-37",
+    "domain": "Subsidiarity",
+    "principles": [
+      "PHIL-18"
+    ],
+    "normative_clause": "Lowest competent domain",
+    "reference": "CTL-PHIL-18",
+    "status": "DESIGN_MAPPING_ONLY"
+  },
+  {
+    "id": "DOM-38",
+    "domain": "Proportionality",
+    "principles": [
+      "PHIL-19"
+    ],
+    "normative_clause": "Threat-based safeguards",
+    "reference": "CTL-PHIL-19",
+    "status": "DESIGN_MAPPING_ONLY"
+  },
+  {
+    "id": "DOM-39",
+    "domain": "Graceful degradation",
+    "principles": [
+      "PHIL-20"
+    ],
+    "normative_clause": "Safe containment",
+    "reference": "CTL-PHIL-20",
+    "status": "DESIGN_MAPPING_ONLY"
+  },
+  {
+    "id": "DOM-40",
+    "domain": "Mission drift",
+    "principles": [
+      "PHIL-24"
+    ],
+    "normative_clause": "Amendment and mission review",
+    "reference": "THR-15",
+    "status": "DESIGN_MAPPING_ONLY"
+  }
+]
