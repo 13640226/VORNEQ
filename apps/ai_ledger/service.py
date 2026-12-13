@@ -22,6 +22,7 @@ from dataclasses import dataclass
 from datetime import datetime, time as dt_time, timezone as dt_timezone
 
 from django.conf import settings
+from django.core.exceptions import ImproperlyConfigured
 from django.db import connections, transaction
 from django.db.models import Count, F, Q, Sum
 from django.utils import timezone
@@ -29,7 +30,7 @@ from django.utils import timezone
 from apps.ai_core.engine.budget import BudgetExceeded
 from apps.ai_ledger.production_pilot import read_pilot
 
-from apps.ai_ledger.router import LEDGER_ALIAS  # noqa: E402  (ADR-022: mode-dependent)
+from apps.ai_ledger.router import checked_alias, LEDGER_ALIAS  # noqa: E402  (ADR-022: mode-dependent)
 INPUT_OVERHEAD_TOKENS = 2000     # message framing + structured-output schema (conservative)
 SAFETY_FACTOR_NUM, SAFETY_FACTOR_DEN = 5, 4   # x1.25 on the worst-case estimate
 MAX_TOTAL_MICRO = 9_223_372_036_854_775_807  # PostgreSQL bigint bound; no fixed business spend cap
@@ -321,6 +322,13 @@ def reserve_with_config(config: LedgerConfig, *, environment, service_id, git_sh
                         input_bytes, max_output_tokens, staging_daily=None, image_only=False,
                         reservation_id=None, pilot_payload_sha256=None, on_reserved=None) -> Reservation:
     from apps.ai_ledger.models import BudgetAccount, BudgetReservation, ExternalUsageRecord
+
+    # Deny new reservations before any DB access. Do not reroute or block
+    # settlement/reconciliation of existing reservations on the established alias.
+    try:
+        checked_alias(LEDGER_ALIAS)
+    except ImproperlyConfigured as exc:
+        raise LedgerUnavailable("ledger routing not qualified") from exc
 
     if not _approved_client(config, environment, service_id, git_sha):
         raise LedgerUnavailable("runtime is not an approved ledger client")
