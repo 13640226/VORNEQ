@@ -1,0 +1,78 @@
+{
+ "stage": "D12-Q01-FIX-02C-PG16DEV03",
+ "label": "DEVELOPMENT_ONLY_PG16",
+ "not_a_qualification": true,
+ "utc": "2026-12-10T01:30:41Z",
+ "target_sha": "0fd253b85fd2daecc363d29bbff026b4c14be316",
+ "target_tree": "a19c5559f823388a0f7761c94cc8387547feb580",
+ "target_source_modified": false,
+ "previous_evidence_preserved": {
+  "PG16DEV01.zip": "1bcbf1429ef2766280fcfce96cda1a0c900beb359d219e6cf220d8055fd17fb6",
+  "PG16DEV02.zip": "453828ff0e437cc5700e3ac2fe9e446470260a1404fc54b1dab198d8461cdb78"
+ },
+ "runtime": {
+  "python": "3.14.3",
+  "django": "5.2.19",
+  "postgres": "PostgreSQL 16.15 (Ubuntu 16.15-0ubuntu0.24.04.1) on x86_64-pc-linux-gnu, compiled by gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0, 64-bit"
+ },
+ "source_sha256": {
+  "m1_adapter.py": "9bfc81eb4143188e009a0f695dceb82293c2c4a0ec3aeb838d4c514e1b8e6cc9",
+  "lab_run.py": "12dd7151dc084d4d11437e09e00d809d282db304d076940ccc40b194fe225931",
+  "lab_guard_v3.sql": "20f0664a319843b4b1e7b6c07942da90a71c903c60d5f207aaf7d2e12c915b09"
+ },
+ "archive_script_v2_sha256": "98bb44e93a8fb6fb8aacdb9c9a581ee1a666b28ef271f9a394e58fc5efaebb8b",
+ "archive_script_verify_only_on_laptop": {
+  "PG16DEV01": "14/14 PASS",
+  "PG16DEV02": "14/14 PASS",
+  "written": "nothing"
+ },
+ "scenarios": {
+  "pass": 118,
+  "fail": 0,
+  "by_prefix": {
+   "R1": 13,
+   "R2": 23,
+   "C8A": 9,
+   "R3": 18,
+   "C7": 3,
+   "V3": 3,
+   "ROLEPATH": 17,
+   "FORGE": 11,
+   "DETECTOR": 5,
+   "RACE": 6,
+   "FAILCLOSED": 10
+  },
+  "not_scored": [
+   "V3_GUARD_TEMPLATE",
+   "ADMIN_THREAT_forged_completion_by_db_administrator",
+   "C8B_transaction_timeout"
+  ]
+ },
+ "findings": {
+  "ADMIN_THREAT": [
+   "AUTHORIZED_FINAL_92",
+   "SYNTHETIC_BOUND_COMPLETION"
+  ],
+  "ADMIN_THREAT_meaning": "DB administrator can forge an accepted completion; DB-internal receipts insufficient while admin is in the threat model",
+  "owner_change_acl_merge": "ALTER SCHEMA/DATABASE OWNER merges the previous grants into the owner entry; reverting ownership does not restore grants (observed, harness corrected)",
+  "detector_search_path": "pg_get_constraintdef/indexdef output depends on search_path; detector and reference must use the same search_path (observed, fixed)",
+  "owner_local_proof": "public key fingerprint verified; signed message format of the historical local proof not reproducible -> not independent evidence"
+ },
+ "open": {
+  "pg18_7": "BLOCKED (apt.postgresql.org 403 in this environment, re-checked)",
+  "C8B": "NOT_EXECUTED",
+  "real_owner_grant": "PLAN ONLY (GRANT_WITNESS_PLAN.md)",
+  "external_witness": "OWNER DECISION",
+  "render_role_capabilities": "NOT_VERIFIED",
+  "real_network_partition_at_commit": "NOT_EXECUTED"
+ },
+ "status": {
+  "FIX02C": "HOLD_PG18_7_QUALIFICATION_REQUIRED",
+  "TRUST_BOUNDARY": "EVIDENCE_DERIVED_ROLE_PATHS_DEV",
+  "AUDIT_ACL": "LAB_GUARD_V3_DEMONSTRATED_LIVE_UNCHANGED",
+  "ADMIN_THREAT": "OPEN",
+  "G01": "HOLD",
+  "DEPLOY_GO": "NO",
+  "LIVE_RELEASE_HOLD": "PRESERVED"
+ }
+}

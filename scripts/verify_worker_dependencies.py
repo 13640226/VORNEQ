@@ -40,7 +40,7 @@ def verify():
     from apps.ai_core.image_generation.providers import verify_openai_sdk_import
     verify_openai_sdk_import()
     import django
-    if django.get_version() != "5.2.19":
+    if django.get_version() != "5.2.20":
         raise SystemExit("WORKER_DJANGO_VERSION_MISMATCH")
     print("WORKER_DEPENDENCY_PARITY_PASS packages=" + str(len(pins)))
 

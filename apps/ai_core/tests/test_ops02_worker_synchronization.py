@@ -218,7 +218,7 @@ class WorkerDependencyTests(SimpleTestCase):
         self.assertIn("httpx2", pins)
         self.assertIn("openai", pins)
         with (patch.object(w.sys, "version_info", (3, 14, 3)),
-              patch.object(w.django, "get_version", return_value="5.2.19"),
+              patch.object(w.django, "get_version", return_value="5.2.20"),
               patch.object(w, "version", side_effect=pins.__getitem__)):
             w.check_dependencies()
             pins["httpx2"] = "0.0.0"
@@ -226,6 +226,14 @@ class WorkerDependencyTests(SimpleTestCase):
             with self.assertRaisesMessage(CommandError, "IMAGE_WORKER_DEPENDENCY_DRIFT"):
                 w.check_dependencies()
         with patch.object(w.sys, "version_info", (3, 12, 10)):
+            with self.assertRaisesMessage(CommandError, "IMAGE_WORKER_RUNTIME_VERSION_MISMATCH"):
+                w.check_dependencies()
+
+
+    def test_old_django_runtime_is_rejected(self):
+        # A vulnerable runtime must remain refused even if the Python version matches.
+        with (patch.object(w.sys, "version_info", (3, 14, 3)),
+              patch.object(w.django, "get_version", return_value="5.2.19")):
             with self.assertRaisesMessage(CommandError, "IMAGE_WORKER_RUNTIME_VERSION_MISMATCH"):
                 w.check_dependencies()
 

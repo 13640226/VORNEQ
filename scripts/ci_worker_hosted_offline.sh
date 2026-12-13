@@ -34,6 +34,8 @@ python -m venv /tmp/hosted-venv
 /tmp/hosted-venv/bin/python -m pip check
 cd /src
 if [ "$phase" = unit ]; then
-    exec /tmp/hosted-venv/bin/python -m unittest config.tests.test_worker_external_anchor_lab -v
+    /tmp/hosted-venv/bin/python -m unittest config.tests.test_worker_external_anchor_lab -v
+    VORNEQ_ENV=development VORNEQ_QUARANTINE_CI_DB_TEST_MODE=DISPOSABLE_DJANGO_TEST_ONLY \
+        exec /tmp/hosted-venv/bin/python -m unittest config.tests.test_worker_recovery_03a_native_lab -v
 fi
 exec /tmp/hosted-venv/bin/python -m "$module" "$phase"

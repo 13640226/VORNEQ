@@ -5,11 +5,12 @@ database. They unapply ai_core to zero, exercise the runner and restore the
 schema afterwards. No Render, Production or provider access.
 """
 import io
+import os
 from unittest import mock, skipUnless
 
 from django.core.management import call_command
 from django.core.management.base import CommandError
-from django.db import connection
+from django.db import connection, transaction
 from django.test import SimpleTestCase, TransactionTestCase
 
 from apps.core import c02_stage_c_runner as runner
@@ -264,11 +265,91 @@ class LabAuthorizationTests(SimpleTestCase):
                 runner.authorize(*args)
 
 
+def _fixture_migration_autovacuum(value):
+    """Only the disposable Django test history table; preserve its exact option."""
+    cfg = connection.settings_dict
+    if (connection.vendor != "postgresql" or connection.alias != "default"
+            or cfg["NAME"] != "test_vorneq"
+            or cfg["HOST"] not in ("postgres", "127.0.0.1", "localhost", "::1")
+            or os.environ.get("VORNEQ_ENV") != "development"
+            or os.environ.get("RENDER") or os.environ.get("RENDER_SERVICE_ID")
+            or connection.in_atomic_block):
+        raise RuntimeError("C02 fixture requires an isolated disposable test database")
+    statements = {
+        None: "ALTER TABLE public.django_migrations RESET (autovacuum_enabled)",
+        "true": "ALTER TABLE public.django_migrations SET (autovacuum_enabled = true)",
+        "false": "ALTER TABLE public.django_migrations SET (autovacuum_enabled = false)",
+    }
+    if value not in statements:
+        raise ValueError("invalid autovacuum fixture value")
+    with transaction.atomic(using=connection.alias):
+        with connection.cursor() as cur:
+            cur.execute("SET LOCAL lock_timeout = '10s'")
+            cur.execute("SET LOCAL statement_timeout = '20s'")
+            cur.execute("""
+                SELECT current_database(), session_user, current_user,
+                       pg_is_in_recovery(),
+                       to_regclass('django_migrations') = to_regclass('public.django_migrations')
+            """)
+            db, login, role, replica, same_table = cur.fetchone()
+            if (db != "test_vorneq" or login != cfg["USER"] or role != login
+                    or replica or same_table is not True):
+                raise RuntimeError("C02 fixture database/session identity mismatch")
+            # Serialize setup with an already active maintenance worker.
+            # This bounded wait is fixture-only: the runner's NOWAIT stays intact.
+            cur.execute("LOCK TABLE public.django_migrations IN SHARE UPDATE EXCLUSIVE MODE")
+            cur.execute("""
+                SELECT option_value
+                FROM pg_class c
+                CROSS JOIN LATERAL pg_options_to_table(c.reloptions)
+                WHERE c.oid = 'public.django_migrations'::regclass
+                    AND option_name = 'autovacuum_enabled'
+            """)
+            row = cur.fetchone()
+            previous = row[0] if row else None
+            if previous not in statements:
+                raise RuntimeError("unexpected autovacuum option")
+            cur.execute(statements[value])
+            return previous
+
+
+@skipUnless(connection.vendor == "postgresql", "requires PostgreSQL")
+class StageCRunnerFixtureTests(TransactionTestCase):
+    databases = {"default"}
+
+    def test_scoped_option_roundtrip_and_global_setting_unchanged(self):
+        original = _fixture_migration_autovacuum(None)
+        self.addCleanup(_fixture_migration_autovacuum, original)
+        with connection.cursor() as cur:
+            cur.execute("SHOW autovacuum")
+            global_before = cur.fetchone()[0]
+        for prior in (None, "true", "false"):
+            with self.subTest(prior=prior):
+                _fixture_migration_autovacuum(prior)
+                previous = _fixture_migration_autovacuum("false")
+                self.assertEqual(previous, prior)
+                self.assertEqual(_fixture_migration_autovacuum(previous), "false")
+                self.assertEqual(_fixture_migration_autovacuum(prior), prior)
+        with connection.cursor() as cur:
+            cur.execute("SHOW autovacuum")
+            self.assertEqual(cur.fetchone()[0], global_before)
+
+    def test_non_development_fixture_denied_before_sql(self):
+        with mock.patch.dict(os.environ, {"VORNEQ_ENV": "production"}):
+            with mock.patch.object(connection, "cursor") as cursor:
+                with self.assertRaisesRegex(RuntimeError, "isolated disposable"):
+                    _fixture_migration_autovacuum("false")
+                cursor.assert_not_called()
+
+
 @skipUnless(connection.vendor == "postgresql", "requires PostgreSQL")
 class StageCRunnerPostgresTests(TransactionTestCase):
     databases = {"default"}
 
     def setUp(self):
+        previous = _fixture_migration_autovacuum("false")
+        # LIFO cleanup: restore schema first, then the original table reloption.
+        self.addCleanup(_fixture_migration_autovacuum, previous)
         call_command("migrate", "ai_core", "zero", verbosity=0)
         self.addCleanup(call_command, "migrate", "ai_core", verbosity=0)
         settings = connection.settings_dict

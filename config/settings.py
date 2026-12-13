@@ -108,6 +108,7 @@ INSTALLED_APPS = [
     "apps.search.apps.SearchConfig",
     "apps.ai_core.apps.AICoreConfig",
     "apps.ai_ledger.apps.AILedgerConfig",
+    "apps.music_studio.apps.MusicStudioConfig",
     "apps.memory.apps.MemoryConfig",
 ]
 
@@ -475,8 +476,7 @@ VORNEQ_AI_CHAT_RECOVERY_PRODUCTION_ENABLED = (
 )
 # Shared prepaid budget ledger (one authority for Staging AND Production).
 # Disabled unless explicitly configured; never inferred from other flags.
-# WP-02 / ADR-022: "shared" = separate shared ledger DB (default, unchanged);
-# "local" = ledger tables in this environment's application DB ("default").
+# WP-02 / ADR-022: local mode is a draft LAB candidate only; shared remains the default.
 VORNEQ_AI_LEDGER_MODE = os.environ.get("VORNEQ_AI_LEDGER_MODE", "shared")
 if VORNEQ_AI_LEDGER_MODE not in ("shared", "local"):
     raise ImproperlyConfigured("VORNEQ_AI_LEDGER_MODE must be 'shared' or 'local'.")
@@ -558,6 +558,8 @@ VORNEQ_AI_CONTEXT_MAX_CHARS = 3000
 # (apps/memory/flags.py). Schema memory.0001 must exist before enabling. No flag
 # authorizes a paid provider; the embedding provider is mock-only.
 VORNEQ_MEMORY_ENABLED = os.environ.get("VORNEQ_MEMORY_ENABLED", "") == "true"
+# MUSIC-STUDIO-01: default OFF; no URL is exposed yet.
+VORNEQ_MUSIC_STUDIO_ENABLED = env_bool("VORNEQ_MUSIC_STUDIO_ENABLED", False)
 VORNEQ_MEMORY_RETRIEVAL_ENABLED = os.environ.get("VORNEQ_MEMORY_RETRIEVAL_ENABLED", "") == "true"
 VORNEQ_MEMORY_CONTEXT_ENABLED = os.environ.get("VORNEQ_MEMORY_CONTEXT_ENABLED", "") == "true"
 VORNEQ_MEMORY_AUTO_CAPTURE_ENABLED = False  # reserved; not implemented

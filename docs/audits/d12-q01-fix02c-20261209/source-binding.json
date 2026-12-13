@@ -1,0 +1,50 @@
+{
+  "baseline": "26de49423cdb021c125f121661d384711b154273",
+  "c02_runner_blob": "3e5396c91205bb71b059169a9bfab51e36b347bc",
+  "candidate": "d21a8f45da6ce61305764ffb4c2930b3c14482a7",
+  "migrations": [
+    {
+      "baseline_candidate_match": true,
+      "git_blob_sha1": "e35074699167ad4592a45ab9a4aabe8c13a31044",
+      "path": "apps/ai_core/migrations/0007_image_job_lease_recovery.py",
+      "sha256": "14b025807e00feeb23dac6f3b2c4dd54336847f3f217167a2946ccf8082ec4c9",
+      "size": 3522
+    },
+    {
+      "baseline_candidate_match": true,
+      "git_blob_sha1": "5546f1a286b3b0405c3341210e889d3f11106f4a",
+      "path": "apps/ai_core/migrations/0008_conversation_selected_model.py",
+      "sha256": "761dd323f0bb1390b9897b05e0ebe8811c02d42d1645a5505998c31cd193ca8a",
+      "size": 780
+    },
+    {
+      "baseline_candidate_match": true,
+      "git_blob_sha1": "24942d11ac16099b7a3b4ea7b4023518bd7dba61",
+      "path": "apps/ai_core/migrations/0009_conversation_attachment.py",
+      "sha256": "3fca5bb9a558769f6e1b7bf1d1b115fcb273ccbf3f944d4129513fac90af61ed",
+      "size": 1537
+    },
+    {
+      "baseline_candidate_match": true,
+      "git_blob_sha1": "87430e62370394e337693ecb54afa2998a0733a7",
+      "path": "apps/memory/migrations/0001_initial.py",
+      "sha256": "5809f269e534598b352ad7ba2558842dc78ac279581d6db8598681b030c414e4",
+      "size": 5150
+    },
+    {
+      "baseline_candidate_match": true,
+      "git_blob_sha1": "571f69cacc98ddc1788e6a88576890cb2b48ffd2",
+      "path": "apps/music_studio/migrations/0001_initial.py",
+      "sha256": "0f90de496b0483ea58b3282c0f45c7ca6ab7b0a35399768502cef24df6591dc2",
+      "size": 5675
+    },
+    {
+      "baseline_candidate_match": true,
+      "git_blob_sha1": "129d905e6878a415e2ea532ec1b963abf795c5f7",
+      "path": "apps/music_studio/migrations/0002_immutable_versions.py",
+      "sha256": "2cd9ba75fbbdb2d667480dd8f77be1dd6c878613585a29da945650ec504b4160",
+      "size": 1988
+    }
+  ],
+  "ordered_executor_plan": "NOT_EXECUTED; list order is not a measured executor plan"
+}

@@ -10,8 +10,8 @@
 <link rel="stylesheet" href="{% static 'css/phase-c-chat.css' %}">
 <link rel="stylesheet" href="{% static 'css/voice/mic-button.css' %}">
 {% endblock %}
-{% block sidebar_items %}{% include "shell/_workspace_sidebar.html" with chat_active=True phase_c_chat_enabled=True image_studio_enabled=chat_image_studio_enabled %}{% endblock %}
-{% block bottomnav_items %}{% include "shell/_workspace_bottomnav.html" with chat_active=True phase_c_chat_enabled=True %}{% endblock %}
+{% block sidebar_items %}{% include "shell/_workspace_sidebar.html" with chat_active=True %}{% endblock %}
+{% block bottomnav_items %}{% include "shell/_workspace_bottomnav.html" with chat_active=True %}{% endblock %}
 {% block content %}
 {% include "home/v8/_icons.html" %}
 <div class="vq-chat-shell{% if chat_conversations_enabled %} vq-chat-shell--history{% endif %}">

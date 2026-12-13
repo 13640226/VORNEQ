@@ -8,7 +8,7 @@ registry.register(
         slug="documents",
         label=_("Documents"),
         url_name="documents:list",
-        order=30,
+        order=29,
         show_in_primary_nav=True,
         requires_authentication=True,
         active_namespaces=("documents",),

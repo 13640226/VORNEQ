@@ -2996,3 +2996,66 @@ msgstr "Kreativität"
 #: templates/home/v10
 msgid "Workspace and marketplace"
 msgstr "Arbeitsbereich und Marktplatz"
+
+#: templates/home/v10/_music_foundation.html
+msgid "Creative workspace"
+msgstr "Kreativer Arbeitsbereich"
+
+#: templates/home/v10/_music_foundation.html
+msgid "Engine foundation"
+msgstr "Technische Grundlage"
+
+#: templates/home/v10/_music_foundation.html
+msgid "A precise foundation for digital composition."
+msgstr "Eine präzise Grundlage für digitale Komposition."
+
+#: templates/home/v10/_music_foundation.html
+msgid "Illustrative score preview"
+msgstr "Schematische Partiturvorschau"
+
+#: templates/home/v10/_music_foundation.html
+msgid "Exact musical timing"
+msgstr "Exakte musikalische Zeitwerte"
+
+#: templates/home/v10/_music_foundation.html
+msgid "Microtonal pitch"
+msgstr "Mikrotonale Tonhöhen"
+
+#: templates/home/v10/_music_foundation.html
+msgid "Score and MIDI contracts"
+msgstr "Partitur- und MIDI-Verträge"
+
+#: templates/home/v10/_music_foundation.html
+msgid "Arrangement and versioning"
+msgstr "Arrangement und Versionierung"
+
+#: templates/home/v10/_music_foundation.html
+msgid "Core engine integrated. Interactive music studio, playback and file intake are not available."
+msgstr "Kernmodul integriert. Interaktives Musikstudio, Wiedergabe und Dateiimport sind nicht verfügbar."
+
+#: templates/home/v10/_hero.html templates/home/v10/_apps.html
+msgid "Research. Discover. Create."
+msgstr "Recherchieren. Entdecken. Erschaffen."
+
+#: templates/home/v10/_hero.html templates/home/v10/_apps.html
+msgid "One intelligent workspace for knowledge, creativity and your work."
+msgstr "Ein intelligenter Arbeitsbereich für Wissen, Kreativität und Ihre Arbeit."
+
+#: templates/home/v10/_hero.html templates/home/v10/_apps.html
+msgid "Conversation history"
+msgstr "Gesprächsverlauf"
+
+#: templates/home/v10/_hero.html templates/home/v10/_apps.html
+msgid "Restricted"
+msgstr "Eingeschränkt"
+
+#: templates/home/v10/_music_foundation.html
+msgid "Private music projects, immutable score versions and export contracts"
+msgstr "Private Musikprojekte, unveränderliche Partiturversionen und Exportverträge"
+
+#: templates/home/v10/_music_foundation.html
+msgid "MIDI, MusicXML and native score export are service foundations, not interactive tools."
+msgstr "MIDI-, MusicXML- und native Partiturexporte sind Dienstgrundlagen, keine interaktiven Werkzeuge."
+
+msgid "Search retrieves existing records; it does not generate an AI answer."
+msgstr "Die Suche findet vorhandene Einträge; sie erzeugt keine KI-Antwort."
