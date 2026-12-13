@@ -131,10 +131,20 @@ def _recent_work_for(user, limit=3):
 def home(request):
     """Product-first workspace (V6-02): Search composer, gated AI links, own recent work."""
     from apps.ai_core.presentation import navigation_context
+    from apps.platform_shell.presentation.snapshot import get_snapshot
+    from config.index_composition import compose_index
+
     navigation = navigation_context(request)
+    groups, core_foundation, studio_foundation = compose_index(
+        get_snapshot(request), navigation,
+        authenticated=request.user.is_authenticated is True,
+    )
     recent_documents, recent_notes = _recent_work_for(request.user)
     return render(request, "index.html", {
         **navigation,
+        "index_groups": groups,
+        "index_core_foundation": core_foundation,
+        "index_studio_foundation": studio_foundation,
         "recent_documents": recent_documents,
         "recent_notes": recent_notes,
     })

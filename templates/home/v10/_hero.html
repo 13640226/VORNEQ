@@ -11,7 +11,7 @@
 
   <form class="vq-ix10-composer" method="get" action="{% url 'search_page' %}" role="search"
         aria-label="{% trans 'Search across VORNEQ' %}" data-vq-composer>
-    <label class="vq-visually-hidden" for="vq-ix-question">{% trans "Search across VORNEQ" %}</label>
+    <label class="vq-ix10-search-label" for="vq-ix-question">{% trans "Search across VORNEQ" %}</label>
     <div class="vq-ix10-composer__field">
       <svg class="vq-icon vq-ix10-composer__glyph" aria-hidden="true" focusable="false"><use href="#vq-i-search"></use></svg>
       <textarea id="vq-ix-question" class="vq-ix10-composer__input" name="q" rows="2" maxlength="200" required
@@ -31,6 +31,16 @@
       </div>
     </div>
   </form>
+
+  <p class="vq-ix10-note" id="vq-ix-search-limitation">
+    <strong>{% trans "Search retrieves existing records; it does not generate an AI answer." %}</strong>
+    {% if phase_c_chat_enabled %}
+      {% trans "This box opens Search. AI chat is a separate page; its answers are drafts whose source quotes are checked, not verified facts. Do not enter personal or confidential data." %}
+    {% else %}
+      {% trans "Your text opens the Search page. AI answers are not enabled yet. Do not enter personal or confidential data." %}
+    {% endif %}
+    <span class="vq-visually-hidden">{% trans "Ctrl + Enter to search" %}</span>
+  </p>
 
   <div class="vq-ix10-assist">
     {% if phase_c_chat_enabled %}
@@ -56,14 +66,4 @@
       <button class="vq-ix10-chip" type="button" data-vq-example data-vq-prompt="{% trans 'Digital products' %}">{% trans "Digital products" %}</button>
     </div>
   </div>
-
-  <p class="vq-ix10-note" id="vq-ix-search-limitation">
-    {% if phase_c_chat_enabled %}
-      {% trans "This box opens Search. AI chat is a separate page; its answers are drafts whose source quotes are checked, not verified facts. Do not enter personal or confidential data." %}
-    {% else %}
-      {% trans "Your text opens the Search page. AI answers are not enabled yet. Do not enter personal or confidential data." %}
-    {% endif %}
-    {% trans "Search retrieves existing records; it does not generate an AI answer." %}
-    <span class="vq-visually-hidden">{% trans "Ctrl + Enter to search" %}</span>
-  </p>
 </section>

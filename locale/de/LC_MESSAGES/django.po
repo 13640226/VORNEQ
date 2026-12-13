@@ -3122,7 +3122,7 @@ msgid "Meter"
 msgstr "Taktart"
 
 msgid "Music Studio"
-msgstr "Music Studio"
+msgstr "Musikstudio"
 
 msgid "Music Studio — VORNEQ"
 msgstr "Music Studio — VORNEQ"
@@ -3280,3 +3280,163 @@ msgstr "Diese Partitur ist zu groß, um sie hier zu öffnen"
 
 msgid "It exceeds the memory budget of a single music job on this server. Nothing was changed."
 msgstr "Sie überschreitet das Speicherbudget eines einzelnen Musikauftrags auf diesem Server. Es wurde nichts geändert."
+
+
+#: config/index_composition.py
+msgid "Financial Intelligence"
+msgstr "Finanzanalyse"
+
+
+#: config/index_composition.py
+msgid "Financial Intelligence Studio"
+msgstr "Studio für Finanzanalyse"
+
+
+#: config/index_composition.py
+msgid "Synthetic research, strategy testing and reproducible evidence. No live trading."
+msgstr "Synthetische Forschung, Strategietests und reproduzierbare Nachweise. Kein Live-Handel."
+
+
+#: config/index_composition.py
+msgid "Laboratory only"
+msgstr "Nur Labor"
+
+
+#: templates/financial_research/_dashboard_preview.html
+msgid "Financial research dashboard preview"
+msgstr "Vorschau des Finanzforschungs-Dashboards"
+
+
+#: templates/financial_research/_dashboard_preview.html
+msgid "Design preview only — no execution or market connection."
+msgstr "Nur Designvorschau — keine Ausführung und keine Marktverbindung."
+
+
+#: templates/financial_research/_dashboard_preview.html
+msgid "Synthetic example, not a market quotation."
+msgstr "Synthetisches Beispiel, kein Marktkurs."
+
+
+#: templates/financial_research/_dashboard_preview.html
+msgid "Research specification preview"
+msgstr "Vorschau der Forschungsspezifikation"
+
+
+#: templates/financial_research/_dashboard_preview.html
+msgid "Synthetic scenario"
+msgstr "Synthetisches Szenario"
+
+
+#: templates/financial_research/_dashboard_preview.html
+msgid "Illustrative capital (USD)"
+msgstr "Beispielkapital (USD)"
+
+
+#: templates/financial_research/_dashboard_preview.html
+msgid "Round-trip example cost (USD)"
+msgstr "Beispielkosten für Hin- und Rücktransaktion (USD)"
+
+
+#: templates/financial_research/_dashboard_preview.html
+msgid "Fixed example strategy"
+msgstr "Feste Beispielstrategie"
+
+
+#: templates/financial_research/_dashboard_preview.html
+msgid "Illustrative price series"
+msgstr "Beispiel-Kursreihe"
+
+
+#: templates/financial_research/_dashboard_preview.html
+msgid "Illustrative result, not a verified run."
+msgstr "Beispielergebnis, kein verifizierter Lauf."
+
+
+#: templates/financial_research/_dashboard_preview.html
+msgid "Expected net result (USD)"
+msgstr "Erwartetes Nettoergebnis (USD)"
+
+
+#: templates/financial_research/_dashboard_preview.html
+msgid "Evidence and validity preview"
+msgstr "Vorschau der Nachweise und Validität"
+
+
+#: templates/financial_research/_dashboard_preview.html
+msgid "Not evaluated in this preview."
+msgstr "In dieser Vorschau nicht geprüft."
+
+
+#: templates/financial_research/_dashboard_preview.html
+msgid "Statistical qualification unavailable."
+msgstr "Statistische Qualifizierung nicht verfügbar."
+
+
+#: templates/financial_research/_dashboard_preview.html
+msgid "Live trading and broker access disabled."
+msgstr "Live-Handel und Brokerzugriff deaktiviert."
+
+
+#: templates/financial_research/_dashboard_preview.html
+msgid "Example bar index"
+msgstr "Beispiel-Kerzenindex"
+
+
+#: templates/financial_research/_dashboard_preview.html
+msgid "Example close price"
+msgstr "Beispiel-Schlusskurs"
+
+
+#: templates/financial_research/_dashboard_preview.html
+msgid "Synthetic uptrend"
+msgstr "Synthetischer Aufwärtstrend"
+
+
+#: templates/financial_research/_dashboard_preview.html
+msgid "Fixture only; no investment recommendation."
+msgstr "Nur Testbeispiel; keine Anlageempfehlung."
+
+
+#: templates/financial_research/lab_dashboard.html
+msgid "Synthetic laboratory execution only."
+msgstr "Ausschließlich synthetische Laborausführung."
+
+
+#: templates/financial_research/lab_dashboard.html
+msgid "Run synthetic fixture"
+msgstr "Synthetischen Testlauf starten"
+
+
+#: templates/financial_research/lab_dashboard.html
+msgid "Laboratory run unavailable."
+msgstr "Laborausführung nicht verfügbar."
+
+
+#: templates/financial_research/lab_dashboard.html
+msgid "Synthetic fixture result"
+msgstr "Synthetisches Testergebnis"
+
+
+#: templates/financial_research/lab_dashboard.html
+msgid "Engineering qualification"
+msgstr "Technische Qualifizierung"
+
+
+#: templates/financial_research/lab_dashboard.html
+msgid "Result status"
+msgstr "Ergebnisstatus"
+
+
+#: templates/financial_research/lab_dashboard.html
+msgid "Simulated net result (USD)"
+msgstr "Simuliertes Nettoergebnis (USD)"
+
+
+#: templates/financial_research/lab_dashboard.html
+msgid "Unverified or failed results are not approved research outcomes."
+msgstr "Ungeprüfte oder fehlgeschlagene Ergebnisse sind keine freigegebenen Forschungsergebnisse."
+
+
+#: templates/financial_research/lab_dashboard.html
+msgid "Evidence is displayed for this request only; it is not durably stored."
+msgstr "Nachweise werden nur für diese Anfrage angezeigt; keine dauerhafte Speicherung."
