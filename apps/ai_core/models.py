@@ -70,6 +70,8 @@ class AIConversation(models.Model):
                               related_name="ai_conversations")
     title = models.CharField(max_length=120)
     language = models.CharField(max_length=2, default="fa")
+    # Explicit immutable OpenAI model pin; blank preserves legacy server selection.
+    selected_model = models.CharField(max_length=100, blank=True, default="", db_default="")
     message_count = models.PositiveIntegerField(default=0)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -157,6 +159,19 @@ class AIImageJob(models.Model):
         STATUS_FAILED, STATUS_UNCERTAIN,
     )]
 
+    LEDGER_NONE = "none"
+    LEDGER_RESERVING = "reserving"
+    LEDGER_RESERVED = "reserved"
+    LEDGER_FINALIZED = "finalized"
+    LEDGER_UNCERTAIN = "uncertain"
+    LEDGER_RELEASED = "released"
+    LEDGER_REFUSED = "refused"
+    LEDGER_UNACKNOWLEDGED = "unacknowledged"
+    LEDGER_STATES = [(state, state) for state in (
+        LEDGER_NONE, LEDGER_RESERVING, LEDGER_RESERVED, LEDGER_FINALIZED,
+        LEDGER_UNCERTAIN, LEDGER_RELEASED, LEDGER_REFUSED, LEDGER_UNACKNOWLEDGED,
+    )]
+
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     owner = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.CASCADE,
@@ -168,6 +183,16 @@ class AIImageJob(models.Model):
     image_size = models.CharField(max_length=16, default="1024x1024")
     provider = models.CharField(max_length=10, default="mock")
     status = models.CharField(max_length=12, choices=STATES, default=STATUS_QUEUED)
+    # DB defaults permit legacy inserts during additive schema rollout only.
+    # Legacy consumers must be quiesced before any fenced claims are enabled.
+    worker_id = models.CharField(max_length=64, blank=True, default="", db_default="")
+    fencing_token = models.PositiveBigIntegerField(default=0, db_default=0)
+    lease_until = models.DateTimeField(null=True, blank=True)
+    heartbeat_at = models.DateTimeField(null=True, blank=True)
+    claimed_at = models.DateTimeField(null=True, blank=True)
+    ledger_state = models.CharField(max_length=16, choices=LEDGER_STATES,
+                                    default=LEDGER_NONE, db_default=LEDGER_NONE)
+    dispatch_intent_at = models.DateTimeField(null=True, blank=True)
     reservation_id = models.UUIDField(null=True, blank=True)
     storage_key = models.CharField(max_length=255, blank=True)
     image_digest = models.CharField(max_length=64, blank=True)
@@ -182,6 +207,18 @@ class AIImageJob(models.Model):
         indexes = [
             models.Index(fields=["owner", "created_at"], name="ai_image_owner_day_idx"),
             models.Index(fields=["status", "created_at"], name="ai_image_queue_idx"),
+            models.Index(fields=["status", "lease_until"], name="ai_image_lease_idx"),
+        ]
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(ledger_state__in=["none", "reserving", "reserved", "finalized",
+                                              "uncertain", "released", "refused", "unacknowledged"]),
+                name="ai_image_ledger_state_valid"),
+            # Legacy RUNNING rows have token zero and are not auto-recovered.
+            models.CheckConstraint(
+                condition=(~Q(status="running") | Q(fencing_token=0)
+                           | (Q(lease_until__isnull=False) & ~Q(worker_id=""))),
+                name="ai_image_running_has_lease"),
         ]
 
 
@@ -189,3 +226,137 @@ class AIImageDailyQuota(models.Model):
     """Global day lock serializes quotas across users and worker processes."""
     day_utc = models.DateField(primary_key=True)
     submitted = models.PositiveIntegerField(default=0)
+
+
+class AIChatJob(models.Model):
+    """V7-03.1a: dauerhafter Antwort-Job (PostgreSQL-Queue, ADR-0010).
+
+    Ein Job erzeugt genau eine Assistant-Antwort in einer Unterhaltung. Die Queue
+    ist PostgreSQL selbst (``SELECT … FOR UPDATE SKIP LOCKED``); Redis ist nie die
+    Quelle der Wahrheit. ``status`` ist der Lebenszyklus des Jobs, ``ledger_state``
+    der davon unabhängige finanzielle Zustand der Reservierung. Jede Schreib-
+    operation eines Workers ist an ``worker_id`` + ``fencing_token`` + gültige
+    Lease gebunden; ein veralteter Worker kann nichts mehr ändern.
+    Inhalte (Frage/Antwort) liegen nur in ``AIMessage``; Jobs speichern keine Texte.
+    """
+
+    QUEUED = "queued"
+    CLAIMED = "claimed"
+    RUNNING = "running"
+    CANCEL_REQUESTED = "cancel_requested"
+    COMPLETED = "completed"
+    INCOMPLETE = "incomplete"
+    CANCELLED = "cancelled"
+    FAILED = "failed"
+    UNCERTAIN = "uncertain"
+    STATES = [(s, s) for s in (QUEUED, CLAIMED, RUNNING, CANCEL_REQUESTED, COMPLETED,
+                               INCOMPLETE, CANCELLED, FAILED, UNCERTAIN)]
+    ACTIVE = (QUEUED, CLAIMED, RUNNING, CANCEL_REQUESTED)
+    TERMINAL = (COMPLETED, INCOMPLETE, CANCELLED, FAILED, UNCERTAIN)
+
+    LEDGER_NONE = "none"
+    LEDGER_RESERVING = "reserving"        # Korrelations-ID vermerkt, Reservierung angefragt
+    LEDGER_RESERVED = "reserved"
+    LEDGER_FINALIZED = "finalized"
+    LEDGER_UNCERTAIN = "uncertain"
+    LEDGER_RELEASED = "released"
+    LEDGER_UNACKNOWLEDGED = "unacknowledged"
+    LEDGER_STATES = [(s, s) for s in (LEDGER_NONE, LEDGER_RESERVING, LEDGER_RESERVED, LEDGER_FINALIZED,
+                                      LEDGER_UNCERTAIN, LEDGER_RELEASED, LEDGER_UNACKNOWLEDGED)]
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE,
+                              related_name="ai_chat_jobs")
+    # Audit bleibt beim Löschen der Unterhaltung erhalten (Finanzbelege im Ledger).
+    conversation = models.ForeignKey(AIConversation, on_delete=models.SET_NULL, null=True,
+                                     related_name="chat_jobs")
+    user_message = models.ForeignKey(AIMessage, on_delete=models.SET_NULL, null=True,
+                                     related_name="+")
+    assistant_message = models.OneToOneField(AIMessage, on_delete=models.SET_NULL, null=True,
+                                             related_name="chat_job")
+    # Idempotenz je Eigentümer (kein globaler Namensraum -> keine Existenz-Auskunft
+    # über fremde Jobs).
+    request_id = models.UUIDField()
+    fingerprint = models.CharField(max_length=64)
+    language = models.CharField(max_length=2, default="fa")
+    status = models.CharField(max_length=20, choices=STATES, default=QUEUED)
+    worker_id = models.CharField(max_length=64, blank=True, default="")
+    fencing_token = models.PositiveBigIntegerField(default=0)
+    lease_until = models.DateTimeField(null=True, blank=True)
+    heartbeat_at = models.DateTimeField(null=True, blank=True)
+    attempts = models.PositiveSmallIntegerField(default=0)
+    provider_request_sent = models.BooleanField(default=False)
+    reservation_id = models.UUIDField(null=True, blank=True)
+    ledger_state = models.CharField(max_length=16, choices=LEDGER_STATES, default=LEDGER_NONE)
+    checkpoint_sequence = models.PositiveIntegerField(default=0)
+    checkpoint_chars = models.PositiveIntegerField(default=0)
+    error_code = models.CharField(max_length=40, blank=True, default="")
+    created_at = models.DateTimeField(auto_now_add=True)
+    claimed_at = models.DateTimeField(null=True, blank=True)
+    started_at = models.DateTimeField(null=True, blank=True)
+    finished_at = models.DateTimeField(null=True, blank=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        indexes = [
+            models.Index(fields=["status", "created_at"], name="ai_chatjob_queue_idx"),
+            models.Index(fields=["owner", "status"], name="ai_chatjob_owner_idx"),
+            models.Index(fields=["status", "lease_until"], name="ai_chatjob_lease_idx"),
+            models.Index(fields=["reservation_id"], name="ai_chatjob_reservation_idx"),
+        ]
+        constraints = [
+            models.UniqueConstraint(fields=["owner", "request_id"], name="ai_chatjob_owner_request_unique"),
+            models.CheckConstraint(
+                condition=Q(status__in=["queued", "claimed", "running", "cancel_requested", "completed",
+                                        "incomplete", "cancelled", "failed", "uncertain"]),
+                name="ai_chatjob_status_valid"),
+            models.CheckConstraint(
+                condition=Q(ledger_state__in=["none", "reserving", "reserved", "finalized", "uncertain",
+                                              "released", "unacknowledged"]),
+                name="ai_chatjob_ledger_state_valid"),
+            # Laufende Jobs haben immer einen Worker und eine Lease.
+            models.CheckConstraint(
+                condition=(~Q(status__in=["claimed", "running"])
+                           | (Q(lease_until__isnull=False) & ~Q(worker_id=""))),
+                name="ai_chatjob_running_has_lease"),
+        ]
+
+
+class AIMessageFeedback(models.Model):
+    """Owner-only rating of a persisted assistant response.
+
+    Ownership derives exclusively from message.conversation.owner.
+    No extra user identity, provider call or ledger accounting is involved.
+    """
+
+    class Rating(models.TextChoices):
+        LIKE = "like", "Like"
+        DISLIKE = "dislike", "Dislike"
+
+    message = models.OneToOneField(AIMessage, on_delete=models.CASCADE,
+                                   related_name="feedback", primary_key=True)
+    rating = models.CharField(max_length=7, choices=Rating.choices)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(condition=Q(rating__in=["like", "dislike"]),
+                                   name="ai_msg_feedback_rating_valid"),
+        ]
+
+
+class AIConversationAttachment(models.Model):
+    """Private extracted content; authorization derives only from conversation.owner."""
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    conversation = models.ForeignKey(AIConversation, on_delete=models.CASCADE, related_name="attachments")
+    filename = models.CharField(max_length=160)
+    mime_type = models.CharField(max_length=120)
+    byte_size = models.PositiveIntegerField()
+    sha256 = models.CharField(max_length=64)
+    extraction_kind = models.CharField(max_length=20)
+    sections = models.JSONField(default=list)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        indexes = [models.Index(fields=["conversation", "created_at"], name="ai_attach_conv_time_idx")]

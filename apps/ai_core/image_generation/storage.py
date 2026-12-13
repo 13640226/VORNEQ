@@ -9,6 +9,8 @@ from django.core.files.base import ContentFile
 from django.core.files.storage import storages
 from PIL import Image, ImageDraw
 
+from config.image_storage import MAX_PRESIGNED_URL_TTL_SECONDS
+
 from .providers import validate_png
 
 
@@ -20,9 +22,13 @@ def durable_storage_ready():
     return bool(
         isinstance(options, dict)
         and options.get("bucket_name")
-        and options.get("querystring_auth", True) is True
+        and options.get("querystring_auth") is True
         and options.get("default_acl") in (None, "private")
         and not options.get("custom_domain")
+        # R2 rejects legacy SigV2 presigned URLs; never report such a config as ready.
+        and options.get("signature_version") == "s3v4"
+        and type(options.get("querystring_expire")) is int
+        and 1 <= options["querystring_expire"] <= MAX_PRESIGNED_URL_TTL_SECONDS
     )
 
 

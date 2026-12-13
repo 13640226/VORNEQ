@@ -108,6 +108,8 @@ INSTALLED_APPS = [
     "apps.search.apps.SearchConfig",
     "apps.ai_core.apps.AICoreConfig",
     "apps.ai_ledger.apps.AILedgerConfig",
+    "apps.music_studio.apps.MusicStudioConfig",
+    "apps.memory.apps.MemoryConfig",
 ]
 
 
@@ -236,6 +238,8 @@ MEDIA_URL = "/media/"
 MEDIA_ROOT = BASE_DIR / "media"
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 SITE_ID = 1
+VORNEQ_PUBLIC_DOMAIN = os.environ.get("VORNEQ_PUBLIC_DOMAIN", "")
+ACCOUNT_EMAIL_SUBJECT_PREFIX = "[VORNEQ] "
 
 
 AUTHENTICATION_BACKENDS = [
@@ -300,7 +304,7 @@ else:
 
 DEFAULT_FROM_EMAIL = os.environ.get(
     "DEFAULT_FROM_EMAIL",
-    "Saman Kherad <noreply@localhost>",
+    "VORNEQ <noreply@localhost>",
 )
 
 
@@ -433,6 +437,10 @@ VORNEQ_AI_STAGING_DAILY_CAP_MICROUSD = _staging_int("VORNEQ_AI_STAGING_DAILY_CAP
 VORNEQ_AI_STAGING_RESERVE_MICROUSD = _staging_int("VORNEQ_AI_STAGING_RESERVE_MICROUSD")
 VORNEQ_AI_STAGING_MAX_DAILY_REQUESTS = _staging_int("VORNEQ_AI_STAGING_MAX_DAILY_REQUESTS")
 # Explicit owner-only STAGING opt-in. Never enabled in production or by default.
+# V4-01: "unmetered" only skips the legacy per-day application counter
+# (apps.ai_core.staging_budget). It NEVER bypasses the shared prepaid ledger:
+# every hosted paid text call is ledger-bound (apps.ai_core.paid_provider), and
+# the ledger applies its own staging daily ceiling independently of this flag.
 VORNEQ_AI_STAGING_UNMETERED = (
     VORNEQ_ENV == "staging" and env_bool("VORNEQ_AI_STAGING_UNMETERED", False)
 )
@@ -474,11 +482,35 @@ VORNEQ_AI_LEDGER_ENABLED = (
 )
 VORNEQ_AI_LEDGER_ID = os.environ.get("VORNEQ_AI_LEDGER_ID", "")
 VORNEQ_AI_LEDGER_DB_NAME = os.environ.get("VORNEQ_AI_LEDGER_DB_NAME", "")
+# Voice PR 1: independent mock-only gate, default OFF and production hard-blocked.
+# Parse strictly so malformed values cannot accidentally enable the pilot.
+VORNEQ_AI_VOICE_ENABLED = (
+    VORNEQ_ENV in ("development", "staging")
+    and os.environ.get("VORNEQ_AI_VOICE_ENABLED", "").strip().lower() in ("true", "1")
+)
+VORNEQ_AI_VOICE_PROVIDER = os.environ.get("VORNEQ_AI_VOICE_PROVIDER", "mock")
+VORNEQ_AI_VOICE_PAID_CALLS_ENABLED = (
+    os.environ.get("VORNEQ_AI_VOICE_PAID_CALLS_ENABLED", "false").strip().lower()
+    not in ("false", "0", "off", "no", "")
+)
+_voice_ttl_raw = os.environ.get("VORNEQ_AI_VOICE_SESSION_TTL_SECONDS", "300")
+VORNEQ_AI_VOICE_SESSION_TTL_SECONDS = (
+    int(_voice_ttl_raw) if _voice_ttl_raw.isascii() and _voice_ttl_raw.isdecimal()
+    and 1 <= len(_voice_ttl_raw) <= 4 and 30 <= int(_voice_ttl_raw) <= 3600 else None
+)
+VORNEQ_AI_VOICE_ALLOWED_USER_IDS = os.environ.get("VORNEQ_AI_VOICE_ALLOWED_USER_IDS", "")
+
 # Kill switch: blocks every new model call in Staging and Production.
 VORNEQ_AI_EMERGENCY_STOP = env_bool("VORNEQ_AI_EMERGENCY_STOP", False)
 # Persistent AI conversations V1 (docs/ai/PERSISTENT_CONVERSATION_V1_DESIGN.md).
 # Default OFF in every environment; requires ai_core.0003 to be applied.
 VORNEQ_AI_CONVERSATIONS_ENABLED = env_bool("VORNEQ_AI_CONVERSATIONS_ENABLED", False)
+# New pins default OFF; schema 0008 must exist before deployment.
+VORNEQ_AI_MODEL_SELECTION_ENABLED = env_bool("VORNEQ_AI_MODEL_SELECTION_ENABLED", False)
+# Local-only extracted file intake; hosted runtimes refuse independently.
+VORNEQ_AI_FILE_INTAKE_ENABLED = env_bool("VORNEQ_AI_FILE_INTAKE_ENABLED", False)
+# Owner-only feedback; new table must exist before enabling.
+VORNEQ_AI_FEEDBACK_ENABLED = env_bool("VORNEQ_AI_FEEDBACK_ENABLED", False)
 # Pilot access is controlled independently of the flag: "allowlist" (default,
 # empty list = nobody) or "authenticated". Applies to starting conversations and
 # asking; every user can always read, export and delete their OWN history.
@@ -487,11 +519,48 @@ VORNEQ_AI_CONVERSATIONS_ALLOWED_USER_IDS = os.environ.get("VORNEQ_AI_CONVERSATIO
 # Context-aware retrieval for follow-up questions (deterministic, no model call).
 # Default OFF until measured; see docs/ai/PERSISTENT_CONVERSATION_V1_DESIGN.md.
 VORNEQ_AI_CONTEXT_RETRIEVAL_ENABLED = env_bool("VORNEQ_AI_CONTEXT_RETRIEVAL_ENABLED", False)
+# Opt-in input budget for the central model-limit policy (apps/ai_core/model_limits.py,
+# ADR-0008). Missing or malformed = legacy (200 characters / 2048 bytes).
+VORNEQ_AI_CHAT_INPUT_TOKEN_BUDGET = os.environ.get("VORNEQ_AI_CHAT_INPUT_TOKEN_BUDGET", "")
+# Production stays on legacy limits unless this is exactly "true" (semantics of PR #712);
+# ledger and request recovery remain mandatory prerequisites.
+VORNEQ_AI_CHAT_PRODUCTION_EXTENDED_INPUT = os.environ.get("VORNEQ_AI_CHAT_PRODUCTION_EXTENDED_INPUT", "") == "true"
+# V7-03 (ADR-0009): gestreamte Unterhaltungsantworten + Stop. Standard aus;
+# Development/Staging und Production haben getrennte Schalter (nur exakt "true").
+VORNEQ_AI_CHAT_STREAMING_ENABLED = os.environ.get("VORNEQ_AI_CHAT_STREAMING_ENABLED", "") == "true"
+VORNEQ_AI_CHAT_STREAMING_PRODUCTION_ENABLED = (
+    os.environ.get("VORNEQ_AI_CHAT_STREAMING_PRODUCTION_ENABLED", "") == "true")
+# V7-03.1a (ADR-0010): dauerhafte Antwort-Jobs (PostgreSQL-Queue). Standard aus;
+# Development/Staging und Production getrennt. Kapazitäten sind Betriebswerte,
+# keine Produktgrenzen; ungültige Werte fallen auf die Standardwerte zurück.
+VORNEQ_AI_CHAT_JOBS_ENABLED = os.environ.get("VORNEQ_AI_CHAT_JOBS_ENABLED", "") == "true"
+VORNEQ_AI_CHAT_JOBS_PRODUCTION_ENABLED = os.environ.get("VORNEQ_AI_CHAT_JOBS_PRODUCTION_ENABLED", "") == "true"
+VORNEQ_AI_CHAT_JOBS_MAX_ACTIVE_GLOBAL = os.environ.get("VORNEQ_AI_CHAT_JOBS_MAX_ACTIVE_GLOBAL", "")
+VORNEQ_AI_CHAT_JOBS_MAX_ACTIVE_PER_USER = os.environ.get("VORNEQ_AI_CHAT_JOBS_MAX_ACTIVE_PER_USER", "")
+VORNEQ_AI_CHAT_JOB_LEASE_SECONDS = os.environ.get("VORNEQ_AI_CHAT_JOB_LEASE_SECONDS", "")
+VORNEQ_AI_CHAT_JOB_DEADLINE_SECONDS = os.environ.get("VORNEQ_AI_CHAT_JOB_DEADLINE_SECONDS", "")
+# Classification-only groundwork; no provider mode is enabled by this flag yet.
+VORNEQ_AI_GENERAL_KNOWLEDGE_ENABLED = os.environ.get("VORNEQ_AI_GENERAL_KNOWLEDGE_ENABLED", "") == "true"
+VORNEQ_AI_CHAT_BUDGET_MODEL = os.environ.get("VORNEQ_AI_CHAT_BUDGET_MODEL", "")
+VORNEQ_AI_CHAT_OUTPUT_TOKEN_BUDGET = os.environ.get("VORNEQ_AI_CHAT_OUTPUT_TOKEN_BUDGET", "")
+VORNEQ_AI_CHAT_MODEL_CONTEXT_TOKENS = os.environ.get("VORNEQ_AI_CHAT_MODEL_CONTEXT_TOKENS", "")
 VORNEQ_AI_CONVERSATION_MAX_MESSAGES = 500
 VORNEQ_AI_CONVERSATIONS_PER_USER = 200
 VORNEQ_AI_CONVERSATION_TRASH_DAYS = 30
 VORNEQ_AI_CONTEXT_TURNS = 6
 VORNEQ_AI_CONTEXT_MAX_CHARS = 3000
+# MEMORY-01 (docs/ai/MEMORY_01_DESIGN.md): default OFF in every environment, only
+# the exact value "true" enables a layer; each layer requires the previous one
+# (apps/memory/flags.py). Schema memory.0001 must exist before enabling. No flag
+# authorizes a paid provider; the embedding provider is mock-only.
+VORNEQ_MEMORY_ENABLED = os.environ.get("VORNEQ_MEMORY_ENABLED", "") == "true"
+# MUSIC-STUDIO-01: default OFF; no URL is exposed yet.
+VORNEQ_MUSIC_STUDIO_ENABLED = env_bool("VORNEQ_MUSIC_STUDIO_ENABLED", False)
+VORNEQ_MEMORY_RETRIEVAL_ENABLED = os.environ.get("VORNEQ_MEMORY_RETRIEVAL_ENABLED", "") == "true"
+VORNEQ_MEMORY_CONTEXT_ENABLED = os.environ.get("VORNEQ_MEMORY_CONTEXT_ENABLED", "") == "true"
+VORNEQ_MEMORY_AUTO_CAPTURE_ENABLED = False  # reserved; not implemented
+VORNEQ_MEMORY_EMBEDDING_PROVIDER = os.environ.get("VORNEQ_MEMORY_EMBEDDING_PROVIDER", "mock")
+VORNEQ_MEMORY_LIMITS = {}
 # V3 response engine: opt-in only for development or staging, never Production.
 VORNEQ_AI_RESPONSE_V3_ENABLED = (
     VORNEQ_ENV in ("development", "staging")
@@ -506,6 +575,15 @@ VORNEQ_AI_RESPONSE_V3_STAGE2_ENABLED = (
 # Explicit Production policy (apps/ai_core/production_policy.py). Default OFF.
 VORNEQ_GLOBAL_AI_PRODUCTION_ENABLED = (
     VORNEQ_ENV == "production" and env_bool("VORNEQ_GLOBAL_AI_PRODUCTION_ENABLED", False)
+)
+# Optional persistent chat-only release authorization; default exact SHA.
+VORNEQ_AI_CHAT_FOLLOW_OWNER_DEPLOYMENTS = env_bool("VORNEQ_AI_CHAT_FOLLOW_OWNER_DEPLOYMENTS", False)
+# WP-01B: Chat release follows the owner's Render deployment (no per-SHA pin). Default off.
+VORNEQ_AI_CHAT_TRUST_RENDER_DEPLOYMENT = env_bool("VORNEQ_AI_CHAT_TRUST_RENDER_DEPLOYMENT", False)
+# V4-01: the ledger is mandatory on staging regardless of this flag; it now only
+# selects the ledger's staging accounting mode (apps.ai_ledger.service.reserve).
+VORNEQ_AI_CHAT_STAGING_PREPAID_ONLY = (
+    VORNEQ_ENV == "staging" and env_bool("VORNEQ_AI_CHAT_STAGING_PREPAID_ONLY", False)
 )
 VORNEQ_AI_PRODUCTION_AUTHORIZED_SHA = os.environ.get("VORNEQ_AI_PRODUCTION_AUTHORIZED_SHA", "")
 VORNEQ_AI_PRODUCTION_OWNER_AUTH = os.environ.get("VORNEQ_AI_PRODUCTION_OWNER_AUTH", "")
@@ -530,12 +608,31 @@ VORNEQ_AI_PHASE_C_ENABLED = (
 # Image generation V1: strictly separate from text chat, default OFF.
 # Production is blocked by the independent image policy in all cases.
 VORNEQ_AI_IMAGE_ENABLED = env_bool("VORNEQ_AI_IMAGE_ENABLED", False)
+# Independent UI gate. OFF by default even when a one-use paid smoke is authorized.
+VORNEQ_AI_IMAGE_UI_ENABLED = env_bool("VORNEQ_AI_IMAGE_UI_ENABLED", False)
+# Production Image Studio is a separate, default-closed feature; not a paid grant.
+VORNEQ_AI_IMAGE_PRODUCTION_UI_ENABLED = env_bool("VORNEQ_AI_IMAGE_PRODUCTION_UI_ENABLED", False)
+VORNEQ_AI_IMAGE_PRODUCTION_ENABLED = env_bool("VORNEQ_AI_IMAGE_PRODUCTION_ENABLED", False)
+VORNEQ_AI_IMAGE_PRODUCTION_UNCAPPED_BUDGET = env_bool("VORNEQ_AI_IMAGE_PRODUCTION_UNCAPPED_BUDGET", False)
+VORNEQ_AI_IMAGE_PRODUCTION_AUTHORIZED_SHA = os.environ.get("VORNEQ_AI_IMAGE_PRODUCTION_AUTHORIZED_SHA", "")
+VORNEQ_AI_IMAGE_PRODUCTION_OWNER_AUTH = os.environ.get("VORNEQ_AI_IMAGE_PRODUCTION_OWNER_AUTH", "")
+VORNEQ_AI_IMAGE_PRODUCTION_ALLOWED_USER_IDS = os.environ.get("VORNEQ_AI_IMAGE_PRODUCTION_ALLOWED_USER_IDS", "")
 VORNEQ_AI_IMAGE_PAID_CALLS_ENABLED = env_bool("VORNEQ_AI_IMAGE_PAID_CALLS_ENABLED", False)
+# Paid image API key is read directly from VORNEQ_OPENAI_IMAGE_API_KEY.
+# It must never fall back to OPENAI_API_KEY used by chat.
 VORNEQ_AI_IMAGE_PROVIDER = os.environ.get("VORNEQ_AI_IMAGE_PROVIDER", "mock")
 VORNEQ_AI_IMAGE_MODEL = os.environ.get("VORNEQ_AI_IMAGE_MODEL", "gpt-image-2.6-flare")
 VORNEQ_AI_IMAGE_ALLOWED_USER_IDS = os.environ.get("VORNEQ_AI_IMAGE_ALLOWED_USER_IDS", "")
 VORNEQ_AI_IMAGE_AUTHORIZED_SHA = os.environ.get("VORNEQ_AI_IMAGE_AUTHORIZED_SHA", "")
 VORNEQ_AI_IMAGE_OWNER_AUTH = os.environ.get("VORNEQ_AI_IMAGE_OWNER_AUTH", "")
+# Separate Render Background Worker identity; defaults to no Worker. MOCK-only
+# unless the independent paid-worker switch and owner grant below are also set.
+VORNEQ_AI_IMAGE_WORKER_SERVICE_ID = os.environ.get("VORNEQ_AI_IMAGE_WORKER_SERVICE_ID", "")
+# Paid Staging Worker: OFF by default, own owner grant, never inherited from the web grant.
+VORNEQ_AI_IMAGE_PAID_WORKER_ENABLED = env_bool("VORNEQ_AI_IMAGE_PAID_WORKER_ENABLED", False)
+# WP-01A: hosted Worker processes jobs only when explicitly enabled; otherwise it idles visibly.
+VORNEQ_AI_IMAGE_WORKER_PROCESSING_ENABLED = env_bool("VORNEQ_AI_IMAGE_WORKER_PROCESSING_ENABLED", False)
+VORNEQ_AI_IMAGE_PAID_WORKER_OWNER_AUTH = os.environ.get("VORNEQ_AI_IMAGE_PAID_WORKER_OWNER_AUTH", "")
 VORNEQ_AI_IMAGE_LEDGER_ID = os.environ.get("VORNEQ_AI_IMAGE_LEDGER_ID", "")
 
 
@@ -546,9 +643,41 @@ def _image_int(name, default):
         return 0  # fail closed without crashing Django on bad disabled-feature env
 
 VORNEQ_AI_IMAGE_OUTPUT_TOKENS_BOUND = _image_int("VORNEQ_AI_IMAGE_OUTPUT_TOKENS_BOUND", 0)
+# Separate owner-authorized release policy for the paid image web and worker.
+VORNEQ_AI_IMAGE_FOLLOW_OWNER_DEPLOYMENTS = (
+    VORNEQ_ENV == "staging" and env_bool("VORNEQ_AI_IMAGE_FOLLOW_OWNER_DEPLOYMENTS", False)
+)
+# Explicit opt-in for paid Staging images only. Default retains all daily caps.
+VORNEQ_AI_IMAGE_STAGING_PREPAID_ONLY = (
+    VORNEQ_ENV == "staging" and env_bool("VORNEQ_AI_IMAGE_STAGING_PREPAID_ONLY", False)
+)
 VORNEQ_AI_IMAGE_DAILY_CAP_MICROUSD = _image_int("VORNEQ_AI_IMAGE_DAILY_CAP_MICROUSD", 0)
 VORNEQ_AI_IMAGE_DAILY_MAX_REQUESTS = _image_int("VORNEQ_AI_IMAGE_DAILY_MAX_REQUESTS", 3)
+# Optional independent account-wide paid reservation count; unset preserves legacy limit.
+VORNEQ_AI_IMAGE_LEDGER_DAILY_MAX_REQUESTS = (
+    _image_int("VORNEQ_AI_IMAGE_LEDGER_DAILY_MAX_REQUESTS", 0)
+    if "VORNEQ_AI_IMAGE_LEDGER_DAILY_MAX_REQUESTS" in os.environ else None
+)
 VORNEQ_AI_IMAGE_GLOBAL_DAILY_MAX_REQUESTS = _image_int("VORNEQ_AI_IMAGE_GLOBAL_DAILY_MAX_REQUESTS", 10)
+# Paid path only (all default closed): worst-case ledger reservation per request
+# must not exceed this; 0 keeps paid generation disabled.
+VORNEQ_AI_IMAGE_MAX_REQUEST_MICROUSD = _image_int("VORNEQ_AI_IMAGE_MAX_REQUEST_MICROUSD", 0)
+
+def _image_interval():
+    try:
+        value = int(os.environ.get("VORNEQ_AI_IMAGE_MIN_INTERVAL_SECONDS", "60"))
+    except (TypeError, ValueError):
+        return 60
+    return min(value, 3600) if value >= 0 else 60
+
+VORNEQ_AI_IMAGE_MIN_INTERVAL_SECONDS = _image_interval()
+VORNEQ_AI_IMAGE_ALLOW_ZERO_INTERVAL = env_bool("VORNEQ_AI_IMAGE_ALLOW_ZERO_INTERVAL", False)
+VORNEQ_AI_IMAGE_MAX_ACTIVE_JOBS_PER_USER = _image_int("VORNEQ_AI_IMAGE_MAX_ACTIVE_JOBS_PER_USER", 3)
+VORNEQ_AI_IMAGE_MAX_ACTIVE_JOBS_GLOBAL = _image_int("VORNEQ_AI_IMAGE_MAX_ACTIVE_JOBS_GLOBAL", 50)
+
+VORNEQ_AI_IMAGE_COMPLEXITY = os.environ.get("VORNEQ_AI_IMAGE_COMPLEXITY", "low")
+# Server-side secret for HMAC safety_identifier; missing keeps paid generation disabled.
+VORNEQ_AI_IMAGE_SAFETY_ID_KEY = os.environ.get("VORNEQ_AI_IMAGE_SAFETY_ID_KEY", "")
 
 # Optional private, durable image bucket. No Render local disk fallback.
 # Explicit configuration is required; do not inherit media/default storage.
@@ -557,24 +686,16 @@ _IMAGE_ENDPOINT = os.environ.get("VORNEQ_IMAGE_S3_ENDPOINT_URL", "")
 _IMAGE_ACCESS = os.environ.get("VORNEQ_IMAGE_S3_ACCESS_KEY_ID", "")
 _IMAGE_SECRET = os.environ.get("VORNEQ_IMAGE_S3_SECRET_ACCESS_KEY", "")
 if _IMAGE_BUCKET and _IMAGE_ENDPOINT and _IMAGE_ACCESS and _IMAGE_SECRET:
-    from urllib.parse import urlsplit
-    endpoint = urlsplit(_IMAGE_ENDPOINT)
-    host = (endpoint.hostname or "").lower()
-    if (endpoint.scheme != "https" or endpoint.username or endpoint.password
-            or endpoint.query or endpoint.fragment
-            or not (host.endswith(".r2.cloudflarestorage.com")
-                    or host.endswith(".amazonaws.com"))):
-        raise ImproperlyConfigured("invalid image storage endpoint")
+    # Options (incl. pinned SigV4 for R2 presigned URLs) live in config.image_storage.
+    from config.image_storage import InvalidImageStorage, image_storage_options
+    try:
+        _IMAGE_OPTIONS = image_storage_options(
+            bucket=_IMAGE_BUCKET, endpoint_url=_IMAGE_ENDPOINT,
+            access_key=_IMAGE_ACCESS, secret_key=_IMAGE_SECRET,
+        )
+    except InvalidImageStorage:
+        raise ImproperlyConfigured("invalid image storage endpoint") from None
     STORAGES["ai_images"] = {
         "BACKEND": "storages.backends.s3.S3Storage",
-        "OPTIONS": {
-            "bucket_name": _IMAGE_BUCKET,
-            "endpoint_url": _IMAGE_ENDPOINT,
-            "access_key": _IMAGE_ACCESS,
-            "secret_key": _IMAGE_SECRET,
-            "default_acl": "private",
-            "querystring_auth": True,
-            "file_overwrite": False,
-            "custom_domain": None,
-        },
+        "OPTIONS": _IMAGE_OPTIONS,
     }

@@ -1,0 +1,80 @@
+{
+ "stage": "D12-Q01-FIX-02C-PG16DEV04",
+ "label": "DEVELOPMENT_ONLY_PG16",
+ "not_a_qualification": true,
+ "utc": "2026-12-10T01:48:40Z",
+ "target_sha": "0fd253b85fd2daecc363d29bbff026b4c14be316",
+ "target_tree": "a19c5559f823388a0f7761c94cc8387547feb580",
+ "target_source_modified": false,
+ "previous_evidence_preserved": {
+  "PG16DEV01.zip": "1bcbf1429ef2766280fcfce96cda1a0c900beb359d219e6cf220d8055fd17fb6",
+  "PG16DEV02.zip": "453828ff0e437cc5700e3ac2fe9e446470260a1404fc54b1dab198d8461cdb78",
+  "PG16DEV03.zip": "85bff73d8e2d737a20a31782b1502e33f35998421327d85e06d6073fea09b166"
+ },
+ "historical_reuse": {
+  "D23": "NOT_FOUND",
+  "R4-FIX-07..10": "NOT_FOUND",
+  "reused": [
+   "OPS-06B migration anchor (PR #803)",
+   "OPS-02 canonical/digest",
+   "C02 owner comment authority pattern"
+  ]
+ },
+ "source_sha256": {
+  "m1_adapter.py": "1efb293ca93696368e719d9743942a0d18e943911ee481107ea9bd18493a112b",
+  "m1_witness.py": "677f0f417603db45b16d5d0f71085d561ab5df6f4a015ff9f268d77d07811729",
+  "m1_release.py": "4cb84df05f1192f811f512c36edf05d66030fffa8122e6947e030e570eec5746",
+  "lab_run.py": "875d970162be6ee01c0ebb88f7ef05bf63967e7fb322eba14783791737b4c1b1",
+  "lab_guard_v3.sql": "20f0664a319843b4b1e7b6c07942da90a71c903c60d5f207aaf7d2e12c915b09"
+ },
+ "archive_script_v3_sha256": "020635c1f7d4fa39fe53d31840fca7554fd39fb871205de6a0d216371400530c",
+ "archive_sandbox_tests": "15/15 expected (13 negative abort exit 1, 2 positive)",
+ "archive_real_verify_only": {
+  "DEV01": "14/14",
+  "DEV02": "14/14",
+  "DEV03": "16/16"
+ },
+ "scenarios": {
+  "pass": 164,
+  "fail": 0,
+  "by_prefix": {
+   "R1": 13,
+   "R2": 23,
+   "C8A": 9,
+   "R3": 18,
+   "C7": 3,
+   "V3": 3,
+   "ROLEPATH": 17,
+   "FORGE": 11,
+   "DETECTOR": 5,
+   "RACE": 6,
+   "FAILCLOSED": 10,
+   "W4": 46
+  },
+  "not_scored": [
+   "V3_GUARD_TEMPLATE",
+   "ADMIN_THREAT_forged_completion_by_db_administrator",
+   "C8B_transaction_timeout"
+  ]
+ },
+ "admin_threat": {
+  "db_internal_only": "FORGEABLE (AUTHORIZED_FINAL_92)",
+  "with_W1_W2": "HOLD in all 3 forgery variants (new xid, aborted witnessed xid, never-consumed release)"
+ },
+ "open": {
+  "pg18_7": "BLOCKED_IN_ENVIRONMENT",
+  "C8B": "NOT_EXECUTED",
+  "real_witness_domain": "OWNER_DECISION (OPS-06B2 prerequisites)",
+  "manual_reconciliation": "NOT_DESIGNED",
+  "real_github_semantics": "NOT_VERIFIED",
+  "owner_key_attestation": "PENDING"
+ },
+ "status": {
+  "FIX02C": "HOLD_PG18_7_QUALIFICATION_REQUIRED",
+  "W1W2": "DEV_DEMONSTRATED",
+  "ADMIN_THREAT": "MITIGATED_IN_LAB_BY_W1W2_NOT_LIVE",
+  "G01": "HOLD",
+  "DEPLOY_GO": "NO",
+  "LIVE_RELEASE_HOLD": "PRESERVED"
+ }
+}

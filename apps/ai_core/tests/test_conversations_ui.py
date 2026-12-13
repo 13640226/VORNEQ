@@ -27,7 +27,9 @@ class ConversationPageTests(NoNetworkMixin, TestCase):
         html = self.page()
         self.assertNotIn("data-vq-conversations", html)
         self.assertNotIn("data-vq-conv-panel", html)
-        self.assertIn("vq-chat-shell\"", html)
+        self.assertIn('vq-chat-shell"', html)
+        self.assertIn("یک پرسش را امتحان کنید", html)
+        self.assertNotIn("data-vq-history-notice", html)
 
     @override_settings(VORNEQ_AI_CONVERSATIONS_ENABLED=True, VORNEQ_AI_CONVERSATIONS_ACTOR_POLICY="authenticated")
     def test_flag_on_renders_history_notice_and_endpoint(self):
@@ -46,8 +48,14 @@ class ConversationPageTests(NoNetworkMixin, TestCase):
 
     @override_settings(VORNEQ_AI_CONVERSATIONS_ENABLED=True, VORNEQ_GLOBAL_AI_ENABLED=False,
                        VORNEQ_AI_CONVERSATIONS_ACTOR_POLICY="authenticated")
-    def test_conversations_require_global_ai_on_the_page(self):
-        self.assertNotIn("data-vq-conversations", self.page())
+    def test_conversations_history_is_independent_of_global_ai(self):
+        html = self.page()
+        self.assertIn('data-vq-conversations="true"', html)
+        self.assertIn('data-vq-history-only="true"', html)
+        self.assertNotIn(f'action="{reverse("ai_core:ask-grounded")}"', html)
+        self.assertNotIn(f'action="{reverse("ai_core:ask-global")}"', html)
+        self.assertIn('hidden inert data-vq-chat-form', html)
+        self.assertNotIn('data-vq-streaming="true"', html)
 
     @override_settings(VORNEQ_AI_CONVERSATIONS_ENABLED=True, VORNEQ_AI_CONVERSATIONS_ALLOWED_USER_IDS="")
     def test_pilot_allowlist_controls_the_page_independently_of_the_flag(self):
@@ -75,4 +83,9 @@ class ConversationAssetContractTests(TestCase):
     def test_css_logical_properties_and_touch_targets(self):
         block = CSS[CSS.index("/* Persistent conversations V1"):CSS.index("/* Keep citation links readable")]
         self.assertNotRegex(block, r"(margin|padding)-(left|right)\s*:|(?<![-\w])(left|right)\s*:")
-        self.assertGreaterEqual(block.count("min-height: 44px"), 6)
+        self.assertGreaterEqual(block.count("min-height: var(--vq-target)"), 6)
+        shell_css = (Path(settings.BASE_DIR) / "assets" / "css" / "shell.css").read_text(encoding="utf-8")
+        self.assertIn("--vq-target: 44px;", shell_css)
+        self.assertIn("overflow-x: hidden", block)
+        self.assertIn("text-overflow: ellipsis", block)
+        self.assertIn("flex: 1 1 0; max-height: none", block)

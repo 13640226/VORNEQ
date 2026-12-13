@@ -13,11 +13,23 @@ from django.views.generic import RedirectView, TemplateView
 
 from apps.platform_shell.diagnostics import diagnostics_urlpatterns
 from apps.platform_shell.registry import registry as platform_registry
-from config.health import health_check
+from config.account_views import AccountEmailView
+from config.health import health_check, liveness
+from config.language_views import set_language
 from config.inspect_views import context_view, inspect_entry
 from config.metrics import metrics_view
 from config.public_graph_views import public_graph_presentation_view, public_graph_view
-from config.views import discover, home, orientation, profile, robots_txt, search_page, sitemap_xml
+from config.views import (
+    discover,
+    knowledge,
+    home,
+    orientation,
+    profile,
+    robots_txt,
+    search_page,
+    shell_test_view,
+    sitemap_xml,
+)
 
 
 def favicon_redirect(request):
@@ -27,17 +39,20 @@ def favicon_redirect(request):
 # Non-localized operational and API endpoints.
 urlpatterns = [
     path("health/", health_check, name="health"),
+    path("health/live/", liveness, name="health-live"),
+    path("health/ready/", health_check, name="health-ready"),
     path("favicon.ico", favicon_redirect, name="favicon"),
     path("robots.txt", robots_txt, name="robots_txt"),
     path("sitemap.xml", sitemap_xml, name="sitemap_xml"),
     path("metrics", metrics_view, name="prometheus-django-metrics"),
     path("", include("django_prometheus.urls")),
-    path("i18n/", include("django.conf.urls.i18n")),
+    path("i18n/setlang/", set_language, name="set_language"),
     path("api/", include("apps.core.urls")),
     path("api/verification/", include("apps.verification.urls")),
     path("api/media/", include("apps.media.urls")),
     path("api/search/", include("apps.search.urls")),
     path("api/ai/v1/", include("apps.ai_core.urls")),
+    path("api/memory/v1/", include("apps.memory.urls")),
     path("artifacts/<uuid:artifact_id>/graph/", public_graph_view, name="public_graph"),
     # CAP-ACTOR-02: empty list unless staging + flag + diagnostic Identity id.
     *diagnostics_urlpatterns(),
@@ -50,7 +65,8 @@ urlpatterns += i18n_patterns(
     path("discover/", discover, name="discover"),
     path("orientation/", orientation, name="orientation"),
     path("platform-report/", TemplateView.as_view(template_name="reports/platform_review.html"), name="platform_report"),
-    path("discover/knowledge/", discover, {"domain": "knowledge"}, name="discover_knowledge"),
+    path("knowledge/", knowledge, name="knowledge"),
+    path("discover/knowledge/", knowledge, name="discover_knowledge"),
     path("discover/media/", discover, {"domain": "media"}, name="discover_media"),
     path(
         "discover/software-services/",
@@ -73,7 +89,9 @@ urlpatterns += i18n_patterns(
         name="public_graph_presentation",
     ),
     path("profile/", profile, name="profile"),
+    path("shell-test/", shell_test_view, name="shell_test"),
     path("", include("apps.profiles.urls")),
+    path("accounts/email/", AccountEmailView.as_view(), name="account_email"),
     path("accounts/", include("allauth.urls")),
     path("apps/", include("apps.platform_shell.urls")),
     path(

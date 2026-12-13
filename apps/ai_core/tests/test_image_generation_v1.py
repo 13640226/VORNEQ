@@ -6,9 +6,11 @@ import hashlib
 import sys
 import types
 from unittest.mock import patch
+from datetime import timedelta
+from django.utils import timezone
 
 from django.contrib.auth import get_user_model
-from django.test import Client, TestCase, override_settings
+from django.test import Client, TestCase, TransactionTestCase, override_settings, skipUnlessDBFeature
 from django.urls import reverse
 
 from apps.ai_core.models import AIImageJob, AIImageDailyQuota
@@ -31,6 +33,10 @@ FLAGS = {
     "VORNEQ_AI_EMERGENCY_STOP": False,
     "VORNEQ_AI_IMAGE_DAILY_MAX_REQUESTS": 3,
     "VORNEQ_AI_IMAGE_GLOBAL_DAILY_MAX_REQUESTS": 10,
+    "VORNEQ_AI_IMAGE_MIN_INTERVAL_SECONDS": 60,
+    "VORNEQ_AI_IMAGE_ALLOW_ZERO_INTERVAL": False,
+    "VORNEQ_AI_IMAGE_MAX_ACTIVE_JOBS_PER_USER": 3,
+    "VORNEQ_AI_IMAGE_MAX_ACTIVE_JOBS_GLOBAL": 50,
     "STORAGES": STORES,
 }
 
@@ -77,6 +83,37 @@ class ImageGenerationTests(TestCase):
             }), content_type="application/json",
         )
 
+    @override_settings(VORNEQ_AI_IMAGE_DAILY_MAX_REQUESTS=10)
+    def test_queue_capacity_and_replay(self):
+        rid = uuid.uuid4()
+        self.assertEqual(self.submit(request_id=rid).status_code, 202)
+        for status in (AIImageJob.STATUS_QUEUED, AIImageJob.STATUS_RUNNING):
+            AIImageJob.objects.create(owner=self.owner, prompt="test", prompt_digest="a"*64,
+                                      model_id="mock", status=status)
+        self.assert_rejected_without_side_effects(self.submit, 429, "active_queue_full")
+        self.assertEqual(self.submit(request_id=rid).status_code, 200)
+        AIImageJob.objects.filter(owner=self.owner).update(created_at=timezone.now()-timedelta(seconds=61))
+        AIImageJob.objects.filter(pk=rid).update(status=AIImageJob.STATUS_COMPLETED)
+        self.assertEqual(self.submit().status_code, 202)
+
+    @override_settings(VORNEQ_AI_IMAGE_MAX_ACTIVE_JOBS_GLOBAL=1)
+    def test_global_queue_capacity(self):
+        AIImageJob.objects.create(owner=self.other, prompt="test", prompt_digest="a"*64, model_id="mock")
+        self.assert_rejected_without_side_effects(self.submit, 429, "global_active_queue_full")
+
+    @override_settings(VORNEQ_ENV="staging", VORNEQ_AI_IMAGE_PROVIDER="openai",
+                       VORNEQ_AI_IMAGE_PAID_CALLS_ENABLED=True,
+                       VORNEQ_AI_IMAGE_STAGING_PREPAID_ONLY=True,
+                       VORNEQ_AI_IMAGE_ALLOW_ZERO_INTERVAL=True)
+    def test_real_interval_policy(self):
+        from apps.ai_core.image_generation.policy import min_interval_seconds
+        with patch("apps.ai_core.image_generation.policy.paid_provider_enabled", return_value=True):
+            for value, expected in [(0,0),(10,10),(-1,60),(True,60),("bad",60),(4000,3600)]:
+                with self.subTest(value=value), override_settings(VORNEQ_AI_IMAGE_MIN_INTERVAL_SECONDS=value):
+                    self.assertEqual(min_interval_seconds(), expected)
+            with override_settings(VORNEQ_AI_IMAGE_MIN_INTERVAL_SECONDS=0, VORNEQ_AI_IMAGE_ALLOW_ZERO_INTERVAL=False):
+                self.assertEqual(min_interval_seconds(),60)
+
     def test_anonymous_is_denied(self):
         self.client.logout()
         response = self.submit()
@@ -114,16 +151,100 @@ class ImageGenerationTests(TestCase):
         self.assertEqual(self.submit(request_id=rid).status_code, 202)
         self.assertEqual(self.submit(request_id=rid, prompt="different prompt").status_code, 400)
 
+    def assert_rejected_without_side_effects(self, submit, status, code):
+        counts = (AIImageJob.objects.count(),
+                  list(AIImageDailyQuota.objects.values_list("day_utc", "submitted")))
+        with patch("apps.ai_ledger.service.reserve_with_config") as reserve, \
+                patch("apps.ai_ledger.service.reserve_prepaid_image") as prepaid, \
+                patch("apps.ai_core.image_generation.service.OpenAIImageProvider") as provider, \
+                patch("apps.ai_core.image_generation.service.MockImageProvider") as mock:
+            response = submit()
+        for call in (reserve, prepaid, provider, mock):
+            call.assert_not_called()
+        self.assertEqual(response.status_code, status)
+        self.assertEqual(response.json()["error_code"], code)
+        self.assertIs(response.json()["request_rejected"], True)
+        self.assertEqual(counts, (AIImageJob.objects.count(),
+                                  list(AIImageDailyQuota.objects.values_list("day_utc", "submitted"))))
+        self.assertFalse(AIImageJob.objects.exclude(reservation_id=None).exists())
+        return response
+
     def test_rate_limit_one_per_minute(self):
         self.assertEqual(self.submit().status_code, 202)
-        self.assertEqual(self.submit().status_code, 400)
+        limited = self.assert_rejected_without_side_effects(self.submit, 429, "rate_limited")
+        retry = limited.json()["retry_after_seconds"]
+        self.assertTrue(1 <= retry <= 60)
+        self.assertEqual(limited["Retry-After"], str(retry))
         self.assertEqual(AIImageJob.objects.count(), 1)
+
+    @override_settings(VORNEQ_AI_IMAGE_PROVIDER="openai", VORNEQ_AI_IMAGE_STAGING_PREPAID_ONLY=True)
+    def test_paid_admission_refusal_never_reserves_or_constructs_provider(self):
+        with patch("apps.ai_core.image_generation.policy.enabled", return_value=True), \
+                patch("apps.ai_core.image_generation.service.paid_provider_enabled", return_value=True), \
+                patch("apps.ai_core.image_generation.service.prepaid_only_requested", return_value=True):
+            self.assertEqual(self.submit().status_code, 202)
+            self.assert_rejected_without_side_effects(self.submit, 429, "rate_limited")
+
+    def test_explicit_validation_codes(self):
+        for kwargs, code in (
+                ({"prompt": "x"}, "invalid_prompt"),
+                ({"size": "64000x64000"}, "unsupported_size"),
+                ({"size": []}, "unsupported_size"),
+                ({"request_id": uuid.uuid1()}, "invalid_request_id")):
+            self.assert_rejected_without_side_effects(lambda: self.submit(**kwargs), 400, code)
+
+    @override_settings(VORNEQ_AI_IMAGE_GLOBAL_DAILY_MAX_REQUESTS=0)
+    def test_invalid_quota_is_definite_503(self):
+        self.assert_rejected_without_side_effects(self.submit, 503, "service_misconfigured")
+
+    @override_settings(VORNEQ_AI_IMAGE_DAILY_MAX_REQUESTS=1)
+    def test_user_daily_cap_is_429(self):
+        self.assertEqual(self.submit().status_code, 202)
+        limited = self.assert_rejected_without_side_effects(self.submit, 429, "user_daily_cap")
+        self.assertEqual(limited["Retry-After"], str(limited.json()["retry_after_seconds"]))
+
+    def test_active_list_and_latest_are_owner_scoped(self):
+        rid = self.submit().json()["id"]
+        active = self.url + "?active=1"
+        latest = self.url + "?latest=1"
+        self.assertEqual(self.client.get(active).json()["results"][0]["id"], rid)
+        self.assertEqual(self.client.get(latest).json(), {"id": rid})
+        AIImageJob.objects.filter(pk=rid).update(status="running")
+        self.assertEqual(self.client.get(active).json()["results"][0]["status"], "running")
+        for state in ("completed", "failed", "uncertain"):
+            AIImageJob.objects.filter(pk=rid).update(status=state)
+            self.assertEqual(self.client.get(active).json(), {"results": []})
+            self.assertEqual(self.client.get(latest).json(), {"id": rid})
+        self.client.force_login(self.other)
+        self.assertEqual(self.client.get(active).json(), {"results": []})
+        self.assertEqual(self.client.get(latest).json(), {"id": None})
+        self.client.logout()
+        for path in (active, latest):
+            self.assertEqual(self.client.get(path).status_code, 401)
+
+    def test_recovery_is_bounded_and_does_not_disclose_secrets(self):
+        for _ in range(12):
+            AIImageJob.objects.create(owner=self.owner, prompt="secret", prompt_digest="0"*64,
+                                      model_id="mock", status="queued")
+        response = self.client.get(self.url + "?active=1")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response["Cache-Control"], "no-store")
+        results = response.json()["results"]
+        self.assertEqual(len(results), 10)
+        for job in results:
+            self.assertFalse(set(job) & {"prompt", "storage_key", "reservation_id", "image_url"})
+
+    @override_settings(VORNEQ_AI_IMAGE_ENABLED=False)
+    def test_recovery_preserves_existing_gate(self):
+        self.assertEqual(self.client.get(self.url + "?active=1").status_code, 404)
+        self.assertEqual(self.client.get(self.url + "?latest=1").status_code, 404)
 
     @override_settings(VORNEQ_AI_IMAGE_GLOBAL_DAILY_MAX_REQUESTS=1)
     def test_global_daily_cap_cross_actor(self):
         self.assertEqual(self.submit().status_code, 202)
         self.client.force_login(self.other)
-        self.assertEqual(self.submit().status_code, 400)
+        limited = self.assert_rejected_without_side_effects(self.submit, 429, "global_daily_cap")
+        self.assertEqual(limited["Retry-After"], str(limited.json()["retry_after_seconds"]))
 
     def test_invalid_prompt_and_size(self):
         self.assertEqual(self.submit(prompt="x").status_code, 400)
@@ -199,11 +320,61 @@ class ImageGenerationTests(TestCase):
     def test_sdk_tripwire_is_active_and_detected(self):
         # Guard for the guard: if every runtime gate were bypassed, the tripwire
         # must be hit and recorded even though the provider swallows the error.
+        from apps.ai_core.tests.ledger_fakes import fake_reservation
+        from apps.ai_ledger.call_authorization import authorized_paid_call
+
+        # V4-01: "alle Gates umgangen" schließt jetzt auch die Ledger-Freigabe ein.
         with patch("apps.ai_core.image_generation.policy.paid_provider_enabled", return_value=True), \
-             patch.dict(os.environ, {"OPENAI_API_KEY": "synthetic-never-live"}), \
+             patch.dict(os.environ, {"VORNEQ_OPENAI_IMAGE_API_KEY": "synthetic-never-live"}), \
+             authorized_paid_call(fake_reservation(), kind="image"), \
              self.assertRaises(ImageProviderError):
             OpenAIImageProvider().generate(
-                prompt="A harmless landscape", model="gpt-image-2.6-flare", size="1024x1024"
+                prompt="A harmless landscape", model="gpt-image-2.6-flare", size="1024x1024",
+                safety_identifier="vq_" + "0" * 64,
             )
         self.assertEqual(self.sdk_calls, ["OpenAI"])
         self.sdk_calls.clear()
+
+@override_settings(**{**FLAGS, "VORNEQ_AI_IMAGE_MAX_ACTIVE_JOBS_GLOBAL": 1})
+class ImageQueueConcurrencyTests(TransactionTestCase):
+    @skipUnlessDBFeature("has_select_for_update")
+    def test_parallel_admissions_across_utc_days(self):
+        from concurrent.futures import ThreadPoolExecutor
+        from threading import Barrier, local
+        from datetime import datetime, timezone as utc
+        from django.db import connections
+        from apps.ai_core.image_generation import service
+
+        users = [get_user_model().objects.create_user(username=f"queue-race-{i}") for i in range(2)]
+        barrier = Barrier(2)
+        clocks = local()
+
+        class AdmissionClock:
+            @staticmethod
+            def now(tz):
+                return clocks.value
+
+            combine = staticmethod(datetime.combine)
+            min = datetime.min
+
+        def attempt(index):
+            try:
+                clocks.value = datetime(2026, 11, 22 + index, tzinfo=utc.utc)
+                barrier.wait(timeout=10)
+                try:
+                    service.submit_image_job(users[index], request_id=uuid.uuid4(),
+                                             prompt="offline concurrent image", size="1024x1024")
+                    return "accepted"
+                except service.ImageQueueError as exc:
+                    return exc.code
+            finally:
+                connections.close_all()
+
+        with patch.object(service, "datetime", AdmissionClock), \
+                patch.dict(os.environ, {"RENDER": "", "RENDER_SERVICE_ID": ""}), \
+                patch.object(service, "OpenAIImageProvider", side_effect=AssertionError("paid provider")):
+            with ThreadPoolExecutor(max_workers=2) as pool:
+                results = list(pool.map(attempt, range(2)))
+        self.assertCountEqual(results, ["accepted", "global_active_queue_full"])
+        self.assertEqual(AIImageJob.objects.count(), 1)
+        self.assertEqual(sum(AIImageDailyQuota.objects.values_list("submitted", flat=True)), 1)

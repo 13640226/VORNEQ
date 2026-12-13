@@ -20,6 +20,7 @@ from apps.ai_core.engine.global_grounded import authorized_web_context, evidence
 from apps.ai_core.providers.exceptions import ProviderTimeout, ProviderUnavailable
 from apps.ai_core.tests.test_ai_staging_trial import STAGING_SETTINGS, TEST_ENV
 from apps.ai_core.web_retrieval import RetrievalError, RetrievalTimeout, WebEvidence, WikipediaRetriever
+from apps.ai_core.tests.ledger_fakes import start_fake_ledger
 
 HOSTS = WikipediaRetriever.allowed_hosts
 DEV = dict(VORNEQ_ENV="development", VORNEQ_AI_CORE_ENABLED=True, VORNEQ_AI_PHASE_B_ENABLED=True,
@@ -167,7 +168,7 @@ class GlobalApiTests(NoNetworkMixin, TestCase):
 
     def test_settings_flag_default_off(self):
         self.assertIn('env_bool("VORNEQ_GLOBAL_AI_ENABLED", False)',
-                      (Path(settings.BASE_DIR) / "config" / "settings.py").read_text())
+                      (Path(settings.BASE_DIR) / "config" / "settings.py").read_text(encoding="utf-8"))
 
     # --- unchanged request controls ---
     def test_auth_csrf_method_and_input_controls(self):
@@ -323,6 +324,8 @@ class GlobalStagingTests(NoNetworkMixin, TestCase):
         ids.enable()
         self.addCleanup(ids.disable)
         self.url = reverse("ai_core:ask-global")
+        # V4-01: hosted chat is always ledger-bound; simulate the shared ledger.
+        start_fake_ledger(self)
 
     def post(self, user):
         self.client.force_login(user)
@@ -367,11 +370,13 @@ class FrontendWiringTests(NoNetworkMixin, TestCase):
 
     def test_static_css_and_js_contracts(self):
         base = Path(settings.BASE_DIR) / "assets"
-        css = (base / "css" / "phase-c-chat.css").read_text()
-        js = (base / "js" / "phase-c-chat.js").read_text()
+        css = (base / "css" / "phase-c-chat.css").read_text(encoding="utf-8")
+        js = (base / "js" / "phase-c-chat.js").read_text(encoding="utf-8")
         self.assertIn("overflow-wrap: anywhere", css)
         self.assertIn("min-height: 44px", css)
-        self.assertIn(".vq-chat__log { max-height: none; overflow-y: visible; }", css)
+        self.assertRegex(css, r"(?s)\.vq-chat__thread\s*\{[^}]*overflow-y: auto")
+        self.assertRegex(css, r"(?s)@media \(max-height: 580px\).*?\.vq-chat__thread\s*\{[^}]*overflow: visible")
+        self.assertNotRegex(css, r"(?s)\.vq-chat__log\s*\{[^}]*overflow-y: hidden")
         for required in ('candidate.protocol !== "https:"', "sourceHosts.has(candidate.hostname)",
                          'link.rel = external ? "noopener noreferrer external"', "textContent",
                          'redirect: "error"', '"X-CSRFToken": token.value', "data.verified !== false"):

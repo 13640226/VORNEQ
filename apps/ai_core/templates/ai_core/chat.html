@@ -1,21 +1,25 @@
-{% extends "base.html" %}
-{% load static %}
+{% extends "shell/app_base.html" %}
+{% load static i18n %}
 {% block title %}{{ chat_labels.title }} — VORNEQ{% endblock %}
 {% block body_class %}vq-chat-page{% endblock %}
 {% block meta %}
 <meta name="robots" content="noindex,nofollow">
-<meta name="description" content="{{ chat_labels.intro }}">
+<meta name="description" content="{% if chat_history_only %}{{ chat_labels.history_intro }}{% else %}{{ chat_labels.intro }}{% endif %}">
 {% endblock %}
-{% block extra_head %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/ai-brand.css' %}">
 <link rel="stylesheet" href="{% static 'css/phase-c-chat.css' %}">
+<link rel="stylesheet" href="{% static 'css/voice/mic-button.css' %}">
 {% endblock %}
+{% block sidebar_items %}{% include "shell/_workspace_sidebar.html" with chat_active=True %}{% endblock %}
+{% block bottomnav_items %}{% include "shell/_workspace_bottomnav.html" with chat_active=True %}{% endblock %}
 {% block content %}
+{% include "home/v8/_icons.html" %}
 <div class="vq-chat-shell{% if chat_conversations_enabled %} vq-chat-shell--history{% endif %}">
 {% if chat_conversations_enabled %}
 <details class="vq-chat__history" data-vq-conv-panel open>
   <summary class="vq-chat__history-summary">{{ chat_labels.conv_title }}</summary>
   <nav class="vq-chat__history-body" aria-label="{{ chat_labels.conv_title }}">
-    <button type="button" class="vq-chat__history-new" data-vq-conv-new>{{ chat_labels.conv_new }}</button>
+    <button type="button" class="vq-chat__history-new" data-vq-conv-new{% if chat_history_only %} hidden disabled{% endif %}>{{ chat_labels.conv_new }}</button>
     <label class="sr-only" for="vq-conv-search">{{ chat_labels.conv_search }}</label>
     <input id="vq-conv-search" class="vq-chat__history-search" type="search" maxlength="100"
       placeholder="{{ chat_labels.conv_search }}" autocomplete="off" data-vq-conv-search>
@@ -29,8 +33,13 @@
 {% endif %}
 <section class="vq-chat" aria-labelledby="vq-chat-title"
   data-vq-chat
+  {% if chat_history_only %}data-vq-history-only="true"{% endif %}
+  data-vq-question-limit="{{ chat_question_limit|default:200 }}"
+  data-vq-question-bytes="{{ chat_question_bytes|default:0 }}"
   data-vq-language="{{ chat_language }}"{% if chat_v3_enabled %}
   data-vq-answer-limit="{{ chat_answer_limit }}"
+  data-vq-section-limit="{{ chat_section_limit|default:700 }}"
+  data-vq-rich-text="{{ chat_rich_text|yesno:'true,false' }}"
   data-vq-citation-limit="{{ chat_citation_limit }}"{% endif %}
   data-vq-loading="{{ chat_labels.loading }}"
   data-vq-error="{{ chat_labels.error }}"
@@ -42,6 +51,10 @@
   data-vq-unsupported="{{ chat_labels.unsupported }}"
   data-vq-rejected-evidence="{{ chat_labels.rejectedEvidence }}"
   data-vq-rejected-output="{{ chat_labels.rejectedOutput }}"
+  data-vq-output-limited="{{ chat_labels.outputLimited }}"
+  data-vq-context-limited="{{ chat_labels.contextLimited }}"
+  data-vq-model-changed="{{ chat_model_labels.changed }}"
+  data-vq-input-too-large="{{ chat_labels.inputTooLarge }}"
   data-vq-citation-identity="{{ chat_labels.citationIdentity }}"
   data-vq-citation-digest="{{ chat_labels.citationDigest }}"
   data-vq-citation-quote="{{ chat_labels.citationQuote }}"
@@ -64,11 +77,64 @@
   data-vq-conv-delete-forever="{{ chat_labels.conv_delete_forever }}"
   data-vq-conv-load-error="{{ chat_labels.conv_load_error }}"
   data-vq-conv-full="{{ chat_labels.conv_full }}"
-  data-vq-conv-not-saved="{{ chat_labels.conv_not_saved }}"{% endif %}>
+  data-vq-conv-not-saved="{{ chat_labels.conv_not_saved }}"{% if chat_feedback_enabled %}
+  data-vq-feedback="true"
+  data-vq-feedback-like="{{ chat_labels.feedback_like }}"
+  data-vq-feedback-dislike="{{ chat_labels.feedback_dislike }}"
+  data-vq-feedback-pending="{{ chat_labels.feedback_pending }}"
+  data-vq-feedback-saved="{{ chat_labels.feedback_saved }}"
+  data-vq-feedback-removed="{{ chat_labels.feedback_removed }}"
+  data-vq-feedback-error="{{ chat_labels.feedback_error }}"{% endif %}{% if chat_streaming_enabled %}
+  data-vq-streaming="true"
+  data-vq-stream-stop="{{ chat_labels.stream_stop }}"
+  data-vq-stream-stopping="{{ chat_labels.stream_stopping }}"
+  data-vq-stream-cancelled="{{ chat_labels.stream_cancelled }}"
+  data-vq-stream-incomplete="{{ chat_labels.stream_incomplete }}"
+  data-vq-stream-writing="{{ chat_labels.stream_writing }}"
+  data-vq-stream-interrupted="{{ chat_labels.stream_interrupted }}"
+  data-vq-copy-code="{{ chat_labels.copy_code }}"{% endif %}{% endif %}>
   <header class="vq-chat__header">
-    <p class="vq-chat__kicker"><span class="vq-chat__led" aria-hidden="true"></span>VORNEQ · AI · {% if chat_production %}Generated drafts · claims not verified{% elif chat_staging %}Authorized staging trial{% else %}Development preview{% endif %}</p>
-    <h1 id="vq-chat-title">{{ chat_labels.title }}</h1>
-    <p class="vq-chat__intro">{{ chat_labels.intro }}</p>
+    <div class="vq-chat__heading">
+      {% include "partials/_ai_brand.html" %}
+      <div class="vq-chat__heading-text">
+        <h1 id="vq-chat-title">{{ chat_labels.title }}</h1>
+        <p class="vq-chat__kicker"><span class="vq-chat__led" aria-hidden="true"></span>VORNEQ · AI · {% if chat_history_only %}{{ chat_labels.conv_title }}{% elif chat_production %}Generated drafts · claims not verified{% elif chat_staging %}Authorized staging trial{% else %}Development preview{% endif %}</p>
+      </div>
+      <details class="vq-chat__info">
+        <summary class="vq-chat__info-toggle"><svg class="vq-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7v1"/></svg><span>{{ chat_labels.panel_title }}</span></summary>
+        <aside class="vq-chat__panel" aria-labelledby="vq-chat-panel-title">
+  <section class="vq-chat__card">
+    <h2 id="vq-chat-panel-title">{{ chat_labels.panel_title }}</h2>
+    <dl class="vq-chat__facts">
+      <div><dt>{{ chat_labels.sources_label }}</dt><dd>{% if chat_source_hosts %}{{ chat_labels.sources_global }}{% else %}{{ chat_labels.sources_local }}{% endif %}</dd></div>
+      <div><dt>{{ chat_labels.answers_label }}</dt><dd>{{ chat_labels.answers_value }}</dd></div>
+      <div><dt>{{ chat_labels.quotes_label }}</dt><dd>{{ chat_labels.quotes_value }}</dd></div>
+      <div><dt>{{ chat_labels.memory_label }}</dt><dd>{% if chat_conversations_enabled %}{{ chat_labels.conv_memory_value }}{% else %}{{ chat_labels.memory_value }}{% endif %}</dd></div>
+    </dl>
+    <p class="vq-chat__single">{% if chat_history_only %}{% if chat_feedback_enabled %}{{ chat_labels.history_only }}{% else %}{{ chat_labels.history_generation_off }}{% endif %}{% elif chat_conversations_enabled %}{{ chat_labels.conv_turns }}{% else %}{{ chat_labels.single_turn }}{% endif %}</p>
+  </section>
+  <section class="vq-chat__card" aria-labelledby="vq-chat-privacy-title">
+    <h2 id="vq-chat-privacy-title">{{ chat_labels.privacy_title }}</h2>
+    {% if chat_conversations_enabled %}<p class="vq-chat__single" data-vq-conv-notice>{{ chat_labels.conv_stored_notice }}</p>{% endif %}
+    {% if chat_recovery_enabled %}<p class="vq-chat__single">{{ chat_labels.recovery_note }}</p>{% endif %}
+  </section>
+  <p class="vq-chat__back"><a href="{% url 'search_page' %}">{{ chat_labels.back }}</a></p>
+</aside>
+      </details>
+    </div>
+    {% if chat_image_studio_enabled %}
+    <p class="vq-chat__image-entry"><a href="{{ chat_image_studio_url }}">{% if chat_staging %}VORNEQ Image Studio · Staging{% else %}{% trans "Image Studio" %}{% endif %}</a></p>
+    {% endif %}
+    {% if chat_model_selection_enabled %}
+    <div class="vq-chat__model-picker">
+      <label for="vq-chat-model">{{ chat_model_labels.title }}</label>
+      <select id="vq-chat-model" data-vq-model-select aria-describedby="vq-chat-model-hint" data-changed="{{ chat_model_labels.changed }}" data-stored="{{ chat_model_labels.stored }}"{% if chat_history_only %} disabled{% endif %}>
+        {% for option in chat_model_options %}<option value="{{ option.model_id }}" data-capabilities="{{ option.capability_labels|join:' · ' }}"{% if not option.selectable %} disabled{% endif %}>{{ option.label }}</option>{% endfor %}
+      </select>
+      <small id="vq-chat-model-hint">{{ chat_model_labels.hint }}</small>
+      <span class="vq-chat__model-capabilities" data-vq-model-capabilities aria-live="polite"></span>
+    </div>
+    {% endif %}
     {% if chat_conversations_enabled %}
     <div class="vq-chat__conv-bar" data-vq-conv-bar hidden>
       <h2 class="vq-chat__conv-title" data-vq-conv-title></h2>
@@ -84,63 +150,70 @@
         <a href="#" data-vq-conv-export download>{{ chat_labels.conv_export }}</a>
         <button type="button" data-vq-conv-delete>{{ chat_labels.conv_delete }}</button>
       </div>
+      {% if chat_file_intake_enabled %}
+      <details class="vq-chat__attachments" data-vq-attachments hidden data-error="{{ chat_file_labels.error }}" data-remove="{{ chat_file_labels.remove }}" data-inspect="{{ chat_file_labels.inspect }}" data-empty="{{ chat_file_labels.empty }}" data-working="{{ chat_file_labels.working }}">
+        <summary>{{ chat_file_labels.title }}</summary>
+        <p>{{ chat_file_labels.notice }}</p>
+        <label for="vq-chat-file">{{ chat_file_labels.choose }}</label>
+        <input id="vq-chat-file" type="file" accept=".pdf,.docx,.xlsx,.png,.jpg,.jpeg" data-vq-file-input>
+        <button type="button" data-vq-file-upload>{{ chat_file_labels.upload }}</button>
+        <p role="status" data-vq-file-status></p>
+        <ul data-vq-file-list></ul>
+        <pre data-vq-file-preview hidden dir="auto"></pre>
+      </details>
+      {% endif %}
     </div>
     {% endif %}
   </header>
 
-  {% if chat_source_hosts %}
+  <div class="vq-chat__thread" data-vq-chat-thread tabindex="0" role="region" aria-label="{{ chat_labels.title }}">
   <div class="vq-chat__welcome" data-vq-chat-welcome>
-    <h2 class="vq-chat__welcome-title">{{ chat_labels.examples_title }}</h2>
+    <img class="vq-chat__welcome-logo" src="{% static 'images/brand/v2/ai-avatar.svg' %}" alt="" width="56" height="56">
+    <h2 class="vq-chat__welcome-title">{% if chat_history_only %}{{ chat_labels.history_title }}{% else %}{{ chat_labels.examples_title }}{% endif %}</h2>
+    <p class="vq-chat__intro">{% if chat_history_only %}{{ chat_labels.history_intro }}{% else %}{{ chat_labels.intro }}{% endif %}</p>
+    {% if chat_source_hosts and not chat_history_only %}
     <ul class="vq-chat__examples">
       {% for example in chat_labels.examples %}
-      <li><button type="button" class="vq-chat__example" data-vq-chat-example>{{ example }}</button></li>
+      <li><button type="button" class="vq-chat__example" data-vq-chat-example><svg class="vq-icon vq-chat__example-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{% if forloop.counter == 1 %}<path d="M5 19C3 9 10 5 20 4c0 11-5 16-12 15M5 21 15 11"/>{% elif forloop.counter == 2 %}<path d="M12 6C8 3 4 4 3 5v14c3-2 6-2 9 0 3-2 6-2 9 0V5c-1-1-5-2-9 1zm0 0v13"/>{% elif forloop.counter == 3 %}<circle cx="12" cy="12" r="4"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/>{% else %}<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 0 1 0 18 15 15 0 0 1 0-18z"/>{% endif %}</svg><span>{{ example }}</span></button></li>
       {% endfor %}
     </ul>
     <p class="vq-chat__examples-note">{{ chat_labels.examples_note }}</p>
+    {% endif %}
   </div>
-  {% endif %}
 
   <div class="vq-chat__log" id="vq-chat-log" data-vq-chat-log role="log"
     aria-live="polite" aria-relevant="additions" aria-label="{{ chat_labels.title }}"></div>
+  </div>
   <p class="vq-chat__status" data-vq-chat-status role="status" aria-live="polite"></p>
 
-  <form class="vq-chat__form" method="post" action="{{ chat_endpoint }}" data-vq-chat-form>
+  {% if chat_history_only %}<p role="note" data-vq-history-notice>{% if chat_feedback_enabled %}{{ chat_labels.history_only }}{% else %}{{ chat_labels.history_generation_off }}{% endif %}</p>{% endif %}
+  <form class="vq-chat__form" method="post"{% if chat_history_only %} hidden inert{% else %} action="{{ chat_endpoint }}"{% endif %} data-vq-chat-form>
     {% csrf_token %}
-    <label class="vq-chat__label" for="vq-chat-question">{{ chat_labels.question }}</label>
-    <textarea id="vq-chat-question" name="question" rows="3" maxlength="200"
-      required enterkeyhint="send" autocomplete="off" data-vq-chat-input
+    <div class="vq-chat__composer-box">
+    <label class="vq-chat__label sr-only" for="vq-chat-question">{{ chat_labels.question }}</label>
+    <textarea id="vq-chat-question" name="question" rows="1" dir="auto" maxlength="{{ chat_question_limit|default:200 }}"
+      required enterkeyhint="send" autocomplete="off" data-vq-chat-input{% if chat_history_only %} disabled{% endif %}
       aria-describedby="vq-chat-limit vq-chat-hint" placeholder="{{ chat_labels.question }}"></textarea>
     <div class="vq-chat__actions">
-      <span class="vq-chat__count" id="vq-chat-limit" data-vq-chat-count>0/200</span>
-      <span class="vq-chat__hint" id="vq-chat-hint">{{ chat_labels.hint }}</span>
-      <button type="button" class="vq-chat__clear" data-vq-chat-clear>{{ chat_labels.clear }}</button>
-      <button type="submit" class="vq-chat__send" data-vq-chat-send>{{ chat_labels.send }}</button>
+      <button type="button" class="vq-chat__attach" disabled aria-label="{{ chat_labels.attach_unavailable }}" title="{{ chat_labels.attach_unavailable }}"><svg class="vq-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 13 6-6a3 3 0 0 1 4 4l-8 8a5 5 0 0 1-7-7l9-9"/></svg></button>
+      <span class="vq-chat__count vq-chat__count--quiet" id="vq-chat-limit" data-vq-chat-count>0/{{ chat_question_limit|default:200 }}</span>
+      <button type="button" class="vq-chat__clear" data-vq-chat-clear{% if chat_history_only %} disabled{% endif %}>{{ chat_labels.clear }}</button>
+      {% if chat_streaming_enabled %}<button type="button" class="vq-chat__stop" data-vq-chat-stop hidden>{{ chat_labels.stream_stop }}</button>{% endif %}
+      <button type="submit" class="vq-chat__send" data-vq-chat-send aria-label="{{ chat_labels.send }}" title="{{ chat_labels.send }}" disabled><svg class="vq-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg><span class="sr-only">{{ chat_labels.send }}</span></button>
     </div>
+    </div>
+    <div class="vq-chat__composer-meta"><span class="vq-chat__hint" id="vq-chat-hint">{{ chat_labels.hint }}</span><span>{{ chat_labels.attach_unavailable }} · {{ chat_labels.voice_local }}</span></div>
   </form>
+  {% if not chat_history_only %}<p class="vq-chat__warning" role="note">{{ chat_labels.warning }}</p>{% endif %}
   <noscript><p>{{ chat_labels.error }}</p></noscript>
 </section>
 
-<aside class="vq-chat__panel" aria-labelledby="vq-chat-panel-title">
-  <section class="vq-chat__card">
-    <h2 id="vq-chat-panel-title">{{ chat_labels.panel_title }}</h2>
-    <dl class="vq-chat__facts">
-      <div><dt>{{ chat_labels.sources_label }}</dt><dd>{% if chat_source_hosts %}{{ chat_labels.sources_global }}{% else %}{{ chat_labels.sources_local }}{% endif %}</dd></div>
-      <div><dt>{{ chat_labels.answers_label }}</dt><dd>{{ chat_labels.answers_value }}</dd></div>
-      <div><dt>{{ chat_labels.quotes_label }}</dt><dd>{{ chat_labels.quotes_value }}</dd></div>
-      <div><dt>{{ chat_labels.memory_label }}</dt><dd>{% if chat_conversations_enabled %}{{ chat_labels.conv_memory_value }}{% else %}{{ chat_labels.memory_value }}{% endif %}</dd></div>
-    </dl>
-    <p class="vq-chat__single">{% if chat_conversations_enabled %}{{ chat_labels.conv_turns }}{% else %}{{ chat_labels.single_turn }}{% endif %}</p>
-  </section>
-  <section class="vq-chat__card" aria-labelledby="vq-chat-privacy-title">
-    <h2 id="vq-chat-privacy-title">{{ chat_labels.privacy_title }}</h2>
-    <p class="vq-chat__warning" role="note">{{ chat_labels.warning }}</p>
-    {% if chat_conversations_enabled %}<p class="vq-chat__single" data-vq-conv-notice>{{ chat_labels.conv_stored_notice }}</p>{% endif %}
-    {% if chat_recovery_enabled %}<p class="vq-chat__single">{{ chat_labels.recovery_note }}</p>{% endif %}
-  </section>
-  <p class="vq-chat__back"><a href="{% url 'search_page' %}">{{ chat_labels.back }}</a></p>
-</aside>
+
 </div>
 {% endblock %}
 {% block extra_js %}
+{% if chat_streaming_enabled %}<script src="{% static 'js/vq-stream-parser.js' %}" defer></script>{% endif %}
 <script src="{% static 'js/phase-c-chat.js' %}" defer></script>
+{% if not chat_history_only %}<script src="{% static 'js/voice/mic-recorder.js' %}" defer></script>
+<script src="{% static 'js/voice/mic-button.js' %}" defer></script>{% endif %}
 {% endblock %}

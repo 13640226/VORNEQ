@@ -9,8 +9,9 @@ from django.db import transaction
 from django.utils import timezone
 
 from apps.ai_core.models import AIConversation, AIMessage
+from apps.ai_core.engine.passages import MAX_PASSAGES
 
-from . import repository
+from . import feedback, repository
 from .repository import ConversationNotFound
 
 TITLE_LIMIT = 120
@@ -29,12 +30,14 @@ def _title_from(text):
     return (text[:TITLE_LIMIT - 1] + "…") if len(text) > TITLE_LIMIT else text
 
 
-def create(owner, *, language="fa", title=""):
+def create(owner, *, language="fa", title="", selected_model=""):
+    from apps.ai_core.model_selection import validate_new
+    selected_model = validate_new(owner, selected_model)
     repository._owned(owner)
     if repository.count_live(owner) >= settings.VORNEQ_AI_CONVERSATIONS_PER_USER:
         raise ConversationLimit("conversation limit reached")
     return AIConversation.objects.create(owner=owner, language=language if language in ("fa", "de", "en") else "fa",
-                                         title=_title_from(title))
+                                         title=_title_from(title), selected_model=selected_model)
 
 
 def rename(owner, conversation_id, title):
@@ -109,7 +112,7 @@ def _v2_citation(source):
     if source_id not in ("S1", "S2", "S3", "S4", "S5"):
         return None
     passages = source.get("passages")
-    if not isinstance(passages, list) or len(passages) > 8:
+    if not isinstance(passages, list) or len(passages) > MAX_PASSAGES:
         return result
     safe = []
     seen = set()
@@ -134,13 +137,23 @@ def _v2_citation(source):
 def classify(result, http_status):
     """Map the exact client response to (status, content, error_code, citations)."""
     result = result if isinstance(result, dict) else {}
+    if (http_status == 200 and result.get("mode") == "model_knowledge"
+            and result.get("verified") is False
+            and result.get("grounded_status") == "model_knowledge_unverified"
+            and result.get("citations") == []
+            and isinstance(result.get("answer"), str) and result["answer"]):
+        return AIMessage.STATUS_COMPLETED, result["answer"], "model_knowledge", []
     if http_status == 200 and result.get("mode") == "grounded_draft":
         if result.get("format_version") == 2:
             raw = result.get("citations")
             citations = [_v2_citation(c) for c in (raw[:5] if isinstance(raw, list) else [])]
-            return AIMessage.STATUS_COMPLETED, str(result.get("answer", "")), "", [
-                c for c in citations if c is not None
-            ]
+            citations = [c for c in citations if c is not None]
+            # The engine permits at most MAX_PASSAGES across all sources.
+            # Do not persist a misleading partial set if replay metadata is oversized.
+            if sum(len(c.get("passages", ())) for c in citations) > MAX_PASSAGES:
+                for c in citations:
+                    c.pop("passages", None)
+            return AIMessage.STATUS_COMPLETED, str(result.get("answer", "")), "", citations
         # V1 behavior intentionally unchanged for existing clients and rows.
         citations = [
             {key: c.get(key) for key in ("source_id", "title", "url", "publisher", "evidence_quote", "retrieved_at")
@@ -153,6 +166,12 @@ def classify(result, http_status):
         return AIMessage.STATUS_INSUFFICIENT, "", str(code)[:40], []
     code = str(result.get("error") or "failed")[:40]
     status = AIMessage.STATUS_UNCERTAIN if code in _UNCERTAIN_ERRORS else AIMessage.STATUS_FAILED
+    # V7-03: Teilantworten (Stop, Ausgabelimit, Deadline) bleiben erhalten, sind aber
+    # nie COMPLETED und gehen damit nie als vollständige Antwort in den Kontext.
+    from apps.ai_core.streaming import PARTIAL_ERROR_CODES
+    partial = result.get("partial_answer")
+    if code in PARTIAL_ERROR_CODES and result.get("complete") is False and isinstance(partial, str):
+        return status, partial, code, []
     return status, "", code, []
 
 
@@ -240,7 +259,13 @@ def finalize_from_cache(message_id, cached):
 def stored_response(message, conversation):
     """Rebuild the client response of a FINAL turn (replay after cache expiry)."""
     base = {"conversation_id": str(conversation.id), "persisted": True, "replayed": True}
+    base.update(feedback.response_identity(message, {"answer": message.content}))
     if message.status == AIMessage.STATUS_COMPLETED:
+        if getattr(message, "error_code", "") == "model_knowledge":
+            return dict(base, mode="model_knowledge", answer=message.content,
+                        language=conversation.language, citations=[], verified=False,
+                        model_status="generated", grounded_status="model_knowledge_unverified",
+                        error_code="", route="general_public"), 200
         v2 = any(isinstance(c, dict) and isinstance(c.get("passages"), list)
                  for c in (message.citations or []))
         response = dict(base, mode="grounded_draft", answer=message.content, language=conversation.language,
@@ -260,6 +285,10 @@ def stored_response(message, conversation):
         if message.error_code == "UNSUPPORTED_QUESTION":
             return dict(base, error="UNSUPPORTED_QUESTION"), 422
         return dict(base, error="INSUFFICIENT_EVIDENCE", reason_code=message.error_code), 422
+    from apps.ai_core.streaming import PARTIAL_ERROR_CODES
+    if message.error_code in PARTIAL_ERROR_CODES:
+        return dict(base, error=message.error_code, partial_answer=message.content,
+                    complete=False), message.http_status or 503
     return dict(base, error=message.error_code or "failed"), message.http_status or 503
 
 
@@ -276,13 +305,23 @@ def record_turn(owner, conversation_id, *, question, language, result, http_stat
 
 def export(owner, conversation_id):
     conversation, messages = repository.list_messages(owner, conversation_id, limit=1000, include_deleted=True)
+    serialized = [serialize_message(m) for m in messages]
+    if feedback.enabled():
+        ratings = feedback.ratings(messages)
+        for message, data in zip(messages, serialized):
+            if feedback.eligible(message):
+                data["feedback"] = ratings.get(message.pk)
+    from apps.ai_core.file_intake import list_for as list_attachments
+    attachments = list_attachments(owner, conversation_id, content=True, include_deleted=True)
     return {
+        **({"attachments": attachments} if attachments else {}),
         "format": "vorneq.ai.conversation.v1",
         "id": str(conversation.id),
         "title": conversation.title,
         "language": conversation.language,
+        "selected_model": conversation.selected_model,
         "created_at": conversation.created_at.isoformat(),
-        "messages": [serialize_message(m) for m in messages],
+        "messages": serialized,
     }
 
 
@@ -291,6 +330,7 @@ def serialize_conversation(conversation):
         "id": str(conversation.id),
         "title": conversation.title,
         "language": conversation.language,
+        "selected_model": conversation.selected_model,
         "message_count": conversation.message_count,
         "last_message_at": conversation.last_message_at.isoformat(),
         "archived": conversation.archived_at is not None,
@@ -312,6 +352,10 @@ def serialize_message(message):
         "request_id": str(message.request_id) if message.request_id else None,
         "created_at": message.created_at.isoformat(),
         "finalized": message.status != AIMessage.STATUS_PENDING,
+        # V7-03: eindeutige Kennzeichnung unvollständiger/abgebrochener Antworten.
+        "complete": message.status == AIMessage.STATUS_COMPLETED,
+        "cancel_requested": (message.status == AIMessage.STATUS_PENDING
+                             and message.error_code == "cancel_requested"),
     }
 
 

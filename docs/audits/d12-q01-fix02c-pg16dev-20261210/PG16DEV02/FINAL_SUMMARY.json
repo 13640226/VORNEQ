@@ -1,0 +1,59 @@
+{
+ "stage": "D12-Q01-FIX-02C-PG16DEV02",
+ "label": "DEVELOPMENT_ONLY_PG16",
+ "not_a_qualification": true,
+ "supersedes_nothing": "PG16DEV01 evidence remains immutable; DEV02 changes adapter trust boundary + detector error handling",
+ "utc": "2026-12-10T01:14:42Z",
+ "target_sha": "0fd253b85fd2daecc363d29bbff026b4c14be316",
+ "target_tree": "a19c5559f823388a0f7761c94cc8387547feb580",
+ "target_source_modified": false,
+ "runtime": {
+  "python": "3.14.3",
+  "django": "5.2.19",
+  "postgres": "PostgreSQL 16.15 (Ubuntu 16.15-0ubuntu0.24.04.1) on x86_64-pc-linux-gnu, compiled by gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0, 64-bit"
+ },
+ "adapter_sha256": {
+  "dev01": "4d64b2d7e59b6b560e5b15eb57c752e75eb0cff822918853f848da3d9044c7ab",
+  "dev02": "f5b91ead627d889faf0fe8174cd9a276c5430ba6418ff48ea63bc7f3acf7c64b"
+ },
+ "changes": [
+  "trust_boundary_qualified derived from DB evidence (owner, membership, UPDATE/DELETE/TRUNCATE/TRIGGER, INSERT/SELECT, privileged role, unique constraint); no constant/default True",
+  "detector SQL errors -> controlled HOLD DETECTOR_SQL_ERROR_<sqlstate>",
+  "LAB-only ACL separation: audit_auditevent owned by lab_audit_owner; migration role SELECT+INSERT only"
+ ],
+ "scenarios": {
+  "pass": 75,
+  "fail": 0,
+  "by_group": {
+   "FAILCLOSED": 4,
+   "ACL": 5,
+   "R1": 13,
+   "R2": 23,
+   "C8A": 9,
+   "R3": 18,
+   "C7": 3
+  },
+  "not_scored": [
+   "LAB_ACL_TEMPLATE",
+   "ACL_finding_owner_role_can_mutate_receipts",
+   "C8B_transaction_timeout"
+  ]
+ },
+ "open": {
+  "real_owner_key_binding": "NOT_IMPLEMENTED",
+  "hosted_render_identity_functions": "NOT_VERIFIED",
+  "render_role_creation": "NOT_VERIFIED_ON_INSTANCE",
+  "unknown_ack": "INJECTED (client-side, after real server commit/insert); real network partition at COMMIT not executed",
+  "privileged_db_admin_threat": "ACL separation does not protect against the database account owner/admin role; independent witness needed if in threat model",
+  "C8B": "NOT_EXECUTED_PG16",
+  "pg18_7": "REQUIRED"
+ },
+ "status": {
+  "FIX02C": "HOLD_PG18_7_QUALIFICATION_REQUIRED",
+  "AUDIT_ACL_BOUNDARY": "LAB_SEPARATION_DEMONSTRATED_LIVE_NOT_CHANGED",
+  "TRUST_BOUNDARY": "EVIDENCE_DERIVED_FAIL_CLOSED_DEV",
+  "G01": "HOLD",
+  "DEPLOY_GO": "NO",
+  "LIVE_RELEASE_HOLD": "PRESERVED"
+ }
+}

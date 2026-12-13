@@ -2,6 +2,7 @@
 
 Regression for the 2026-11-17 HTTP 500 Gunicorn WORKER TIMEOUT.
 """
+from apps.ai_core.tests.ledger_fakes import fake_reservation
 import os
 import runpy
 import sys
@@ -46,9 +47,9 @@ class ProductionHeadroomTests(SimpleTestCase):
                    return_value=SimpleNamespace(kind="GENERAL_PUBLIC")), \
              patch("apps.ai_core.views_global.ledger_enabled", return_value=True), \
              patch("apps.ai_core.views_global.reserve_global_request") as quota, \
-             patch("apps.ai_core.views_global.reserve_staging_request") as staging_quota, \
+             patch("apps.ai_core.staging_budget.reserve_staging_request") as staging_quota, \
              patch("apps.ai_core.views_global.OpenAIResponsesProvider") as provider, \
-             patch("apps.ai_core.views_global.BudgetedProvider") as budgeted, \
+             patch("apps.ai_core.paid_provider.BudgetedProvider") as budgeted, \
              patch("apps.ai_core.views_global.default_retriever", return_value=object()), \
              patch("apps.ai_core.views_global.ask_global", return_value=answer) as ask:
             body, code, meta = run_global_pipeline(request, "Who was Ibn Sina?", "en")
@@ -69,7 +70,7 @@ class ProductionHeadroomTests(SimpleTestCase):
         client, sdk, pydantic, schema = _synthetic_sdk_context(
             parse_side_effect=_SyntheticTimeout("synthetic network timeout")
         )
-        reservation = object()
+        reservation = fake_reservation()  # V7-01: strukturell gültige Reservierung
         sources = [{"source_id": "S1", "title": "Synthetic only",
                     "excerpt": "A synthetic excerpt with more than eight characters.",
                     "evidence_digest": "a" * 64, "url": "https://example.org/example"}]

@@ -163,9 +163,11 @@ UI_LABELS = {
         "copy": "Copy answer",
         "copied": "Copied",
         "examples_title": "Try a question",
-        "examples": ("What is photosynthesis?", "Who was Avicenna?", "How does a solar cell work?"),
+        "examples": ("What is photosynthesis?", "Who was Avicenna?", "How does a solar cell work?", "Why do seasons change?"),
         "examples_note": "Examples only fill in the box; nothing is sent until you press Ask.",
         "hint": "Ctrl + Enter to send",
+        "attach_unavailable": "Attachments unavailable",
+        "voice_local": "Microphone: local recording only, discarded",
         "panel_title": "About this chat",
         "sources_label": "Sources",
         "sources_global": "Public encyclopedia articles (Wikipedia)",
@@ -193,9 +195,11 @@ UI_LABELS = {
         "copy": "Antwort kopieren",
         "copied": "Kopiert",
         "examples_title": "Probieren Sie eine Frage",
-        "examples": ("Was ist Photosynthese?", "Wer war Avicenna?", "Wie funktioniert eine Solarzelle?"),
+        "examples": ("Was ist Photosynthese?", "Wer war Avicenna?", "Wie funktioniert eine Solarzelle?", "Warum gibt es Jahreszeiten?"),
         "examples_note": "Beispiele füllen nur das Eingabefeld; gesendet wird erst mit „Fragen“.",
         "hint": "Strg + Enter zum Senden",
+        "attach_unavailable": "Anhänge nicht verfügbar",
+        "voice_local": "Mikrofon: nur lokale Aufnahme, wird verworfen",
         "panel_title": "Über diesen Chat",
         "sources_label": "Quellen",
         "sources_global": "Öffentliche Lexikonartikel (Wikipedia)",
@@ -223,9 +227,11 @@ UI_LABELS = {
         "copy": "کپی پاسخ",
         "copied": "کپی شد",
         "examples_title": "یک پرسش را امتحان کنید",
-        "examples": ("فتوسنتز چیست؟", "ابن‌سینا که بود؟", "سلول خورشیدی چگونه کار می‌کند؟"),
+        "examples": ("فتوسنتز چیست؟", "ابن‌سینا که بود؟", "سلول خورشیدی چگونه کار می‌کند؟", "چرا فصل‌ها تغییر می‌کنند؟"),
         "examples_note": "نمونه‌ها فقط کادر را پر می‌کنند؛ تا «ارسال» را نزنید چیزی فرستاده نمی‌شود.",
         "hint": "Ctrl + Enter برای ارسال",
+        "attach_unavailable": "پیوست در دسترس نیست",
+        "voice_local": "میکروفون: ضبط محلی، بدون ذخیره",
         "panel_title": "دربارهٔ این گفت‌وگو",
         "sources_label": "منابع",
         "sources_global": "مقاله‌های عمومی دانشنامه (ویکی‌پدیا)",
@@ -245,6 +251,11 @@ UI_LABELS = {
 # Persistent conversations V1 (shown only when VORNEQ_AI_CONVERSATIONS_ENABLED).
 CONVERSATION_LABELS = {
     "en": {
+        "feedback_like": "Helpful response", "feedback_dislike": "Unhelpful response",
+        "feedback_error": "Feedback could not be saved or loaded.",
+        "feedback_pending": "Saving feedback…",
+        "feedback_saved": "Feedback saved",
+        "feedback_removed": "Feedback removed",
         "conv_not_saved": "This answer was shown but could NOT be saved to your history. It may have been billed; do not resend automatically.",
         "conv_title": "Conversations", "conv_new": "New conversation", "conv_search": "Search conversations",
         "conv_empty": "No conversations yet.", "conv_untitled": "New conversation",
@@ -260,6 +271,11 @@ CONVERSATION_LABELS = {
         "conv_full": "This conversation is full. Please start a new conversation.",
     },
     "de": {
+        "feedback_like": "Hilfreiche Antwort", "feedback_dislike": "Nicht hilfreiche Antwort",
+        "feedback_error": "Feedback konnte nicht gespeichert oder geladen werden.",
+        "feedback_pending": "Bewertung wird gespeichert…",
+        "feedback_saved": "Bewertung gespeichert",
+        "feedback_removed": "Bewertung entfernt",
         "conv_not_saved": "Diese Antwort wurde angezeigt, konnte aber NICHT im Verlauf gespeichert werden. Sie wurde möglicherweise berechnet; nicht automatisch erneut senden.",
         "conv_title": "Gespräche", "conv_new": "Neues Gespräch", "conv_search": "Gespräche durchsuchen",
         "conv_empty": "Noch keine Gespräche.", "conv_untitled": "Neues Gespräch",
@@ -275,6 +291,11 @@ CONVERSATION_LABELS = {
         "conv_full": "Dieses Gespräch ist voll. Bitte beginnen Sie ein neues Gespräch.",
     },
     "fa": {
+        "feedback_like": "پاسخ مفید", "feedback_dislike": "پاسخ غیرمفید",
+        "feedback_error": "بازخورد ذخیره یا بارگیری نشد.",
+        "feedback_pending": "در حال ذخیره بازخورد…",
+        "feedback_saved": "بازخورد ذخیره شد",
+        "feedback_removed": "بازخورد حذف شد",
         "conv_not_saved": "این پاسخ نمایش داده شد اما در تاریخچه ذخیره نشد. ممکن است هزینه‌اش ثبت شده باشد؛ آن را خودکار دوباره نفرستید.",
         "conv_title": "گفت‌وگوها", "conv_new": "گفت‌وگوی تازه", "conv_search": "جست‌وجو در گفت‌وگوها",
         "conv_empty": "هنوز گفت‌وگویی ندارید.", "conv_untitled": "گفت‌وگوی تازه",
@@ -305,4 +326,69 @@ def chat_labels(language, environment=None):
         labels.update(ENVIRONMENT_LABELS[code]["production"])
         # PR #639 copy is authoritative for Production's safety and recovery language.
         labels.update(PRODUCTION_LABELS[code])
+    messages = {
+        "en": (
+            "The model reached its output budget. No incomplete response was displayed. Check usage before submitting a new request.",
+            "The configured context budget is too small for this request. No provider call was made.",
+        ),
+        "de": (
+            "Das Ausgabelimit wurde erreicht. Keine unvollst\u00e4ndige Antwort angezeigt. Vor einer neuen Anfrage den Verbrauch pr\u00fcfen.",
+            "Das konfigurierte Kontextbudget reicht nicht aus. Es wurde kein Provider aufgerufen.",
+        ),
+        "fa": (
+            "\u0645\u062f\u0644 \u0628\u0647 \u0633\u0642\u0641 \u067e\u0627\u0633\u062e \u0631\u0633\u06cc\u062f. \u067e\u0627\u0633\u062e \u0646\u0627\u0642\u0635 \u0646\u0645\u0627\u06cc\u0634 \u062f\u0627\u062f\u0647 \u0646\u0634\u062f. \u067e\u06cc\u0634 \u0627\u0632 \u062f\u0631\u062e\u0648\u0627\u0633\u062a \u062c\u062f\u06cc\u062f \u0647\u0632\u06cc\u0646\u0647 \u0631\u0627 \u0628\u0631\u0631\u0633\u06cc \u06a9\u0646\u06cc\u062f.",
+            "\u0628\u0648\u062f\u062c\u0647 \u0645\u062a\u0646 \u0628\u0631\u0627\u06cc \u0627\u06cc\u0646 \u062f\u0631\u062e\u0648\u0627\u0633\u062a \u06a9\u0627\u0641\u06cc \u0646\u06cc\u0633\u062a. \u0647\u06cc\u0686 \u062f\u0631\u062e\u0648\u0627\u0633\u062a\u06cc \u0628\u0647 \u0627\u0631\u0627\u0626\u0647\u200c\u062f\u0647\u0646\u062f\u0647 \u0627\u0631\u0633\u0627\u0644 \u0646\u0634\u062f.",
+        ),
+    }
+    labels["outputLimited"], labels["contextLimited"] = messages[code]
+    # V7-02 (COR-08/09): feste, lokalisierte Meldung für INPUT_TOO_LARGE; der Text bleibt im Eingabefeld.
+    labels["inputTooLarge"] = {
+        "en": "Your message is longer than the allowed limit. Your text was kept; please shorten it.",
+        "de": "Ihre Nachricht ist l\u00e4nger als erlaubt. Ihr Text bleibt erhalten; bitte k\u00fcrzen.",
+        "fa": "\u067e\u06cc\u0627\u0645 \u0634\u0645\u0627 \u0627\u0632 \u062d\u062f \u0645\u062c\u0627\u0632 \u0637\u0648\u0644\u0627\u0646\u06cc\u200c\u062a\u0631 \u0627\u0633\u062a. \u0645\u062a\u0646 \u0634\u0645\u0627 \u062d\u0641\u0638 \u0634\u062f\u061b \u0644\u0637\u0641\u0627\u064b \u0622\u0646 \u0631\u0627 \u06a9\u0648\u062a\u0627\u0647\u200c\u062a\u0631 \u06a9\u0646\u06cc\u062f.",
+    }[code]
+    # V7-03: Streaming-/Stop-Zustände (echte Übersetzungen fa/de/en).
+    labels.update({
+        "en": {"stream_stop": "Stop generating", "stream_stopping": "Stopping…",
+               "stream_cancelled": "Generation stopped. The partial answer is saved and marked incomplete.",
+               "stream_incomplete": "The answer is incomplete (limit or time reached). The partial text is saved.",
+               "stream_writing": "VORNEQ AI is writing…",
+               "stream_interrupted": "The connection was interrupted. The answer continues on the server; reload the conversation to see it.",
+               "copy_code": "Copy code"},
+        "de": {"stream_stop": "Generierung stoppen", "stream_stopping": "Wird gestoppt…",
+               "stream_cancelled": "Generierung gestoppt. Die Teilantwort ist gespeichert und als unvollständig markiert.",
+               "stream_incomplete": "Die Antwort ist unvollständig (Limit oder Zeit erreicht). Der Teiltext ist gespeichert.",
+               "stream_writing": "VORNEQ KI schreibt…",
+               "stream_interrupted": "Die Verbindung wurde unterbrochen. Die Antwort läuft auf dem Server weiter; laden Sie die Unterhaltung neu.",
+               "copy_code": "Code kopieren"},
+        "fa": {"stream_stop": "\u062a\u0648\u0642\u0641 \u062a\u0648\u0644\u06cc\u062f",
+               "stream_stopping": "\u062f\u0631 \u062d\u0627\u0644 \u062a\u0648\u0642\u0641\u2026",
+               "stream_cancelled": "\u062a\u0648\u0644\u06cc\u062f \u0645\u062a\u0648\u0642\u0641 \u0634\u062f. \u067e\u0627\u0633\u062e \u0646\u0627\u0642\u0635 \u0630\u062e\u06cc\u0631\u0647 \u0648 \u0628\u0647\u200c\u0639\u0646\u0648\u0627\u0646 \u0646\u0627\u062a\u0645\u0627\u0645 \u0639\u0644\u0627\u0645\u062a\u200c\u06af\u0630\u0627\u0631\u06cc \u0634\u062f.",
+               "stream_incomplete": "\u067e\u0627\u0633\u062e \u0646\u0627\u062a\u0645\u0627\u0645 \u0627\u0633\u062a (\u0628\u0647 \u0633\u0642\u0641 \u06cc\u0627 \u0632\u0645\u0627\u0646 \u0645\u062c\u0627\u0632 \u0631\u0633\u06cc\u062f). \u0645\u062a\u0646 \u0646\u0627\u0642\u0635 \u0630\u062e\u06cc\u0631\u0647 \u0634\u062f.",
+               "stream_writing": "\u0647\u0648\u0634 \u0645\u0635\u0646\u0648\u0639\u06cc VORNEQ \u062f\u0631 \u062d\u0627\u0644 \u0646\u0648\u0634\u062a\u0646 \u0627\u0633\u062a\u2026",
+               "stream_interrupted": "\u0627\u062a\u0635\u0627\u0644 \u0642\u0637\u0639 \u0634\u062f. \u067e\u0627\u0633\u062e \u062f\u0631 \u0633\u0631\u0648\u0631 \u0627\u062f\u0627\u0645\u0647 \u0645\u06cc\u200c\u06cc\u0627\u0628\u062f\u061b \u0628\u0631\u0627\u06cc \u062f\u06cc\u062f\u0646 \u0622\u0646 \u06af\u0641\u062a\u06af\u0648 \u0631\u0627 \u062f\u0648\u0628\u0627\u0631\u0647 \u0628\u0627\u0632 \u06a9\u0646\u06cc\u062f.",
+               "copy_code": "\u06a9\u067e\u06cc \u06a9\u062f"},
+    }[code])
+    labels["history_only"] = {
+        "en": "Saved conversations and feedback are available. New AI responses are disabled.",
+        "de": "Gespeicherte Gespräche und Bewertungen sind verfügbar. Neue KI-Antworten sind deaktiviert.",
+        "fa": "گفت‌وگوهای ذخیره‌شده و امتیازدهی در دسترس هستند. تولید پاسخ جدید هوش مصنوعی غیرفعال است.",
+    }[code]
+    labels.update({
+        "en": {
+            "history_title": "Saved conversations",
+            "history_intro": "Select a conversation from the history to view its messages.",
+            "history_generation_off": "New AI responses are disabled.",
+        },
+        "de": {
+            "history_title": "Gespeicherte Gespräche",
+            "history_intro": "Wählen Sie ein Gespräch aus dem Verlauf aus, um seine Nachrichten anzusehen.",
+            "history_generation_off": "Neue KI-Antworten sind deaktiviert.",
+        },
+        "fa": {
+            "history_title": "گفت‌وگوهای ذخیره‌شده",
+            "history_intro": "برای مشاهده پیام‌ها، یک گفت‌وگو را از تاریخچه انتخاب کنید.",
+            "history_generation_off": "تولید پاسخ جدید هوش مصنوعی غیرفعال است.",
+        },
+    }[code])
     return labels

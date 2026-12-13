@@ -68,17 +68,35 @@ class EnvironmentWordingTests(SimpleTestCase):
                     self.assertTrue(all(table[language][key] for key in keys))
         for language in ("en", "de", "fa"):
             self.assertEqual(set(ENVIRONMENT_LABELS[language]), {"staging", "production"})
-            self.assertEqual(len(UI_LABELS[language]["examples"]), 3)
+            self.assertEqual(len(UI_LABELS[language]["examples"]), 4)
 
     def test_unknown_language_falls_back_to_english(self):
         self.assertEqual(chat_labels("../x", "production")["entry"], "Open AI chat")
 
 
 class LayoutAndAccessibilityTests(SimpleTestCase):
+    def test_composer_polish_contract(self):
+        for language in ("en", "de", "fa"):
+            html = render_page(language)
+            self.assertIn('class="vq-chat__composer-box"', html)
+            self.assertIn('class="vq-chat__attach" disabled', html)
+            self.assertIn(chat_labels(language)["attach_unavailable"], html)
+            self.assertIn(chat_labels(language)["voice_local"], html)
+            self.assertIn("vq-chat__count--quiet", html)
+            self.assertEqual(html.count('class="vq-icon vq-chat__example-icon"'), 4)
+        self.assertIn("used < Math.ceil(capacity * 0.9)", JS)
+        self.assertIn("inputCount(input.value)", JS)
+        self.assertIn("input.scrollHeight", JS)
+        self.assertIn("historyBucket(item.last_message_at || item.created_at, now)", JS)
+        self.assertIn("text-overflow: ellipsis", CSS)
+        self.assertIn("calc(5 * 1.5em + 16px)", CSS)
+        self.assertIn("border-radius: 50%", CSS)
+        self.assertIn("prefers-reduced-motion: reduce", CSS)
+
     def test_examples_are_buttons_and_only_shown_for_global_sources(self):
         html = render_page(hosts="en.wikipedia.org")
         examples = re.findall(r'<button type="button" class="vq-chat__example" data-vq-chat-example>', html)
-        self.assertEqual(len(examples), 3)
+        self.assertEqual(len(examples), 4)
         self.assertIn("Public encyclopedia articles (Wikipedia)", html)
         local = render_page(hosts="")
         self.assertNotIn("data-vq-chat-example", local)
@@ -94,6 +112,7 @@ class LayoutAndAccessibilityTests(SimpleTestCase):
             with self.subTest(language=language):
                 html = render_page(language)
                 self.assertEqual(html.count("<h1"), 1)
+                self.assertEqual(len(re.findall(r'<main\b', html)), 1)
                 ids = re.findall(r'\sid="([^"]+)"', html)
                 self.assertEqual(len(ids), len(set(ids)))
                 for attribute in ("aria-labelledby", "aria-describedby"):
@@ -102,6 +121,11 @@ class LayoutAndAccessibilityTests(SimpleTestCase):
                             self.assertIn(target, ids)
                 self.assertIn('role="log"', html)
                 self.assertIn('<aside class="vq-chat__panel"', html)
+                self.assertIn('<details class="vq-chat__info">', html)
+                self.assertIn('data-vq-chat-thread', html)
+                self.assertRegex(html, r'<button type="submit" class="vq-chat__send"[^>]+disabled>')
+                self.assertIn('rows="1" dir="auto"', html)
+                self.assertIn(chat_labels(language, "production")["warning"], html)
                 self.assertNotIn("style=", html)
                 self.assertNotRegex(html, r"<script(?![^>]*\bsrc=)")
 
@@ -127,9 +151,16 @@ class StaticAssetContractTests(SimpleTestCase):
         self.assertIn('author.textContent', JS)
 
     def test_css_layout_contract(self):
-        self.assertIn("grid-template-columns: minmax(0, 1fr) minmax(260px, 300px)", CSS)
-        self.assertIn("@media (min-width: 1024px)", CSS)
-        self.assertIn('[data-theme="vorneq"] .vq-chat-shell { --vq-led: #047857;', CSS)
+        self.assertIn("grid-template-columns: minmax(180px, 240px) minmax(0, 1fr)", CSS)
+        self.assertIn(".vq-chat__thread", CSS)
+        self.assertIn("overflow-y: auto", CSS)
+        self.assertIn("scrollbar-width: thin", CSS)
+        self.assertIn("text-overflow: ellipsis", CSS)
+        self.assertIn("resizeComposer()", JS)
+        self.assertNotIn("linear-gradient", CSS)
+        self.assertIn("@media (min-width: 1200px)", CSS)
+        self.assertIn('window.matchMedia("(max-width: 1199px)")', JS)
+        self.assertIn('--vq-led: var(--color-success);', CSS)
         self.assertIn("prefers-reduced-motion: reduce", CSS)
         self.assertIn("forced-colors: active", CSS)
         self.assertNotRegex(CSS, r"(margin|padding)-(left|right)\s*:|(?<![-\w])(left|right)\s*:")
@@ -154,3 +185,35 @@ class ChatPageIntegrationTests(TestCase):
         self.assertIn("هوش مصنوعی VORNEQ", html)
         self.assertIn("data-vq-chat-example", html)
         self.assertIn(f'href="{reverse("search_page")}"', html)
+
+    @override_settings(**DEV)
+    def test_workspace_shell_navigation_language_and_preserved_chat(self):
+        self.client.force_login(self.user)
+        for language in ("fa", "de", "en"):
+            with self.subTest(language=language):
+                url = reverse("ai_core:chat") + "?lang=" + language
+                response = self.client.get(url)
+                self.assertEqual(response.status_code, 200)
+                html = response.content.decode()
+                self.assertIn('class="vq-shell-body vq-chat-page"', html)
+                self.assertIn('id="vq-main"', html)
+                self.assertIn('data-vq-drawer', html)
+                self.assertIn('data-vq-cmd', html)
+                self.assertIn('class="vq-bottomnav"', html)
+                self.assertNotIn('class="standalone-nav"', html)
+                self.assertIn('dir="rtl"' if language == "fa" else 'dir="ltr"', html)
+                self.assertIn(f'href="{reverse("ai_core:chat")}?lang={language}" aria-current="page"', html)
+                self.assertIn('data-vq-chat-form', html)
+                self.assertIn('csrfmiddlewaretoken', html)
+                self.assertIn('no-store', response["Cache-Control"])
+                self.assertIn('noindex', response["X-Robots-Tag"])
+                for code in ("fa", "de", "en"):
+                    self.assertIn(f'value="{reverse("ai_core:chat")}?lang={code}"', html)
+
+    @override_settings(**DEV)
+    def test_language_switch_preserves_selected_conversation(self):
+        self.client.force_login(self.user)
+        cid = "11111111-2222-4333-8444-555555555555"
+        response = self.client.get(reverse("ai_core:chat") + "?lang=de&c=" + cid)
+        self.assertContains(response, 'data-vq-chat-language-next', count=3)
+        self.assertContains(response, f'value="{reverse("ai_core:chat")}?lang=fa&amp;c={cid}"')

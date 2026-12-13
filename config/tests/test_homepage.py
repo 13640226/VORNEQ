@@ -28,8 +28,9 @@ class HomepageSimplificationTests(TestCase):
         html = response.content.decode()
 
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, 'class="vq-home"')
-        self.assertContains(response, "What do you need today?")
+        self.assertContains(response, 'class="vq-ix10"')
+        # V6-02: owner-specified product title replaces "What do you need today?".
+        self.assertContains(response, "Research. Discover. Create.")
         for section_id in self.REMOVED_SECTION_IDS:
             self.assertNotIn(f'id="{section_id}"', html)
         self.assertNotIn("data-homepage-signal-section", html)
@@ -43,7 +44,9 @@ class HomepageSimplificationTests(TestCase):
         self.assertNotContains(response, 'class="homepage-signal-nav')
         self.assertNotContains(response, "js/homepage-signal-nav-v2")
         self.assertNotContains(response, "js/evidence-signal-v2-3")
-        self.assertContains(response, 'class="standalone-nav')
+        # V6-02: the homepage uses the compact application header instead of the site header.
+        self.assertContains(response, 'class="vq-header"')
+        self.assertNotContains(response, 'class="standalone-nav')
 
     def test_signal_navigation_is_homepage_only(self):
         with override("en"):
@@ -83,7 +86,7 @@ class HomepageSimplificationTests(TestCase):
             )
         for url in expected_urls:
             self.assertContains(response, f'href="{url}"')
-        self.assertContains(response, "Your tools")
+        self.assertContains(response, "Applications")  # V6-02: app grid replaces "Your tools"
         self.assertNotContains(response, "Checkout")
         self.assertNotContains(response, "Entitlement")
         self.assertNotContains(response, "Search results")
@@ -106,7 +109,7 @@ class HomepageSimplificationTests(TestCase):
         authenticated = self.get_english_home()
         for url in private_urls:
             self.assertContains(authenticated, f'href="{url}"')
-        self.assertContains(authenticated, "Welcome back. What do you need?")
+        self.assertContains(authenticated, "Welcome back")  # V6-02 greeting
         self.assertNotContains(authenticated, "Use your own workspace")
 
     def test_ai_is_labelled_honestly(self):
@@ -240,6 +243,23 @@ class DiscoverRouteContractTests(TestCase):
                 self.assertEqual(response.status_code, 200)
                 self.assertContains(response, 'class="discover-page"')
                 self.assertContains(response, 'class="discover-controls"')
+
+    def test_knowledge_workspace_routes_and_type_scope(self):
+        with override("en"):
+            for route in ("knowledge", "discover_knowledge"):
+                for requested in ("", "article", "libraryitem", "audio", "product", "mediaasset"):
+                    with self.subTest(route=route, requested=requested):
+                        with patch("config.views.UnifiedSearch.search", return_value={"results": [], "total": 0}) as search:
+                            response = self.client.get(reverse(route), {"type": requested})
+                        self.assertEqual(response.status_code, 200)
+                        self.assertTemplateUsed(response, "knowledge/index.html")
+                        self.assertContains(response, 'data-knowledge-workspace="true"')
+                        allowed = {"article", "libraryitem", "audio"}
+                        expected = {requested} if requested in allowed else allowed
+                        self.assertEqual(search.call_args.kwargs["filters"]["types"], expected)
+            response = self.client.get(reverse("discover"))
+            self.assertTemplateUsed(response, "discover/placeholder.html")
+            self.assertNotContains(response, 'data-knowledge-workspace="true"')
 
     def test_placeholder_does_not_define_discover_product_surface(self):
         with override("en"):

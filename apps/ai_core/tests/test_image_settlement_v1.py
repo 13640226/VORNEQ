@@ -36,6 +36,9 @@ def _synthetic_png():
     VORNEQ_AI_IMAGE_PROVIDER="openai", VORNEQ_AI_IMAGE_MODEL=MODEL,
     VORNEQ_AI_IMAGE_DAILY_MAX_REQUESTS=3,
     VORNEQ_AI_IMAGE_DAILY_CAP_MICROUSD=100_000,
+    VORNEQ_AI_IMAGE_MAX_REQUEST_MICROUSD=100_000,
+    VORNEQ_AI_IMAGE_OUTPUT_TOKENS_BOUND=5_000,
+    VORNEQ_AI_IMAGE_SAFETY_ID_KEY="synthetic-offline-test-key-not-a-secret-0001",
     STORAGES=STORAGES,
 )
 class ImageSettlementWorkerTests(TestCase):
@@ -66,10 +69,14 @@ class ImageSettlementWorkerTests(TestCase):
             ))
             reserve = patches.enter_context(patch(
                 "apps.ai_ledger.service.reserve_with_config",
-                return_value=Reservation(uuid.uuid4(), 1000, 5, 30)
+                side_effect=lambda *args, **kwargs: Reservation(kwargs["reservation_id"], 1000, 5, 30)
             ))
             settle = patches.enter_context(patch("apps.ai_ledger.service.settle",
                                                  return_value="finalized"))
+            # Synthetic reservation: the real pre-call ledger re-check is covered
+            # on PostgreSQL in apps.ai_ledger.tests.test_ledger_image_worker_client.
+            patches.enter_context(patch("apps.ai_ledger.service.reservation_still_open",
+                                        return_value=True))
             provider = patches.enter_context(patch.object(service, "OpenAIImageProvider"))
             provider.return_value.generate.return_value = ImageResult(
                 _synthetic_png(), input_tokens=11, output_tokens=27,

@@ -1,0 +1,15 @@
+{% load i18n %}
+{# VIS-02.1: keep both explanations intact, after the primary actions. #}
+<section class="vq-ix10-modes" aria-labelledby="vq-ix-compare-title">
+    <h2 class="vq-visually-hidden" id="vq-ix-compare-title">{% trans "Search or AI chat?" %}</h2>
+    <div class="vq-ix10-mode">
+      <p><strong>{% trans "Search" %}</strong> — {% trans "Search finds records already in VORNEQ and links to them. It never writes an answer." %}</p>
+      <span class="vq-ix10-status vq-ix10-status--on">{% trans "Available" %}</span>
+    </div>
+    <div class="vq-ix10-mode">
+      <p><strong>{% trans "AI chat" %}</strong> — {% trans "AI chat is a separate page. It drafts answers from cited public sources; you check the quotes." %}</p>
+      {% if phase_c_chat_enabled %}<span class="vq-ix10-status vq-ix10-status--on">{% trans "Available for your account" %}</span>
+      {% elif request.user.is_authenticated %}<span class="vq-ix10-status">{% trans "Controlled testing" %}</span>
+      {% else %}<span class="vq-ix10-status">{% trans "Sign in required" %}</span>{% endif %}
+    </div>
+  </section>

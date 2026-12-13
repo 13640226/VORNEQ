@@ -1,4 +1,5 @@
 """Offline regression for V3 stage 1 (no paid API or network requests)."""
+from apps.ai_core.tests.ledger_fakes import fake_reservation
 from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
@@ -93,7 +94,9 @@ class V3AnswerBoundaryTests(SimpleTestCase):
         self.assertIs(answer["verified"], False)
 
     def test_rejects_invalid_limit_and_oversized_answer(self):
-        for bad in (0, True, None, "2400", 2401):
+        from apps.ai_core.model_limits import MAX_VALIDATED_ANSWER_CHARS
+        # V7-02: der feste 2400-Deckel entfällt; die Obergrenze kommt aus der Policy.
+        for bad in (0, True, None, "2400", MAX_VALIDATED_ANSWER_CHARS + 1):
             with self.subTest(bad=bad), self.assertRaises(GeneratedAnswerRejected):
                 validate_generated(generated("ok"), sources=[SOURCE],
                                    language="en", max_answer_chars=bad)
@@ -116,7 +119,8 @@ class V3PrepaidLedgerTests(SimpleTestCase):
         inner = MagicMock(model="synthetic", max_output_tokens=512,
                           instructions="x" * 100)
         inner.generate.return_value = generated("Synthetic answer.")
-        with patch("apps.ai_core.budgeted_provider.ledger.reserve") as reserve, \
+        with patch("apps.ai_core.budgeted_provider.ledger.reserve",
+                   return_value=fake_reservation()) as reserve, \
              patch("apps.ai_core.budgeted_provider.ledger.settle"):
             BudgetedProvider(inner, actor_id=3).generate(
                 question="q", language="en", sources=[{"a": "ü"}],
@@ -135,7 +139,8 @@ class V3PrepaidLedgerTests(SimpleTestCase):
         )
         provider.generate = lambda **kwargs: generated("Synthetic answer.")
         question = "What are solar cells and how do they work?"
-        with patch("apps.ai_core.budgeted_provider.ledger.reserve") as reserve, \
+        with patch("apps.ai_core.budgeted_provider.ledger.reserve",
+                   return_value=fake_reservation()) as reserve, \
              patch("apps.ai_core.budgeted_provider.ledger.settle") as settle:
             BudgetedProvider(provider, actor_id=3).generate(
                 question=question, language="en", sources=[SOURCE],

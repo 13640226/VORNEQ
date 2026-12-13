@@ -102,7 +102,8 @@ def validate_generated(output, *, sources, language, max_answer_chars=1000):
     if (output["model_status"] != "generated" or
             output["grounded_status"] != "proposed" or output["error_code"] != ""):
         raise GeneratedAnswerRejected("untrusted status claim")
-    if type(max_answer_chars) is not int or not 1 <= max_answer_chars <= 2400:
+    from apps.ai_core.model_limits import MAX_VALIDATED_ANSWER_CHARS
+    if type(max_answer_chars) is not int or not 1 <= max_answer_chars <= MAX_VALIDATED_ANSWER_CHARS:
         raise GeneratedAnswerRejected("invalid answer bound")
     answer = output["answer"]
     if not isinstance(answer, str) or not 1 <= len(answer.strip()) <= max_answer_chars:
@@ -148,8 +149,8 @@ def validate_generated(output, *, sources, language, max_answer_chars=1000):
     }
 
 
-def validate_sectioned(output, *, passages, sources, language, question="", max_chars=2400):
+def validate_sectioned(output, *, passages, sources, language, question="", max_chars=2400, output_budget=None):
     """V3 section-level validator; legacy validate_generated remains unchanged."""
     from apps.ai_core.engine.sectioned import validate_sectioned as strict_validate
     return strict_validate(output, passages=passages, sources=sources, language=language,
-                           question=question, max_chars=max_chars)
+                           question=question, max_chars=max_chars, output_budget=output_budget)

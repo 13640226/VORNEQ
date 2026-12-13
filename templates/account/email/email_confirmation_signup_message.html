@@ -1,0 +1,7 @@
+{% extends "email/base.html" %}{% load vq_email %}
+{% block title %}{% vq_mail "signup.title" %}{% endblock %}
+{% block preheader %}{% vq_mail "signup.intro" %}{% endblock %}
+{% block heading %}{% vq_mail "signup.title" %}{% endblock %}
+{% block intro %}{% vq_mail "signup.intro" %}{% endblock %}
+{% block action %}{% vq_mail "confirm.button" as label %}{% include "email/_button.html" with url=activate_url label=label %}{% endblock %}
+{% block note %}{% vq_mail "confirm.ignore" %}{% endblock %}

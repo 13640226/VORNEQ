@@ -1,0 +1,162 @@
+"""V11.1B: structural and fail-closed presentation regression."""
+from django.contrib.auth import get_user_model
+from django.db import connection
+from django.test import TestCase
+from django.test.utils import CaptureQueriesContext
+from django.urls import resolve, reverse
+from django.utils import translation
+from unittest.mock import patch
+from html.parser import HTMLParser
+from config.tests.test_homepage_v3 import NoProviderMixin, DEV_AI, home_fragment
+from django.test import override_settings
+from urllib.parse import urlsplit, parse_qs, unquote
+from apps.ai_core.image_generation.page import image_studio_page
+from apps.ai_core.chat_page import chat_page
+
+
+def assert_navigation_only(test, html):
+    allowed = {reverse("ai_core:image-studio"): image_studio_page,
+               reverse("ai_core:chat"): chat_page}
+    raw_occurrences = 0
+    for tag, attrs, _ in Tree(html).nodes:
+        test.assertNotEqual(tag, "script")
+        for key, value in attrs.items():
+            test.assertFalse(key.startswith("on"), key)
+            if value is None:
+                continue
+            decoded = unquote(value)
+            if "/api/ai/" not in decoded.lower():
+                continue
+            test.assertEqual((tag, key), ("a", "href"))
+            u = urlsplit(decoded)
+            test.assertFalse(u.scheme or u.netloc or u.fragment)
+            test.assertIn(u.path, allowed)
+            test.assertIs(resolve(u.path).func, allowed[u.path])
+            test.assertIn(u.query, ("", "lang=en", "lang=de", "lang=fa"))
+            test.assertNotIn("ping", attrs)
+            test.assertNotIn("download", attrs)
+            raw_occurrences += value.count("/api/ai/")
+    test.assertEqual(html.count("/api/ai/"), raw_occurrences)
+
+
+
+class Tree(HTMLParser):
+    VOID = {"area","base","br","col","embed","hr","img","input","link","meta","param","source","track","wbr"}
+    def __init__(self, html):
+        super().__init__()
+        self.stack = []
+        self.nodes = []
+        self.feed(html)
+    def handle_starttag(self, tag, attrs):
+        attrs = dict(attrs)
+        self.nodes.append((tag, attrs, tuple(self.stack)))
+        if tag not in self.VOID:
+            self.stack.append((tag, attrs))
+    def handle_startendtag(self, tag, attrs):
+        self.nodes.append((tag, dict(attrs), tuple(self.stack)))
+    def handle_endtag(self, tag):
+        for i in range(len(self.stack)-1, -1, -1):
+            if self.stack[i][0] == tag:
+                del self.stack[i:]
+                return
+
+
+class IndexV111BTests(NoProviderMixin, TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.user = get_user_model().objects.create_user(username="index-v111b-synthetic",password="synthetic-only")
+    def page(self, lang="en", **settings):
+        with translation.override(lang), override_settings(**settings):
+            response = self.client.get(reverse("home"))
+        self.assertEqual(response.status_code, 200)
+        return response.content.decode()
+    def test_exact_three_workspaces_and_four_primary_blocks(self):
+        for signed_in in (False, True):
+            if signed_in:
+                self.client.force_login(self.user)
+            tree = Tree(home_fragment(self.page()))
+            groups = [a["data-workspace"] for t,a,_ in tree.nodes if "data-workspace" in a]
+            self.assertEqual(groups, ["intelligence","creative","knowledge"])
+            blocks = [(t,a.get("class","")) for t,a,anc in tree.nodes if anc and "data-vq-index-v11" in anc[-1][1]]
+            self.assertEqual(len(blocks),4)
+            self.assertEqual([x[0] for x in blocks],["section","section","section","footer"])
+            self.assertIn("vq-ix10-hero",blocks[0][1])
+            self.assertIn("vq-ix10-apps",blocks[1][1])
+            self.assertIn("vq-ix11-personal",blocks[2][1])
+    def test_music_foundation_is_inside_creative_not_a_link(self):
+        tree = Tree(home_fragment(self.page()))
+        music = [(t,a,anc) for t,a,anc in tree.nodes if "data-vq-music-foundation" in a]
+        self.assertEqual(len(music),1)
+        self.assertTrue(any(a.get("data-workspace")=="creative" for _,a in music[0][2]))
+        descendants = [(t,a) for t,a,anc in tree.nodes if any("data-vq-music-foundation" in x for _,x in anc)]
+        self.assertTrue(descendants)
+        for t,a in descendants:
+            self.assertNotIn(t,{"a","button","form","input","audio","video","iframe"})
+            if t=="svg":
+                self.assertEqual((a.get("aria-hidden"),a.get("focusable")),("true","false"))
+        foundations = [(t, a) for t, a in descendants if a.get("data-state") == "FOUNDATION"]
+        self.assertEqual(len(foundations), 2)
+        self.assertEqual(sum("data-vq-music-studio-foundation" in a for _, a in foundations), 1)
+        for tag, attrs in foundations:
+            self.assertEqual(tag, "div")
+            self.assertEqual(attrs.get("aria-disabled"), "true")
+            self.assertNotIn("href", attrs)
+    def test_state_and_real_destinations(self):
+        for signed_in in (False, True):
+            if signed_in:
+                self.client.force_login(self.user)
+            for settings in ({},DEV_AI):
+                tree=Tree(home_fragment(self.page(**settings)))
+                cards=[(t,a) for t,a,_ in tree.nodes if "data-state" in a]
+                self.assertEqual(len(cards),11)
+                for t,a in cards:
+                    state=a["data-state"]
+                    self.assertIn(state,{"AVAILABLE","RESTRICTED","FOUNDATION","COMING"})
+                    if state=="AVAILABLE":
+                        self.assertEqual(t,"a")
+                        self.assertIn("href",a)
+                        resolve(a["href"].split("?")[0])
+                    elif t=="a":
+                        self.assertEqual(state,"RESTRICTED")
+                        self.assertFalse(signed_in)
+                        self.assertEqual(a["href"],reverse("account_login"))
+                    else:
+                        self.assertNotIn("href",a)
+                        self.assertEqual(a.get("aria-disabled"),"true")
+    def test_history_only_does_not_open_chat_generation(self):
+        self.client.force_login(self.user)
+        with patch("apps.ai_core.chat_page.history_available_for",return_value=True):
+            html=self.page()
+        self.assertIn("data-vq-history-link",html)
+        self.assertIn("data-vq-workspace-history",html)
+        self.assertNotIn("data-vq-phase-c-link",html)
+    def test_guest_no_queries_or_private_routes(self):
+        with CaptureQueriesContext(connection) as q:
+            html=self.page(**DEV_AI)
+        self.assertEqual(len(q),0)
+        for name in ("documents:list","notes:list","documents:create","notes:create","platform_shell:personal_home","ai_core:chat","ai_core:image-studio"):
+            self.assertNotIn(reverse(name),html)
+    def test_footer_marketplace_and_evidence_are_real(self):
+        tree=Tree(home_fragment(self.page()))
+        footer=[a["href"] for t,a,anc in tree.nodes if t=="a" and any("data-vq-index-footer" in x for _,x in anc)]
+        for name in ("orientation","inspect_entry","discover_knowledge","marketplace:index"):
+            self.assertIn(reverse(name),footer)
+        for href in footer:
+            resolve(href.split("?")[0])
+        for t,a,anc in tree.nodes:
+            if t=="a" and a.get("href")==reverse("marketplace:index"):
+                self.assertTrue(any("data-vq-index-footer" in x for _,x in anc))
+    def test_localized_actual_h1(self):
+        import re
+        for lang,title in (("en","Research. Discover. Create."),("de","Recherchieren. Entdecken. Erschaffen."),("fa","پژوهش. کشف. خلق.")):
+            html=self.page(lang)
+            self.assertEqual(re.findall(r"<h1[^>]*>(.*?)</h1>",html),[title])
+    def test_image_preview_gate_reflected_without_api(self):
+        self.client.force_login(self.user)
+        with patch("apps.ai_core.image_generation.page.production_studio_preview_allowed",return_value=True):
+            html=self.page()
+        tree=Tree(home_fragment(html))
+        cards=[a for t,a,_ in tree.nodes if t=="a" and a.get("href","").split("?")[0]==reverse("ai_core:image-studio")]
+        self.assertEqual(len(cards),1)
+        self.assertEqual(cards[0]["data-state"],"AVAILABLE")
+        assert_navigation_only(self, home_fragment(html))

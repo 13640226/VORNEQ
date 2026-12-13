@@ -1,0 +1,2432 @@
+{
+ "summary": {
+  "authorization_lines_total": 120,
+  "valid_format": 118,
+  "revocations": 5,
+  "outcomes": {
+   "CONTROLLED_DEPLOY_SUCCESS": 106,
+   "CONTROLLED_DEPLOY_FAILED": 2,
+   "NO_CONTROLLED_DEPLOY": 10
+  },
+  "authorized_sha_observed_as_drift": 7,
+  "controlled_env_records_without_authorization_marker": [
+   {
+    "deployment_id": 7587837037,
+    "environment": "production",
+    "sha": "fee18d38e769aa98e2dd3094bdac165345b4e441",
+    "state": "error",
+    "created_utc": "2026-11-05T23:14:26Z",
+    "creator": "13640226"
+   },
+   {
+    "deployment_id": 7587803065,
+    "environment": "production",
+    "sha": "fee18d38e769aa98e2dd3094bdac165345b4e441",
+    "state": "error",
+    "created_utc": "2026-11-05T23:12:49Z",
+    "creator": "13640226"
+   },
+   {
+    "deployment_id": 7587693641,
+    "environment": "production",
+    "sha": "fee18d38e769aa98e2dd3094bdac165345b4e441",
+    "state": "error",
+    "created_utc": "2026-11-05T23:06:47Z",
+    "creator": "13640226"
+   },
+   {
+    "deployment_id": 6299769580,
+    "environment": "staging",
+    "sha": "ea883c6fc9a29e7f8efdcbbf1c55f3dc5119651a",
+    "state": "success",
+    "created_utc": "2026-09-07T00:31:37Z",
+    "creator": "13640226"
+   }
+  ]
+ },
+ "revocations": [
+  {
+   "auth_id": "OWNER-AUTH-DEPLOY-STAGING-01",
+   "created_utc": "2026-11-05T17:02:36Z",
+   "comment_id": 6664089372,
+   "owner_valid": true
+  },
+  {
+   "auth_id": "OWNER-AUTH-DEPLOY-STAGING-RB-01",
+   "created_utc": "2026-11-05T17:17:56Z",
+   "comment_id": 6664440300,
+   "owner_valid": true
+  },
+  {
+   "auth_id": "OWNER-AUTH-DEPLOY-PROD-01",
+   "created_utc": "2026-11-05T18:03:31Z",
+   "comment_id": 6665413238,
+   "owner_valid": true
+  },
+  {
+   "auth_id": "OWNER-AUTH-DEPLOY-PROD-02",
+   "created_utc": "2026-11-05T18:09:07Z",
+   "comment_id": 6665524470,
+   "owner_valid": true
+  },
+  {
+   "auth_id": "PROD-03",
+   "created_utc": "2026-11-05T21:57:07Z",
+   "comment_id": 6670597458,
+   "owner_valid": true
+  }
+ ],
+ "authorizations": [
+  {
+   "auth_id": "OWNER-AUTH-DEPLOY-STAGING-01",
+   "environment": "staging",
+   "sha": "6e7220d6ebbca1ad75d5ef1ac458ce6f006f5ade",
+   "created_utc": "2026-11-05T16:19:24Z",
+   "comment": "https://github.com/13640226/VORNEQ/issues/448#issuecomment-6663098252",
+   "edited": false,
+   "revoked_utc": "2026-11-05T17:02:36Z",
+   "usable_by_workflow": false,
+   "controlled_deployments": [
+    {
+     "deployment_id": 7579740843,
+     "state": "success",
+     "success_utc": "2026-11-05T16:53:25Z",
+     "created_utc": "2026-11-05T16:53:18Z"
+    },
+    {
+     "deployment_id": 7579674190,
+     "state": "success",
+     "success_utc": "2026-11-05T16:50:26Z",
+     "created_utc": "2026-11-05T16:50:22Z"
+    },
+    {
+     "deployment_id": 7579569945,
+     "state": "success",
+     "success_utc": "2026-11-05T16:45:58Z",
+     "created_utc": "2026-11-05T16:45:51Z"
+    },
+    {
+     "deployment_id": 7579171390,
+     "state": "success",
+     "success_utc": "2026-11-05T16:29:22Z",
+     "created_utc": "2026-11-05T16:29:13Z"
+    },
+    {
+     "deployment_id": 7578996445,
+     "state": "success",
+     "success_utc": "2026-11-05T16:23:37Z",
+     "created_utc": "2026-11-05T16:22:12Z"
+    }
+   ],
+   "outcome": "CONTROLLED_DEPLOY_SUCCESS",
+   "same_sha_observed_as_drift_in_env": null
+  },
+  {
+   "auth_id": "OWNER-AUTH-DEPLOY-STAGING-RB-01",
+   "environment": "staging",
+   "sha": "ff6c69df2ecce33b46237292f2ae1dedd79502e2",
+   "created_utc": "2026-11-05T17:13:23Z",
+   "comment": "https://github.com/13640226/VORNEQ/issues/448#issuecomment-6664338562",
+   "edited": false,
+   "revoked_utc": "2026-11-05T17:17:56Z",
+   "usable_by_workflow": false,
+   "controlled_deployments": [
+    {
+     "deployment_id": 7580241026,
+     "state": "success",
+     "success_utc": "2026-11-05T17:15:42Z",
+     "created_utc": "2026-11-05T17:14:16Z"
+    }
+   ],
+   "outcome": "CONTROLLED_DEPLOY_SUCCESS",
+   "same_sha_observed_as_drift_in_env": null
+  },
+  {
+   "auth_id": "OWNER-AUTH-DEPLOY-STAGING-02",
+   "environment": "staging",
+   "sha": "6e7220d6ebbca1ad75d5ef1ac458ce6f006f5ade",
+   "created_utc": "2026-11-05T17:18:30Z",
+   "comment": "https://github.com/13640226/VORNEQ/issues/448#issuecomment-6664454118",
+   "edited": false,
+   "revoked_utc": null,
+   "usable_by_workflow": true,
+   "controlled_deployments": [
+    {
+     "deployment_id": 7580382372,
+     "state": "success",
+     "success_utc": "2026-11-05T17:22:06Z",
+     "created_utc": "2026-11-05T17:20:18Z"
+    }
+   ],
+   "outcome": "CONTROLLED_DEPLOY_SUCCESS",
+   "same_sha_observed_as_drift_in_env": null
+  },
+  {
+   "auth_id": "OWNER-AUTH-DEPLOY-PROD-01",
+   "environment": "production",
+   "sha": "6e7220d6ebbca1ad75d5ef1ac458ce6f006f5ade",
+   "created_utc": "2026-11-05T17:30:31Z",
+   "comment": "https://github.com/13640226/VORNEQ/issues/448#issuecomment-6664719247",
+   "edited": false,
+   "revoked_utc": "2026-11-05T18:03:31Z",
+   "usable_by_workflow": false,
+   "controlled_deployments": [
+    {
+     "deployment_id": 7580636343,
+     "state": "failure",
+     "success_utc": null,
+     "created_utc": "2026-11-05T17:31:15Z"
+    }
+   ],
+   "outcome": "CONTROLLED_DEPLOY_FAILED",
+   "same_sha_observed_as_drift_in_env": null
+  },
+  {
+   "auth_id": "OWNER-AUTH-DEPLOY-PROD-02",
+   "environment": "production",
+   "sha": "6e7220d6ebbca1ad75d5ef1ac458ce6f006f5ade",
+   "created_utc": "2026-11-05T18:03:42Z",
+   "comment": "https://github.com/13640226/VORNEQ/issues/448#issuecomment-6665417010",
+   "edited": false,
+   "revoked_utc": "2026-11-05T18:09:07Z",
+   "usable_by_workflow": false,
+   "controlled_deployments": [
+    {
+     "deployment_id": 7581357827,
+     "state": "success",
+     "success_utc": "2026-11-05T18:06:38Z",
+     "created_utc": "2026-11-05T18:05:07Z"
+    }
+   ],
+   "outcome": "CONTROLLED_DEPLOY_SUCCESS",
+   "same_sha_observed_as_drift_in_env": null
+  },
+  {
+   "auth_id": "STAGING-03",
+   "environment": "staging",
+   "sha": "0099a515797a643fbaf63aca41f3a4ee3d13e276",
+   "created_utc": "2026-11-05T21:41:03Z",
+   "comment": "https://github.com/13640226/VORNEQ/issues/448#issuecomment-6670264206",
+   "edited": false,
+   "revoked_utc": null,
+   "usable_by_workflow": true,
+   "controlled_deployments": [
+    {
+     "deployment_id": 7586134181,
+     "state": "success",
+     "success_utc": "2026-11-05T21:45:13Z",
+     "created_utc": "2026-11-05T21:43:44Z"
+    }
+   ],
+   "outcome": "CONTROLLED_DEPLOY_SUCCESS",
+   "same_sha_observed_as_drift_in_env": null
+  },
+  {
+   "auth_id": "PROD-03",
+   "environment": "production",
+   "sha": "0099a515797a643fbaf63aca41f3a4ee3d13e276",
+   "created_utc": "2026-11-05T21:41:33Z",
+   "comment": "https://github.com/13640226/VORNEQ/issues/448#issuecomment-6670273794",
+   "edited": false,
+   "revoked_utc": "2026-11-05T21:57:07Z",
+   "usable_by_workflow": false,
+   "controlled_deployments": [],
+   "outcome": "NO_CONTROLLED_DEPLOY",
+   "same_sha_observed_as_drift_in_env": null
+  },
+  {
+   "auth_id": "STAGING-04",
+   "environment": "staging",
+   "sha": "5dc8ba48451ac3aa1fc65d36fb30b67982abaadf",
+   "created_utc": "2026-11-05T22:32:33Z",
+   "comment": "https://github.com/13640226/VORNEQ/issues/448#issuecomment-6671273773",
+   "edited": false,
+   "revoked_utc": null,
+   "usable_by_workflow": true,
+   "controlled_deployments": [
+    {
+     "deployment_id": 7587101505,
+     "state": "success",
+     "success_utc": "2026-11-05T22:35:03Z",
+     "created_utc": "2026-11-05T22:33:34Z"
+    }
+   ],
+   "outcome": "CONTROLLED_DEPLOY_SUCCESS",
+   "same_sha_observed_as_drift_in_env": null
+  },
+  {
+   "auth_id": "PROD-04",
+   "environment": "production",
+   "sha": "5dc8ba48451ac3aa1fc65d36fb30b67982abaadf",
+   "created_utc": "2026-11-05T22:32:43Z",
+   "comment": "https://github.com/13640226/VORNEQ/issues/448#issuecomment-6671276790",
+   "edited": false,
+   "revoked_utc": null,
+   "usable_by_workflow": true,
+   "controlled_deployments": [
+    {
+     "deployment_id": 7587184474,
+     "state": "success",
+     "success_utc": "2026-11-05T22:39:36Z",
+     "created_utc": "2026-11-05T22:38:01Z"
+    }
+   ],
+   "outcome": "CONTROLLED_DEPLOY_SUCCESS",
+   "same_sha_observed_as_drift_in_env": null
+  },
+  {
+   "auth_id": "REDIS-STAGING-571-20261110",
+   "environment": "staging",
+   "sha": "682fb3639aa27ce4361b94e03497bdb49575bc1c",
+   "created_utc": "2026-11-10T15:43:00Z",
+   "comment": "https://github.com/13640226/VORNEQ/issues/448#issuecomment-6771810737",
+   "edited": false,
+   "revoked_utc": null,
+   "usable_by_workflow": true,
+   "controlled_deployments": [],
+   "outcome": "NO_CONTROLLED_DEPLOY",
+   "same_sha_observed_as_drift_in_env": null
+  },
+  {
+   "auth_id": "CAP-ACTOR02-REDIS-STAGING-572-20261110",
+   "environment": "staging",
+   "sha": "9f0c450827f918d7d93104f49499838808ee93d1",
+   "created_utc": "2026-11-10T16:39:15Z",
+   "comment": "https://github.com/13640226/VORNEQ/issues/448#issuecomment-6773171492",
+   "edited": false,
+   "revoked_utc": null,
+   "usable_by_workflow": true,
+   "controlled_deployments": [
+    {
+     "deployment_id": 7688144844,
+     "state": "success",
+     "success_utc": "2026-11-10T16:43:41Z",
+     "created_utc": "2026-11-10T16:42:16Z"
+    }
+   ],
+   "outcome": "CONTROLLED_DEPLOY_SUCCESS",
+   "same_sha_observed_as_drift_in_env": null
+  },
+  {
+   "auth_id": "CAPACTOR02-DOC573-STAGING-20261111",
+   "environment": "staging",
+   "sha": "515fe5902e72829b1d56e4ebe7d80a7415ee04a9",
+   "created_utc": "2026-11-11T10:58:08Z",
+   "comment": "https://github.com/13640226/VORNEQ/issues/448#issuecomment-6793987195",
+   "edited": false,
+   "revoked_utc": null,
+   "usable_by_workflow": true,
+   "controlled_deployments": [
+    {
+     "deployment_id": 7708313431,
+     "state": "success",
+     "success_utc": "2026-11-11T11:03:03Z",
+     "created_utc": "2026-11-11T11:01:16Z"
+    }
+   ],
+   "outcome": "CONTROLLED_DEPLOY_SUCCESS",
+   "same_sha_observed_as_drift_in_env": null
+  },
+  {
+   "auth_id": "G4-WATCH-574-STAGING-01",
+   "environment": "staging",
+   "sha": "500b2c094770465cc0d059c301fe3be0f3a5a87f",
+   "created_utc": "2026-11-11T13:01:07Z",
+   "comment": "https://github.com/13640226/VORNEQ/issues/448#issuecomment-6796515023",
+   "edited": false,
+   "revoked_utc": null,
+   "usable_by_workflow": true,
+   "controlled_deployments": [
+    {
+     "deployment_id": 7710937730,
+     "state": "failure",
+     "success_utc": null,
+     "created_utc": "2026-11-11T13:09:22Z"
+    }
+   ],
+   "outcome": "CONTROLLED_DEPLOY_FAILED",
+   "same_sha_observed_as_drift_in_env": null
+  },
+  {
+   "auth_id": "G4-WATCH-574-STAGING-02",
+   "environment": "staging",
+   "sha": "500b2c094770465cc0d059c301fe3be0f3a5a87f",
+   "created_utc": "2026-11-11T13:25:50Z",
+   "comment": "https://github.com/13640226/VORNEQ/issues/448#issuecomment-6797053308",
+   "edited": false,
+   "revoked_utc": null,
+   "usable_by_workflow": true,
+   "controlled_deployments": [
+    {
+     "deployment_id": 7711366635,
+     "state": "success",
+     "success_utc": "2026-11-11T13:29:55Z",
+     "created_utc": "2026-11-11T13:28:29Z"
+    }
+   ],
+   "outcome": "CONTROLLED_DEPLOY_SUCCESS",
+   "same_sha_observed_as_drift_in_env": null
+  },
+  {
+   "auth_id": "PROD-05",
+   "environment": "production",
+   "sha": "500b2c094770465cc0d059c301fe3be0f3a5a87f",
+   "created_utc": "2026-11-11T13:33:46Z",
+   "comment": "https://github.com/13640226/VORNEQ/issues/448#issuecomment-6797245182",
+   "edited": false,
+   "revoked_utc": null,
+   "usable_by_workflow": true,
+   "controlled_deployments": [],
+   "outcome": "NO_CONTROLLED_DEPLOY",
+   "same_sha_observed_as_drift_in_env": [
+    4
+   ]
+  },
+  {
+   "auth_id": "PR575-STAGING-01",
+   "environment": "staging",
+   "sha": "db54b0723798c2f8a3919eca4649865a0a10edf0",
+   "created_utc": "2026-11-11T16:15:16Z",
+   "comment": "https://github.com/13640226/VORNEQ/issues/448#issuecomment-6801006171",
+   "edited": false,
+   "revoked_utc": null,
+   "usable_by_workflow": true,
+   "controlled_deployments": [
+    {
+     "deployment_id": 7715284417,
+     "state": "success",
+     "success_utc": "2026-11-11T16:19:04Z",
+     "created_utc": "2026-11-11T16:17:35Z"
+    }
+   ],
+   "outcome": "CONTROLLED_DEPLOY_SUCCESS",
+   "same_sha_observed_as_drift_in_env": null
+  },
+  {
+   "auth_id": "PR575-PRODUCTION-01",
+   "environment": "production",
+   "sha": "db54b0723798c2f8a3919eca4649865a0a10edf0",
+   "created_utc": "2026-11-11T16:37:57Z",
+   "comment": "https://github.com/13640226/VORNEQ/issues/448#issuecomment-6801529332",
+   "edited": false,
+   "revoked_utc": null,
+   "usable_by_workflow": true,
+   "controlled_deployments": [
+    {
+     "deployment_id": 7715877367,
+     "state": "success",
+     "success_utc": "2026-11-11T16:44:57Z",
+     "created_utc": "2026-11-11T16:43:25Z"
+    }
+   ],
+   "outcome": "CONTROLLED_DEPLOY_SUCCESS",
+   "same_sha_observed_as_drift_in_env": null
+  },
+  {
+   "auth_id": "PR577-STAGING-01",
+   "environment": "staging",
+   "sha": "36011a69415d6bd1df1ada4b54f262baaeb7e5b7",
+   "created_utc": "2026-11-11T17:55:54Z",
+   "comment": "https://github.com/13640226/VORNEQ/issues/448#issuecomment-6803284185",
+   "edited": false,
+   "revoked_utc": null,
+   "usable_by_workflow": true,
+   "controlled_deployments": [
+    {
+     "deployment_id": 7717603746,
+     "state": "success",
+     "success_utc": "2026-11-11T18:00:43Z",
+     "created_utc": "2026-11-11T17:59:18Z"
+    }
+   ],
+   "outcome": "CONTROLLED_DEPLOY_SUCCESS",
+   "same_sha_observed_as_drift_in_env": null
+  },
+  {
+   "auth_id": "PR577-PRODUCTION-01",
+   "environment": "production",
+   "sha": "36011a69415d6bd1df1ada4b54f262baaeb7e5b7",
+   "created_utc": "2026-11-11T18:02:27Z",
+   "comment": "https://github.com/13640226/VORNEQ/issues/448#issuecomment-6803427736",
+   "edited": false,
+   "revoked_utc": null,
+   "usable_by_workflow": true,
+   "controlled_deployments": [
+    {
+     "deployment_id": 7717708395,
+     "state": "success",
+     "success_utc": "2026-11-11T18:05:03Z",
+     "created_utc": "2026-11-11T18:03:54Z"
+    }
+   ],
+   "outcome": "CONTROLLED_DEPLOY_SUCCESS",
+   "same_sha_observed_as_drift_in_env": null
+  },
+  {
+   "auth_id": "PR578-STAGING-01",
+   "environment": "staging",
+   "sha": "c7b6def2cbf5e7a8f481488f0daa0d011e9b7e63",
+   "created_utc": "2026-11-11T19:42:45Z",
+   "comment": "https://github.com/13640226/VORNEQ/issues/448#issuecomment-6805576577",
+   "edited": false,
+   "revoked_utc": null,
+   "usable_by_workflow": true,
+   "controlled_deployments": [
+    {
+     "deployment_id": 7719982112,
+     "state": "success",
+     "success_utc": "2026-11-11T19:47:21Z",
+     "created_utc": "2026-11-11T19:46:13Z"
+    }
+   ],
+   "outcome": "CONTROLLED_DEPLOY_SUCCESS",
+   "same_sha_observed_as_drift_in_env": null
+  },
+  {
+   "auth_id": "PR578-PRODUCTION-01",
+   "environment": "production",
+   "sha": "c7b6def2cbf5e7a8f481488f0daa0d011e9b7e63",
+   "created_utc": "2026-11-11T19:50:21Z",
+   "comment": "https://github.com/13640226/VORNEQ/issues/448#issuecomment-6805732335",
+   "edited": false,
+   "revoked_utc": null,
+   "usable_by_workflow": true,
+   "controlled_deployments": [],
+   "outcome": "NO_CONTROLLED_DEPLOY",
+   "same_sha_observed_as_drift_in_env": [
+    5
+   ],
+   "duplicate_auth_id_comment": true
+  },
+  {
+   "auth_id": "PR578-PRODUCTION-01",
+   "environment": "production",
+   "sha": "c7b6def2cbf5e7a8f481488f0daa0d011e9b7e63",
+   "created_utc": "2026-11-11T19:50:51Z",
+   "comment": "https://github.com/13640226/VORNEQ/issues/448#issuecomment-6805742777",
+   "edited": false,
+   "revoked_utc": null,
+   "usable_by_workflow": true,
+   "controlled_deployments": [],
+   "outcome": "NO_CONTROLLED_DEPLOY",
+   "same_sha_observed_as_drift_in_env": [
+    5
+   ],
+   "duplicate_auth_id_comment": true
+  },
+  {
+   "auth_id": "PR579-V2-STAGING-01",
+   "environment": "staging",
+   "sha": "50ca2f6dba43ef19d1001703ae41c3497708a240",
+   "created_utc": "2026-11-11T22:00:28Z",
+   "comment": "https://github.com/13640226/VORNEQ/issues/448#issuecomment-6808067464",
+   "edited": false,
+   "revoked_utc": null,
+   "usable_by_workflow": true,
+   "controlled_deployments": [
+    {
+     "deployment_id": 7722218604,
+     "state": "success",
+     "success_utc": "2026-11-11T22:03:14Z",
+     "created_utc": "2026-11-11T22:01:49Z"
+    }
+   ],
+   "outcome": "CONTROLLED_DEPLOY_SUCCESS",
+   "same_sha_observed_as_drift_in_env": null
+  },
+  {
+   "auth_id": "PR579-V2-PRODUCTION-01",
+   "environment": "production",
+   "sha": "50ca2f6dba43ef19d1001703ae41c3497708a240",
+   "created_utc": "2026-11-11T22:06:31Z",
+   "comment": "https://github.com/13640226/VORNEQ/issues/448#issuecomment-6808184223",
+   "edited": false,
+   "revoked_utc": null,
+   "usable_by_workflow": true,
+   "controlled_deployments": [
+    {
+     "deployment_id": 7722340851,
+     "state": "success",
+     "success_utc": "2026-11-11T22:09:17Z",
+     "created_utc": "2026-11-11T22:07:45Z"
+    }
+   ],
+   "outcome": "CONTROLLED_DEPLOY_SUCCESS",
+   "same_sha_observed_as_drift_in_env": null
+  },
+  {
+   "auth_id": "PR580-G4-V2-STAGING-01",
+   "environment": "staging",
+   "sha": "7cd374b0954eaf97ae89725e327c7f92eb664585",
+   "created_utc": "2026-11-11T23:26:38Z",
+   "comment": "https://github.com/13640226/VORNEQ/issues/448#issuecomment-6809651764",
+   "edited": false,
+   "revoked_utc": null,
+   "usable_by_workflow": true,
+   "controlled_deployments": [
+    {
+     "deployment_id": 7723819175,
+     "state": "success",
+     "success_utc": "2026-11-11T23:29:32Z",
+     "created_utc": "2026-11-11T23:28:04Z"
+    }
+   ],
+   "outcome": "CONTROLLED_DEPLOY_SUCCESS",
+   "same_sha_observed_as_drift_in_env": null
+  },
+  {
+   "auth_id": "PR580-G4-V2-PRODUCTION-01",
+   "environment": "production",
+   "sha": "7cd374b0954eaf97ae89725e327c7f92eb664585",
+   "created_utc": "2026-11-11T23:32:06Z",
+   "comment": "https://github.com/13640226/VORNEQ/issues/448#issuecomment-6809748011",
+   "edited": false,
+   "revoked_utc": null,
+   "usable_by_workflow": true,
+   "controlled_deployments": [
+    {
+     "deployment_id": 7723916718,
+     "state": "success",
+     "success_utc": "2026-11-11T23:35:05Z",
+     "created_utc": "2026-11-11T23:33:52Z"
+    }
+   ],
+   "outcome": "CONTROLLED_DEPLOY_SUCCESS",
+   "same_sha_observed_as_drift_in_env": null
+  },
+  {
+   "auth_id": "PR585-PRODUCTION-01",
+   "environment": "production",
+   "sha": "39ac14ef38e370898b3923add9990f7cd715bdf8",
+   "created_utc": "2026-11-12T03:34:59Z",
+   "comment": "https://github.com/13640226/VORNEQ/issues/448#issuecomment-6813609583",
+   "edited": false,
+   "revoked_utc": null,
+   "usable_by_workflow": true,
+   "controlled_deployments": [
+    {
+     "deployment_id": 7727767980,
+     "state": "success",
+     "success_utc": "2026-11-12T03:43:12Z",
+     "created_utc": "2026-11-12T03:41:58Z"
+    }
+   ],
+   "outcome": "CONTROLLED_DEPLOY_SUCCESS",
+   "same_sha_observed_as_drift_in_env": null
+  },
+  {
+   "auth_id": "PR585-STAGING-01",
+   "environment": "staging",
+   "sha": "39ac14ef38e370898b3923add9990f7cd715bdf8",
+   "created_utc": "2026-11-12T03:36:25Z",
+   "comment": "https://github.com/13640226/VORNEQ/issues/448#issuecomment-6813632327",
+   "edited": false,
+   "revoked_utc": null,
+   "usable_by_workflow": true,
+   "controlled_deployments": [
+    {
+     "deployment_id": 7727722523,
+     "state": "success",
+     "success_utc": "2026-11-12T03:40:11Z",
+     "created_utc": "2026-11-12T03:38:42Z"
+    }
+   ],
+   "outcome": "CONTROLLED_DEPLOY_SUCCESS",
+   "same_sha_observed_as_drift_in_env": null
+  },
+  {
+   "auth_id": "PR586-STAGING-01",
+   "environment": "staging",
+   "sha": "3e7b1e1918b69cf76ca052ef4f0cebd906c82d66",
+   "created_utc": "2026-11-12T04:13:07Z",
+   "comment": "https://github.com/13640226/VORNEQ/issues/448#issuecomment-6814286788",
+   "edited": false,
+   "revoked_utc": null,
+   "usable_by_workflow": true,
+   "controlled_deployments": [
+    {
+     "deployment_id": 7728295739,
+     "state": "success",
+     "success_utc": "2026-11-12T04:19:36Z",
+     "created_utc": "2026-11-12T04:18:07Z"
+    }
+   ],
+   "outcome": "CONTROLLED_DEPLOY_SUCCESS",
+   "same_sha_observed_as_drift_in_env": null
+  },
+  {
+   "auth_id": "PR586-PRODUCTION-01",
+   "environment": "production",
+   "sha": "3e7b1e1918b69cf76ca052ef4f0cebd906c82d66",
+   "created_utc": "2026-11-12T04:13:43Z",
+   "comment": "https://github.com/13640226/VORNEQ/issues/448#issuecomment-6814296662",
+   "edited": false,
+   "revoked_utc": null,
+   "usable_by_workflow": true,
+   "controlled_deployments": [
+    {
+     "deployment_id": 7728343636,
+     "state": "success",
+     "success_utc": "2026-11-12T04:22:59Z",
+     "created_utc": "2026-11-12T04:21:24Z"
+    }
+   ],
+   "outcome": "CONTROLLED_DEPLOY_SUCCESS",
+   "same_sha_observed_as_drift_in_env": null
+  },
+  {
+   "auth_id": "PR588-PRODUCTION-01",
+   "environment": "production",
+   "sha": "9b8637a9ccdad2167b01288faee4e987a33f3f89",
+   "created_utc": "2026-11-12T10:00:26Z",
+   "comment": "https://github.com/13640226/VORNEQ/issues/448#issuecomment-6820534138",
+   "edited": false,
+   "revoked_utc": null,
+   "usable_by_workflow": true,
+   "controlled_deployments": [
+    {
+     "deployment_id": 7734244982,
+     "state": "success",
+     "success_utc": "2026-11-12T10:11:18Z",
+     "created_utc": "2026-11-12T10:09:45Z"
+    }
+   ],
+   "outcome": "CONTROLLED_DEPLOY_SUCCESS",
+   "same_sha_observed_as_drift_in_env": null,
+   "duplicate_auth_id_comment": true
+  },
+  {
+   "auth_id": "PR588-PRODUCTION-01",
+   "environment": "production",
+   "sha": "9b8637a9ccdad2167b01288faee4e987a33f3f89",
+   "created_utc": "2026-11-12T10:01:12Z",
+   "comment": "https://github.com/13640226/VORNEQ/issues/448#issuecomment-6820550202",
+   "edited": false,
+   "revoked_utc": null,
+   "usable_by_workflow": true,
+   "controlled_deployments": [
+    {
+     "deployment_id": 7734244982,
+     "state": "success",
+     "success_utc": "2026-11-12T10:11:18Z",
+     "created_utc": "2026-11-12T10:09:45Z"
+    }
+   ],
+   "outcome": "CONTROLLED_DEPLOY_SUCCESS",
+   "same_sha_observed_as_drift_in_env": null,
+   "duplicate_auth_id_comment": true
+  },
+  {
+   "auth_id": "PR588-STAGING-01",
+   "environment": "staging",
+   "sha": "9b8637a9ccdad2167b01288faee4e987a33f3f89",
+   "created_utc": "2026-11-12T10:04:11Z",
+   "comment": "https://github.com/13640226/VORNEQ/issues/448#issuecomment-6820611905",
+   "edited": false,
+   "revoked_utc": null,
+   "usable_by_workflow": true,
+   "controlled_deployments": [
+    {
+     "deployment_id": 7734156266,
+     "state": "success",
+     "success_utc": "2026-11-12T10:06:59Z",
+     "created_utc": "2026-11-12T10:05:32Z"
+    }
+   ],
+   "outcome": "CONTROLLED_DEPLOY_SUCCESS",
+   "same_sha_observed_as_drift_in_env": null
+  },
+  {
+   "auth_id": "PR588-PRODUCTION-01",
+   "environment": "production",
+   "sha": "9b8637a9ccdad2167b01288faee4e987a33f3f89",
+   "created_utc": "2026-11-12T10:08:42Z",
+   "comment": "https://github.com/13640226/VORNEQ/issues/448#issuecomment-6820706668",
+   "edited": false,
+   "revoked_utc": null,
+   "usable_by_workflow": true,
+   "controlled_deployments": [
+    {
+     "deployment_id": 7734244982,
+     "state": "success",
+     "success_utc": "2026-11-12T10:11:18Z",
+     "created_utc": "2026-11-12T10:09:45Z"
+    }
+   ],
+   "outcome": "CONTROLLED_DEPLOY_SUCCESS",
+   "same_sha_observed_as_drift_in_env": null,
+   "duplicate_auth_id_comment": true
+  },
+  {
+   "auth_id": "A1-STAGING-20261112-4E748E01",
+   "environment": "staging",
+   "sha": "4e748e9005c70dac926329c115c0ef06653fc01c",
+   "created_utc": "2026-11-12T14:47:12Z",
+   "comment": "https://github.com/13640226/VORNEQ/issues/448#issuecomment-6826831449",
+   "edited": false,
+   "revoked_utc": null,
+   "usable_by_workflow": true,
+   "controlled_deployments": [
+    {
+     "deployment_id": 7740532543,
+     "state": "success",
+     "success_utc": "2026-11-12T14:50:00Z",
+     "created_utc": "2026-11-12T14:48:31Z"
+    }
+   ],
+   "outcome": "CONTROLLED_DEPLOY_SUCCESS",
+   "same_sha_observed_as_drift_in_env": null
+  },
+  {
+   "auth_id": "A1-PROD-20261112-4E748E01",
+   "environment": "production",
+   "sha": "4e748e9005c70dac926329c115c0ef06653fc01c",
+   "created_utc": "2026-11-12T14:52:29Z",
+   "comment": "https://github.com/13640226/VORNEQ/issues/448#issuecomment-6826961448",
+   "edited": false,
+   "revoked_utc": null,
+   "usable_by_workflow": true,
+   "controlled_deployments": [
+    {
+     "deployment_id": 7740811040,
+     "state": "success",
+     "success_utc": "2026-11-12T15:01:02Z",
+     "created_utc": "2026-11-12T14:59:30Z"
+    }
+   ],
+   "outcome": "CONTROLLED_DEPLOY_SUCCESS",
+   "same_sha_observed_as_drift_in_env": null
+  },
+  {
+   "auth_id": "PR590-STAGING-20261113-01",
+   "environment": "staging",
+   "sha": "468d210fb062c4bd2cf3169dd0be728c8a396c45",
+   "created_utc": "2026-11-13T12:52:15Z",
+   "comment": "https://github.com/13640226/VORNEQ/issues/448#issuecomment-6853497750",
+   "edited": false,
+   "revoked_utc": null,
+   "usable_by_workflow": true,
+   "controlled_deployments": [
+    {
+     "deployment_id": 7765720648,
+     "state": "success",
+     "success_utc": "2026-11-13T12:55:11Z",
+     "created_utc": "2026-11-13T12:54:05Z"
+    }
+   ],
+   "outcome": "CONTROLLED_DEPLOY_SUCCESS",
+   "same_sha_observed_as_drift_in_env": null
+  },
+  {
+   "auth_id": "PR590-PRODUCTION-20261113-01",
+   "environment": "production",
+   "sha": "468d210fb062c4bd2cf3169dd0be728c8a396c45",
+   "created_utc": "2026-11-13T12:59:26Z",
+   "comment": "https://github.com/13640226/VORNEQ/issues/448#issuecomment-6853667646",
+   "edited": false,
+   "revoked_utc": null,
+   "usable_by_workflow": true,
+   "controlled_deployments": [
+    {
+     "deployment_id": 7765866008,
+     "state": "success",
+     "success_utc": "2026-11-13T13:03:15Z",
+     "created_utc": "2026-11-13T13:01:40Z"
+    }
+   ],
+   "outcome": "CONTROLLED_DEPLOY_SUCCESS",
+   "same_sha_observed_as_drift_in_env": null
+  },
+  {
+   "auth_id": "PR591-AI-CODE-STAGING-20261113-01",
+   "environment": "staging",
+   "sha": "91c16960de1f2d07df65a196006def7a32879792",
+   "created_utc": "2026-11-13T14:06:01Z",
+   "comment": "https://github.com/13640226/VORNEQ/issues/448#issuecomment-6855253977",
+   "edited": false,
+   "revoked_utc": null,
+   "usable_by_workflow": true,
+   "controlled_deployments": [
+    {
+     "deployment_id": 7767248045,
+     "state": "success",
+     "success_utc": "2026-11-13T14:09:00Z",
+     "created_utc": "2026-11-13T14:07:51Z"
+    }
+   ],
+   "outcome": "CONTROLLED_DEPLOY_SUCCESS",
+   "same_sha_observed_as_drift_in_env": null
+  },
+  {
+   "auth_id": "PR591-AI-CODE-PRODUCTION-20261113-01",
+   "environment": "production",
+   "sha": "91c16960de1f2d07df65a196006def7a32879792",
+   "created_utc": "2026-11-13T14:11:23Z",
+   "comment": "https://github.com/13640226/VORNEQ/issues/448#issuecomment-6855390224",
+   "edited": false,
+   "revoked_utc": null,
+   "usable_by_workflow": true,
+   "controlled_deployments": [
+    {
+     "deployment_id": 7767377229,
+     "state": "success",
+     "success_utc": "2026-11-13T14:14:48Z",
+     "created_utc": "2026-11-13T14:13:36Z"
+    }
+   ],
+   "outcome": "CONTROLLED_DEPLOY_SUCCESS",
+   "same_sha_observed_as_drift_in_env": null
+  },
+  {
+   "auth_id": "STG-20261113-595-01",
+   "environment": "staging",
+   "sha": "cbb529c086b69e48c8d840310c90cabb74c503b0",
+   "created_utc": "2026-11-13T18:55:45Z",
+   "comment": "https://github.com/13640226/VORNEQ/issues/448#issuecomment-6862120670",
+   "edited": false,
+   "revoked_utc": null,
+   "usable_by_workflow": true,
+   "controlled_deployments": [
+    {
+     "deployment_id": 7773813165,
+     "state": "success",
+     "success_utc": "2026-11-13T18:58:15Z",
+     "created_utc": "2026-11-13T18:57:06Z"
+    }
+   ],
+   "outcome": "CONTROLLED_DEPLOY_SUCCESS",
+   "same_sha_observed_as_drift_in_env": null
+  },
+  {
+   "auth_id": "PR614-STAGING-20261114-01",
+   "environment": "staging",
+   "sha": "ca0c65300babe8d8b999a3dd4a68a4ada0e27d45",
+   "created_utc": "2026-11-14T22:39:37Z",
+   "comment": "https://github.com/13640226/VORNEQ/issues/448#issuecomment-6885320097",
+   "edited": false,
+   "revoked_utc": null,
+   "usable_by_workflow": true,
+   "controlled_deployments": [
+    {
+     "deployment_id": 7798414437,
+     "state": "success",
+     "success_utc": "2026-11-15T04:20:07Z",
+     "created_utc": "2026-11-15T04:18:38Z"
+    }
+   ],
+   "outcome": "CONTROLLED_DEPLOY_SUCCESS",
+   "same_sha_observed_as_drift_in_env": null
+  },
+  {
+   "auth_id": "C02-STAGING-20261116-01",
+   "environment": "staging",
+   "sha": "1b533a46c9e0c1eac219dbc8aa6a9a078304567b",
+   "created_utc": "2026-11-16T10:56:54Z",
+   "comment": "https://github.com/13640226/VORNEQ/issues/448#issuecomment-6914469811",
+   "edited": false,
+   "revoked_utc": null,
+   "usable_by_workflow": true,
+   "controlled_deployments": [],
+   "outcome": "NO_CONTROLLED_DEPLOY",
+   "same_sha_observed_as_drift_in_env": [
+    22
+   ]
+  },
+  {
+   "auth_id": "C02-STAGING-PR632-20261116-01",
+   "environment": "staging",
+   "sha": "94d67b354c2b0b4613349dddcd61464ef748b04b",
+   "created_utc": "2026-11-16T12:38:12Z",
+   "comment": "https://github.com/13640226/VORNEQ/issues/448#issuecomment-6916634810",
+   "edited": false,
+   "revoked_utc": null,
+   "usable_by_workflow": true,
+   "controlled_deployments": [],
+   "outcome": "NO_CONTROLLED_DEPLOY",
+   "same_sha_observed_as_drift_in_env": [
+    24,
+    26,
+    28
+   ]
+  },
+  {
+   "auth_id": "C02-PROD-PR632-20261116-01",
+   "environment": "production",
+   "sha": "94d67b354c2b0b4613349dddcd61464ef748b04b",
+   "created_utc": "2026-11-16T12:47:25Z",
+   "comment": "https://github.com/13640226/VORNEQ/issues/448#issuecomment-6916833780",
+   "edited": false,
+   "revoked_utc": null,
+   "usable_by_workflow": true,
+   "controlled_deployments": [],
+   "outcome": "NO_CONTROLLED_DEPLOY",
+   "same_sha_observed_as_drift_in_env": null
+  },
+  {
+   "auth_id": "PR649-STAGING-20261118-01",
+   "environment": "staging",
+   "sha": "18a537ff3766726a5121cf1fed0d7ce37a396366",
+   "created_utc": "2026-11-18T13:06:53Z",
+   "comment": "https://github.com/13640226/VORNEQ/issues/448#issuecomment-6979440074",
+   "edited": false,
+   "revoked_utc": null,
+   "usable_by_workflow": true,
+   "controlled_deployments": [
+    {
+     "deployment_id": 7884246043,
+     "state": "success",
+     "success_utc": "2026-11-18T13:13:55Z",
+     "created_utc": "2026-11-18T13:12:28Z"
+    }
+   ],
+   "outcome": "CONTROLLED_DEPLOY_SUCCESS",
+   "same_sha_observed_as_drift_in_env": null
+  },
+  {
+   "auth_id": "PR649-PRODUCTION-20261118-01",
+   "environment": "production",
+   "sha": "18a537ff3766726a5121cf1fed0d7ce37a396366",
+   "created_utc": "2026-11-18T13:07:02Z",
+   "comment": "https://github.com/13640226/VORNEQ/issues/448#issuecomment-6979444112",
+   "edited": false,
+   "revoked_utc": null,
+   "usable_by_workflow": true,
+   "controlled_deployments": [
+    {
+     "deployment_id": 7884501804,
+     "state": "success",
+     "success_utc": "2026-11-18T13:24:33Z",
+     "created_utc": "2026-11-18T13:22:57Z"
+    }
+   ],
+   "outcome": "CONTROLLED_DEPLOY_SUCCESS",
+   "same_sha_observed_as_drift_in_env": null
+  },
+  {
+   "auth_id": "PR673-STAGING-20261121-01",
+   "environment": "staging",
+   "sha": "8f7d1a23fb4507eb8ae1cfa6896788a6373f11e2",
+   "created_utc": "2026-11-21T01:44:04Z",
+   "comment": "https://github.com/13640226/VORNEQ/issues/448#issuecomment-7055349732",
+   "edited": false,
+   "revoked_utc": null,
+   "usable_by_workflow": true,
+   "controlled_deployments": [
+    {
+     "deployment_id": 7956745069,
+     "state": "success",
+     "success_utc": "2026-11-21T01:46:57Z",
+     "created_utc": "2026-11-21T01:45:30Z"
+    }
+   ],
+   "outcome": "CONTROLLED_DEPLOY_SUCCESS",
+   "same_sha_observed_as_drift_in_env": null
+  },
+  {
+   "auth_id": "PR675-STAGING-20261121-01",
+   "environment": "staging",
+   "sha": "09db5b3d107617728607e52747c55971bc343322",
+   "created_utc": "2026-11-21T03:03:50Z",
+   "comment": "https://github.com/13640226/VORNEQ/issues/448#issuecomment-7056344992",
+   "edited": false,
+   "revoked_utc": null,
+   "usable_by_workflow": true,
+   "controlled_deployments": [
+    {
+     "deployment_id": 7957629798,
+     "state": "success",
+     "success_utc": "2026-11-21T03:05:51Z",
+     "created_utc": "2026-11-21T03:04:43Z"
+    }
+   ],
+   "outcome": "CONTROLLED_DEPLOY_SUCCESS",
+   "same_sha_observed_as_drift_in_env": null
+  },
+  {
+   "auth_id": "PR676-STAGING-20261121-01",
+   "environment": "staging",
+   "sha": "22d608100a14739e210f91ce4a997a45b8b6db1b",
+   "created_utc": "2026-11-21T18:49:44Z",
+   "comment": "https://github.com/13640226/VORNEQ/issues/448#issuecomment-7067542888",
+   "edited": false,
+   "revoked_utc": null,
+   "usable_by_workflow": true,
+   "controlled_deployments": [
+    {
+     "deployment_id": 7967825725,
+     "state": "success",
+     "success_utc": "2026-11-21T18:53:52Z",
+     "created_utc": "2026-11-21T18:52:23Z"
+    }
+   ],
+   "outcome": "CONTROLLED_DEPLOY_SUCCESS",
+   "same_sha_observed_as_drift_in_env": null
+  },
+  {
+   "auth_id": "PR677-STAGING-20261121-01",
+   "environment": "staging",
+   "sha": "c09c1ab597bd2d4b9ff6d316279a0d6acdadb6be",
+   "created_utc": "2026-11-21T19:43:51Z",
+   "comment": "https://github.com/13640226/VORNEQ/issues/448#issuecomment-7068235234",
+   "edited": false,
+   "revoked_utc": null,
+   "usable_by_workflow": true,
+   "controlled_deployments": [
+    {
+     "deployment_id": 7968435488,
+     "state": "success",
+     "success_utc": "2026-11-21T19:45:51Z",
+     "created_utc": "2026-11-21T19:44:44Z"
+    }
+   ],
+   "outcome": "CONTROLLED_DEPLOY_SUCCESS",
+   "same_sha_observed_as_drift_in_env": null
+  },
+  {
+   "auth_id": "DEPLOY-678-STAGING-20261122-01",
+   "environment": "staging",
+   "sha": "bbcb7a022aac801bd078ed59afbf32e5c686003d",
+   "created_utc": "2026-11-21T23:03:14Z",
+   "comment": "https://github.com/13640226/VORNEQ/issues/448#issuecomment-7070610400",
+   "edited": false,
+   "revoked_utc": null,
+   "usable_by_workflow": true,
+   "controlled_deployments": [
+    {
+     "deployment_id": 7970662845,
+     "state": "success",
+     "success_utc": "2026-11-21T23:05:27Z",
+     "created_utc": "2026-11-21T23:03:57Z"
+    }
+   ],
+   "outcome": "CONTROLLED_DEPLOY_SUCCESS",
+   "same_sha_observed_as_drift_in_env": null
+  },
+  {
+   "auth_id": "DEPLOY-678-PRODUCTION-20261122-01",
+   "environment": "production",
+   "sha": "bbcb7a022aac801bd078ed59afbf32e5c686003d",
+   "created_utc": "2026-11-21T23:06:49Z",
+   "comment": "https://github.com/13640226/VORNEQ/issues/448#issuecomment-7070652526",
+   "edited": false,
+   "revoked_utc": null,
+   "usable_by_workflow": true,
+   "controlled_deployments": [
+    {
+     "deployment_id": 7970708343,
+     "state": "success",
+     "success_utc": "2026-11-21T23:09:25Z",
+     "created_utc": "2026-11-21T23:07:57Z"
+    }
+   ],
+   "outcome": "CONTROLLED_DEPLOY_SUCCESS",
+   "same_sha_observed_as_drift_in_env": null
+  },
+  {
+   "auth_id": "DEPLOY-680-STAGING-20261122-01",
+   "environment": "staging",
+   "sha": "a22a62fbbc39861fb4fef80ee623ea88655494b2",
+   "created_utc": "2026-11-22T00:22:20Z",
+   "comment": "https://github.com/13640226/VORNEQ/issues/448#issuecomment-7071504467",
+   "edited": false,
+   "revoked_utc": null,
+   "usable_by_workflow": true,
+   "controlled_deployments": [
+    {
+     "deployment_id": 7971478780,
+     "state": "success",
+     "success_utc": "2026-11-22T00:24:21Z",
+     "created_utc": "2026-11-22T00:23:14Z"
+    }
+   ],
+   "outcome": "CONTROLLED_DEPLOY_SUCCESS",
+   "same_sha_observed_as_drift_in_env": null
+  },
+  {
+   "auth_id": "DEPLOY-680-PRODUCTION-20261122-01",
+   "environment": "production",
+   "sha": "a22a62fbbc39861fb4fef80ee623ea88655494b2",
+   "created_utc": "2026-11-22T00:29:55Z",
+   "comment": "https://github.com/13640226/VORNEQ/issues/448#issuecomment-7071589035",
+   "edited": false,
+   "revoked_utc": null,
+   "usable_by_workflow": true,
+   "controlled_deployments": [
+    {
+     "deployment_id": 7971553758,
+     "state": "success",
+     "success_utc": "2026-11-22T00:32:21Z",
+     "created_utc": "2026-11-22T00:30:50Z"
+    }
+   ],
+   "outcome": "CONTROLLED_DEPLOY_SUCCESS",
+   "same_sha_observed_as_drift_in_env": null
+  },
+  {
+   "auth_id": "DEPLOY-681-STAGING-20261122-01",
+   "environment": "staging",
+   "sha": "166cb84463c35c88e66975e1b0a4d2aa8cb8fbd5",
+   "created_utc": "2026-11-22T01:07:48Z",
+   "comment": "https://github.com/13640226/VORNEQ/issues/448#issuecomment-7072002102",
+   "edited": false,
+   "revoked_utc": null,
+   "usable_by_workflow": true,
+   "controlled_deployments": [
+    {
+     "deployment_id": 7971942869,
+     "state": "success",
+     "success_utc": "2026-11-22T01:10:06Z",
+     "created_utc": "2026-11-22T01:08:40Z"
+    }
+   ],
+   "outcome": "CONTROLLED_DEPLOY_SUCCESS",
+   "same_sha_observed_as_drift_in_env": null
+  },
+  {
+   "auth_id": "DEPLOY-682-STAGING-20261122-01",
+   "environment": "staging",
+   "sha": "08a1cabee2218c7ad3079a27e780e45052452f93",
+   "created_utc": "2026-11-22T01:41:54Z",
+   "comment": "https://github.com/13640226/VORNEQ/issues/448#issuecomment-7072374322",
+   "edited": false,
+   "revoked_utc": null,
+   "usable_by_workflow": true,
+   "controlled_deployments": [
+    {
+     "deployment_id": 7972283384,
+     "state": "success",
+     "success_utc": "2026-11-22T01:44:00Z",
+     "created_utc": "2026-11-22T01:42:53Z"
+    }
+   ],
+   "outcome": "CONTROLLED_DEPLOY_SUCCESS",
+   "same_sha_observed_as_drift_in_env": null
+  },
+  {
+   "auth_id": "DEPLOY-682-PRODUCTION-20261122-01",
+   "environment": "production",
+   "sha": "08a1cabee2218c7ad3079a27e780e45052452f93",
+   "created_utc": "2026-11-22T01:59:24Z",
+   "comment": "https://github.com/13640226/VORNEQ/issues/448#issuecomment-7072596091",
+   "edited": false,
+   "revoked_utc": null,
+   "usable_by_workflow": true,
+   "controlled_deployments": [
+    {
+     "deployment_id": 7972452311,
+     "state": "success",
+     "success_utc": "2026-11-22T02:02:48Z",
+     "created_utc": "2026-11-22T02:01:17Z"
+    }
+   ],
+   "outcome": "CONTROLLED_DEPLOY_SUCCESS",
+   "same_sha_observed_as_drift_in_env": null
+  },
+  {
+   "auth_id": "DEPLOY-683-STAGING-20261122-01",
+   "environment": "staging",
+   "sha": "9459889f01db1af24a4246985da4283189b8c0b7",
+   "created_utc": "2026-11-22T02:30:36Z",
+   "comment": "https://github.com/13640226/VORNEQ/issues/448#issuecomment-7072950440",
+   "edited": false,
+   "revoked_utc": null,
+   "usable_by_workflow": true,
+   "controlled_deployments": [
+    {
+     "deployment_id": 7972898303,
+     "state": "success",
+     "success_utc": "2026-11-22T02:47:49Z",
+     "created_utc": "2026-11-22T02:46:40Z"
+    }
+   ],
+   "outcome": "CONTROLLED_DEPLOY_SUCCESS",
+   "same_sha_observed_as_drift_in_env": null
+  },
+  {
+   "auth_id": "DEPLOY-684-STAGING-20261122-01",
+   "environment": "staging",
+   "sha": "52340fe358da3e1e19460df2f2ffb125c14b933c",
+   "created_utc": "2026-11-22T03:35:50Z",
+   "comment": "https://github.com/13640226/VORNEQ/issues/448#issuecomment-7073644092",
+   "edited": false,
+   "revoked_utc": null,
+   "usable_by_workflow": true,
+   "controlled_deployments": [
+    {
+     "deployment_id": 7973452342,
+     "state": "success",
+     "success_utc": "2026-11-22T03:44:35Z",
+     "created_utc": "2026-11-22T03:43:28Z"
+    }
+   ],
+   "outcome": "CONTROLLED_DEPLOY_SUCCESS",
+   "same_sha_observed_as_drift_in_env": null
+  },
+  {
+   "auth_id": "DEPLOY-685-STAGING-20261122-01",
+   "environment": "staging",
+   "sha": "b7cbb5b98de6d0eb869f578c94aaa6caf28c1fb6",
+   "created_utc": "2026-11-22T05:08:47Z",
+   "comment": "https://github.com/13640226/VORNEQ/issues/448#issuecomment-7074581977",
+   "edited": false,
+   "revoked_utc": null,
+   "usable_by_workflow": true,
+   "controlled_deployments": [
+    {
+     "deployment_id": 7974246371,
+     "state": "success",
+     "success_utc": "2026-11-22T05:10:47Z",
+     "created_utc": "2026-11-22T05:09:39Z"
+    }
+   ],
+   "outcome": "CONTROLLED_DEPLOY_SUCCESS",
+   "same_sha_observed_as_drift_in_env": null
+  },
+  {
+   "auth_id": "DEPLOY-686-STAGING-20261122-01",
+   "environment": "staging",
+   "sha": "e6a6384f4ba62e8ad2fa139e3f02ff31efc59986",
+   "created_utc": "2026-11-22T06:29:45Z",
+   "comment": "https://github.com/13640226/VORNEQ/issues/448#issuecomment-7075358870",
+   "edited": false,
+   "revoked_utc": null,
+   "usable_by_workflow": true,
+   "controlled_deployments": [
+    {
+     "deployment_id": 7974995425,
+     "state": "success",
+     "success_utc": "2026-11-22T06:32:27Z",
+     "created_utc": "2026-11-22T06:31:01Z"
+    }
+   ],
+   "outcome": "CONTROLLED_DEPLOY_SUCCESS",
+   "same_sha_observed_as_drift_in_env": null
+  },
+  {
+   "auth_id": "DEPLOY-687-STAGING-20261122-01",
+   "environment": "staging",
+   "sha": "f5006784e0728284e4acd4128548b3eda70a3528",
+   "created_utc": "2026-11-22T07:35:42Z",
+   "comment": "https://github.com/13640226/VORNEQ/issues/448#issuecomment-7076007215",
+   "edited": false,
+   "revoked_utc": null,
+   "usable_by_workflow": true,
+   "controlled_deployments": [
+    {
+     "deployment_id": 7975656473,
+     "state": "success",
+     "success_utc": "2026-11-22T07:38:31Z",
+     "created_utc": "2026-11-22T07:37:04Z"
+    }
+   ],
+   "outcome": "CONTROLLED_DEPLOY_SUCCESS",
+   "same_sha_observed_as_drift_in_env": null
+  },
+  {
+   "auth_id": "VOICE-STAGING-20261122-01",
+   "environment": "staging",
+   "sha": "d77c2e651dee2fe661e68513daa843c53c6411d5",
+   "created_utc": "2026-11-22T20:54:23Z",
+   "comment": "https://github.com/13640226/VORNEQ/issues/448#issuecomment-7085635955",
+   "edited": false,
+   "revoked_utc": null,
+   "usable_by_workflow": true,
+   "controlled_deployments": [],
+   "outcome": "NO_CONTROLLED_DEPLOY",
+   "same_sha_observed_as_drift_in_env": [
+    51
+   ]
+  },
+  {
+   "auth_id": "CHAT-STAGING-20261122-02",
+   "environment": "staging",
+   "sha": "d3758cd8a389b7b743f4a8e634380bf8cca38fb4",
+   "created_utc": "2026-11-22T21:06:40Z",
+   "comment": "https://github.com/13640226/VORNEQ/issues/448#issuecomment-7085794151",
+   "edited": false,
+   "revoked_utc": null,
+   "usable_by_workflow": true,
+   "controlled_deployments": [
+    {
+     "deployment_id": 7985140916,
+     "state": "success",
+     "success_utc": "2026-11-22T21:16:30Z",
+     "created_utc": "2026-11-22T21:15:04Z"
+    }
+   ],
+   "outcome": "CONTROLLED_DEPLOY_SUCCESS",
+   "same_sha_observed_as_drift_in_env": null
+  },
+  {
+   "auth_id": "PHASEB-691-STAGING-01",
+   "environment": "staging",
+   "sha": "497280ddd58d243aea8f1f546f93c866dadbcd1f",
+   "created_utc": "2026-11-22T22:00:10Z",
+   "comment": "https://github.com/13640226/VORNEQ/issues/448#issuecomment-7086475001",
+   "edited": false,
+   "revoked_utc": null,
+   "usable_by_workflow": true,
+   "controlled_deployments": [
+    {
+     "deployment_id": 7985699576,
+     "state": "success",
+     "success_utc": "2026-11-22T22:02:48Z",
+     "created_utc": "2026-11-22T22:00:57Z"
+    }
+   ],
+   "outcome": "CONTROLLED_DEPLOY_SUCCESS",
+   "same_sha_observed_as_drift_in_env": null
+  },
+  {
+   "auth_id": "FIX-692-STAGING-01",
+   "environment": "staging",
+   "sha": "22a805a19596100dbd8d7c23bc3a75f489f719ba",
+   "created_utc": "2026-11-22T22:52:14Z",
+   "comment": "https://github.com/13640226/VORNEQ/issues/448#issuecomment-7087139761",
+   "edited": false,
+   "revoked_utc": null,
+   "usable_by_workflow": true,
+   "controlled_deployments": [],
+   "outcome": "NO_CONTROLLED_DEPLOY",
+   "same_sha_observed_as_drift_in_env": [
+    54
+   ]
+  },
+  {
+   "auth_id": "DEPLOY-693-STAGING-20261122-01",
+   "environment": "staging",
+   "sha": "ea82dec80621c6290b6c84d34035f1c6e7a5e804",
+   "created_utc": "2026-11-22T23:23:51Z",
+   "comment": "https://github.com/13640226/VORNEQ/issues/448#issuecomment-7087542833",
+   "edited": false,
+   "revoked_utc": null,
+   "usable_by_workflow": true,
+   "controlled_deployments": [
+    {
+     "deployment_id": 7986728306,
+     "state": "success",
+     "success_utc": "2026-11-22T23:26:49Z",
+     "created_utc": "2026-11-22T23:25:23Z"
+    }
+   ],
+   "outcome": "CONTROLLED_DEPLOY_SUCCESS",
+   "same_sha_observed_as_drift_in_env": null
+  },
+  {
+   "auth_id": "DEPLOY-693-PRODUCTION-20261123-01",
+   "environment": "production",
+   "sha": "ea82dec80621c6290b6c84d34035f1c6e7a5e804",
+   "created_utc": "2026-11-22T23:30:14Z",
+   "comment": "https://github.com/13640226/VORNEQ/issues/448#issuecomment-7087621305",
+   "edited": false,
+   "revoked_utc": null,
+   "usable_by_workflow": true,
+   "controlled_deployments": [
+    {
+     "deployment_id": 7986799504,
+     "state": "success",
+     "success_utc": "2026-11-22T23:32:50Z",
+     "created_utc": "2026-11-22T23:31:40Z"
+    }
+   ],
+   "outcome": "CONTROLLED_DEPLOY_SUCCESS",
+   "same_sha_observed_as_drift_in_env": null
+  },
+  {
+   "auth_id": "DEPLOY-701-PRODUCTION-20261123-01",
+   "environment": "production",
+   "sha": "da916c73f49cbfac602b00f7072110af07f90bd8",
+   "created_utc": "2026-11-23T06:39:30Z",
+   "comment": "https://github.com/13640226/VORNEQ/issues/448#issuecomment-7093549630",
+   "edited": false,
+   "revoked_utc": null,
+   "usable_by_workflow": true,
+   "controlled_deployments": [
+    {
+     "deployment_id": 7992297110,
+     "state": "success",
+     "success_utc": "2026-11-23T06:50:03Z",
+     "created_utc": "2026-11-23T06:48:52Z"
+    }
+   ],
+   "outcome": "CONTROLLED_DEPLOY_SUCCESS",
+   "same_sha_observed_as_drift_in_env": null
+  },
+  {
+   "auth_id": "DEPLOY-701-STAGING-20261123-01",
+   "environment": "staging",
+   "sha": "da916c73f49cbfac602b00f7072110af07f90bd8",
+   "created_utc": "2026-11-23T06:42:28Z",
+   "comment": "https://github.com/13640226/VORNEQ/issues/448#issuecomment-7093597284",
+   "edited": false,
+   "revoked_utc": null,
+   "usable_by_workflow": true,
+   "controlled_deployments": [
+    {
+     "deployment_id": 7992219320,
+     "state": "success",
+     "success_utc": "2026-11-23T06:44:32Z",
+     "created_utc": "2026-11-23T06:43:25Z"
+    }
+   ],
+   "outcome": "CONTROLLED_DEPLOY_SUCCESS",
+   "same_sha_observed_as_drift_in_env": null
+  },
+  {
+   "comment_id": 7094708493,
+   "created_utc": "2026-11-23T07:47:38Z",
+   "valid_format": false,
+   "note": "not a valid OWNER-AUTH-DEPLOY line (placeholder/other text)",
+   "text": "OWNER-AUTH-DEPLOY VORNEQ-PROD-AI-20261123-01 production @ NEW_FULL_40_CHARACTER_SHA"
+  },
+  {
+   "auth_id": "DEPLOY-703-STAGING-20261123-01",
+   "environment": "staging",
+   "sha": "8083350485a3fa20b9de658884aacadd8fb8d3b3",
+   "created_utc": "2026-11-23T08:17:23Z",
+   "comment": "https://github.com/13640226/VORNEQ/issues/448#issuecomment-7095270446",
+   "edited": false,
+   "revoked_utc": null,
+   "usable_by_workflow": true,
+   "controlled_deployments": [
+    {
+     "deployment_id": 7993714691,
+     "state": "success",
+     "success_utc": "2026-11-23T08:19:53Z",
+     "created_utc": "2026-11-23T08:18:43Z"
+    }
+   ],
+   "outcome": "CONTROLLED_DEPLOY_SUCCESS",
+   "same_sha_observed_as_drift_in_env": null
+  },
+  {
+   "auth_id": "DEPLOY-703-PRODUCTION-20261123-01",
+   "environment": "production",
+   "sha": "8083350485a3fa20b9de658884aacadd8fb8d3b3",
+   "created_utc": "2026-11-23T08:20:58Z",
+   "comment": "https://github.com/13640226/VORNEQ/issues/448#issuecomment-7095343227",
+   "edited": false,
+   "revoked_utc": null,
+   "usable_by_workflow": true,
+   "controlled_deployments": [
+    {
+     "deployment_id": 7993778043,
+     "state": "success",
+     "success_utc": "2026-11-23T08:23:26Z",
+     "created_utc": "2026-11-23T08:22:15Z"
+    }
+   ],
+   "outcome": "CONTROLLED_DEPLOY_SUCCESS",
+   "same_sha_observed_as_drift_in_env": null
+  },
+  {
+   "auth_id": "PR736-STAGING-20261124-01",
+   "environment": "staging",
+   "sha": "78e2fcb0fc88f49fe21ef0b6fd5fb1a87b65109e",
+   "created_utc": "2026-11-24T21:56:55Z",
+   "comment": "https://github.com/13640226/VORNEQ/issues/448#issuecomment-7145601216",
+   "edited": false,
+   "revoked_utc": null,
+   "usable_by_workflow": true,
+   "controlled_deployments": [
+    {
+     "deployment_id": 8041892845,
+     "state": "success",
+     "success_utc": "2026-11-24T22:00:00Z",
+     "created_utc": "2026-11-24T21:58:50Z"
+    }
+   ],
+   "outcome": "CONTROLLED_DEPLOY_SUCCESS",
+   "same_sha_observed_as_drift_in_env": null
+  },
+  {
+   "auth_id": "PR736-PRODUCTION-20261124-01",
+   "environment": "production",
+   "sha": "78e2fcb0fc88f49fe21ef0b6fd5fb1a87b65109e",
+   "created_utc": "2026-11-24T22:01:39Z",
+   "comment": "https://github.com/13640226/VORNEQ/issues/448#issuecomment-7145703710",
+   "edited": false,
+   "revoked_utc": null,
+   "usable_by_workflow": true,
+   "controlled_deployments": [
+    {
+     "deployment_id": 8041971540,
+     "state": "success",
+     "success_utc": "2026-11-24T22:04:03Z",
+     "created_utc": "2026-11-24T22:02:31Z"
+    }
+   ],
+   "outcome": "CONTROLLED_DEPLOY_SUCCESS",
+   "same_sha_observed_as_drift_in_env": null
+  },
+  {
+   "auth_id": "PR738-STAGING-20261125-01",
+   "environment": "staging",
+   "sha": "5e5673b37e67571d3a2368de97dae5b6c0801fc3",
+   "created_utc": "2026-11-25T00:24:23Z",
+   "comment": "https://github.com/13640226/VORNEQ/issues/448#issuecomment-7148475856",
+   "edited": false,
+   "revoked_utc": null,
+   "usable_by_workflow": true,
+   "controlled_deployments": [
+    {
+     "deployment_id": 8044616254,
+     "state": "success",
+     "success_utc": "2026-11-25T00:26:37Z",
+     "created_utc": "2026-11-25T00:25:10Z"
+    }
+   ],
+   "outcome": "CONTROLLED_DEPLOY_SUCCESS",
+   "same_sha_observed_as_drift_in_env": null
+  },
+  {
+   "auth_id": "PR738-PRODUCTION-20261125-01",
+   "environment": "production",
+   "sha": "5e5673b37e67571d3a2368de97dae5b6c0801fc3",
+   "created_utc": "2026-11-25T00:27:34Z",
+   "comment": "https://github.com/13640226/VORNEQ/issues/448#issuecomment-7148531210",
+   "edited": false,
+   "revoked_utc": null,
+   "usable_by_workflow": true,
+   "controlled_deployments": [
+    {
+     "deployment_id": 8044666565,
+     "state": "success",
+     "success_utc": "2026-11-25T00:29:33Z",
+     "created_utc": "2026-11-25T00:28:19Z"
+    }
+   ],
+   "outcome": "CONTROLLED_DEPLOY_SUCCESS",
+   "same_sha_observed_as_drift_in_env": null
+  },
+  {
+   "auth_id": "PR739-STAGING-20261125-01",
+   "environment": "staging",
+   "sha": "a9e678b19a2454040be091080c484a8acd73a339",
+   "created_utc": "2026-11-25T01:32:08Z",
+   "comment": "https://github.com/13640226/VORNEQ/issues/448#issuecomment-7149657289",
+   "edited": false,
+   "revoked_utc": null,
+   "usable_by_workflow": true,
+   "controlled_deployments": [
+    {
+     "deployment_id": 8045724149,
+     "state": "success",
+     "success_utc": "2026-11-25T01:34:25Z",
+     "created_utc": "2026-11-25T01:32:58Z"
+    }
+   ],
+   "outcome": "CONTROLLED_DEPLOY_SUCCESS",
+   "same_sha_observed_as_drift_in_env": null
+  },
+  {
+   "auth_id": "PR739-PRODUCTION-20261125-01",
+   "environment": "production",
+   "sha": "a9e678b19a2454040be091080c484a8acd73a339",
+   "created_utc": "2026-11-25T01:34:14Z",
+   "comment": "https://github.com/13640226/VORNEQ/issues/448#issuecomment-7149699354",
+   "edited": false,
+   "revoked_utc": null,
+   "usable_by_workflow": true,
+   "controlled_deployments": [
+    {
+     "deployment_id": 8045757735,
+     "state": "success",
+     "success_utc": "2026-11-25T01:36:42Z",
+     "created_utc": "2026-11-25T01:35:12Z"
+    }
+   ],
+   "outcome": "CONTROLLED_DEPLOY_SUCCESS",
+   "same_sha_observed_as_drift_in_env": null
+  },
+  {
+   "auth_id": "DEPLOY-740-STAGING-20261125-01",
+   "environment": "staging",
+   "sha": "8b9546f0974613bde231f962aa3e98a8d946f337",
+   "created_utc": "2026-11-25T03:23:31Z",
+   "comment": "https://github.com/13640226/VORNEQ/issues/448#issuecomment-7151870805",
+   "edited": false,
+   "revoked_utc": null,
+   "usable_by_workflow": true,
+   "controlled_deployments": [
+    {
+     "deployment_id": 8047462072,
+     "state": "success",
+     "success_utc": "2026-11-25T03:27:09Z",
+     "created_utc": "2026-11-25T03:25:38Z"
+    }
+   ],
+   "outcome": "CONTROLLED_DEPLOY_SUCCESS",
+   "same_sha_observed_as_drift_in_env": null
+  },
+  {
+   "auth_id": "DEPLOY-740-PRODUCTION-20261125-01",
+   "environment": "production",
+   "sha": "8b9546f0974613bde231f962aa3e98a8d946f337",
+   "created_utc": "2026-11-25T03:27:48Z",
+   "comment": "https://github.com/13640226/VORNEQ/issues/448#issuecomment-7151936790",
+   "edited": false,
+   "revoked_utc": null,
+   "usable_by_workflow": true,
+   "controlled_deployments": [
+    {
+     "deployment_id": 8047505741,
+     "state": "success",
+     "success_utc": "2026-11-25T03:29:42Z",
+     "created_utc": "2026-11-25T03:28:31Z"
+    }
+   ],
+   "outcome": "CONTROLLED_DEPLOY_SUCCESS",
+   "same_sha_observed_as_drift_in_env": null
+  },
+  {
+   "auth_id": "DEPLOY-741-STAGING-20261125-01",
+   "environment": "staging",
+   "sha": "57ef995c25f6ef292ec45c7d6f2f449eb1102602",
+   "created_utc": "2026-11-25T04:07:49Z",
+   "comment": "https://github.com/13640226/VORNEQ/issues/448#issuecomment-7152556018",
+   "edited": false,
+   "revoked_utc": null,
+   "usable_by_workflow": true,
+   "controlled_deployments": [
+    {
+     "deployment_id": 8048207721,
+     "state": "success",
+     "success_utc": "2026-11-25T04:17:20Z",
+     "created_utc": "2026-11-25T04:16:13Z"
+    }
+   ],
+   "outcome": "CONTROLLED_DEPLOY_SUCCESS",
+   "same_sha_observed_as_drift_in_env": null
+  },
+  {
+   "auth_id": "DEPLOY-741-PRODUCTION-20261125-01",
+   "environment": "production",
+   "sha": "57ef995c25f6ef292ec45c7d6f2f449eb1102602",
+   "created_utc": "2026-11-25T04:18:42Z",
+   "comment": "https://github.com/13640226/VORNEQ/issues/448#issuecomment-7152726824",
+   "edited": false,
+   "revoked_utc": null,
+   "usable_by_workflow": true,
+   "controlled_deployments": [
+    {
+     "deployment_id": 8048257521,
+     "state": "success",
+     "success_utc": "2026-11-25T04:21:06Z",
+     "created_utc": "2026-11-25T04:19:33Z"
+    }
+   ],
+   "outcome": "CONTROLLED_DEPLOY_SUCCESS",
+   "same_sha_observed_as_drift_in_env": null
+  },
+  {
+   "auth_id": "DEPLOY-742-STAGING-20261125-01",
+   "environment": "staging",
+   "sha": "ef4d194ce7b81c1fb13be73dc45fa585b59d6ba0",
+   "created_utc": "2026-11-25T05:32:50Z",
+   "comment": "https://github.com/13640226/VORNEQ/issues/448#issuecomment-7153882275",
+   "edited": false,
+   "revoked_utc": null,
+   "usable_by_workflow": true,
+   "controlled_deployments": [
+    {
+     "deployment_id": 8049347584,
+     "state": "success",
+     "success_utc": "2026-11-25T05:34:53Z",
+     "created_utc": "2026-11-25T05:33:47Z"
+    }
+   ],
+   "outcome": "CONTROLLED_DEPLOY_SUCCESS",
+   "same_sha_observed_as_drift_in_env": null
+  },
+  {
+   "auth_id": "DEPLOY-742-PRODUCTION-20261125-01",
+   "environment": "production",
+   "sha": "ef4d194ce7b81c1fb13be73dc45fa585b59d6ba0",
+   "created_utc": "2026-11-25T05:35:08Z",
+   "comment": "https://github.com/13640226/VORNEQ/issues/448#issuecomment-7153927097",
+   "edited": false,
+   "revoked_utc": null,
+   "usable_by_workflow": true,
+   "controlled_deployments": [
+    {
+     "deployment_id": 8049380753,
+     "state": "success",
+     "success_utc": "2026-11-25T05:37:09Z",
+     "created_utc": "2026-11-25T05:35:59Z"
+    }
+   ],
+   "outcome": "CONTROLLED_DEPLOY_SUCCESS",
+   "same_sha_observed_as_drift_in_env": null
+  },
+  {
+   "auth_id": "DEPLOY-743-STAGING-20261125-01",
+   "environment": "staging",
+   "sha": "2a02c13dc07209e92c1d75c1b91b235d0e94c48e",
+   "created_utc": "2026-11-25T06:52:19Z",
+   "comment": "https://github.com/13640226/VORNEQ/issues/448#issuecomment-7155245912",
+   "edited": false,
+   "revoked_utc": null,
+   "usable_by_workflow": true,
+   "controlled_deployments": [
+    {
+     "deployment_id": 8050687441,
+     "state": "success",
+     "success_utc": "2026-11-25T07:02:06Z",
+     "created_utc": "2026-11-25T07:00:16Z"
+    }
+   ],
+   "outcome": "CONTROLLED_DEPLOY_SUCCESS",
+   "same_sha_observed_as_drift_in_env": null
+  },
+  {
+   "auth_id": "DEPLOY-743-PRODUCTION-20261125-01",
+   "environment": "production",
+   "sha": "2a02c13dc07209e92c1d75c1b91b235d0e94c48e",
+   "created_utc": "2026-11-25T07:02:24Z",
+   "comment": "https://github.com/13640226/VORNEQ/issues/448#issuecomment-7155421547",
+   "edited": false,
+   "revoked_utc": null,
+   "usable_by_workflow": true,
+   "controlled_deployments": [
+    {
+     "deployment_id": 8050747981,
+     "state": "success",
+     "success_utc": "2026-11-25T07:05:15Z",
+     "created_utc": "2026-11-25T07:03:44Z"
+    }
+   ],
+   "outcome": "CONTROLLED_DEPLOY_SUCCESS",
+   "same_sha_observed_as_drift_in_env": null,
+   "duplicate_auth_id_comment": true
+  },
+  {
+   "auth_id": "DEPLOY-743-PRODUCTION-20261125-01",
+   "environment": "production",
+   "sha": "2a02c13dc07209e92c1d75c1b91b235d0e94c48e",
+   "created_utc": "2026-11-25T07:03:00Z",
+   "comment": "https://github.com/13640226/VORNEQ/issues/448#issuecomment-7155432242",
+   "edited": false,
+   "revoked_utc": null,
+   "usable_by_workflow": true,
+   "controlled_deployments": [
+    {
+     "deployment_id": 8050747981,
+     "state": "success",
+     "success_utc": "2026-11-25T07:05:15Z",
+     "created_utc": "2026-11-25T07:03:44Z"
+    }
+   ],
+   "outcome": "CONTROLLED_DEPLOY_SUCCESS",
+   "same_sha_observed_as_drift_in_env": null,
+   "duplicate_auth_id_comment": true
+  },
+  {
+   "auth_id": "DEPLOY-745-STAGING-20261125-01",
+   "environment": "staging",
+   "sha": "5e74c7161298e053d9df76d9adad160b41506d94",
+   "created_utc": "2026-11-25T07:54:17Z",
+   "comment": "https://github.com/13640226/VORNEQ/issues/448#issuecomment-7156382411",
+   "edited": false,
+   "revoked_utc": null,
+   "usable_by_workflow": true,
+   "controlled_deployments": [
+    {
+     "deployment_id": 8051643403,
+     "state": "success",
+     "success_utc": "2026-11-25T07:56:41Z",
+     "created_utc": "2026-11-25T07:55:14Z"
+    }
+   ],
+   "outcome": "CONTROLLED_DEPLOY_SUCCESS",
+   "same_sha_observed_as_drift_in_env": null
+  },
+  {
+   "auth_id": "DEPLOY-745-PRODUCTION-20261125-01",
+   "environment": "production",
+   "sha": "5e74c7161298e053d9df76d9adad160b41506d94",
+   "created_utc": "2026-11-25T07:56:33Z",
+   "comment": "https://github.com/13640226/VORNEQ/issues/448#issuecomment-7156424884",
+   "edited": false,
+   "revoked_utc": null,
+   "usable_by_workflow": true,
+   "controlled_deployments": [
+    {
+     "deployment_id": 8051680346,
+     "state": "success",
+     "success_utc": "2026-11-25T07:58:38Z",
+     "created_utc": "2026-11-25T07:57:27Z"
+    }
+   ],
+   "outcome": "CONTROLLED_DEPLOY_SUCCESS",
+   "same_sha_observed_as_drift_in_env": null
+  },
+  {
+   "auth_id": "DEPLOY-746-STAGING-20261125-01",
+   "environment": "staging",
+   "sha": "13842837ea965b2ddef956b74bee2b6f58edd4ef",
+   "created_utc": "2026-11-25T18:39:47Z",
+   "comment": "https://github.com/13640226/VORNEQ/issues/448#issuecomment-7171220076",
+   "edited": false,
+   "revoked_utc": null,
+   "usable_by_workflow": true,
+   "controlled_deployments": [
+    {
+     "deployment_id": 8066344899,
+     "state": "success",
+     "success_utc": "2026-11-25T18:42:20Z",
+     "created_utc": "2026-11-25T18:40:51Z"
+    }
+   ],
+   "outcome": "CONTROLLED_DEPLOY_SUCCESS",
+   "same_sha_observed_as_drift_in_env": null
+  },
+  {
+   "auth_id": "DEPLOY-746-PRODUCTION-20261125-01",
+   "environment": "production",
+   "sha": "13842837ea965b2ddef956b74bee2b6f58edd4ef",
+   "created_utc": "2026-11-25T18:53:50Z",
+   "comment": "https://github.com/13640226/VORNEQ/issues/448#issuecomment-7171550722",
+   "edited": false,
+   "revoked_utc": null,
+   "usable_by_workflow": true,
+   "controlled_deployments": [
+    {
+     "deployment_id": 8066654099,
+     "state": "success",
+     "success_utc": "2026-11-25T18:56:28Z",
+     "created_utc": "2026-11-25T18:54:58Z"
+    }
+   ],
+   "outcome": "CONTROLLED_DEPLOY_SUCCESS",
+   "same_sha_observed_as_drift_in_env": null
+  },
+  {
+   "auth_id": "DEPLOY-747-STAGING-20261125-01",
+   "environment": "staging",
+   "sha": "8d67244b8e43c7810040c82d4380839b55163b70",
+   "created_utc": "2026-11-25T21:20:14Z",
+   "comment": "https://github.com/13640226/VORNEQ/issues/448#issuecomment-7174939704",
+   "edited": false,
+   "revoked_utc": null,
+   "usable_by_workflow": true,
+   "controlled_deployments": [
+    {
+     "deployment_id": 8069775255,
+     "state": "success",
+     "success_utc": "2026-11-25T21:22:36Z",
+     "created_utc": "2026-11-25T21:21:09Z"
+    }
+   ],
+   "outcome": "CONTROLLED_DEPLOY_SUCCESS",
+   "same_sha_observed_as_drift_in_env": null
+  },
+  {
+   "auth_id": "DEPLOY-747-PRODUCTION-20261125-01",
+   "environment": "production",
+   "sha": "8d67244b8e43c7810040c82d4380839b55163b70",
+   "created_utc": "2026-11-25T21:23:02Z",
+   "comment": "https://github.com/13640226/VORNEQ/issues/448#issuecomment-7175003319",
+   "edited": false,
+   "revoked_utc": null,
+   "usable_by_workflow": true,
+   "controlled_deployments": [
+    {
+     "deployment_id": 8069832744,
+     "state": "success",
+     "success_utc": "2026-11-25T21:24:53Z",
+     "created_utc": "2026-11-25T21:23:43Z"
+    }
+   ],
+   "outcome": "CONTROLLED_DEPLOY_SUCCESS",
+   "same_sha_observed_as_drift_in_env": null
+  },
+  {
+   "auth_id": "DEPLOY-748-STAGING-20261125-01",
+   "environment": "staging",
+   "sha": "7e83199c8f399e514d9750c39b6a37d32e121a2a",
+   "created_utc": "2026-11-25T22:12:27Z",
+   "comment": "https://github.com/13640226/VORNEQ/issues/448#issuecomment-7176071658",
+   "edited": false,
+   "revoked_utc": null,
+   "usable_by_workflow": true,
+   "controlled_deployments": [
+    {
+     "deployment_id": 8070799001,
+     "state": "success",
+     "success_utc": "2026-11-25T22:14:46Z",
+     "created_utc": "2026-11-25T22:13:17Z"
+    }
+   ],
+   "outcome": "CONTROLLED_DEPLOY_SUCCESS",
+   "same_sha_observed_as_drift_in_env": null
+  },
+  {
+   "auth_id": "DEPLOY-748-PRODUCTION-20261125-01",
+   "environment": "production",
+   "sha": "7e83199c8f399e514d9750c39b6a37d32e121a2a",
+   "created_utc": "2026-11-25T22:14:56Z",
+   "comment": "https://github.com/13640226/VORNEQ/issues/448#issuecomment-7176122795",
+   "edited": false,
+   "revoked_utc": null,
+   "usable_by_workflow": true,
+   "controlled_deployments": [
+    {
+     "deployment_id": 8070843364,
+     "state": "success",
+     "success_utc": "2026-11-25T22:17:04Z",
+     "created_utc": "2026-11-25T22:15:29Z"
+    }
+   ],
+   "outcome": "CONTROLLED_DEPLOY_SUCCESS",
+   "same_sha_observed_as_drift_in_env": null
+  },
+  {
+   "auth_id": "DEPLOY-749-STAGING-20261126-01",
+   "environment": "staging",
+   "sha": "46788e596b97717a090d01efbb10b9130fc12cb8",
+   "created_utc": "2026-11-25T23:29:48Z",
+   "comment": "https://github.com/13640226/VORNEQ/issues/448#issuecomment-7177639989",
+   "edited": false,
+   "revoked_utc": null,
+   "usable_by_workflow": true,
+   "controlled_deployments": [
+    {
+     "deployment_id": 8072180664,
+     "state": "success",
+     "success_utc": "2026-11-25T23:32:32Z",
+     "created_utc": "2026-11-25T23:31:21Z"
+    }
+   ],
+   "outcome": "CONTROLLED_DEPLOY_SUCCESS",
+   "same_sha_observed_as_drift_in_env": null
+  },
+  {
+   "auth_id": "DEPLOY-749-PRODUCTION-20261126-01",
+   "environment": "production",
+   "sha": "46788e596b97717a090d01efbb10b9130fc12cb8",
+   "created_utc": "2026-11-25T23:32:58Z",
+   "comment": "https://github.com/13640226/VORNEQ/issues/448#issuecomment-7177716559",
+   "edited": false,
+   "revoked_utc": null,
+   "usable_by_workflow": true,
+   "controlled_deployments": [
+    {
+     "deployment_id": 8072219661,
+     "state": "success",
+     "success_utc": "2026-11-25T23:35:20Z",
+     "created_utc": "2026-11-25T23:33:46Z"
+    }
+   ],
+   "outcome": "CONTROLLED_DEPLOY_SUCCESS",
+   "same_sha_observed_as_drift_in_env": null
+  },
+  {
+   "auth_id": "DEPLOY-750-STAGING-20261126-01",
+   "environment": "staging",
+   "sha": "11dcc0ca62bbe616be2c590f78c0e3d2b04a8482",
+   "created_utc": "2026-11-26T00:51:42Z",
+   "comment": "https://github.com/13640226/VORNEQ/issues/448#issuecomment-7179187158",
+   "edited": false,
+   "revoked_utc": null,
+   "usable_by_workflow": true,
+   "controlled_deployments": [
+    {
+     "deployment_id": 8073420270,
+     "state": "success",
+     "success_utc": "2026-11-26T00:54:01Z",
+     "created_utc": "2026-11-26T00:52:31Z"
+    }
+   ],
+   "outcome": "CONTROLLED_DEPLOY_SUCCESS",
+   "same_sha_observed_as_drift_in_env": null
+  },
+  {
+   "auth_id": "DEPLOY-750-PRODUCTION-20261126-01",
+   "environment": "production",
+   "sha": "11dcc0ca62bbe616be2c590f78c0e3d2b04a8482",
+   "created_utc": "2026-11-26T00:54:04Z",
+   "comment": "https://github.com/13640226/VORNEQ/issues/448#issuecomment-7179227975",
+   "edited": false,
+   "revoked_utc": null,
+   "usable_by_workflow": true,
+   "controlled_deployments": [
+    {
+     "deployment_id": 8073455472,
+     "state": "success",
+     "success_utc": "2026-11-26T00:56:30Z",
+     "created_utc": "2026-11-26T00:54:55Z"
+    }
+   ],
+   "outcome": "CONTROLLED_DEPLOY_SUCCESS",
+   "same_sha_observed_as_drift_in_env": null
+  },
+  {
+   "auth_id": "DEPLOY-UI02-STG-20261126-01",
+   "environment": "staging",
+   "sha": "b6473ea5340f16f827f9c3970687f3ba500937b4",
+   "created_utc": "2026-11-26T02:50:50Z",
+   "comment": "https://github.com/13640226/VORNEQ/issues/448#issuecomment-7181170832",
+   "edited": false,
+   "revoked_utc": null,
+   "usable_by_workflow": true,
+   "controlled_deployments": [
+    {
+     "deployment_id": 8075135584,
+     "state": "success",
+     "success_utc": "2026-11-26T02:52:58Z",
+     "created_utc": "2026-11-26T02:51:29Z"
+    }
+   ],
+   "outcome": "CONTROLLED_DEPLOY_SUCCESS",
+   "same_sha_observed_as_drift_in_env": null
+  },
+  {
+   "auth_id": "DEPLOY-UI02-PROD-20261126-01",
+   "environment": "production",
+   "sha": "b6473ea5340f16f827f9c3970687f3ba500937b4",
+   "created_utc": "2026-11-26T02:53:56Z",
+   "comment": "https://github.com/13640226/VORNEQ/issues/448#issuecomment-7181216172",
+   "edited": false,
+   "revoked_utc": null,
+   "usable_by_workflow": true,
+   "controlled_deployments": [
+    {
+     "deployment_id": 8075177348,
+     "state": "success",
+     "success_utc": "2026-11-26T02:56:15Z",
+     "created_utc": "2026-11-26T02:54:42Z"
+    }
+   ],
+   "outcome": "CONTROLLED_DEPLOY_SUCCESS",
+   "same_sha_observed_as_drift_in_env": null
+  },
+  {
+   "comment_id": 7209874380,
+   "created_utc": "2026-11-27T04:32:07Z",
+   "valid_format": false,
+   "note": "not a valid OWNER-AUTH-DEPLOY line (placeholder/other text)",
+   "text": "OWNER-AUTH-DEPLOY DEPLOY-AI-RUNTIME-STG-20261127-01 staging @ NEW_SHA"
+  },
+  {
+   "auth_id": "DEPLOY-AI-RUNTIME-STG-20261127-01",
+   "environment": "staging",
+   "sha": "37473b9dfea4a0fbe2282de3ac819b5eaffe7375",
+   "created_utc": "2026-11-27T05:03:24Z",
+   "comment": "https://github.com/13640226/VORNEQ/issues/448#issuecomment-7210311658",
+   "edited": false,
+   "revoked_utc": null,
+   "usable_by_workflow": true,
+   "controlled_deployments": [
+    {
+     "deployment_id": 8102286781,
+     "state": "success",
+     "success_utc": "2026-11-27T05:05:37Z",
+     "created_utc": "2026-11-27T05:04:10Z"
+    }
+   ],
+   "outcome": "CONTROLLED_DEPLOY_SUCCESS",
+   "same_sha_observed_as_drift_in_env": null
+  },
+  {
+   "auth_id": "DEPLOY-AI-RUNTIME-PROD-20261127-01",
+   "environment": "production",
+   "sha": "37473b9dfea4a0fbe2282de3ac819b5eaffe7375",
+   "created_utc": "2026-11-27T05:08:15Z",
+   "comment": "https://github.com/13640226/VORNEQ/issues/448#issuecomment-7210379645",
+   "edited": false,
+   "revoked_utc": null,
+   "usable_by_workflow": true,
+   "controlled_deployments": [
+    {
+     "deployment_id": 8102352950,
+     "state": "success",
+     "success_utc": "2026-11-27T05:10:16Z",
+     "created_utc": "2026-11-27T05:09:06Z"
+    }
+   ],
+   "outcome": "CONTROLLED_DEPLOY_SUCCESS",
+   "same_sha_observed_as_drift_in_env": null
+  },
+  {
+   "auth_id": "DEPLOY-CHAT-V8-STG-20261127-01",
+   "environment": "staging",
+   "sha": "ea76ec0247e8a5e1c713fd9e8b5d23c35b3c6f7f",
+   "created_utc": "2026-11-27T07:02:40Z",
+   "comment": "https://github.com/13640226/VORNEQ/issues/448#issuecomment-7212087098",
+   "edited": false,
+   "revoked_utc": null,
+   "usable_by_workflow": true,
+   "controlled_deployments": [
+    {
+     "deployment_id": 8103898542,
+     "state": "success",
+     "success_utc": "2026-11-27T07:05:03Z",
+     "created_utc": "2026-11-27T07:03:36Z"
+    }
+   ],
+   "outcome": "CONTROLLED_DEPLOY_SUCCESS",
+   "same_sha_observed_as_drift_in_env": null
+  },
+  {
+   "auth_id": "DEPLOY-CHAT-V8-PROD-20261127-01",
+   "environment": "production",
+   "sha": "ea76ec0247e8a5e1c713fd9e8b5d23c35b3c6f7f",
+   "created_utc": "2026-11-27T07:06:24Z",
+   "comment": "https://github.com/13640226/VORNEQ/issues/448#issuecomment-7212147959",
+   "edited": false,
+   "revoked_utc": null,
+   "usable_by_workflow": true,
+   "controlled_deployments": [
+    {
+     "deployment_id": 8103949652,
+     "state": "success",
+     "success_utc": "2026-11-27T07:08:15Z",
+     "created_utc": "2026-11-27T07:07:05Z"
+    }
+   ],
+   "outcome": "CONTROLLED_DEPLOY_SUCCESS",
+   "same_sha_observed_as_drift_in_env": null
+  },
+  {
+   "auth_id": "DEPLOY-CHAT-V9-STG-20261127-01",
+   "environment": "staging",
+   "sha": "022d91bf8852f8497eea8a4bd24eb624de386c4e",
+   "created_utc": "2026-11-27T07:47:07Z",
+   "comment": "https://github.com/13640226/VORNEQ/issues/448#issuecomment-7212815534",
+   "edited": false,
+   "revoked_utc": null,
+   "usable_by_workflow": true,
+   "controlled_deployments": [
+    {
+     "deployment_id": 8104565425,
+     "state": "success",
+     "success_utc": "2026-11-27T07:49:01Z",
+     "created_utc": "2026-11-27T07:47:51Z"
+    }
+   ],
+   "outcome": "CONTROLLED_DEPLOY_SUCCESS",
+   "same_sha_observed_as_drift_in_env": null
+  },
+  {
+   "auth_id": "DEPLOY-CHAT-V9-PROD-20261127-01",
+   "environment": "production",
+   "sha": "022d91bf8852f8497eea8a4bd24eb624de386c4e",
+   "created_utc": "2026-11-27T07:50:50Z",
+   "comment": "https://github.com/13640226/VORNEQ/issues/448#issuecomment-7212876847",
+   "edited": false,
+   "revoked_utc": null,
+   "usable_by_workflow": true,
+   "controlled_deployments": [
+    {
+     "deployment_id": 8104621833,
+     "state": "success",
+     "success_utc": "2026-11-27T07:53:13Z",
+     "created_utc": "2026-11-27T07:51:43Z"
+    }
+   ],
+   "outcome": "CONTROLLED_DEPLOY_SUCCESS",
+   "same_sha_observed_as_drift_in_env": null
+  },
+  {
+   "auth_id": "DEPLOY-CHAT-V91-STG-20261127-01",
+   "environment": "staging",
+   "sha": "e25be58999920a98481d58c15f42bcfb295308d5",
+   "created_utc": "2026-11-27T08:31:27Z",
+   "comment": "https://github.com/13640226/VORNEQ/issues/448#issuecomment-7213629101",
+   "edited": false,
+   "revoked_utc": null,
+   "usable_by_workflow": true,
+   "controlled_deployments": [
+    {
+     "deployment_id": 8105295434,
+     "state": "success",
+     "success_utc": "2026-11-27T08:33:42Z",
+     "created_utc": "2026-11-27T08:32:16Z"
+    }
+   ],
+   "outcome": "CONTROLLED_DEPLOY_SUCCESS",
+   "same_sha_observed_as_drift_in_env": null
+  },
+  {
+   "auth_id": "DEPLOY-CHAT-V91-PROD-20261127-01",
+   "environment": "production",
+   "sha": "e25be58999920a98481d58c15f42bcfb295308d5",
+   "created_utc": "2026-11-27T08:35:15Z",
+   "comment": "https://github.com/13640226/VORNEQ/issues/448#issuecomment-7213696850",
+   "edited": false,
+   "revoked_utc": null,
+   "usable_by_workflow": true,
+   "controlled_deployments": [
+    {
+     "deployment_id": 8105364846,
+     "state": "success",
+     "success_utc": "2026-11-27T08:37:30Z",
+     "created_utc": "2026-11-27T08:36:17Z"
+    }
+   ],
+   "outcome": "CONTROLLED_DEPLOY_SUCCESS",
+   "same_sha_observed_as_drift_in_env": null
+  },
+  {
+   "auth_id": "DEPLOY-774-STG-20261128-01",
+   "environment": "staging",
+   "sha": "436a83331e03c790afbc269ab65c3619317c4cd3",
+   "created_utc": "2026-11-28T14:56:13Z",
+   "comment": "https://github.com/13640226/VORNEQ/issues/448#issuecomment-7241051100",
+   "edited": false,
+   "revoked_utc": null,
+   "usable_by_workflow": true,
+   "controlled_deployments": [
+    {
+     "deployment_id": 8131158910,
+     "state": "success",
+     "success_utc": "2026-11-28T14:59:25Z",
+     "created_utc": "2026-11-28T14:57:59Z"
+    }
+   ],
+   "outcome": "CONTROLLED_DEPLOY_SUCCESS",
+   "same_sha_observed_as_drift_in_env": null
+  },
+  {
+   "auth_id": "DEPLOY-774-PROD-20261128-01",
+   "environment": "production",
+   "sha": "436a83331e03c790afbc269ab65c3619317c4cd3",
+   "created_utc": "2026-11-28T15:44:18Z",
+   "comment": "https://github.com/13640226/VORNEQ/issues/448#issuecomment-7241696556",
+   "edited": false,
+   "revoked_utc": null,
+   "usable_by_workflow": true,
+   "controlled_deployments": [
+    {
+     "deployment_id": 8131758653,
+     "state": "success",
+     "success_utc": "2026-11-28T15:47:06Z",
+     "created_utc": "2026-11-28T15:45:31Z"
+    }
+   ],
+   "outcome": "CONTROLLED_DEPLOY_SUCCESS",
+   "same_sha_observed_as_drift_in_env": null
+  },
+  {
+   "auth_id": "PR776-STAGING-20261128-01",
+   "environment": "staging",
+   "sha": "1e498629f113198502a20f4225452b591a7ef91b",
+   "created_utc": "2026-11-28T18:16:54Z",
+   "comment": "https://github.com/13640226/VORNEQ/issues/448#issuecomment-7243670375",
+   "edited": false,
+   "revoked_utc": null,
+   "usable_by_workflow": true,
+   "controlled_deployments": [
+    {
+     "deployment_id": 8133591888,
+     "state": "success",
+     "success_utc": "2026-11-28T18:19:12Z",
+     "created_utc": "2026-11-28T18:18:04Z"
+    }
+   ],
+   "outcome": "CONTROLLED_DEPLOY_SUCCESS",
+   "same_sha_observed_as_drift_in_env": null
+  },
+  {
+   "auth_id": "PR776-PRODUCTION-20261128-01",
+   "environment": "production",
+   "sha": "1e498629f113198502a20f4225452b591a7ef91b",
+   "created_utc": "2026-11-28T18:30:35Z",
+   "comment": "https://github.com/13640226/VORNEQ/issues/448#issuecomment-7243843532",
+   "edited": false,
+   "revoked_utc": null,
+   "usable_by_workflow": true,
+   "controlled_deployments": [
+    {
+     "deployment_id": 8133843131,
+     "state": "success",
+     "success_utc": "2026-11-28T18:32:40Z",
+     "created_utc": "2026-11-28T18:31:29Z"
+    }
+   ],
+   "outcome": "CONTROLLED_DEPLOY_SUCCESS",
+   "same_sha_observed_as_drift_in_env": null
+  },
+  {
+   "auth_id": "VIS777-STAGING-20261128-01",
+   "environment": "staging",
+   "sha": "4ea2f3a0ad534828d595af307c3718619fd780c5",
+   "created_utc": "2026-11-28T20:02:29Z",
+   "comment": "https://github.com/13640226/VORNEQ/issues/448#issuecomment-7244990661",
+   "edited": false,
+   "revoked_utc": null,
+   "usable_by_workflow": true,
+   "controlled_deployments": [
+    {
+     "deployment_id": 8134922617,
+     "state": "success",
+     "success_utc": "2026-11-28T20:06:37Z",
+     "created_utc": "2026-11-28T20:05:07Z"
+    }
+   ],
+   "outcome": "CONTROLLED_DEPLOY_SUCCESS",
+   "same_sha_observed_as_drift_in_env": null
+  },
+  {
+   "auth_id": "VIS777-PRODUCTION-20261128-01",
+   "environment": "production",
+   "sha": "4ea2f3a0ad534828d595af307c3718619fd780c5",
+   "created_utc": "2026-11-28T20:09:08Z",
+   "comment": "https://github.com/13640226/VORNEQ/issues/448#issuecomment-7245073433",
+   "edited": false,
+   "revoked_utc": null,
+   "usable_by_workflow": true,
+   "controlled_deployments": [
+    {
+     "deployment_id": 8134982727,
+     "state": "success",
+     "success_utc": "2026-11-28T20:11:39Z",
+     "created_utc": "2026-11-28T20:10:05Z"
+    }
+   ],
+   "outcome": "CONTROLLED_DEPLOY_SUCCESS",
+   "same_sha_observed_as_drift_in_env": null
+  },
+  {
+   "auth_id": "SEC03-STAGING-20261128-01",
+   "environment": "staging",
+   "sha": "9f2ab8a14b00fe7138fa5815b10e87cfe75ba655",
+   "created_utc": "2026-11-28T22:05:52Z",
+   "comment": "https://github.com/13640226/VORNEQ/issues/448#issuecomment-7246493482",
+   "edited": false,
+   "revoked_utc": null,
+   "usable_by_workflow": true,
+   "controlled_deployments": [
+    {
+     "deployment_id": 8136370079,
+     "state": "success",
+     "success_utc": "2026-11-28T22:12:04Z",
+     "created_utc": "2026-11-28T22:10:54Z"
+    }
+   ],
+   "outcome": "CONTROLLED_DEPLOY_SUCCESS",
+   "same_sha_observed_as_drift_in_env": null
+  },
+  {
+   "auth_id": "SEC03-PRODUCTION-20261128-01",
+   "environment": "production",
+   "sha": "9f2ab8a14b00fe7138fa5815b10e87cfe75ba655",
+   "created_utc": "2026-11-28T22:15:37Z",
+   "comment": "https://github.com/13640226/VORNEQ/issues/448#issuecomment-7246609229",
+   "edited": false,
+   "revoked_utc": null,
+   "usable_by_workflow": true,
+   "controlled_deployments": [
+    {
+     "deployment_id": 8136664073,
+     "state": "success",
+     "success_utc": "2026-11-28T22:38:32Z",
+     "created_utc": "2026-11-28T22:37:19Z"
+    }
+   ],
+   "outcome": "CONTROLLED_DEPLOY_SUCCESS",
+   "same_sha_observed_as_drift_in_env": null
+  }
+ ]
+}
