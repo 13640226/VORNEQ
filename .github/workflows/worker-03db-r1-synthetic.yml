@@ -1,0 +1,29 @@
+name: Worker 03DB R1 synthetic readback qualification
+# No secrets, no environments, no live dispatch. Candidate audit transport only.
+on:
+  push:
+    branches:
+      - test/worker-recovery-03db-r1-readonly-20261213
+permissions:
+  contents: read
+jobs:
+  synthetic:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Synthetic tests with no real subprocess or database connection
+        run: |
+          set -eu
+          mkdir -p evidence
+          python3 -m unittest -v config.tests.test_worker_03db_r1_readonly > evidence/tests.log 2>&1 || { cat evidence/tests.log; exit 1; }
+          cat evidence/tests.log
+          printf '%s\n' "SCOPE=SYNTHETIC_ONLY" "LIVE_SQL=NOT_RUN" "LIVE_RELEASE_HOLD=PRESERVED" > evidence/scope.txt
+          sha256sum scripts/worker_03db_r1_readonly.py config/tests/test_worker_03db_r1_readonly.py evidence/tests.log evidence/scope.txt > evidence/SHA256SUMS
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: worker-03db-r1-synthetic-evidence
+          path: evidence/
+          retention-days: 7
