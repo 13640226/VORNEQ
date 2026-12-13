@@ -1,0 +1,470 @@
+baseline: 39dcbf4e3b0b514b97476b69b72017331614732d
+scope: Partial source-linked traceability; no test ID fabricated; empty references mean not inventoried, not proven
+  absence. No principle globally verified.
+principles:
+- principle_id: PHIL-01
+  historical_source: docs/platform-philosophy-v3.1.md
+  baseline_source: docs/platform-philosophy-v4.1.md
+  normative_statement: Domain apps own data, business rules and authorization.
+  proposed_clarification: null
+  applicable_domains: Core, all domains
+  responsible_owner: Owning domain / owner review; individual assignment not established
+  contract_references:
+  - docs/architecture/platform-contract.md
+  - docs/adr/010-installable-platform-app-contract.md
+  acceptance_criteria:
+  - App-owned data and authorization; dependency/ACL audit still required
+  test_references:
+  - apps/platform_shell/tests/test_registry.py::test_rejects_duplicate_slugs
+  test_reference_gap: null
+  evidence_references:
+  - https://github.com/13640226/VORNEQ/blob/39dcbf4e3b0b514b97476b69b72017331614732d/docs/architecture/platform-contract.md
+  - https://github.com/13640226/VORNEQ/blob/39dcbf4e3b0b514b97476b69b72017331614732d/docs/adr/010-installable-platform-app-contract.md
+  normative_status: V3.1_DIRECTION_ACCEPTED; V4.2_CANDIDATE
+  design_status: DOCUMENTED_CANDIDATE
+  implementation_status: PARTIAL_RELEVANT_SOURCE_OBSERVED
+  test_status: TEST_DEFINITIONS_IDENTIFIED_PARTIAL_COVERAGE
+  verification_status: SOURCE_ONLY; NOT_REEXECUTED
+  operational_status: NOT_QUALIFIED_BY_A_R1
+  residual_risks:
+  - App-owned data and authorization; dependency/ACL audit still required
+  review_history:
+  - V4.1 baseline reconciliation; DeepSeek clauses incorporated without ID replacement; owner design review only
+- principle_id: PHIL-02
+  historical_source: docs/platform-philosophy-v3.1.md
+  baseline_source: docs/platform-philosophy-v4.1.md
+  normative_statement: Reviewed, versioned contracts; no private-table access, hidden imports or implied cross-app
+    sharing.
+  proposed_clarification: null
+  applicable_domains: All apps, capability bus
+  responsible_owner: Owning domain / owner review; individual assignment not established
+  contract_references:
+  - docs/architecture/platform-contract.md
+  - docs/adr/012-executable-capabilities.md
+  acceptance_criteria:
+  - Versioned contract; cross-app boundary audit needed
+  test_references:
+  - apps/platform_shell/tests/test_capability_discovery.py::test_register_invalid_manifest_does_not_mutate_registry
+  test_reference_gap: null
+  evidence_references:
+  - https://github.com/13640226/VORNEQ/blob/39dcbf4e3b0b514b97476b69b72017331614732d/docs/architecture/platform-contract.md
+  - https://github.com/13640226/VORNEQ/blob/39dcbf4e3b0b514b97476b69b72017331614732d/docs/adr/012-executable-capabilities.md
+  normative_status: V3.1_DIRECTION_ACCEPTED; V4.2_CANDIDATE
+  design_status: DOCUMENTED_CANDIDATE
+  implementation_status: PARTIAL_RELEVANT_SOURCE_OBSERVED
+  test_status: TEST_DEFINITIONS_IDENTIFIED_PARTIAL_COVERAGE
+  verification_status: SOURCE_ONLY; NOT_REEXECUTED
+  operational_status: NOT_QUALIFIED_BY_A_R1
+  residual_risks:
+  - Versioned contract; cross-app boundary audit needed
+  review_history:
+  - V4.1 baseline reconciliation; DeepSeek clauses incorporated without ID replacement; owner design review only
+- principle_id: PHIL-03
+  historical_source: docs/platform-philosophy-v3.1.md
+  baseline_source: docs/platform-philosophy-v4.1.md
+  normative_statement: Shared navigation, identity and preferences with explicit consent and scoped access.
+  proposed_clarification: null
+  applicable_domains: Shell, personal workspace
+  responsible_owner: Owning domain / owner review; individual assignment not established
+  contract_references:
+  - docs/architecture/platform-contract.md
+  - templates/home/v10/_activity.html
+  acceptance_criteria:
+  - Owner-scoped recent work; no implicit sharing
+  test_references:
+  - config/tests/test_vis_02_index_v10.py::test_recent_work_is_owner_service_output_and_escaped
+  test_reference_gap: null
+  evidence_references:
+  - https://github.com/13640226/VORNEQ/blob/39dcbf4e3b0b514b97476b69b72017331614732d/docs/architecture/platform-contract.md
+  - https://github.com/13640226/VORNEQ/blob/39dcbf4e3b0b514b97476b69b72017331614732d/templates/home/v10/_activity.html
+  normative_status: V3.1_DIRECTION_ACCEPTED; V4.2_CANDIDATE
+  design_status: DOCUMENTED_CANDIDATE
+  implementation_status: PARTIAL_RELEVANT_SOURCE_OBSERVED
+  test_status: TEST_DEFINITIONS_IDENTIFIED_PARTIAL_COVERAGE
+  verification_status: SOURCE_ONLY; NOT_REEXECUTED
+  operational_status: NOT_QUALIFIED_BY_A_R1
+  residual_risks:
+  - Owner-scoped recent work; no implicit sharing
+  review_history:
+  - V4.1 baseline reconciliation; DeepSeek clauses incorporated without ID replacement; owner design review only
+- principle_id: PHIL-04
+  historical_source: docs/platform-philosophy-v3.1.md
+  baseline_source: docs/platform-philosophy-v4.1.md
+  normative_statement: Authentication, entitlement, registry membership and app visibility never grant resource
+    permissions.
+  proposed_clarification: null
+  applicable_domains: All domains, shell
+  responsible_owner: Owning domain / owner review; individual assignment not established
+  contract_references:
+  - docs/architecture/platform-contract.md
+  - apps/platform_shell/presentation/contract.py
+  acceptance_criteria:
+  - Navigation never confers resource permission; domain ACL qualification separate
+  test_references:
+  - apps/platform_shell/tests/test_presentation_contract.py::test_i6_guests_only_get_public_entries
+  - apps/platform_shell/tests/test_presentation_snapshot.py::test_cross_user_leakage
+  test_reference_gap: null
+  evidence_references:
+  - https://github.com/13640226/VORNEQ/blob/39dcbf4e3b0b514b97476b69b72017331614732d/docs/architecture/platform-contract.md
+  - https://github.com/13640226/VORNEQ/blob/39dcbf4e3b0b514b97476b69b72017331614732d/apps/platform_shell/presentation/contract.py
+  normative_status: V3.1_DIRECTION_ACCEPTED; V4.2_CANDIDATE
+  design_status: DOCUMENTED_CANDIDATE
+  implementation_status: PARTIAL_RELEVANT_SOURCE_OBSERVED
+  test_status: TEST_DEFINITIONS_IDENTIFIED_PARTIAL_COVERAGE
+  verification_status: SOURCE_ONLY; NOT_REEXECUTED
+  operational_status: NOT_QUALIFIED_BY_A_R1
+  residual_risks:
+  - Navigation never confers resource permission; domain ACL qualification separate
+  review_history:
+  - V4.1 baseline reconciliation; DeepSeek clauses incorporated without ID replacement; owner design review only
+- principle_id: PHIL-05
+  historical_source: docs/platform-philosophy-v3.1.md
+  baseline_source: docs/platform-philosophy-v4.1.md
+  normative_statement: Search and descriptive capability discovery do not silently become trust ranking, execution
+    or authorization.
+  proposed_clarification: null
+  applicable_domains: Search, registry, shell
+  responsible_owner: Owning domain / owner review; individual assignment not established
+  contract_references:
+  - docs/architecture/platform-contract.md
+  - docs/adr/011-app-launcher-capability-bus-workspace-shell.md
+  acceptance_criteria:
+  - Discovery read-only; no inference or implicit execution
+  test_references:
+  - apps/platform_shell/tests/test_capability_discovery.py::test_capability_discovery_indexes_declaring_apps
+  - config/tests/test_homepage_ai_workspace.py::test_form_is_real_search_handoff_not_fake_chat
+  test_reference_gap: null
+  evidence_references:
+  - https://github.com/13640226/VORNEQ/blob/39dcbf4e3b0b514b97476b69b72017331614732d/docs/architecture/platform-contract.md
+  - https://github.com/13640226/VORNEQ/blob/39dcbf4e3b0b514b97476b69b72017331614732d/docs/adr/011-app-launcher-capability-bus-workspace-shell.md
+  normative_status: V3.1_DIRECTION_ACCEPTED; V4.2_CANDIDATE
+  design_status: DOCUMENTED_CANDIDATE
+  implementation_status: PARTIAL_RELEVANT_SOURCE_OBSERVED
+  test_status: TEST_DEFINITIONS_IDENTIFIED_PARTIAL_COVERAGE
+  verification_status: SOURCE_ONLY; NOT_REEXECUTED
+  operational_status: NOT_QUALIFIED_BY_A_R1
+  residual_risks:
+  - Discovery read-only; no inference or implicit execution
+  review_history:
+  - V4.1 baseline reconciliation; DeepSeek clauses incorporated without ID replacement; owner design review only
+- principle_id: PHIL-06
+  historical_source: docs/platform-philosophy-v3.1.md
+  baseline_source: docs/platform-philosophy-v4.1.md
+  normative_statement: No universal trust score; verification has scope, method, evidence, provenance, time, uncertainty
+    and limitations. Verification is not truth.
+  proposed_clarification: For consequential claims, identify the relevant claim type(s), scope, evidence appropriate
+    to each type, and material uncertainty. Mixed or unknown types may be recorded explicitly; NOT_APPLICABLE is
+    a reasoned applicability outcome, not a way to evade evidence. This is a normative requirement, not a mandated
+    universal claim schema or assertion that all claims are falsifiable.
+  applicable_domains: Evidence, verification, AI
+  responsible_owner: Owning domain / owner review; individual assignment not established
+  contract_references:
+  - docs/architecture/platform-contract.md
+  - docs/adr/001-vorneq-trust-infrastructure.md
+  acceptance_criteria:
+  - Typed evidence appropriateness and scoped verification; dedicated semantic review/test references not inventoried
+  test_references: []
+  test_reference_gap: NOT_INVENTORIED; absence not established
+  evidence_references:
+  - https://github.com/13640226/VORNEQ/blob/39dcbf4e3b0b514b97476b69b72017331614732d/docs/architecture/platform-contract.md
+  - https://github.com/13640226/VORNEQ/blob/39dcbf4e3b0b514b97476b69b72017331614732d/docs/adr/001-vorneq-trust-infrastructure.md
+  normative_status: V3.1_DIRECTION_ACCEPTED; V4.2_CANDIDATE
+  design_status: DOCUMENTED_CANDIDATE
+  implementation_status: NOT_FULLY_ASSESSED
+  test_status: NOT_INVENTORIED
+  verification_status: SOURCE_ONLY; NOT_REEXECUTED
+  operational_status: NOT_QUALIFIED_BY_A_R1
+  residual_risks:
+  - Typed evidence appropriateness and scoped verification; dedicated semantic review/test references not inventoried
+  review_history:
+  - V4.1 baseline reconciliation; DeepSeek clauses incorporated without ID replacement; owner design review only
+- principle_id: PHIL-07
+  historical_source: docs/platform-philosophy-v3.1.md
+  baseline_source: docs/platform-philosophy-v4.1.md
+  normative_statement: Explain privacy, export, correction, deletion, retention and shared-reference effects, subject
+    to law and domain policy. Deletion is a domain-policy workflow, not an implicit cross-app cascade. Identity
+    removal, app-owned content, shared work and references are evaluated separately. Where lawful and necessary,
+    a minimized tombstone or anonymized record may remain; neither is presumed non-personal. Show material effects
+    and available choices before confirmation.
+  proposed_clarification: null
+  applicable_domains: Privacy, app-owned artifacts
+  responsible_owner: Owning domain / owner review; individual assignment not established
+  contract_references:
+  - docs/product/user-control-principles.md
+  - docs/architecture/platform-contract.md
+  acceptance_criteria:
+  - Export/deletion/retention/shared-reference workflow evidence not inventoried
+  test_references: []
+  test_reference_gap: NOT_INVENTORIED; absence not established
+  evidence_references:
+  - https://github.com/13640226/VORNEQ/blob/39dcbf4e3b0b514b97476b69b72017331614732d/docs/product/user-control-principles.md
+  - https://github.com/13640226/VORNEQ/blob/39dcbf4e3b0b514b97476b69b72017331614732d/docs/architecture/platform-contract.md
+  normative_status: V3.1_DIRECTION_ACCEPTED; V4.2_CANDIDATE
+  design_status: DOCUMENTED_CANDIDATE
+  implementation_status: NOT_FULLY_ASSESSED
+  test_status: NOT_INVENTORIED
+  verification_status: SOURCE_ONLY; NOT_REEXECUTED
+  operational_status: NOT_QUALIFIED_BY_A_R1
+  residual_risks:
+  - Export/deletion/retention/shared-reference workflow evidence not inventoried
+  review_history:
+  - V4.1 baseline reconciliation; DeepSeek clauses incorporated without ID replacement; owner design review only
+- principle_id: PHIL-08
+  historical_source: docs/platform-philosophy-v3.1.md
+  baseline_source: docs/platform-philosophy-v4.1.md
+  normative_statement: 'AI assists research, creation and analysis with tenant isolation, domain authorization,
+    provenance, explicit tool permissions, cost controls and human oversight. AI output is not verified evidence.
+    Factual claims should carry inspectable provenance/status where feasible: verified (only after an explicitly
+    scoped verification process), source-attributed (a source is cited but the claim is not necessarily verified),
+    model-asserted (no independent source verification), or uncertain (insufficient/conflicting evidence). These
+    are evidence-status labels, **not calibrated confidence probabilities**; never convert a citation into a truth
+    guarantee. Present material distinctions accessibly in text and, where supported, voice.'
+  proposed_clarification: Automation must operate within explicit, enforceable actor, resource, action, duration,
+    budget (when applicable) and stop constraints. AI proposals never authorize actions. Delegation cannot exceed
+    both the delegator’s valid authority and the explicit grant; renewal or expansion requires approval by the competent
+    authority, not necessarily the platform owner. External effects require the owning domain’s checks; no automatic
+    higher-cost fallback.
+  applicable_domains: AI, future agents
+  responsible_owner: Owning domain / owner review; individual assignment not established
+  contract_references:
+  - docs/architecture/platform-contract.md
+  - apps/ai_core/presentation.py
+  acceptance_criteria:
+  - Agent scope, grants, cost, recovery and tool authority require separate qualification
+  test_references:
+  - apps/platform_shell/tests/test_presentation_snapshot.py::test_read_only_history_never_offers_new_inference
+  - apps/platform_shell/tests/test_presentation_snapshot.py::test_presentation_never_executes_authorizes_or_calls_network
+  test_reference_gap: null
+  evidence_references:
+  - https://github.com/13640226/VORNEQ/blob/39dcbf4e3b0b514b97476b69b72017331614732d/docs/architecture/platform-contract.md
+  - https://github.com/13640226/VORNEQ/blob/39dcbf4e3b0b514b97476b69b72017331614732d/apps/ai_core/presentation.py
+  normative_status: V3.1_DIRECTION_ACCEPTED; V4.2_CANDIDATE
+  design_status: DOCUMENTED_CANDIDATE
+  implementation_status: PARTIAL_RELEVANT_SOURCE_OBSERVED
+  test_status: TEST_DEFINITIONS_IDENTIFIED_PARTIAL_COVERAGE
+  verification_status: SOURCE_ONLY; NOT_REEXECUTED
+  operational_status: NOT_QUALIFIED_BY_A_R1
+  residual_risks:
+  - Agent scope, grants, cost, recovery and tool authority require separate qualification
+  review_history:
+  - V4.1 baseline reconciliation; DeepSeek clauses incorporated without ID replacement; owner design review only
+- principle_id: PHIL-09
+  historical_source: docs/platform-philosophy-v3.1.md
+  baseline_source: docs/platform-philosophy-v4.1.md
+  normative_statement: Share primitives only on demonstrated cross-domain demand; prefer a modular monolith with
+    extraction-friendly boundaries.
+  proposed_clarification: Document material external dependencies, control boundaries, residual risks and proportionate
+    exit or continuity strategies. Demonstrate replacement only where a replacement is actually qualified; a plan
+    is not proof of portability. Claims of coupling or architectural debt require dependency and ownership evidence,
+    not file counts.
+  applicable_domains: Architecture, infrastructure
+  responsible_owner: Owning domain / owner review; individual assignment not established
+  contract_references:
+  - docs/architecture/platform-contract.md
+  - docs/adr/012-executable-capabilities.md
+  acceptance_criteria:
+  - Dependency graph and material provider exit strategy still required
+  test_references:
+  - apps/platform_shell/tests/test_presentation_contract.py::test_versions_are_independent
+  test_reference_gap: null
+  evidence_references:
+  - https://github.com/13640226/VORNEQ/blob/39dcbf4e3b0b514b97476b69b72017331614732d/docs/architecture/platform-contract.md
+  - https://github.com/13640226/VORNEQ/blob/39dcbf4e3b0b514b97476b69b72017331614732d/docs/adr/012-executable-capabilities.md
+  normative_status: V3.1_DIRECTION_ACCEPTED; V4.2_CANDIDATE
+  design_status: DOCUMENTED_CANDIDATE
+  implementation_status: PARTIAL_RELEVANT_SOURCE_OBSERVED
+  test_status: TEST_DEFINITIONS_IDENTIFIED_PARTIAL_COVERAGE
+  verification_status: SOURCE_ONLY; NOT_REEXECUTED
+  operational_status: NOT_QUALIFIED_BY_A_R1
+  residual_risks:
+  - Dependency graph and material provider exit strategy still required
+  review_history:
+  - V4.1 baseline reconciliation; DeepSeek clauses incorporated without ID replacement; owner design review only
+- principle_id: PHIL-10
+  historical_source: docs/platform-philosophy-v3.1.md
+  baseline_source: docs/platform-philosophy-v4.1.md
+  normative_statement: Inspectable decisions, proportionate audit trails and clear uncertainty; audit is not truth.
+  proposed_clarification: Present readiness independently from account-specific entry admission; do not imply execution,
+    availability or verified release from navigation. Explain restricted, read-only, foundation, suspended and unknown
+    states without exposing sensitive internal reasons. Evidence-status labels must not masquerade as confidence
+    or truth.
+  applicable_domains: UI, audit, all domains
+  responsible_owner: Owning domain / owner review; individual assignment not established
+  contract_references:
+  - apps/platform_shell/presentation/contract.py
+  - apps/platform_shell/presentation/snapshot.py
+  acceptance_criteria:
+  - Presentation honesty and bounded reason; broader audit evidence not established
+  test_references:
+  - apps/platform_shell/tests/test_presentation_contract.py::test_i1_non_operational_readiness_never_offers_or_links
+  - apps/platform_shell/tests/test_presentation_contract.py::test_i4_i5_denied_and_unknown_carry_no_destination
+  test_reference_gap: null
+  evidence_references:
+  - https://github.com/13640226/VORNEQ/blob/39dcbf4e3b0b514b97476b69b72017331614732d/apps/platform_shell/presentation/contract.py
+  - https://github.com/13640226/VORNEQ/blob/39dcbf4e3b0b514b97476b69b72017331614732d/apps/platform_shell/presentation/snapshot.py
+  normative_status: V3.1_DIRECTION_ACCEPTED; V4.2_CANDIDATE
+  design_status: DOCUMENTED_CANDIDATE
+  implementation_status: PARTIAL_RELEVANT_SOURCE_OBSERVED
+  test_status: TEST_DEFINITIONS_IDENTIFIED_PARTIAL_COVERAGE
+  verification_status: SOURCE_ONLY; NOT_REEXECUTED
+  operational_status: NOT_QUALIFIED_BY_A_R1
+  residual_risks:
+  - Presentation honesty and bounded reason; broader audit evidence not established
+  review_history:
+  - V4.1 baseline reconciliation; DeepSeek clauses incorporated without ID replacement; owner design review only
+- principle_id: PHIL-11
+  historical_source: docs/platform-philosophy-v4.md
+  baseline_source: docs/platform-philosophy-v4.1.md
+  normative_statement: Conversation/project continuity, export and deletion are product goals, not assertions of
+    complete implementation; memory retrieval must respect user/tenant scope, retention and consent.
+  proposed_clarification: null
+  applicable_domains: Memory, chat, projects
+  responsible_owner: Owning domain / owner review; individual assignment not established
+  contract_references:
+  - docs/ai/MEMORY_01_DESIGN.md
+  acceptance_criteria:
+  - History isolation only; memory consent/lifecycle tests not inventoried
+  test_references:
+  - apps/platform_shell/tests/test_presentation_snapshot.py::test_history_is_never_offered_to_anonymous_users
+  test_reference_gap: null
+  evidence_references:
+  - https://github.com/13640226/VORNEQ/blob/39dcbf4e3b0b514b97476b69b72017331614732d/docs/ai/MEMORY_01_DESIGN.md
+  normative_status: V4.1_PROPOSED; V4.2_CANDIDATE
+  design_status: DOCUMENTED_CANDIDATE
+  implementation_status: PARTIAL_RELEVANT_SOURCE_OBSERVED
+  test_status: TEST_DEFINITIONS_IDENTIFIED_PARTIAL_COVERAGE
+  verification_status: SOURCE_ONLY; NOT_REEXECUTED
+  operational_status: NOT_QUALIFIED_BY_A_R1
+  residual_risks:
+  - History isolation only; memory consent/lifecycle tests not inventoried
+  review_history:
+  - V4.1 baseline reconciliation; DeepSeek clauses incorporated without ID replacement; owner design review only
+- principle_id: PHIL-12
+  historical_source: docs/platform-philosophy-v4.md
+  baseline_source: docs/platform-philosophy-v4.1.md
+  normative_statement: Accessible, responsive, understandable FA/DE/EN experiences, with explicit quality validation
+    and no unverified parity claims. Before production release, each feature claiming support for a target language
+    must pass defined readability, accessibility and localization checks for that language; unsupported or incomplete
+    locales must be clearly disclosed, not silently claimed as equivalent.
+  proposed_clarification: null
+  applicable_domains: UI, localization
+  responsible_owner: Owning domain / owner review; individual assignment not established
+  contract_references:
+  - docs/design/GLOBAL_EXPERIENCE_V10.md
+  - templates/shell/app_base.html
+  acceptance_criteria:
+  - FA/DE/EN, RTL, keyboard, contrast; browser rerun required
+  test_references:
+  - config/tests/test_index_v11_1b.py::test_localized_actual_h1
+  - quality/ui-01-shell-browser.mjs::cmd_opens_with_ctrl_k
+  test_reference_gap: null
+  evidence_references:
+  - https://github.com/13640226/VORNEQ/blob/39dcbf4e3b0b514b97476b69b72017331614732d/docs/design/GLOBAL_EXPERIENCE_V10.md
+  - https://github.com/13640226/VORNEQ/blob/39dcbf4e3b0b514b97476b69b72017331614732d/templates/shell/app_base.html
+  normative_status: V4.1_PROPOSED; V4.2_CANDIDATE
+  design_status: DOCUMENTED_CANDIDATE
+  implementation_status: PARTIAL_RELEVANT_SOURCE_OBSERVED
+  test_status: TEST_DEFINITIONS_IDENTIFIED_PARTIAL_COVERAGE
+  verification_status: SOURCE_ONLY; NOT_REEXECUTED
+  operational_status: NOT_QUALIFIED_BY_A_R1
+  residual_risks:
+  - FA/DE/EN, RTL, keyboard, contrast; browser rerun required
+  review_history:
+  - V4.1 baseline reconciliation; DeepSeek clauses incorporated without ID replacement; owner design review only
+- principle_id: PHIL-13
+  historical_source: docs/platform-philosophy-v4.md
+  baseline_source: docs/platform-philosophy-v4.1.md
+  normative_statement: Paid placement must be labeled and separated from organic discovery; payment, trust, verification
+    and authorization remain independent. Paid AI usage and advertising are distinct revenue/accounting flows; whether
+    a paying user sees advertising is a separate disclosed product-policy decision, not implied by payment. Before
+    chargeable action, present a bounded estimate or price basis and obtain explicit consent or an unexpired, scoped
+    pre-approved budget authorization. Show actual settled cost and unresolved/uncertain charges in user-facing
+    history and a controlled ledger where supported. Never imply a guaranteed final price from an estimate. AI budgets
+    and emergency controls remain enforceable.
+  proposed_clarification: null
+  applicable_domains: Ledger, marketplace, AI
+  responsible_owner: Owning domain / owner review; individual assignment not established
+  contract_references:
+  - docs/RECOVERY_28B_SPLIT.md
+  - docs/architecture/platform-contract.md
+  acceptance_criteria:
+  - Financial authority/settlement/ranking audit separate; no claim resolved
+  test_references: []
+  test_reference_gap: NOT_INVENTORIED; absence not established
+  evidence_references:
+  - https://github.com/13640226/VORNEQ/blob/39dcbf4e3b0b514b97476b69b72017331614732d/docs/RECOVERY_28B_SPLIT.md
+  - https://github.com/13640226/VORNEQ/blob/39dcbf4e3b0b514b97476b69b72017331614732d/docs/architecture/platform-contract.md
+  normative_status: V4.1_PROPOSED; V4.2_CANDIDATE
+  design_status: DOCUMENTED_CANDIDATE
+  implementation_status: NOT_FULLY_ASSESSED
+  test_status: NOT_INVENTORIED
+  verification_status: SOURCE_ONLY; NOT_REEXECUTED
+  operational_status: NOT_QUALIFIED_BY_A_R1
+  residual_risks:
+  - Financial authority/settlement/ranking audit separate; no claim resolved
+  review_history:
+  - V4.1 baseline reconciliation; DeepSeek clauses incorporated without ID replacement; owner design review only
+- principle_id: PHIL-14
+  historical_source: docs/platform-philosophy-v4.1.md
+  baseline_source: docs/platform-philosophy-v4.1.md
+  normative_statement: Denials before execution should explain a bounded reason; timeouts, provider uncertainty,
+    and post-effect persistence failures must not be misrepresented as definitely failed or free. Chargeable or
+    side-effecting operations must not be blindly retried when their outcome is unknown; reconcile or use proven
+    idempotency first. Safe read-only retries may be permitted by explicit policy. Under overload, prefer honest
+    degraded service and actionable recovery guidance.
+  proposed_clarification: 'Plan recovery for consequential operations proportionate to effect: feature disable,
+    configuration rollback, code rollback, database recovery, forward fix, compensating transaction, backup restore,
+    or evidence reconciliation. Select applicable methods, record prerequisites, and test them. A feature flag is
+    not an undo mechanism; not all operations can be reversed. Settled financial corrections preserve original records
+    and use attributable compensating entries through reviewed financial authority; do not delete or overwrite settled
+    history. Reconcile ambiguous outcomes before retry.'
+  applicable_domains: Recovery, ledger, providers
+  responsible_owner: Owning domain / owner review; individual assignment not established
+  contract_references:
+  - docs/RECOVERY_28B_SPLIT.md
+  - docs/OPS02_FIX_C_WORKER_SYNCHRONIZATION.md
+  acceptance_criteria:
+  - Only presentation failure test mapped; durable recovery/compensation separate
+  test_references:
+  - apps/platform_shell/tests/test_presentation_snapshot.py::test_stale_release_evidence_is_unknown
+  test_reference_gap: null
+  evidence_references:
+  - https://github.com/13640226/VORNEQ/blob/39dcbf4e3b0b514b97476b69b72017331614732d/docs/RECOVERY_28B_SPLIT.md
+  - https://github.com/13640226/VORNEQ/blob/39dcbf4e3b0b514b97476b69b72017331614732d/docs/OPS02_FIX_C_WORKER_SYNCHRONIZATION.md
+  normative_status: V4.1_PROPOSED; V4.2_CANDIDATE
+  design_status: DOCUMENTED_CANDIDATE
+  implementation_status: PARTIAL_RELEVANT_SOURCE_OBSERVED
+  test_status: TEST_DEFINITIONS_IDENTIFIED_PARTIAL_COVERAGE
+  verification_status: SOURCE_ONLY; NOT_REEXECUTED
+  operational_status: NOT_QUALIFIED_BY_A_R1
+  residual_risks:
+  - Only presentation failure test mapped; durable recovery/compensation separate
+  review_history:
+  - V4.1 baseline reconciliation; DeepSeek clauses incorporated without ID replacement; owner design review only
+- principle_id: PHIL-15
+  historical_source: docs/platform-philosophy-v4.1.md
+  baseline_source: docs/platform-philosophy-v4.1.md
+  normative_statement: Security/privacy incidents require bounded detection, recording, triage, remediation and
+    notifications where applicable law requires them. Public disclosure timing and scope must reflect legal obligations
+    and security risks; do not expose exploit details or private data merely to claim transparency.
+  proposed_clarification: null
+  applicable_domains: Security, governance
+  responsible_owner: Owning domain / owner review; individual assignment not established
+  contract_references:
+  - docs/platform-philosophy-v4.1.md
+  acceptance_criteria:
+  - Incident policy, notification obligations and exercise evidence not inventoried
+  test_references: []
+  test_reference_gap: NOT_INVENTORIED; absence not established
+  evidence_references:
+  - https://github.com/13640226/VORNEQ/blob/39dcbf4e3b0b514b97476b69b72017331614732d/docs/platform-philosophy-v4.1.md
+  normative_status: V4.1_PROPOSED; V4.2_CANDIDATE
+  design_status: DOCUMENTED_CANDIDATE
+  implementation_status: NOT_FULLY_ASSESSED
+  test_status: NOT_INVENTORIED
+  verification_status: SOURCE_ONLY; NOT_REEXECUTED
+  operational_status: NOT_QUALIFIED_BY_A_R1
+  residual_risks:
+  - Incident policy, notification obligations and exercise evidence not inventoried
+  review_history:
+  - V4.1 baseline reconciliation; DeepSeek clauses incorporated without ID replacement; owner design review only

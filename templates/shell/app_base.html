@@ -42,7 +42,7 @@
         <button type="button" class="vq-iconbtn vq-header__menu" data-vq-drawer-open aria-controls="vq-sidebar" aria-expanded="false" aria-label="{% trans 'Open navigation' %}">
             <svg class="vq-icon" aria-hidden="true"><use href="#vq-i-menu"/></svg>
         </button>
-        <a class="vq-brand" href="{% url 'home' %}">
+        <a class="vq-brand" href="{% url 'home' %}" aria-label="VORNEQ">
             {% include 'partials/_brand_symbol.html' with symbol_class='vq-brand__symbol' only %}
             <bdi dir="ltr" class="vq-brand__name">VORNEQ</bdi>
         </a>
