@@ -323,7 +323,26 @@ class CopyAndRollbackTests(LocalTablesMixin, TransactionTestCase):
         src = BudgetAccount.objects.using(LEDGER_ALIAS).get(pk=self.src.pk)
         self.assertEqual(src.consumed_before_micro, before + 1300)
         self.assertEqual(ExternalUsageRecord.objects.using(LEDGER_ALIAS)
-                         .filter(note="rollback:production:c1").count(), 1)
+                         .filter(note=f"rollback:production:{self.DEST_ID}").count(), 1)
+
+    def test_rollback_different_label_cannot_double_book(self):
+        self.freeze("production")
+        self.copy()
+        self.local_posting(100)
+        self.rollback("first")
+        before = BudgetAccount.objects.using(LEDGER_ALIAS).get(pk=self.src.pk).consumed_before_micro
+        self.assertIn("LEDGER_ROLLBACK_ALREADY_BOOKED", self.rollback("different"))
+        self.assertEqual(BudgetAccount.objects.using(LEDGER_ALIAS).get(pk=self.src.pk).consumed_before_micro,
+                         before)
+
+    def test_rollback_legacy_marker_holds(self):
+        self.freeze("production")
+        self.copy()
+        self.local_posting(100)
+        ExternalUsageRecord.objects.using(LEDGER_ALIAS).create(
+            account=self.src, amount_micro=100, note="rollback:production:legacy")
+        with self.assertRaisesMessage(CommandError, "HOLD_LEGACY_OR_CONFLICTING_ROLLBACK"):
+            self.rollback()
 
     def test_rollback_requires_local_emergency_stop(self):
         self.freeze("production")
@@ -372,6 +391,47 @@ class TransferHardeningTests(CopyAndRollbackTests):
         self.assertEqual(sum(allocations.values_list("amount_micro", flat=True)), cap)   # never above
         src = BudgetAccount.objects.using(LEDGER_ALIAS).get(pk=self.src.pk)
         self.assertEqual(src.consumed_before_micro, self.src.consumed_before_micro)     # allocation != usage
+
+    def test_allocation_rechecks_cap_under_lock(self):
+        from apps.ai_ledger.management.commands.ledger_copy_to_local import _record_allocation
+        self.freeze("production")
+        allowance = self.default_allowance()
+        BudgetAccount.objects.using(LEDGER_ALIAS).filter(pk=self.src.pk).update(
+            total_allowance_micro=self.src.safety_reserve_micro + self.src.consumed_before_micro + allowance - 1)
+        with self.assertRaisesMessage(CommandError, "HOLD_ALLOWANCE_TOTAL_EXCEEDS_SOURCE"):
+            _record_allocation(self.src.pk, "production", f"allocation:production:{self.DEST_ID}", allowance)
+        self.assertFalse(ExternalUsageRecord.objects.using(LEDGER_ALIAS).filter(
+            note__startswith="allocation:").exists())
+
+    def test_concurrent_same_environment_allocations_only_one_wins(self):
+        from concurrent.futures import ThreadPoolExecutor
+        from threading import Barrier
+        from apps.ai_ledger.management.commands.ledger_copy_to_local import _record_allocation
+        self.freeze("production")
+        allowance = self.default_allowance()
+        barrier = Barrier(2)
+
+        def allocate(dst):
+            try:
+                barrier.wait(timeout=10)
+                _record_allocation(self.src.pk, "production", f"allocation:production:{dst}", allowance)
+                return "accepted"
+            except CommandError as exc:
+                return str(exc)
+            finally:
+                connections.close_all()
+
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            outcomes = list(pool.map(allocate, [self.DEST_ID, self.STAGING_ID]))
+        self.assertCountEqual(outcomes, ["accepted", "HOLD_ENVIRONMENT_ALREADY_ALLOCATED_DIFFERENTLY"])
+        self.assertEqual(ExternalUsageRecord.objects.using(LEDGER_ALIAS).filter(
+            note__startswith="allocation:production:").count(), 1)
+
+    def test_shared_reservation_holds_after_allocation(self):
+        self.freeze("production")
+        self.copy()
+        with self.assertRaises(service.LedgerUnavailable):
+            do_reserve_explicit("staging")
 
     def test_allocation_is_idempotent_after_destination_failure(self):
         self.freeze("production")

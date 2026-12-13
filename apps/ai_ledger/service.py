@@ -320,7 +320,7 @@ def reserve_prepaid_image(config: LedgerConfig, *, service_id, git_sha, actor_id
 def reserve_with_config(config: LedgerConfig, *, environment, service_id, git_sha, actor_id, model,
                         input_bytes, max_output_tokens, staging_daily=None, image_only=False,
                         reservation_id=None, pilot_payload_sha256=None, on_reserved=None) -> Reservation:
-    from apps.ai_ledger.models import BudgetAccount, BudgetReservation
+    from apps.ai_ledger.models import BudgetAccount, BudgetReservation, ExternalUsageRecord
 
     if not _approved_client(config, environment, service_id, git_sha):
         raise LedgerUnavailable("runtime is not an approved ledger client")
@@ -344,6 +344,12 @@ def reserve_with_config(config: LedgerConfig, *, environment, service_id, git_sh
                 raise EmergencyStop("emergency stop (ledger)")
             if environment not in account.allowed_environments.split(","):
                 raise LedgerUnavailable("environment not allowed by ledger")
+            # Allocation markers commit under this same account lock. Until a
+            # qualified cutover/recovery protocol exists, do not spend the
+            # shared account after any part of its allowance was allocated.
+            if LEDGER_ALIAS != "default" and ExternalUsageRecord.objects.using(LEDGER_ALIAS).filter(
+                    account=account, note__startswith="allocation:").exists():
+                raise LedgerUnavailable("shared ledger allowance allocated; cutover hold")
             if (image_only or service_id not in EXPECTED_SERVICES.values()) and account.allowed_environments != "staging":
                 raise LedgerUnavailable("worker client requires a staging-only account")
             if account.model_id != model:

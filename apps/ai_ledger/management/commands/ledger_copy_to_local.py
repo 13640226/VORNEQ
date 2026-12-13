@@ -74,6 +74,29 @@ def _insert(alias, table, columns, rows, account_pk):
             cur.execute(sql, list(row) + [account_pk])
 
 
+def _record_allocation(source_pk, env, note, allowance):
+    """Serialize allocation admission on the source account; never trust a prior snapshot."""
+    from apps.ai_ledger.models import BudgetAccount, ExternalUsageRecord as X
+    with transaction.atomic(using=SOURCE):
+        locked = BudgetAccount.objects.using(SOURCE).select_for_update().get(pk=source_pk)
+        if env in locked.allowed_environments.split(","):
+            raise CommandError("HOLD_SOURCE_WRITES_NOT_FROZEN")
+        current = list(X.objects.using(SOURCE).filter(
+            account=locked, note__startswith=ALLOCATION).values_list("note", "amount_micro"))
+        if len({n for n, _ in current}) != len(current):
+            raise CommandError("HOLD_DUPLICATE_ALLOCATION_MARKERS")
+        same_env = [(n, a) for n, a in current if n.startswith(f"{ALLOCATION}{env}:")]
+        if same_env and same_env != [(note, allowance)]:
+            raise CommandError("HOLD_ENVIRONMENT_ALREADY_ALLOCATED_DIFFERENTLY")
+        cap = locked.total_allowance_micro - locked.safety_reserve_micro - locked.consumed_before_micro
+        if sum(a for n, a in current if n != note) + allowance > cap:
+            raise CommandError("HOLD_ALLOWANCE_TOTAL_EXCEEDS_SOURCE")
+        if locked.reserved_micro or locked.uncertain_micro:
+            raise CommandError("HOLD_SOURCE_NOT_MOVE_READY")
+        if not same_env:
+            X.objects.using(SOURCE).create(account=locked, amount_micro=allowance, note=note)
+
+
 class Command(BaseCommand):
     help = "Copy one environment's history from the shared ledger to the local ledger (owner, ADR-022)."
 
@@ -146,15 +169,7 @@ class Command(BaseCommand):
 
         if BudgetAccount.objects.using(DEST).filter(ledger_id=dst_id).exists():
             raise CommandError("HOLD_DESTINATION_EXISTS")
-        with transaction.atomic(using=SOURCE):
-            # Record the allocation first (idempotent; re-checked under the account lock).
-            locked = BudgetAccount.objects.using(SOURCE).select_for_update().get(pk=src.pk)
-            current = {n: a for n, a in X.objects.using(SOURCE).filter(
-                account=locked, note__startswith=ALLOCATION).values_list("note", "amount_micro")}
-            if note not in current:
-                if sum(current.values()) + allowance > cap:
-                    raise CommandError("HOLD_ALLOWANCE_TOTAL_EXCEEDS_SOURCE")
-                X.objects.using(SOURCE).create(account=locked, amount_micro=allowance, note=note)
+        _record_allocation(src.pk, env, note, allowance)
         with transaction.atomic(using=DEST):
             dst = BudgetAccount.objects.using(DEST).create(
                 ledger_id=dst_id, total_allowance_micro=allowance, safety_reserve_micro=0,
