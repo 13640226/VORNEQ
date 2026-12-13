@@ -116,6 +116,7 @@ def main():
     ap.add_argument("--out", required=True)
     a = ap.parse_args()
     settings.VORNEQ_MUSIC_STUDIO_ENABLED = True
+    settings.VORNEQ_MUSIC_STUDIO_WORKSPACE_ENABLED = True
     settings.VORNEQ_MUSIC_STUDIO_MAX_USER_BYTES = 1 << 40
     settings.VORNEQ_MUSIC_STUDIO_MAX_PROJECT_BYTES = 1 << 40
     settings.VORNEQ_MUSIC_STUDIO_MAX_JOB_MEMORY_BYTES = 1 << 40     # measure, do not refuse

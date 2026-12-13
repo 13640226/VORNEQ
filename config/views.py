@@ -9,7 +9,6 @@ from django.shortcuts import render
 from django.urls import reverse
 from django.utils.translation import get_language
 
-from apps.ai_core.chat_strings import chat_labels
 from apps.core.models import Artifact, ContextualReputation, Entitlement
 from apps.core.services.public_graph import PublicGraphUnavailable, get_public_graph
 from apps.search.services import UnifiedSearch
@@ -88,20 +87,11 @@ def _ai_chat_available_for(user):
     Anonymous visitors never reach the policy checks (keeps the public homepage
     free of AI configuration lookups and database queries). The link is a
     navigation hint only: the chat page and its API re-check every gate.
+    V11.1F-B1: delegates to the AI domain adapter (same gate order), which
+    answers release evidence from cache only and never starts a network request.
     """
-    if not getattr(user, "is_authenticated", False):
-        return False
-    from apps.ai_core.chat_page import is_chat_enabled
-    if not is_chat_enabled():
-        return False
-    environment = getattr(settings, "VORNEQ_ENV", "")
-    if environment == "staging":
-        from apps.ai_core.staging_policy import actor_allowed
-        return actor_allowed(user)
-    if environment == "production":
-        from apps.ai_core.production_policy import production_actor_allowed
-        return production_actor_allowed(user)
-    return environment == "development"
+    from apps.ai_core.presentation import chat_entry_available
+    return chat_entry_available(user)
 
 
 def _image_studio_available_for(user):
@@ -109,11 +99,10 @@ def _image_studio_available_for(user):
 
     Anonymous visitors never reach the policy checks. The studio page and its
     job API re-check every gate; this only decides whether a link is shown.
+    V11.1F-B1: delegates to the AI domain adapter (cache-only release evidence).
     """
-    if not getattr(user, "is_authenticated", False):
-        return False
-    from apps.ai_core.image_generation.page import image_studio_allowed, production_studio_preview_allowed
-    return bool(production_studio_preview_allowed(user) or image_studio_allowed(user))
+    from apps.ai_core.presentation import image_studio_entry_available
+    return image_studio_entry_available(user)
 
 
 def _recent_work_for(user, limit=3):
@@ -141,22 +130,11 @@ def _recent_work_for(user, limit=3):
 
 def home(request):
     """Product-first workspace (V6-02): Search composer, gated AI links, own recent work."""
-    chat_enabled = _ai_chat_available_for(request.user)
-    from apps.ai_core.chat_page import history_available_for
-    history_enabled = history_available_for(request.user)
-    if history_enabled and chat_enabled:
-        from apps.ai_core.views_global import global_ai_available
-        chat_enabled = global_ai_available()
-    labels = chat_labels(get_language(), environment=settings.VORNEQ_ENV) if chat_enabled or history_enabled else {}
+    from apps.ai_core.presentation import navigation_context
+    navigation = navigation_context(request)
     recent_documents, recent_notes = _recent_work_for(request.user)
     return render(request, "index.html", {
-        "phase_c_chat_enabled": chat_enabled,
-        "chat_history_available": history_enabled,
-        "chat_history_label": labels.get("conv_title", ""),
-        "chat_history_notice": labels.get("history_only", ""),
-        "phase_c_chat_link_label": labels.get("entry", ""),
-        "phase_c_chat_warning": labels.get("warning", ""),
-        "image_studio_enabled": _image_studio_available_for(request.user),
+        **navigation,
         "recent_documents": recent_documents,
         "recent_notes": recent_notes,
     })
@@ -289,8 +267,8 @@ def discover(request, domain=None):
         "domain_supported": domain_supported,
         "is_recent": not query and not requested_type,
     }
-    context.update(phase_c_chat_enabled=_ai_chat_available_for(request.user),
-                   image_studio_enabled=_image_studio_available_for(request.user))
+    from apps.ai_core.presentation import navigation_context
+    context.update(navigation_context(request))
     return render(request, "knowledge/index.html" if domain == "knowledge" else "discover/placeholder.html", context)
 
 
@@ -323,8 +301,8 @@ def search_page(request):
         "current_price_max": request.GET.get("price_max", "").strip(),
         "page_size": page_size,
     }
-    context.update(phase_c_chat_enabled=_ai_chat_available_for(request.user),
-                   image_studio_enabled=_image_studio_available_for(request.user))
+    from apps.ai_core.presentation import navigation_context
+    context.update(navigation_context(request))
     return render(request, "search.html", context)
 
 

@@ -1,8 +1,5 @@
-"""Platform-shell registration (MUSIC-STUDIO-02A).
-
-Registered only when ``VORNEQ_MUSIC_STUDIO_ENABLED`` is True at start-up: with
-the flag off (default) the studio has no route, no navigation entry and no
-launcher card. Every view additionally re-checks the flag per request.
+"""Opt-in Workspace; preserve the existing FOUNDATION declarations.
+The legacy service gate alone never registers a route. Both gates must be true.
 """
 from django.conf import settings
 from django.utils.translation import gettext_lazy as _
@@ -23,12 +20,27 @@ MANIFEST = AppManifest(
 )
 
 
+def workspace_enabled():
+    return (getattr(settings, "VORNEQ_MUSIC_STUDIO_ENABLED", False) is True
+            and getattr(settings, "VORNEQ_MUSIC_STUDIO_WORKSPACE_ENABLED", False) is True)
+
+
 def register(target=registry):
     """Register the studio in ``target`` iff the flag is on. Returns whether it did."""
-    if getattr(settings, "VORNEQ_MUSIC_STUDIO_ENABLED", False) is not True:
+    if not workspace_enabled():
         return False
     target.register(MANIFEST)
     return True
 
+
+from apps.platform_shell.presentation.contract import Readiness
+from apps.platform_shell.presentation.declarations import PresentationDeclaration, presentation_declarations
+
+presentation_declarations.register(PresentationDeclaration(
+    presentation_id="ui.music.core_v2", title="Music Core V2", category="creative",
+    readiness=Readiness.FOUNDATION, order=50))
+presentation_declarations.register(PresentationDeclaration(
+    presentation_id="ui.music.studio", title="Music Studio", category="creative",
+    readiness=Readiness.FOUNDATION, order=51))
 
 register()

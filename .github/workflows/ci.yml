@@ -364,3 +364,77 @@ jobs:
         run: |
           docker rm -fv ci-hosted-receipts ci-hosted-witness ci-anchor-receipts ci-anchor-witness || true
           docker network rm ci-hosted-cutover ci-anchor-cutover || true
+
+  chat-recovery-27a-r3-targeted:
+    name: Chat recovery R3D and R3E (PG18.7 / 3.12)
+    if: github.event_name == 'push' && github.ref == 'refs/heads/test/recovery-27a-r1p-r3'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      PY_IMAGE: python:3.12-bookworm@sha256:a5bab0ff300f91231c2e68bf73a8a8d60762ac39ce1c50eaf6803e4c38a9062b
+      PG_IMAGE: postgres:18.7-bookworm@sha256:e742a2668255221388004f3a42b6150a2103f5054ab3a4a93ae9e4f01e551c35
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Download hash-pinned wheels (no project code)
+        run: |
+          mkdir -p "$RUNNER_TEMP/r3-wheels"
+          chmod 0777 "$RUNNER_TEMP/r3-wheels"
+          docker run --rm --user 1001:1001 -e HOME=/tmp \
+            -v "$RUNNER_TEMP/r3-wheels:/w" \
+            -v "$GITHUB_WORKSPACE/requirements-ci.lock:/lock:ro" \
+            -v "$GITHUB_WORKSPACE/requirements-file-intake.lock:/file-lock:ro" \
+            "$PY_IMAGE" python -m pip download --no-cache-dir --only-binary=:all: --require-hashes -r /lock -r /file-lock -d /w
+      - name: R3D original historical harness on disposable PostgreSQL
+        run: |
+          set -eu
+          docker network create --internal ci-r3d-db
+          docker run -d --name ci-r3d-postgres --network ci-r3d-db \
+            -e POSTGRES_USER=postgres -e POSTGRES_PASSWORD=synthetic-03kr3d-only -e POSTGRES_DB=test_chat03kr3d_ledger \
+            --health-cmd "pg_isready -U postgres -d test_chat03kr3d_ledger" --health-interval 2s --health-retries 30 "$PG_IMAGE"
+          for i in $(seq 1 60); do
+            [ "$(docker inspect -f '{{.State.Health.Status}}' ci-r3d-postgres)" = healthy ] && break
+            sleep 2
+          done
+          test "$(docker inspect -f '{{.State.Health.Status}}' ci-r3d-postgres)" = healthy
+          docker exec --user postgres ci-r3d-postgres createdb test_chat03kr3d_app
+          docker run --rm --network container:ci-r3d-postgres --user 1001:1001 \
+            --cap-drop ALL --security-opt no-new-privileges \
+            -v "$GITHUB_WORKSPACE:/src:ro" -v "$RUNNER_TEMP/r3-wheels:/w:ro" \
+            "$PY_IMAGE" sh /src/qualification/chat_recovery_27a_r3/run-targeted.sh r3d
+      - name: Clean disposable R3D environment
+        if: always()
+        run: |
+          docker rm -f ci-r3d-postgres || true
+          docker network rm ci-r3d-db || true
+      - name: R3E individual Django tests on disposable PostgreSQL
+        if: success() || failure()
+        run: |
+          set -eu
+          docker network create --internal ci-r3e-db
+          docker run -d --name ci-r3e-postgres --network ci-r3e-db --network-alias postgres \
+            -e POSTGRES_USER=vorneq -e POSTGRES_PASSWORD=vorneq -e POSTGRES_DB=vorneq \
+            --health-cmd "pg_isready -U vorneq -d vorneq" --health-interval 2s --health-retries 30 "$PG_IMAGE"
+          for i in $(seq 1 60); do
+            [ "$(docker inspect -f '{{.State.Health.Status}}' ci-r3e-postgres)" = healthy ] && break
+            sleep 2
+          done
+          test "$(docker inspect -f '{{.State.Health.Status}}' ci-r3e-postgres)" = healthy
+          test "$(docker exec ci-r3e-postgres psql -U vorneq -d vorneq -tAc 'SHOW server_version_num' | tr -d '[:space:]')" = 180007
+          for setting in fsync synchronous_commit full_page_writes; do
+            test "$(docker exec ci-r3e-postgres psql -U vorneq -d vorneq -tAc "SHOW $setting" | tr -d '[:space:]')" = on
+          done
+          docker run --rm --network ci-r3e-db --user 1001:1001 \
+            --cap-drop ALL --security-opt no-new-privileges \
+            -e VORNEQ_ENV=development -e DJANGO_SECRET_KEY=ci-only-secret -e DJANGO_DEBUG=1 \
+            -e DJANGO_ALLOWED_HOSTS=localhost,127.0.0.1,testserver \
+            -e DJANGO_CSRF_TRUSTED_ORIGINS=http://localhost,http://127.0.0.1 \
+            -e DATABASE_URL=postgres://vorneq:vorneq@postgres:5432/vorneq \
+            -v "$GITHUB_WORKSPACE:/src:ro" -v "$RUNNER_TEMP/r3-wheels:/w:ro" \
+            "$PY_IMAGE" sh /src/qualification/chat_recovery_27a_r3/run-targeted.sh r3e
+      - name: Clean disposable R3E environment
+        if: always()
+        run: |
+          docker rm -f ci-r3e-postgres || true
+          docker network rm ci-r3e-db || true

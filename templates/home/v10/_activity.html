@@ -1,11 +1,11 @@
 {% load i18n %}
 {# VIS-02 "Continue your work" + evidence. Recent items come only from config.views._recent_work_for (owner-scoped domain services). #}
 {# Guests get a static sign-in hint: no query and no private data on the public homepage. #}
-<div class="vq-ix10-split">
   {% if request.user.is_authenticated %}
   <section class="vq-ix10-section vq-ix10-panel vq-ix10-continue" aria-labelledby="vq-ix10-continue-title">
     <div class="vq-ix10-section__head">
       <h2 class="vq-ix10-section__title" id="vq-ix10-continue-title">{% trans "Continue your work" %}</h2>
+      <span class="vq-ix10-status vq-ix10-status--private">{% trans "Private" %}</span>
       <p class="vq-ix10-section__links">
         <a href="{% url 'documents:list' %}">{% trans "All documents" %}</a>
         <a href="{% url 'notes:list' %}">{% trans "All notes" %}</a>
@@ -44,23 +44,5 @@
   <section class="vq-ix10-section vq-ix10-panel vq-ix10-continue vq-ix10-continue--guest" aria-labelledby="vq-ix10-continue-title">
     <h2 class="vq-ix10-section__title" id="vq-ix10-continue-title">{% trans "Continue your work" %}</h2>
     <p class="vq-ix10-empty__copy">{% trans "Sign in to see your recent documents and notes." %}</p>
-    <p class="vq-ix10-empty__actions">
-      <a class="vq-ix10-btn vq-ix10-btn--primary" href="{% url 'account_login' %}">{% trans "Sign in" %}</a>
-      <a class="vq-ix10-btn" href="{% url 'account_signup' %}">{% trans "Create an account" %}</a>
-    </p>
   </section>
   {% endif %}
-
-  <section class="vq-ix10-section vq-ix10-panel vq-ix10-trust" aria-labelledby="vq-ix-trust-title">
-    <h2 class="vq-ix10-section__title" id="vq-ix-trust-title">
-      <svg class="vq-icon" aria-hidden="true" focusable="false"><use href="#vq-ix-shield"></use></svg>
-      {% trans "Evidence and sources" %}
-    </h2>
-    <p class="vq-ix10-trust__copy">{% trans "A citation is not a guarantee of truth." %}</p>
-    <ul class="vq-ix10-trust__links">
-      <li><a href="{% url 'orientation' %}">{% trans "Evidence vocabulary" %}<svg class="vq-icon vq-ix10-flip" aria-hidden="true" focusable="false"><use href="#vq-ix-arrow"></use></svg></a></li>
-      <li><a href="{% url 'inspect_entry' %}">{% trans "Inspect an artifact" %}<svg class="vq-icon vq-ix10-flip" aria-hidden="true" focusable="false"><use href="#vq-ix-arrow"></use></svg></a></li>
-      <li><a href="{% url 'discover_knowledge' %}">{% trans "Public knowledge" %}<svg class="vq-icon vq-ix10-flip" aria-hidden="true" focusable="false"><use href="#vq-ix-arrow"></use></svg></a></li>
-    </ul>
-  </section>
-</div>

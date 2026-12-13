@@ -12,7 +12,8 @@ from apps.music_studio import services as s
 from apps.music_studio.models import MusicArtifact, MusicProject, MusicScoreVersion
 from apps.music_studio.tests.test_music_studio_02a import COMPOSE, SPEC, URLS, fetch, url
 
-ON = {"ROOT_URLCONF": URLS, "VORNEQ_MUSIC_STUDIO_ENABLED": True}
+ON = {"ROOT_URLCONF": URLS, "VORNEQ_MUSIC_STUDIO_ENABLED": True,
+      "VORNEQ_MUSIC_STUDIO_WORKSPACE_ENABLED": True}
 
 
 @override_settings(**ON)

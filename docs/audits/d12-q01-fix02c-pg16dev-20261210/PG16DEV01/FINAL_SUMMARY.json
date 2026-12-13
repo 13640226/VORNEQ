@@ -1,0 +1,90 @@
+{
+ "stage": "D12-Q01-FIX-02C-PG16DEV01",
+ "label": "DEVELOPMENT_ONLY_PG16",
+ "not_a_qualification": true,
+ "utc": "2026-12-10T01:01:44Z",
+ "target_sha": "0fd253b85fd2daecc363d29bbff026b4c14be316",
+ "target_tree": "a19c5559f823388a0f7761c94cc8387547feb580",
+ "runtime": {
+  "python": "3.14.3",
+  "django": "5.2.19",
+  "postgres": "PostgreSQL 16.15 (Ubuntu 16.15-0ubuntu0.24.04.1) on x86_64-pc-linux-gnu, compiled by gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0, 64-bit"
+ },
+ "distribution_binding": {
+  "django_wheel_sha256_pypi_match": "5965d974a5218a2b68a11dd1276434707f23886525c23f0598eccedaf4f4ca00",
+  "installed_record_files_verified": "3673/3673",
+  "dependency_inventory_sha256": "82a6f2260e1523dea6d85c3adfcc179d3b3036db15b0e050511a353b46ef6aa6"
+ },
+ "core01_transfer": {
+  "protocol.py": "40db717bcb775c24d1b7892866c78a9bd3d94c9254f18916abc757042768b507",
+  "runner_core.py": "9294b9d239887b57f30bc01c13083c60b8d2111e96db7ec0ba53757d707a3b3c",
+  "test_core.py": "208f612ec33d4cd80b8f989b0fd4043a7b29555f4bd3de91f55285c4ad960854",
+  "match_laptop": true,
+  "tests_py3143": "28/28 OK (new runtime reason)"
+ },
+ "reference": {
+  "baseline_history": 86,
+  "baseline_catalog": "0839a319449e8048c8b5905d8ba6f657a8dbe6cadce498ee07c833a8bef295d1",
+  "final_catalog": "458807cd56832920d1ffd95ebc575e745fb740b789a0cf797edf6f9809b79db0",
+  "ordered_plan": [
+   [
+    "ai_core",
+    "0007_image_job_lease_recovery"
+   ],
+   [
+    "ai_core",
+    "0008_conversation_selected_model"
+   ],
+   [
+    "ai_core",
+    "0009_conversation_attachment"
+   ],
+   [
+    "memory",
+    "0001_initial"
+   ],
+   [
+    "music_studio",
+    "0001_initial"
+   ],
+   [
+    "music_studio",
+    "0002_immutable_versions"
+   ]
+  ],
+  "final_history_len": 92
+ },
+ "scenarios": {
+  "pass": 66,
+  "fail": 0,
+  "not_scored": [
+   "ACL_finding_owner_role_can_mutate_receipts",
+   "C8B_transaction_timeout"
+  ]
+ },
+ "findings": {
+  "ACL_owner_role_can_mutate_receipts": "TRUE - migration role owns audit_auditevent; receipts forgeable by table owner; AUDIT_ACL_BOUNDARY = NOT_QUALIFIED",
+  "detector_trust_boundary": "ASSUMED_LAB (Observation.trust_boundary_qualified passed as assumption, not proven)",
+  "grant_key": "SYNTHETIC Ed25519 LAB key; real owner key binding NOT_IMPLEMENTED",
+  "restore_replay": "LAB: clone/restore into new database rejected via database OID binding; hosted Render restore semantics NOT_VERIFIED",
+  "pg16_budgets": "transaction_timeout unavailable on PG16; budget set lock/statement/idle only"
+ },
+ "not_executed": [
+  "C8B transaction_timeout (PG>=17)",
+  "PG 18.7 qualification of all R1/R2/R3/C7/C8A",
+  "Hosted Render database",
+  "G01"
+ ],
+ "status": {
+  "R1": "PASS_DEV_PG16",
+  "R2": "PASS_DEV_PG16",
+  "R3": "PASS_DEV_PG16",
+  "C7": "PASS_DEV_PG16_SUBSET",
+  "C8A": "PASS_DEV_PG16",
+  "C8B": "NOT_EXECUTED",
+  "FIX02C": "HOLD_PG18_7_QUALIFICATION_REQUIRED",
+  "G01": "HOLD",
+  "DEPLOY_GO": "NO",
+  "LIVE_RELEASE_HOLD": "PRESERVED"
+ }
+}

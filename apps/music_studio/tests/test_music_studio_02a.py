@@ -63,7 +63,16 @@ class FlagOffTests(TestCase):
         self.assertFalse(vorneq_app.register(target))
         self.assertIsNone(target.get("music-studio"))
 
-    @override_settings(VORNEQ_MUSIC_STUDIO_ENABLED=True)
+    @override_settings(VORNEQ_MUSIC_STUDIO_ENABLED=True, VORNEQ_MUSIC_STUDIO_WORKSPACE_ENABLED=False)
+    def test_legacy_service_gate_alone_never_exposes_workspace(self):
+        target = PlatformRegistry()
+        self.assertFalse(vorneq_app.register(target))
+        self.assertIsNone(target.get("music-studio"))
+        self.assertEqual(self.client.get(url("list")).status_code, 404)
+        self.client.force_login(self.alice)
+        self.assertEqual(self.client.get(url("list")).status_code, 404)
+
+    @override_settings(VORNEQ_MUSIC_STUDIO_ENABLED=True, VORNEQ_MUSIC_STUDIO_WORKSPACE_ENABLED=True)
     def test_registered_with_route_and_nav_when_on(self):
         target = PlatformRegistry()
         self.assertTrue(vorneq_app.register(target))
@@ -72,7 +81,8 @@ class FlagOffTests(TestCase):
                          ("music/", "music_studio:list", True))
 
 
-@override_settings(ROOT_URLCONF=URLS, VORNEQ_MUSIC_STUDIO_ENABLED=True)
+@override_settings(ROOT_URLCONF=URLS, VORNEQ_MUSIC_STUDIO_ENABLED=True,
+                   VORNEQ_MUSIC_STUDIO_WORKSPACE_ENABLED=True)
 class WorkspaceTests(TestCase):
     @classmethod
     def setUpTestData(cls):

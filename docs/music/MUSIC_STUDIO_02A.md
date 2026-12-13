@@ -3,6 +3,10 @@
 Stand: 2026-12-07. Baut auf MUSIC-STUDIO-01 (PR #822, Music Core V2 als kanonisches Modell) auf.
 Kein neues kanonisches Modell, keine Migration, keine Änderung an Music Core.
 
+## Recovery-27C reconciliation (2026-12-13)
+
+The Workspace requires both the existing service gate and the new default-off `VORNEQ_MUSIC_STUDIO_WORKSPACE_ENABLED` gate. The service gate alone does not register routes. Navigation is obtained from the request-local presentation snapshot; the optional app entry is RESTRICTED_PREVIEW, not release authority. Existing FOUNDATION declarations are preserved. No hosted flag or release setting is changed. Historical FIX05 evidence is not qualification of this candidate. LIVE_RELEASE_HOLD=PRESERVED.
+
 ## Umfang
 
 | Bereich | Umsetzung |

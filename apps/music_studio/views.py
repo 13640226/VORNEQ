@@ -19,6 +19,7 @@ from django.views.decorators.http import require_GET, require_http_methods, requ
 from apps.ai_core.music_composer.errors import ComposerError
 
 from . import services
+from .vorneq_app import workspace_enabled
 from .forms import ComposeForm, ProjectForm
 from .models import MusicArtifact
 
@@ -32,7 +33,7 @@ def studio_view(view):
     """Flag first (before authentication), so a disabled studio never redirects to login."""
     @wraps(view)
     def wrapper(request, *args, **kwargs):
-        if not services.enabled():
+        if not workspace_enabled() or not services.enabled():
             raise Http404()
         try:
             return view(request, *args, **kwargs)

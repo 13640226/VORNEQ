@@ -40,13 +40,12 @@ class IndexV10Tests(NoProviderMixin, TestCase):
         self.assertEqual(html.count("<main"), 1)
         self.assertEqual(html.count("<h1"), 1)
 
-    def test_section_order_puts_actions_and_work_before_launcher(self):
+    def test_section_order_puts_workspaces_before_personal_and_footer(self):
         self.client.force_login(self.user)
         html = self.home()
         order = [html.index(marker) for marker in (
-            'id="vq-ix-title"', 'id="vq-ix-quick-title"', 'id="vq-ix-compare-title"',
-            'id="vq-ix10-continue-title"',
-            'id="vq-ix-trust-title"', 'id="vq-ix-apps-title"')]
+            'id="vq-ix-title"', 'id="vq-ix-apps-title"', 'id="vq-ix10-continue-title"',
+            'id="vq-ix-quick-title"', 'id="vq-ix-trust-title"')]
         self.assertEqual(order, sorted(order))
 
     def test_guest_gets_static_sign_in_hint_without_private_links(self):
@@ -79,7 +78,7 @@ class IndexV10Tests(NoProviderMixin, TestCase):
         for tag in re.findall(r"<(?:a|div) class=\"vq-ix10-app vq-ix10-app--off[^\"]*\"[^>]*>", html):
             self.assertTrue(tag.startswith("<div"))
             self.assertNotIn("href", tag)
-        self.assertEqual(html.count('class="vq-ix10-group"'), 4)
+        self.assertEqual(html.count('class="vq-ix10-group"'), 3)
 
     def test_recent_work_is_owner_service_output_and_escaped(self):
         self.client.force_login(self.user)
