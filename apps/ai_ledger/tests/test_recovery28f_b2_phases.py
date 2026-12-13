@@ -231,7 +231,7 @@ class PhaseBoundary:
               ELSIF o='rollback' THEN
                 IF NOT EXISTS(SELECT 1 FROM {s}.admission WHERE operation='ack' AND receipt IS NOT NULL)
                 THEN RAISE EXCEPTION 'ACK_REQUIRED' USING ERRCODE='42501'; END IF;
-                IF (remote->'policy'-'finalized_micro') IS DISTINCT FROM (pol-'finalized_micro')
+                IF ((remote->'policy') - 'finalized_micro'::text) IS DISTINCT FROM (pol - 'finalized_micro'::text)
                    OR EXISTS(SELECT 1 FROM jsonb_array_elements(p->'rows') old
                       WHERE NOT EXISTS(SELECT 1 FROM jsonb_array_elements(remote->'rows') cur WHERE cur=old))
                    OR (SELECT count(*) FROM jsonb_array_elements(remote->'rows')) <>
@@ -253,7 +253,7 @@ class PhaseBoundary:
                    OR amount> (req->>'allowance')::numeric-acc.finalized_micro::numeric
                    OR acc.finalized_micro::numeric+amount>acc.total_allowance_micro::numeric-acc.safety_reserve_micro::numeric
                 THEN RAISE EXCEPTION 'ROLLBACK_CAP' USING ERRCODE='42501'; END IF;
-                plan:=jsonb_build_object('request',req-'allowance','databases',p->'databases',
+                plan:=jsonb_build_object('request',req - 'allowance'::text,'databases',p->'databases',
                     'source_pk',acc.id,'transfer_digest',seal,'destination_policy',remote->'policy',
                     'new_rows',new_rows,'amount_micro',amount);
                 IF (b->>'plan_text')::jsonb IS DISTINCT FROM plan

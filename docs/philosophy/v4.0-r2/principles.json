@@ -1,0 +1,146 @@
+[
+  {
+    "id": "PHIL-01",
+    "title": "One Platform, Many Applications",
+    "statement": "each app owns its domain data, business logic and authorization.",
+    "status": "HISTORICAL_DOCUMENT_VERIFIED"
+  },
+  {
+    "id": "PHIL-02",
+    "title": "Interoperability Without Coupling",
+    "statement": "versioned, reviewed contracts; no private-table access or hidden cross-app imports.",
+    "status": "HISTORICAL_DOCUMENT_VERIFIED"
+  },
+  {
+    "id": "PHIL-03",
+    "title": "User-Centered Continuity",
+    "statement": "consistent identity, preferences, navigation and Workspace context; continuity is not consent to share private data.",
+    "status": "HISTORICAL_DOCUMENT_VERIFIED"
+  },
+  {
+    "id": "PHIL-04",
+    "title": "Identity Is Not Authorization",
+    "statement": "actor identity never establishes resource permission.",
+    "status": "HISTORICAL_DOCUMENT_VERIFIED"
+  },
+  {
+    "id": "PHIL-05",
+    "title": "Discovery Before Dependency",
+    "statement": "canonical registry and descriptive capabilities facilitate discovery; registration grants neither access nor execution.",
+    "status": "HISTORICAL_DOCUMENT_VERIFIED"
+  },
+  {
+    "id": "PHIL-06",
+    "title": "Contextual Trust and Inspectable Evidence",
+    "statement": "no universal trust score or platform declaration of final truth.",
+    "status": "HISTORICAL_DOCUMENT_VERIFIED"
+  },
+  {
+    "id": "PHIL-07",
+    "title": "Human Control and Data Responsibility",
+    "statement": "meaningful export, deletion, preference and privacy controls subject to applicable law, retention and shared-reference rules.",
+    "status": "HISTORICAL_DOCUMENT_VERIFIED"
+  },
+  {
+    "id": "PHIL-08",
+    "title": "AI as an Ecosystem Capability",
+    "statement": "AI assists discovery and analysis within tenant, authorization, privacy and evidence boundaries; output is not verified evidence.",
+    "status": "HISTORICAL_DOCUMENT_VERIFIED"
+  },
+  {
+    "id": "PHIL-09",
+    "title": "Modular Growth, Not Architectural Inflation",
+    "statement": "shared primitives require genuine cross-domain demand; Core must not absorb app-specific models.",
+    "status": "HISTORICAL_DOCUMENT_VERIFIED"
+  },
+  {
+    "id": "PHIL-10",
+    "title": "Transparency and Accountability",
+    "statement": "proportionate explanations and auditability; audit is not a source of truth.",
+    "status": "HISTORICAL_DOCUMENT_VERIFIED"
+  },
+  {
+    "id": "PHIL-11",
+    "title": "Typed Epistemic Appropriateness",
+    "statement": "Assess material claims using methods suited to their type and context. Single, mixed and unknown types are permitted; creative content is not compelled to invent citations.",
+    "status": "PROPOSED"
+  },
+  {
+    "id": "PHIL-12",
+    "title": "Dialogue as Direction, Not State",
+    "statement": "Enable plural, accessible, reasoned dialogue without asserting universal participation or consensus. Moderation must protect people and be accountable.",
+    "status": "PROPOSED"
+  },
+  {
+    "id": "PHIL-13",
+    "title": "Contextual Reputation",
+    "statement": "Use scoped signals with purpose, method and contestability. No universal human trust score or cross-domain aggregation that determines human worth or rights.",
+    "status": "PROPOSED"
+  },
+  {
+    "id": "PHIL-14",
+    "title": "Typed Evidence, Not Absolute Truth",
+    "statement": "Distinguish observations, claims, inference, sources, uncertainty and verification; support correction and reasoned disagreement. Evidence quality is not source count.",
+    "status": "PROPOSED"
+  },
+  {
+    "id": "PHIL-15",
+    "title": "Human Dignity, Epistemic Responsibility and Respectful Interaction",
+    "statement": "Human dignity is intrinsic and distinct from epistemic quality and interaction design. Protect autonomy, pluralism, accessibility, children and vulnerable people; avoid deceptive manipulation.",
+    "status": "PROPOSED"
+  },
+  {
+    "id": "PHIL-16",
+    "title": "Controlled Portability",
+    "statement": "Support lawful access, export, correction and deletion; distinguish data subject rights, IP, contractual rights, third-party interests and retention.",
+    "status": "PROPOSED"
+  },
+  {
+    "id": "PHIL-17",
+    "title": "Fail-Closed with Controlled Recovery",
+    "statement": "Unknown or failed mandatory critical controls hold affected operations. Escalate promptly by risk; time never authorizes release.",
+    "status": "PROPOSED"
+  },
+  {
+    "id": "PHIL-18",
+    "title": "Subsidiarity with Security Boundaries",
+    "statement": "Delegate to the lowest competent domain within reviewed contracts. No implicit cross-domain permissions or arbitrary runtime plugin loading.",
+    "status": "PROPOSED"
+  },
+  {
+    "id": "PHIL-19",
+    "title": "Proportionality by Risk Model",
+    "statement": "Match controls to assets, threats, blast radius, abuse and recovery; baseline safeguards remain.",
+    "status": "PROPOSED"
+  },
+  {
+    "id": "PHIL-20",
+    "title": "Graceful Degradation and Safe Shutdown",
+    "statement": "Isolate affected capabilities where safe, preserve safe paths and stop broadly if containment cannot be guaranteed.",
+    "status": "PROPOSED"
+  },
+  {
+    "id": "PHIL-21",
+    "title": "Typed Reversibility and Recovery",
+    "statement": "Prefer reversible design, select suitable recovery method and reconcile external effects. Never erase settled financial history to simulate rollback.",
+    "status": "PROPOSED"
+  },
+  {
+    "id": "PHIL-22",
+    "title": "Accountable Dependencies and Technological Sovereignty",
+    "statement": "Inventory, control, document and test substitution of important dependencies where feasible; disclose irreplaceable dependencies and residual risk.",
+    "status": "PROPOSED"
+  },
+  {
+    "id": "PHIL-23",
+    "title": "Intergenerational Responsibility and Economic Fairness",
+    "statement": "Distribute costs, benefits and maintenance responsibilities transparently and fairly; protect rights regardless of wealth, reduce avoidable resource use.",
+    "status": "PROPOSED"
+  },
+  {
+    "id": "PHIL-24",
+    "title": "Constitutional Accountability and Protected Foundational Principles",
+    "statement": "Limit power through transparent commitments, lawful governance, accountable amendments, conflict-of-interest controls and succession planning. Self-binding is not independent enforcement.",
+    "status": "PROPOSED"
+  }
+]
