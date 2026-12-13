@@ -432,7 +432,7 @@ class TransferHardeningTests(CopyAndRollbackTests):
         self.copy()
         with self.assertRaises(service.LedgerUnavailable) as err:
             do_reserve_explicit("staging")
-        self.assertIn("shared ledger allowance allocated", str(err.exception.__cause__))
+        self.assertIn("shared ledger allowance allocated", str(err.exception))
 
     def test_unmoved_history_counts_against_source_cap(self):
         self.freeze("production")
