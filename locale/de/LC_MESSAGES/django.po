@@ -3122,7 +3122,7 @@ msgid "Meter"
 msgstr "Taktart"
 
 msgid "Music Studio"
-msgstr "Music Studio"
+msgstr "Musikstudio"
 
 msgid "Music Studio — VORNEQ"
 msgstr "Music Studio — VORNEQ"

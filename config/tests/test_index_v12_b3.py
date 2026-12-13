@@ -178,3 +178,22 @@ class IndexV12B3Tests(NoProviderMixin, TestCase):
                 self.assertNotContains(response, "ALICE-LATEST")
                 self.assertNotContains(response, reverse("music_studio:list"))
             read.assert_not_called()
+
+    def test_v12_b3_localized_music_continuation_heading(self):
+        target = self.snapshot_registry()
+        self.client.force_login(self.alice)
+        expected = {"en": "Music Studio", "de": "Musikstudio", "fa": "استودیو موسیقی"}
+        with patch("apps.platform_shell.presentation.snapshot.build_snapshot",
+                   side_effect=lambda request: build_snapshot(request, registry=target)):
+            for lang, label in expected.items():
+                with self.subTest(lang=lang), translation.override(lang):
+                    response = self.client.get(reverse("home"))
+                    self.assertEqual(response.status_code, 200)
+                    self.assertEqual(translation.gettext("Music Studio"), label)
+                    self.assertContains(
+                        response,
+                        '<h3 class="vq-ix10-section__title" id="vq-ix12-music-continue-title">'
+                        + label + "</h3>",
+                        html=True,
+                    )
+
