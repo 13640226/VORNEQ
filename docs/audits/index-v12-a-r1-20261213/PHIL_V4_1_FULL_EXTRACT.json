@@ -1,0 +1,85 @@
+{
+  "source": "docs/platform-philosophy-v4.1.md",
+  "url": "https://github.com/13640226/VORNEQ/blob/39dcbf4e3b0b514b97476b69b72017331614732d/docs/platform-philosophy-v4.1.md",
+  "blob_sha": "f051a8f743ee41abedea19a0821cd6d9d0f56cec",
+  "baseline": "39dcbf4e3b0b514b97476b69b72017331614732d",
+  "scope": "Complete verbatim normative principle statements PHIL-01–15, extracted from source; not a byte-identical archive of entire markdown file. Source file linked for remaining sections.",
+  "source_status": "PROPOSED / OWNER REVIEW REQUIRED; documentary merge not content approval",
+  "principles": [
+    {
+      "id": "PHIL-01",
+      "title": "One platform, many applications",
+      "statement": "Domain apps own data, business rules and authorization."
+    },
+    {
+      "id": "PHIL-02",
+      "title": "Interoperability without coupling",
+      "statement": "Reviewed, versioned contracts; no private-table access, hidden imports or implied cross-app sharing."
+    },
+    {
+      "id": "PHIL-03",
+      "title": "Human-centered continuity",
+      "statement": "Shared navigation, identity and preferences with explicit consent and scoped access."
+    },
+    {
+      "id": "PHIL-04",
+      "title": "Identity is not authorization",
+      "statement": "Authentication, entitlement, registry membership and app visibility never grant resource permissions."
+    },
+    {
+      "id": "PHIL-05",
+      "title": "Discovery before dependency",
+      "statement": "Search and descriptive capability discovery do not silently become trust ranking, execution or authorization."
+    },
+    {
+      "id": "PHIL-06",
+      "title": "Contextual trust and inspectable evidence",
+      "statement": "No universal trust score; verification has scope, method, evidence, provenance, time, uncertainty and limitations. Verification is not truth."
+    },
+    {
+      "id": "PHIL-07",
+      "title": "User control and data responsibility",
+      "statement": "Explain privacy, export, correction, deletion, retention and shared-reference effects, subject to law and domain policy. Deletion is a domain-policy workflow, not an implicit cross-app cascade. Identity removal, app-owned content, shared work and references are evaluated separately. Where lawful and necessary, a minimized tombstone or anonymized record may remain; neither is presumed non-personal. Show material effects and available choices before confirmation."
+    },
+    {
+      "id": "PHIL-08",
+      "title": "AI as a bounded ecosystem capability",
+      "statement": "AI assists research, creation and analysis with tenant isolation, domain authorization, provenance, explicit tool permissions, cost controls and human oversight. AI output is not verified evidence. Factual claims should carry inspectable provenance/status where feasible: verified (only after an explicitly scoped verification process), source-attributed (a source is cited but the claim is not necessarily verified), model-asserted (no independent source verification), or uncertain (insufficient/conflicting evidence). These are evidence-status labels, **not calibrated confidence probabilities**; never convert a citation into a truth guarantee. Present material distinctions accessibly in text and, where supported, voice."
+    },
+    {
+      "id": "PHIL-09",
+      "title": "Modular growth",
+      "statement": "Share primitives only on demonstrated cross-domain demand; prefer a modular monolith with extraction-friendly boundaries."
+    },
+    {
+      "id": "PHIL-10",
+      "title": "Transparency and accountability",
+      "statement": "Inspectable decisions, proportionate audit trails and clear uncertainty; audit is not truth."
+    },
+    {
+      "id": "PHIL-11",
+      "title": "Durable user-directed context (proposed extension)",
+      "statement": "Conversation/project continuity, export and deletion are product goals, not assertions of complete implementation; memory retrieval must respect user/tenant scope, retention and consent."
+    },
+    {
+      "id": "PHIL-12",
+      "title": "Inclusive multilingual experience (proposed extension)",
+      "statement": "Accessible, responsive, understandable FA/DE/EN experiences, with explicit quality validation and no unverified parity claims. Before production release, each feature claiming support for a target language must pass defined readability, accessibility and localization checks for that language; unsupported or incomplete locales must be clearly disclosed, not silently claimed as equivalent."
+    },
+    {
+      "id": "PHIL-13",
+      "title": "Economic independence and cost transparency (proposed extension)",
+      "statement": "Paid placement must be labeled and separated from organic discovery; payment, trust, verification and authorization remain independent. Paid AI usage and advertising are distinct revenue/accounting flows; whether a paying user sees advertising is a separate disclosed product-policy decision, not implied by payment. Before chargeable action, present a bounded estimate or price basis and obtain explicit consent or an unexpired, scoped pre-approved budget authorization. Show actual settled cost and unresolved/uncertain charges in user-facing history and a controlled ledger where supported. Never imply a guaranteed final price from an estimate. AI budgets and emergency controls remain enforceable."
+    },
+    {
+      "id": "PHIL-14",
+      "title": "Transparent failure and safe recovery (proposed extension)",
+      "statement": "Denials before execution should explain a bounded reason; timeouts, provider uncertainty, and post-effect persistence failures must not be misrepresented as definitely failed or free. Chargeable or side-effecting operations must not be blindly retried when their outcome is unknown; reconcile or use proven idempotency first. Safe read-only retries may be permitted by explicit policy. Under overload, prefer honest degraded service and actionable recovery guidance."
+    },
+    {
+      "id": "PHIL-15",
+      "title": "Incident accountability and proportionate disclosure (proposed extension)",
+      "statement": "Security/privacy incidents require bounded detection, recording, triage, remediation and notifications where applicable law requires them. Public disclosure timing and scope must reflect legal obligations and security risks; do not expose exploit details or private data merely to claim transparency."
+    }
+  ]
+}

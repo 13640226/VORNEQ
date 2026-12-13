@@ -1,0 +1,127 @@
+baseline: 39dcbf4e3b0b514b97476b69b72017331614732d
+method: GitHub code search AppManifest( and presentation_declarations.register, followed by pinned source reads;
+  dynamic startup inventory NOT_RUN; not exhaustive proof of all declarations or gates
+manifests:
+- slug: discover
+  source: apps/platform_shell/vorneq_app.py
+  route_name: home
+  order: 10
+  requires_authentication: false
+  primary_nav_explicit: true
+  capabilities:
+  - read_artifact_v1
+  registration: UNCONDITIONAL_IN_MODULE
+- slug: knowledge
+  source: apps/platform_shell/vorneq_app.py
+  route_name: discover_knowledge
+  order: 12
+  requires_authentication: false
+  primary_nav_explicit: false
+  capabilities: []
+  registration: UNCONDITIONAL_IN_MODULE
+- slug: search
+  source: apps/search/vorneq_app.py
+  route_name: search_page
+  order: 15
+  requires_authentication: false
+  primary_nav_explicit: false
+  capabilities: []
+  registration: UNCONDITIONAL_IN_MODULE
+- slug: notes
+  source: apps/notes/vorneq_app.py
+  route_name: notes:list
+  order: 20
+  requires_authentication: true
+  primary_nav_explicit: true
+  capabilities:
+  - notes.crud
+  registration: UNCONDITIONAL_IN_MODULE
+- slug: documents
+  source: apps/documents/vorneq_app.py
+  route_name: documents:list
+  order: 29
+  requires_authentication: true
+  primary_nav_explicit: true
+  capabilities:
+  - documents.crud
+  registration: UNCONDITIONAL_IN_MODULE
+- slug: marketplace
+  source: marketplace/vorneq_app.py
+  route_name: marketplace:index
+  order: 30
+  requires_authentication: false
+  primary_nav_explicit: null
+  capabilities:
+  - commerce.catalog
+  - commerce.entitlement
+  registration: UNCONDITIONAL_IN_MODULE
+- slug: music-studio
+  source: apps/music_studio/vorneq_app.py
+  route_name: music_studio:list
+  order: 40
+  requires_authentication: true
+  primary_nav_explicit: true
+  capabilities:
+  - music_studio.projects
+  - music_studio.export
+  registration: BOTH_MUSIC_GATES
+presentation_declarations:
+- id: ui.ai.chat
+  category: intelligence
+  readiness: RESTRICTED_PREVIEW
+  adapter: apps.ai_core.presentation:chat_availability
+  order: 20
+  source: apps/ai_core/vorneq_app.py
+- id: ui.ai.chat_history
+  category: intelligence
+  readiness: RESTRICTED_PREVIEW
+  adapter: apps.ai_core.presentation:chat_history_availability
+  order: 21
+  source: apps/ai_core/vorneq_app.py
+- id: ui.ai.image_studio
+  category: creative
+  readiness: RESTRICTED_PREVIEW
+  adapter: apps.ai_core.presentation:image_studio_availability
+  order: 30
+  source: apps/ai_core/vorneq_app.py
+- id: ui.ai.voice
+  category: intelligence
+  readiness: LAB_ONLY
+  adapter: null
+  order: 40
+  source: apps/ai_core/vorneq_app.py
+- id: ui.music.core_v2
+  category: creative
+  readiness: FOUNDATION
+  adapter: null
+  order: 50
+  source: apps/music_studio/vorneq_app.py
+- id: ui.music.studio
+  category: creative
+  readiness: FOUNDATION
+  adapter: null
+  order: 51
+  source: apps/music_studio/vorneq_app.py
+index_relevant_gates:
+  music:
+  - VORNEQ_MUSIC_STUDIO_ENABLED
+  - VORNEQ_MUSIC_STUDIO_WORKSPACE_ENABLED
+  ai_chat: chat_availability -> domain staging/production/phase-C + cached release evidence; exact environment flag
+    inventory incomplete
+  ai_history: chat_history_availability; authenticated history-only, not inference
+  image: image_studio_availability; preview or domain approved path; worker/paid gates remain independent
+  voice: LAB_ONLY; no destination
+existing_routes:
+  launcher: apps/platform_shell/urls.py app_launcher; auth-required per test
+  workspace: workspace_index, workspace_app; mounted under localized apps/
+  personal_home: personal_home; apps/home/
+  search: search_page
+  discover: discover
+  knowledge: discover_knowledge
+  evidence: orientation
+risks:
+- 'Discover manifest points to home, card points to discover: do not substitute blindly'
+- Library filtered Knowledge route has no matching standalone manifest in inventory
+- AI routes under non-localized api/ai/v1 prefix intentionally not manifests
+- Voice declaration category intelligence differs from creative card; preserve intentional grouping pending decision
+- Feature flags actual values not inspected; no secrets processed
