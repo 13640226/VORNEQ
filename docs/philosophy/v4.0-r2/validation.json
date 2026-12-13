@@ -1,0 +1,41 @@
+{
+  "scope": "DOCUMENT_STRUCTURE_ONLY",
+  "checks": {
+    "principles_unique_ids": true,
+    "controls_unique_ids": true,
+    "domains_unique_ids": true,
+    "threats_unique_ids": true,
+    "deliverables_unique_ids": true,
+    "principles_count": true,
+    "controls_count": true,
+    "domains_count": true,
+    "threats_count": true,
+    "deliverables_count": true,
+    "domain_principle_references": true,
+    "all_controls_not_run": true,
+    "seven_nonempty_documents": true,
+    "deliverable_document_range": true,
+    "threat_fields_present": true
+  },
+  "counts": {
+    "principles": 24,
+    "controls": 60,
+    "domains": 40,
+    "threats": 30,
+    "deliverables": 24
+  },
+  "verification_status_counts": {
+    "NOT_RUN": 60
+  },
+  "implementation_status_counts": {
+    "NOT_VERIFIED": 60
+  },
+  "deliverable_status_counts": {
+    "DRAFT_SECTION_PRESENT": 21,
+    "PARTIAL_SCREENING_ONLY": 3
+  },
+  "product_tests_executed": 0,
+  "main_snapshot": "39dcbf4e3b0b514b97476b69b72017331614732d",
+  "github_issue": 843,
+  "live_release_hold": "PRESERVED"
+}

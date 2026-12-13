@@ -1,0 +1,146 @@
+[
+  {
+    "id": "DEL-01",
+    "name": "Historical Philosophy Reconciliation",
+    "document": 7,
+    "status": "DRAFT_SECTION_PRESENT"
+  },
+  {
+    "id": "DEL-02",
+    "name": "Independent Philosophical Source Verification",
+    "document": 7,
+    "status": "PARTIAL_SCREENING_ONLY"
+  },
+  {
+    "id": "DEL-03",
+    "name": "Foundational Philosophy",
+    "document": 1,
+    "status": "DRAFT_SECTION_PRESENT"
+  },
+  {
+    "id": "DEL-04",
+    "name": "Constitutional Governance Framework",
+    "document": 2,
+    "status": "DRAFT_SECTION_PRESENT"
+  },
+  {
+    "id": "DEL-05",
+    "name": "Human Digital Rights Charter",
+    "document": 2,
+    "status": "DRAFT_SECTION_PRESENT"
+  },
+  {
+    "id": "DEL-06",
+    "name": "AI Authority Constitution",
+    "document": 3,
+    "status": "DRAFT_SECTION_PRESENT"
+  },
+  {
+    "id": "DEL-07",
+    "name": "Epistemological Framework",
+    "document": 3,
+    "status": "DRAFT_SECTION_PRESENT"
+  },
+  {
+    "id": "DEL-08",
+    "name": "Typed Epistemic Contracts",
+    "document": 3,
+    "status": "DRAFT_SECTION_PRESENT"
+  },
+  {
+    "id": "DEL-09",
+    "name": "Philosophical Threat Model",
+    "document": 5,
+    "status": "DRAFT_SECTION_PRESENT"
+  },
+  {
+    "id": "DEL-10",
+    "name": "Conflict Resolution Framework",
+    "document": 5,
+    "status": "DRAFT_SECTION_PRESENT"
+  },
+  {
+    "id": "DEL-11",
+    "name": "Sovereignty and Interoperability Framework",
+    "document": 6,
+    "status": "DRAFT_SECTION_PRESENT"
+  },
+  {
+    "id": "DEL-12",
+    "name": "Economic Sustainability Framework",
+    "document": 6,
+    "status": "DRAFT_SECTION_PRESENT"
+  },
+  {
+    "id": "DEL-13",
+    "name": "Creative and IP Framework",
+    "document": 6,
+    "status": "DRAFT_SECTION_PRESENT"
+  },
+  {
+    "id": "DEL-14",
+    "name": "Philosophy-to-Architecture Traceability",
+    "document": 4,
+    "status": "DRAFT_SECTION_PRESENT"
+  },
+  {
+    "id": "DEL-15",
+    "name": "Historical Principle ID Preservation Map",
+    "document": 7,
+    "status": "DRAFT_SECTION_PRESENT"
+  },
+  {
+    "id": "DEL-16",
+    "name": "Regulatory Applicability Matrix",
+    "document": 4,
+    "status": "PARTIAL_SCREENING_ONLY"
+  },
+  {
+    "id": "DEL-17",
+    "name": "Independent Repository Evidence and Gap Report",
+    "document": 7,
+    "status": "PARTIAL_SCREENING_ONLY"
+  },
+  {
+    "id": "DEL-18",
+    "name": "Long-Term Evolution Strategy",
+    "document": 6,
+    "status": "DRAFT_SECTION_PRESENT"
+  },
+  {
+    "id": "DEL-19",
+    "name": "Founder Succession",
+    "document": 6,
+    "status": "DRAFT_SECTION_PRESENT"
+  },
+  {
+    "id": "DEL-20",
+    "name": "Owner Decision Register",
+    "document": 7,
+    "status": "DRAFT_SECTION_PRESENT"
+  },
+  {
+    "id": "DEL-21",
+    "name": "Unresolved Contradictions Register",
+    "document": 7,
+    "status": "DRAFT_SECTION_PRESENT"
+  },
+  {
+    "id": "DEL-22",
+    "name": "Assumptions and Limitations Register",
+    "document": 7,
+    "status": "DRAFT_SECTION_PRESENT"
+  },
+  {
+    "id": "DEL-23",
+    "name": "Engineering Integration Roadmap",
+    "document": 6,
+    "status": "DRAFT_SECTION_PRESENT"
+  },
+  {
+    "id": "DEL-24",
+    "name": "Final Independent Verdict",
+    "document": 7,
+    "status": "DRAFT_SECTION_PRESENT"
+  }
+]
