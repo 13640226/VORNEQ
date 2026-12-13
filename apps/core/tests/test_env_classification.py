@@ -18,14 +18,24 @@ class VorneqEnvBootTests(SimpleTestCase):
     BOOT_COMMAND = [
         sys.executable,
         "-c",
-        "import logging; logging.basicConfig(level=logging.WARNING); import config.settings",
+        "import logging; logging.basicConfig(level=logging.WARNING); "
+        "import config.settings as s; "
+        "print('ledger_mode=' + s.VORNEQ_AI_LEDGER_MODE); "
+        "print('ledger_enabled=' + str(s.VORNEQ_AI_LEDGER_ENABLED))",
     ]
 
-    def _boot(self, *, env_value=None, debug_value=None, secret_value=None):
+    def _boot(self, *, env_value=None, debug_value=None, secret_value=None,
+              ledger_mode=None, ledger_enabled=None):
         env = os.environ.copy()
         env.pop("VORNEQ_ENV", None)
         env.pop("DJANGO_DEBUG", None)
         env.pop("DJANGO_SECRET_KEY", None)
+        env.pop("VORNEQ_AI_LEDGER_MODE", None)
+        env.pop("VORNEQ_AI_LEDGER_ENABLED", None)
+        if ledger_mode is not None:
+            env["VORNEQ_AI_LEDGER_MODE"] = ledger_mode
+        if ledger_enabled is not None:
+            env["VORNEQ_AI_LEDGER_ENABLED"] = ledger_enabled
 
         if env_value is not None:
             env["VORNEQ_ENV"] = env_value
@@ -114,3 +124,39 @@ class VorneqEnvBootTests(SimpleTestCase):
             secret_value="p0-test-production-secret",
         )
         self.assertEqual(result.returncode, 0, result.stderr)
+
+
+    def test_local_ledger_mode_cannot_activate_in_live_environments(self):
+        for environment in ("staging", "production"):
+            for enabled in (None, "0", "1"):
+                with self.subTest(environment=environment, enabled=enabled):
+                    result = self._boot(
+                        env_value=environment, debug_value="False",
+                        secret_value="p0-test-production-secret",
+                        ledger_mode="local", ledger_enabled=enabled,
+                    )
+                    self._assert_improperly_configured(result)
+                    self.assertIn("HOLD_LOCAL_LEDGER_AUTHORITY_NOT_QUALIFIED",
+                                  result.stderr)
+
+    def test_local_ledger_development_remains_unpaid_lab_only(self):
+        result = self._boot(env_value="development", debug_value="True",
+                            ledger_mode="local", ledger_enabled="1")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("ledger_mode=local", result.stdout)
+        self.assertIn("ledger_enabled=False", result.stdout)
+
+    def test_shared_ledger_remains_default_in_all_environments(self):
+        for environment in ("development", "staging", "production"):
+            with self.subTest(environment=environment):
+                result = self._boot(env_value=environment, debug_value="False",
+                                    secret_value="p0-test-production-secret")
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertIn("ledger_mode=shared", result.stdout)
+                self.assertIn("ledger_enabled=False", result.stdout)
+
+    def test_invalid_ledger_mode_is_rejected(self):
+        result = self._boot(env_value="development", debug_value="True",
+                            ledger_mode="LOCAL")
+        self._assert_improperly_configured(result)
+        self.assertIn("VORNEQ_AI_LEDGER_MODE must be", result.stderr)
