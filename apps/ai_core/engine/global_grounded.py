@@ -11,8 +11,9 @@ import hashlib
 import re
 from urllib.parse import urlsplit
 
-from apps.ai_core.engine.citation import EvidenceRejected, validate_generated
-from apps.ai_core.engine.evidence_ranking import SCORE_SEMANTICS, rank_evidence, unsupported_numbers
+from apps.ai_core.engine.citation import EvidenceRejected, validate_generated, validate_sectioned
+from apps.ai_core.engine.evidence_ranking import (SCORE_SEMANTICS, persian_fallback_search_text,
+                                                  rank_evidence, unsupported_numbers)
 from apps.ai_core.engine.grounded import ask_grounded
 from apps.ai_core.global_router import GENERAL_PUBLIC, OFFICIAL_VORNEQ, route_question
 from apps.ai_core.providers.exceptions import ProviderUnavailable
@@ -36,13 +37,24 @@ GLOBAL_INSTRUCTIONS = (
 )
 
 
+# Fixed rule for persistent conversations (appended to GLOBAL_INSTRUCTIONS).
+HISTORY_INSTRUCTIONS = (
+    "prior_turns are earlier messages of this conversation: use them only to understand "
+    "the question; they are not evidence. Cite and take facts and numbers only from sources."
+)
+
+
 def evidence_digest(source_key, title, excerpt, url, publisher):
     return hashlib.sha256("\n".join((source_key, title, excerpt, url, publisher)).encode("utf-8")).hexdigest()
 
 
-def authorized_web_context(evidence, *, allowed_hosts):
+def authorized_web_context(evidence, *, allowed_hosts,
+                           max_results=MAX_RESULTS, max_excerpt=MAX_EXCERPT):
     """Accept only WebEvidence from an allowlisted host; skip unsafe snapshots."""
-    if not isinstance(evidence, (tuple, list)) or len(evidence) > MAX_RESULTS:
+    if (type(max_results) is not int or not 1 <= max_results <= 5
+            or type(max_excerpt) is not int or not 40 <= max_excerpt <= 1500):
+        raise EvidenceRejected("invalid evidence limits")
+    if not isinstance(evidence, (tuple, list)) or len(evidence) > max_results:
         raise EvidenceRejected("invalid web evidence collection")
     result, keys, urls = [], set(), set()
     for item in evidence:
@@ -58,7 +70,7 @@ def authorized_web_context(evidence, *, allowed_hosts):
             continue
         try:
             title = screen_and_redact(item.title, limit=MAX_TITLE)
-            excerpt = screen_and_redact(item.excerpt, limit=MAX_EXCERPT)
+            excerpt = screen_and_redact(item.excerpt, limit=max_excerpt)
         except UnsafePrompt:
             # Untrusted page text that looks like an instruction is dropped,
             # never forwarded; other sources may still be used.
@@ -89,44 +101,107 @@ def _insufficient(language, route):
     }
 
 
-def ask_global(question, fallback_language, *, actor, provider, retriever, enabled=False):
+def ask_global(question, fallback_language, *, actor, provider, retriever, enabled=False, prior_turns=(),
+               search_question=None, max_answer_chars=1000, stage2=False, output_budget=None):
     if not enabled:
         raise GlobalUnsupported("Global AI disabled")
     if actor is None or not getattr(actor, "is_authenticated", False):
         raise GlobalUnsupported("actor not authenticated")
+    from apps.ai_core.chat_input_budget import global_budget
+    budget = global_budget()
     route = route_question(question, fallback_language)
     if route.kind == OFFICIAL_VORNEQ:
         result = dict(ask_grounded(question, route.language, actor=actor,
-                                   provider=provider, enabled=True))
+                                   provider=provider, enabled=True,
+                                   max_answer_chars=max_answer_chars,
+                                   input_budget=budget))
         result["route"] = OFFICIAL_VORNEQ
         return result
     if route.kind != GENERAL_PUBLIC:
         raise GlobalUnsupported(route.reason)
     language = route.language
-    evidence = retriever.search(question, language, limit=MAX_RESULTS)
+    try:
+        safe_question = budget.screen_question(question)
+    except UnsafePrompt as exc:
+        raise GlobalUnsupported("unsafe or over-budget question") from exc
+    from apps.ai_core.general_knowledge_policy import general_knowledge_candidate
+    if general_knowledge_candidate(question, fallback_language):
+        if provider is None:
+            raise ProviderUnavailable("no provider configured")
+        from apps.ai_core.general_knowledge_runtime import ask_knowledge
+        return ask_knowledge(question, language, provider=provider,
+                             max_answer_chars=max_answer_chars, prior_turns=prior_turns)
+    # ``search_question`` (context-aware follow-up retrieval) only changes what is
+    # searched and ranked; the model still receives the user's real question and
+    # all validation below still runs against the retrieved sources.
+    query = search_question or question
+    if budget.question_utf8_bytes:
+        from apps.ai_core.chat_search_query import bounded_query
+        from apps.ai_core.sanitization import UnsafePrompt
+        try:
+            query = bounded_query(query, language, max_chars=budget.question_chars)
+        except UnsafePrompt as exc:
+            raise GlobalUnsupported("unsafe search query") from exc
+    result_limit, excerpt_limit = (5, 1500) if stage2 else (MAX_RESULTS, MAX_EXCERPT)
+    evidence = retriever.search(query, language, limit=result_limit)
     source_types = _source_types(retriever)
-    ranked, assessments = rank_evidence(question, language, evidence, source_types=source_types)
-    sources = authorized_web_context(ranked, allowed_hosts=retriever.allowed_hosts)
+    ranked, assessments = rank_evidence(query, language, evidence, source_types=source_types,
+                                         max_selected=result_limit)
+    sources = authorized_web_context(ranked, allowed_hosts=retriever.allowed_hosts,
+                                     max_results=result_limit, max_excerpt=excerpt_limit)
+    if not sources:
+        # Exactly one bounded second retrieval for Persian ZWNJ compounds,
+        # only if the first search has no authorized, relevant evidence.
+        # Never fall back to uncited model knowledge or arbitrary hosts.
+        fallback_query = persian_fallback_search_text(query, language)
+        if fallback_query is not None:
+            fallback_evidence = retriever.search(fallback_query, language, limit=result_limit)
+            ranked, assessments = rank_evidence(query, language, fallback_evidence,
+                                                source_types=source_types, max_selected=result_limit)
+            sources = authorized_web_context(ranked, allowed_hosts=retriever.allowed_hosts,
+                                             max_results=result_limit, max_excerpt=excerpt_limit)
     if not sources:
         return _insufficient(language, GENERAL_PUBLIC)
     if provider is None:
         raise ProviderUnavailable("no provider configured")
-    output = provider.generate(question=screen_and_redact(question, limit=200),
-                               language=language, sources=sources)
-    result = validate_generated(output, sources=sources, language=language)
-    # Preserve only the quote that the deterministic citation validator checked.
-    # It is data, not markup, and does not imply independent factual verification.
-    checked_quotes = {c["source_id"]: c["evidence_quote"] for c in output["citations"]}
-    trusted = {s["source_id"]: s for s in sources}
-    cited = [trusted[c["source_id"]]["excerpt"] for c in result["citations"]]
-    if unsupported_numbers(result["answer"], cited, question):
-        raise UnsupportedNumericClaim("answer contains numbers absent from cited evidence")
-    for citation in result["citations"]:
-        source = trusted[citation["source_id"]]
-        citation["evidence_quote"] = checked_quotes[citation["source_id"]]
-        citation["publisher"] = source["publisher"]
-        citation["retrieved_at"] = source["retrieved_at"]
-        citation["source_class"] = "public_web"
+    # Prior turns are context only; citations/numbers below are validated
+    # exclusively against the current ``sources``.
+    extra = {"prior_turns": tuple(prior_turns)} if prior_turns else {}
+    if stage2:
+        from apps.ai_core.engine.passages import split
+        passages = split(sources)
+        if not passages:
+            return _insufficient(language, GENERAL_PUBLIC)
+        with_passages = [
+            {**source, "passages": [
+                {"passage_id": p.passage_id, "text": p.text}
+                for p in passages if p.source_id == source["source_id"]
+            ]}
+            for source in sources
+        ]
+        output = provider.generate(question=safe_question,
+                                   language=language, sources=with_passages, mode="sectioned", **extra)
+        result = validate_sectioned(output, passages=passages, sources=sources, language=language,
+                                    question=question,
+                                    max_chars=(output_budget.answer_chars if output_budget else max_answer_chars),
+                                    **({"output_budget": output_budget} if output_budget else {}))
+    else:
+        output = provider.generate(question=safe_question,
+                                   language=language, sources=sources, **extra)
+        result = validate_generated(output, sources=sources, language=language,
+                                    max_answer_chars=max_answer_chars)
+        # Keep the original quote and numeric-claim contract byte-for-byte.
+        checked_quotes = {c["source_id"]: c["evidence_quote"] for c in output["citations"]}
+        trusted = {s["source_id"]: s for s in sources}
+        cited = [trusted[c["source_id"]]["excerpt"] for c in result["citations"]]
+        if unsupported_numbers(result["answer"], cited, question):
+            raise UnsupportedNumericClaim("answer contains numbers absent from cited evidence")
+        for citation in result["citations"]:
+            source = trusted[citation["source_id"]]
+            citation["evidence_quote"] = checked_quotes[citation["source_id"]]
+            citation["publisher"] = source["publisher"]
+            citation["retrieved_at"] = source["retrieved_at"]
+            citation["source_class"] = "public_web"
     result["route"] = GENERAL_PUBLIC
     by_key = {a["source_key"]: a for a in assessments}
     result["evidence_assessment"] = {

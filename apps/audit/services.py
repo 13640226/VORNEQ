@@ -4,6 +4,24 @@ from .models import AuditEvent
 
 
 EVENT_SCHEMAS = {
+    "identity.provisioning.succeeded": {
+        "required_keys": {"created"},
+        "allowed_keys": {"created": bool},
+        "reason_codes": {"VERIFIED_EMAIL"},
+        "outcomes": {AuditEvent.Outcome.SUCCEEDED},
+    },
+    "identity.provisioning.denied": {
+        "required_keys": {"created"},
+        "allowed_keys": {"created": bool},
+        "reason_codes": {"INELIGIBLE_ACCOUNT"},
+        "outcomes": {AuditEvent.Outcome.DENIED},
+    },
+    "identity.provisioning.failed": {
+        "required_keys": {"created"},
+        "allowed_keys": {"created": bool},
+        "reason_codes": {"PROVISIONING_ERROR"},
+        "outcomes": {AuditEvent.Outcome.FAILED},
+    },
     "verification.request.created": {
         "required_keys": {"new_state", "request_id"},
         "allowed_keys": {"new_state": str, "request_id": int},
@@ -143,5 +161,32 @@ for _suffix, _reason, _outcome in (
             "authorization_reference": str,
         },
         "reason_codes": {_reason},
+        "outcomes": {_outcome},
+    }
+
+# One-time Marketplace fixture cleanup: append-only, exact metadata contract.
+# This does not grant permission to execute the cleanup.
+for _event, _outcome in (
+    ("marketplace.synthetic_cleanup.started", AuditEvent.Outcome.CHANGED),
+    ("marketplace.synthetic_cleanup.completed", AuditEvent.Outcome.SUCCEEDED),
+):
+    EVENT_SCHEMAS[_event] = {
+        "required_keys": {
+            "batch_id", "row_count", "id_set_sha256", "backup_sha256",
+            "authorization_reference", "artifact_binding_count",
+            "artifact_id", "linked_product_id", "runtime_sha",
+        },
+        "allowed_keys": {
+            "batch_id": str,
+            "row_count": int,
+            "id_set_sha256": str,
+            "backup_sha256": str,
+            "authorization_reference": str,
+            "artifact_binding_count": int,
+            "artifact_id": str,
+            "linked_product_id": int,
+            "runtime_sha": str,
+        },
+        "reason_codes": {"OWNER_APPROVED_FIXTURE_CLEANUP"},
         "outcomes": {_outcome},
     }

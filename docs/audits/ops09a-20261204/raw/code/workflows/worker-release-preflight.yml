@@ -1,0 +1,44 @@
+name: Worker Release Preflight (HOLD)
+# Owner-only read-only candidate; no Render credentials or deploy permission.
+on:
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: Exact main SHA to inspect
+        required: true
+        type: string
+permissions: {}
+concurrency:
+  group: staging-image-worker-release
+  cancel-in-progress: false
+jobs:
+  inspect:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+      deployments: read
+    steps:
+      - name: Reject non-owner or non-main dispatch before checkout
+        env:
+          TRIGGERING_ACTOR: ${{ github.triggering_actor }}
+        run: |
+          test "$GITHUB_ACTOR" = 13640226
+          test "$TRIGGERING_ACTOR" = 13640226
+          test "$GITHUB_REF" = refs/heads/main
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: main
+          persist-credentials: false
+          sparse-checkout: |
+            scripts/deploy_control.py
+            scripts/worker_release_governance.py
+            scripts/worker_release_preflight.py
+          sparse-checkout-cone-mode: false
+      - name: Read-only release eligibility; live release remains blocked
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_TRIGGERING_ACTOR: ${{ github.triggering_actor }}
+          WORKER_RELEASE_SHA: ${{ inputs.sha }}
+        run: python3 -I scripts/worker_release_preflight.py

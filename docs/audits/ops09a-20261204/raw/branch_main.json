@@ -1,0 +1,104 @@
+{
+ "name": "main",
+ "commit": {
+  "sha": "48c7e36fdac4e90dfa96aa344b3f7c2cf78484cc",
+  "node_id": "C_kwDOUKgOpNoAKDQ4YzdlMzZmZGFjNGU5MGRmYTk2YWEzNDRiM2Y3YzJjZjc4NDg0Y2M",
+  "commit": {
+   "author": {
+    "name": "13640226",
+    "email": "azjensekhak7@gmail.com",
+    "date": "2026-12-01T06:23:24Z"
+   },
+   "committer": {
+    "name": "GitHub",
+    "email": "noreply@github.com",
+    "date": "2026-12-01T06:23:24Z"
+   },
+   "message": "Merge pull request #805 from 13640226/lab/ops06b-identity-audit-hardening\n\nOPS-06B2C: offline identity evidence hardening",
+   "tree": {
+    "sha": "17e82f50de7e5631d0b7f013ae77554584cd9e06",
+    "url": "https://api.github.com/repos/13640226/VORNEQ/git/trees/17e82f50de7e5631d0b7f013ae77554584cd9e06"
+   },
+   "url": "https://api.github.com/repos/13640226/VORNEQ/git/commits/48c7e36fdac4e90dfa96aa344b3f7c2cf78484cc",
+   "comment_count": 0,
+   "verification": {
+    "verified": true,
+    "reason": "valid",
+    "signature": "-----BEGIN PGP SIGNATURE-----\n\nwsFcBAABCAAQBQJrDmfdCRC1aQ7uu5UhlAAAzA0QADlOpYK8aR9R7QF2K+s0jxD7\nPoUf4rCOa7Jzatf3cYha6Su+Q5+eXhfFYCsSGJGZJNzQTMjQ0VgfCAYTQ5GEY0Nc\n2cOPgEvqqvUWtb7+1c1ElzIB4h3a3q8+Zu0/Y2n3SZvH1LF4iUsq/swEv7do49gj\ngFme+gppvux/z1Qlm847HKQiZE9uALMEzl4BWpzoFW2H/R0sj03MezTkarkwxivU\nSDmzMdtD6vax7EcLFteCtf+qINo0N/MsPsW9FgvZVUyLt/8L/5nvdiZYWQP2YtOn\nJqGmpSTdONutBsjjCzzN2Tdt/o2S9El/UAWIdBWHgEzT2GUne25XS6vorJD4Xrjc\nkIHN6kYRSLutEVOEVcjo9jF3hTmESia3SkfPRdpT8bPU2/BnE7qGDYvti71VJHIV\nrF439pg0sD1WrNVuII3peVM//aV1az67vmYwlHCwyCt2Sk7932Kc0akeuDRRiSbq\nxS32xk+D/n3SbVACCkz2IIPG0YSB+tiMNql6cX8mCP0oZMmyofXgcO9sJoAoMfoN\nGXm41ySuCkUbdgCwI0XOgFujGdrnPC72lmxieAOYM4vhERd8nLDWrfAoQivAKZAA\nq3Kbfq34fso0xzwsPV2c/LC0vhLjhfXFWGNpMKjwO+JGQmYfheUxhCgTCwwDId9q\n5+U6ORozBBW3DaeQJ77L\n=5Dwj\n-----END PGP SIGNATURE-----\n",
+    "payload": "tree 17e82f50de7e5631d0b7f013ae77554584cd9e06\nparent 7f0937379591eb4faccb8c85b01af78296fc280a\nparent 60e53c538f0be3ce9ccf73375a71632c3caa5bd8\nauthor 13640226 <azjensekhak7@gmail.com> 1796106204 +0100\ncommitter GitHub <noreply@github.com> 1796106204 +0100\n\nMerge pull request #805 from 13640226/lab/ops06b-identity-audit-hardening\n\nOPS-06B2C: offline identity evidence hardening",
+    "verified_at": "2026-12-01T06:23:25Z"
+   }
+  },
+  "url": "https://api.github.com/repos/13640226/VORNEQ/commits/48c7e36fdac4e90dfa96aa344b3f7c2cf78484cc",
+  "html_url": "https://github.com/13640226/VORNEQ/commit/48c7e36fdac4e90dfa96aa344b3f7c2cf78484cc",
+  "comments_url": "https://api.github.com/repos/13640226/VORNEQ/commits/48c7e36fdac4e90dfa96aa344b3f7c2cf78484cc/comments",
+  "author": {
+   "login": "13640226",
+   "id": 199411505,
+   "node_id": "U_kgDOC-LHMQ",
+   "avatar_url": "https://avatars.githubusercontent.com/u/199411505?v=4",
+   "gravatar_id": "",
+   "url": "https://api.github.com/users/13640226",
+   "html_url": "https://github.com/13640226",
+   "followers_url": "https://api.github.com/users/13640226/followers",
+   "following_url": "https://api.github.com/users/13640226/following{/other_user}",
+   "gists_url": "https://api.github.com/users/13640226/gists{/gist_id}",
+   "starred_url": "https://api.github.com/users/13640226/starred{/owner}{/repo}",
+   "subscriptions_url": "https://api.github.com/users/13640226/subscriptions",
+   "organizations_url": "https://api.github.com/users/13640226/orgs",
+   "repos_url": "https://api.github.com/users/13640226/repos",
+   "events_url": "https://api.github.com/users/13640226/events{/privacy}",
+   "received_events_url": "https://api.github.com/users/13640226/received_events",
+   "type": "User",
+   "user_view_type": "public",
+   "site_admin": false
+  },
+  "committer": {
+   "login": "web-flow",
+   "id": 19864447,
+   "node_id": "MDQ6VXNlcjE5ODY0NDQ3",
+   "avatar_url": "https://avatars.githubusercontent.com/u/19864447?v=4",
+   "gravatar_id": "",
+   "url": "https://api.github.com/users/web-flow",
+   "html_url": "https://github.com/web-flow",
+   "followers_url": "https://api.github.com/users/web-flow/followers",
+   "following_url": "https://api.github.com/users/web-flow/following{/other_user}",
+   "gists_url": "https://api.github.com/users/web-flow/gists{/gist_id}",
+   "starred_url": "https://api.github.com/users/web-flow/starred{/owner}{/repo}",
+   "subscriptions_url": "https://api.github.com/users/web-flow/subscriptions",
+   "organizations_url": "https://api.github.com/users/web-flow/orgs",
+   "repos_url": "https://api.github.com/users/web-flow/repos",
+   "events_url": "https://api.github.com/users/web-flow/events{/privacy}",
+   "received_events_url": "https://api.github.com/users/web-flow/received_events",
+   "type": "User",
+   "user_view_type": "public",
+   "site_admin": false
+  },
+  "parents": [
+   {
+    "sha": "7f0937379591eb4faccb8c85b01af78296fc280a",
+    "url": "https://api.github.com/repos/13640226/VORNEQ/commits/7f0937379591eb4faccb8c85b01af78296fc280a",
+    "html_url": "https://github.com/13640226/VORNEQ/commit/7f0937379591eb4faccb8c85b01af78296fc280a"
+   },
+   {
+    "sha": "60e53c538f0be3ce9ccf73375a71632c3caa5bd8",
+    "url": "https://api.github.com/repos/13640226/VORNEQ/commits/60e53c538f0be3ce9ccf73375a71632c3caa5bd8",
+    "html_url": "https://github.com/13640226/VORNEQ/commit/60e53c538f0be3ce9ccf73375a71632c3caa5bd8"
+   }
+  ]
+ },
+ "_links": {
+  "self": "https://api.github.com/repos/13640226/VORNEQ/branches/main",
+  "html": "https://github.com/13640226/VORNEQ/tree/main"
+ },
+ "protected": true,
+ "protection": {
+  "enabled": false,
+  "required_status_checks": {
+   "enforcement_level": "off",
+   "contexts": [],
+   "checks": []
+  }
+ },
+ "protection_url": "https://api.github.com/repos/13640226/VORNEQ/branches/main/protection"
+}

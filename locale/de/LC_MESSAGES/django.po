@@ -2423,3 +2423,639 @@ msgstr "Arbeitsbereich-Kontext"
 
 msgid "Workspace status"
 msgstr "Status des Arbeitsbereichs"
+
+# Marketplace UI V2
+
+msgid "A moderator reviews it"
+msgstr "Eine Moderation prüft es"
+
+msgid "After approval it can be published"
+msgstr "Nach der Freigabe kann es veröffentlicht werden"
+
+msgid "All products"
+msgstr "Alle Produkte"
+
+msgid "Apply"
+msgstr "Anwenden"
+
+
+msgid "Breadcrumb"
+msgstr "Brotkrumen-Navigation"
+
+
+
+msgid "Create your product with a description and file"
+msgstr "Produkt mit Beschreibung und Datei anlegen"
+
+msgid "Digital file delivered only to entitled accounts"
+msgstr "Digitale Datei nur für berechtigte Konten"
+
+msgid "Download digital file"
+msgstr "Digitale Datei herunterladen"
+
+msgid "Editing an approved product sends it back to review before it can be published again."
+msgstr "Wird ein freigegebenes Produkt bearbeitet, geht es erneut in die Prüfung, bevor es wieder veröffentlicht werden kann."
+
+msgid "Every product is reviewed by a moderator before it is published."
+msgstr "Jedes Produkt wird vor der Veröffentlichung von einer Moderation geprüft."
+
+
+msgid "Free first"
+msgstr "Kostenlose zuerst"
+
+
+
+msgid "Latest moderation decision"
+msgstr "Letzte Moderationsentscheidung"
+
+
+msgid "Newest"
+msgstr "Neueste"
+
+
+msgid "No products have been published yet."
+msgstr "Es wurden noch keine Produkte veröffentlicht."
+
+msgid "No products match your search"
+msgstr "Keine Produkte passen zu Ihrer Suche"
+
+
+msgid "Not published yet"
+msgstr "Noch nicht veröffentlicht"
+
+
+msgid "Paid product"
+msgstr "Kostenpflichtiges Produkt"
+
+
+
+msgid "Price and availability"
+msgstr "Preis und Verfügbarkeit"
+
+msgid "Product status overview"
+msgstr "Übersicht der Produktstatus"
+
+
+
+msgid "Purchasing is not available yet."
+msgstr "Ein Kauf ist noch nicht möglich."
+
+msgid "Reviewed by a moderator before publication"
+msgstr "Vor der Veröffentlichung moderiert"
+
+msgid "Sign in to check your access"
+msgstr "Anmelden, um den Zugriff zu prüfen"
+
+msgid "Sign in to submit a product"
+msgstr "Anmelden, um ein Produkt einzureichen"
+
+msgid "Sort by"
+msgstr "Sortieren nach"
+
+msgid "Submit a new product"
+msgstr "Neues Produkt einreichen"
+
+msgid "The marketplace is open for its first creators. Submitted products are reviewed before they become publicly available."
+msgstr "Der Marktplatz ist offen für die ersten Anbieterinnen und Anbieter. Eingereichte Produkte werden geprüft, bevor sie öffentlich erscheinen."
+
+msgid "Title A–Z"
+msgstr "Titel A–Z"
+
+
+
+msgid "Waiting for a moderator."
+msgstr "Wartet auf die Moderation."
+
+msgid "Trust Infrastructure"
+msgstr "Vertrauensinfrastruktur"
+
+msgid "Explore a connected digital platform for knowledge, research and creation."
+msgstr "Entdecken Sie eine vernetzte digitale Plattform für Wissen, Forschung und kreatives Schaffen."
+
+msgid "Discover Applications"
+msgstr "Anwendungen entdecken"
+
+msgid "About VORNEQ"
+msgstr "Über VORNEQ"
+
+msgid "Application Explorer"
+msgstr "Anwendungen entdecken"
+
+msgid "Explore public destinations and your private workspace when signed in."
+msgstr "Entdecken Sie öffentliche Bereiche und nach der Anmeldung Ihren privaten Arbeitsbereich."
+
+msgid "AI Studio"
+msgstr "KI-Studio"
+
+msgid "AI features require separate authorization. This page does not start paid operations."
+msgstr "KI-Funktionen erfordern eine gesonderte Freigabe. Diese Seite startet keine kostenpflichtigen Vorgänge."
+
+msgid "Availability not confirmed"
+msgstr "Verfügbarkeit nicht bestätigt"
+
+msgid "Image Studio"
+msgstr "Bildstudio"
+
+msgid "Voice Lab"
+msgstr "Sprachlabor"
+
+msgid "Check the application for current access and availability."
+msgstr "Prüfen Sie die Anwendung auf aktuellen Zugang und Verfügbarkeit."
+
+msgid "Trust Center"
+msgstr "Vertrauenszentrum"
+
+msgid "Inspect sources and context. A citation is not a guarantee of truth."
+msgstr "Prüfen Sie Quellen und Kontext. Ein Zitat garantiert keine Wahrheit."
+
+msgid "Platform Philosophy"
+msgstr "Plattformphilosophie"
+
+msgid "Our direction emphasizes user control, scoped authorization and inspectable evidence. Philosophy V4.1 remains a proposal, not a claim of completed features."
+msgstr "Unsere Ausrichtung betont Nutzerkontrolle, begrenzte Berechtigungen und prüfbare Belege. Philosophie V4.1 bleibt ein Vorschlag und keine Behauptung fertiggestellter Funktionen."
+
+msgid "Notes access restricted"
+msgstr "Zugriff auf Notizen eingeschränkt"
+
+msgid "Your account requires an identity binding. Contact the platform administrator."
+msgstr "Ihr Konto benötigt eine Identitätsbindung. Wenden Sie sich an den Plattformadministrator."
+
+msgid "Your bound identity is inactive. Contact the platform administrator."
+msgstr "Ihre gebundene Identität ist inaktiv. Wenden Sie sich an den Plattformadministrator."
+
+msgid "You do not have access to this note."
+msgstr "Sie haben keinen Zugriff auf diese Notiz."
+
+#: apps/notes/templates/notes/list.html
+msgid "App"
+msgstr "App"
+
+#: apps/notes/templates/notes/list.html
+msgid "Private notes owned by your bound VORNEQ identity."
+msgstr "Private Notizen Ihrer verknüpften VORNEQ-Identität."
+
+#: apps/notes/templates/notes/list.html
+msgid "New Note"
+msgstr "Neue Notiz"
+
+#: apps/notes/templates/notes/list.html
+msgid "No notes yet."
+msgstr "Es sind noch keine Notizen vorhanden."
+
+#: apps/notes/templates/notes/detail.html
+msgid "Back to Notes"
+msgstr "Zurück zu den Notizen"
+
+#: apps/notes/templates/notes/detail.html
+msgid "Note"
+msgstr "Notiz"
+
+#: apps/notes/templates/notes/detail.html
+#, python-format
+msgid "Updated %(date)s"
+msgstr "Aktualisiert am %(date)s"
+
+#: apps/notes/templates/notes/detail.html
+msgid "Delete Note"
+msgstr "Notiz löschen"
+
+#: apps/notes/templates/notes/form.html
+msgid "Edit Note"
+msgstr "Notiz bearbeiten"
+
+#: apps/notes/templates/notes/form.html
+msgid "Content"
+msgstr "Inhalt"
+
+#: apps/notes/templates/notes/form.html
+msgid "Save Note"
+msgstr "Notiz speichern"
+
+#: templates/base.html
+msgid "Back"
+msgstr "Zurück"
+
+#: templates/base.html
+msgid "Go back to the previous page"
+msgstr "Zur vorherigen Seite zurückkehren"
+
+#: templates/partials/_standalone_nav.html
+msgid "Choose language"
+msgstr "Sprache wählen"
+
+#: templates/partials/_standalone_nav.html
+msgid "Open profile"
+msgstr "Profil öffnen"
+
+#: templates/home/_rail.html
+msgid "Destinations"
+msgstr "Ziele"
+
+#: templates/home/_bottom_nav.html
+msgid "Quick navigation"
+msgstr "Schnellnavigation"
+
+#: templates/home/v6
+msgid "A citation is not a guarantee of truth."
+msgstr "Eine Quellenangabe ist keine Garantie für Wahrheit."
+
+#: templates/home/v6
+msgid "AI chat · limited access"
+msgstr "KI-Chat · eingeschränkter Zugang"
+
+#: templates/home/v6
+msgid "Account menu"
+msgstr "Kontomenü"
+
+#: templates/home/v6
+msgid "Answers from cited public sources"
+msgstr "Antworten aus zitierten öffentlichen Quellen"
+
+#: templates/home/v6
+msgid "Applications"
+msgstr "Anwendungen"
+
+#: templates/home/v6
+msgid "Chat"
+msgstr "Chat"
+
+#: templates/home/v6
+msgid "Controlled testing"
+msgstr "Kontrollierter Test"
+
+#: templates/home/v6
+msgid "Create"
+msgstr "Erstellen"
+
+#: templates/home/v6
+msgid "Create and manage images"
+msgstr "Bilder erstellen und verwalten"
+
+#: templates/home/v6
+msgid "Create image"
+msgstr "Bild erstellen"
+
+#: templates/home/v6
+msgid "Ctrl + Enter to search"
+msgstr "Strg + Enter zum Suchen"
+
+#: templates/home/v6
+msgid "Dark theme"
+msgstr "Dunkles Design"
+
+#: templates/home/v6
+msgid "Get started"
+msgstr "Loslegen"
+
+#: templates/home/v6
+msgid "Knowledge, media and products"
+msgstr "Wissen, Medien und Produkte"
+
+#: templates/home/v6
+msgid "Main navigation"
+msgstr "Hauptnavigation"
+
+#: templates/home/v6
+msgid "More"
+msgstr "Mehr"
+
+#: templates/home/v6
+msgid "New chat"
+msgstr "Neuer Chat"
+
+#: templates/home/v6
+msgid "Not available yet"
+msgstr "Noch nicht verfügbar"
+
+#: templates/home/v6
+msgid "Nothing here yet"
+msgstr "Noch nichts vorhanden"
+
+#: templates/home/v6
+msgid "Recent work"
+msgstr "Zuletzt bearbeitet"
+
+#: templates/home/v6
+msgid "Search documents, products, sources or a topic…"
+msgstr "Dokumente, Produkte, Quellen oder ein Thema suchen …"
+
+#: templates/home/v6
+msgid "Spoken conversations"
+msgstr "Gesprochene Unterhaltungen"
+
+#: templates/home/v6
+msgid "This box searches VORNEQ. AI chat opens separately; its answers are drafts, not verified facts."
+msgstr "Dieses Feld durchsucht VORNEQ. Der KI-Chat öffnet sich separat; seine Antworten sind Entwürfe, keine geprüften Fakten."
+
+#: templates/home/v6
+msgid "This box searches VORNEQ. No AI answer is generated here."
+msgstr "Dieses Feld durchsucht VORNEQ. Hier wird keine KI-Antwort erzeugt."
+
+#: templates/home/v6
+msgid "Toggle sidebar"
+msgstr "Seitenleiste ein-/ausblenden"
+
+#: templates/home/v6
+msgid "VORNEQ — Precision Digital Infrastructure"
+msgstr "VORNEQ — Präzise digitale Infrastruktur"
+
+#: templates/home/v6
+msgid "Voice"
+msgstr "Sprache"
+
+#: templates/home/v6
+msgid "Welcome back"
+msgstr "Willkommen zurück"
+
+#: templates/home/v6
+msgid "What will you create today?"
+msgstr "Was möchten Sie heute erstellen?"
+
+#: templates/home/v6
+msgid "Workspace"
+msgstr "Arbeitsbereich"
+
+#: templates/home/v6
+msgid "Workspace, documents and notes"
+msgstr "Arbeitsbereich, Dokumente und Notizen"
+
+#: templates/home/v6
+msgid "Your newest documents and notes will appear here."
+msgstr "Ihre neuesten Dokumente und Notizen erscheinen hier."
+
+#: templates/home/v6
+msgid "Your personal hub"
+msgstr "Ihr persönlicher Bereich"
+
+#: templates/home/v6
+msgid "Your private work, shared only with people you choose."
+msgstr "Ihre private Arbeit, nur mit Personen geteilt, die Sie auswählen."
+
+# UI-01 App Shell V8 (templates/shell/)
+msgid "Open navigation"
+msgstr "Navigation öffnen"
+
+msgid "Close navigation"
+msgstr "Navigation schließen"
+
+msgid "Search or jump to…"
+msgstr "Suchen oder springen zu …"
+
+msgid "Light theme"
+msgstr "Helles Design"
+
+msgid "System theme"
+msgstr "Systemdesign"
+
+msgid "My area"
+msgstr "Mein Bereich"
+
+msgid "Navigation"
+msgstr "Navigation"
+
+msgid "AI assistant"
+msgstr "KI-Assistent"
+
+msgid "AI"
+msgstr "KI"
+
+msgid "Command palette"
+msgstr "Befehlspalette"
+
+msgid "Type a page name…"
+msgstr "Seitennamen eingeben …"
+
+msgid "Search pages"
+msgstr "Seiten durchsuchen"
+
+msgid "Pages"
+msgstr "Seiten"
+
+msgid "No matching page."
+msgstr "Keine passende Seite."
+
+msgid "App shell preview"
+msgstr "Vorschau des App-Rahmens"
+
+msgid "Internal preview of the new application frame. Existing pages are unchanged."
+msgstr "Interne Vorschau des neuen Anwendungsrahmens. Bestehende Seiten bleiben unverändert."
+
+msgid "Sidebar on large screens, drawer on small screens."
+msgstr "Seitenleiste auf großen Bildschirmen, Schublade auf kleinen."
+
+msgid "Open with the keyboard shortcut and move with the arrow keys."
+msgstr "Mit dem Tastenkürzel öffnen und mit den Pfeiltasten bewegen."
+
+msgid "Uses the existing theme preference without flicker."
+msgstr "Nutzt die bestehende Design-Einstellung ohne Flackern."
+
+msgid "AI chat is a separate page. It drafts answers from cited public sources; you check the quotes."
+msgstr "Der KI-Chat ist eine eigene Seite. Er entwirft Antworten anhand zitierter öffentlicher Quellen; Sie prüfen die Zitate."
+
+msgid "Books, articles and other library items."
+msgstr "Bücher, Artikel und weitere Bibliotheksinhalte."
+
+msgid "Search VORNEQ, open your work and move between applications from one place."
+msgstr "Durchsuchen Sie VORNEQ, öffnen Sie Ihre Arbeit und wechseln Sie zentral zwischen Anwendungen."
+
+msgid "Search finds records already in VORNEQ and links to them. It never writes an answer."
+msgstr "Die Suche findet vorhandene Einträge in VORNEQ und verlinkt sie. Sie verfasst keine Antwort."
+
+msgid "Search or AI chat?"
+msgstr "Suche oder KI-Chat?"
+
+msgid "Continue your discovery journey."
+msgstr "Setzen Sie Ihre Entdeckungsreise fort."
+
+msgid "Sign in to access your workspace, saved context, documents, notes, and identity-linked activity."
+msgstr "Melden Sie sich an, um auf Ihren Arbeitsbereich, gespeicherten Kontext, Dokumente, Notizen und identitätsbezogene Aktivitäten zuzugreifen."
+
+msgid "Secure sign-in"
+msgstr "Sichere Anmeldung"
+
+msgid "Your credentials are used only to authenticate your VORNEQ account."
+msgstr "Ihre Zugangsdaten dienen ausschließlich der Anmeldung bei Ihrem VORNEQ-Konto."
+
+msgid "Use your email address or username and password."
+msgstr "Verwenden Sie Ihre E-Mail-Adresse oder Ihren Benutzernamen und Ihr Passwort."
+
+msgid "We couldn't sign you in"
+msgstr "Die Anmeldung ist fehlgeschlagen"
+
+msgid "New to VORNEQ?"
+msgstr "Neu bei VORNEQ?"
+
+msgid "Verify your email address to access your personal workspace."
+msgstr "Bestätigen Sie Ihre E-Mail-Adresse, um auf Ihren persönlichen Arbeitsbereich zuzugreifen."
+
+msgid "Grid"
+msgstr "Raster"
+
+msgid "List"
+msgstr "Liste"
+
+msgid "New Document"
+msgstr "Neues Dokument"
+
+msgid "Edit Document"
+msgstr "Dokument bearbeiten"
+
+msgid "Create, organize, and collaborate on your private documents."
+msgstr "Erstellen, organisieren und gemeinsam bearbeiten Sie Ihre privaten Dokumente."
+
+msgid "No documents yet."
+msgstr "Noch keine Dokumente."
+
+msgid "Search documents"
+msgstr "Dokumente suchen"
+
+msgid "Back to Documents"
+msgstr "Zurück zu Dokumenten"
+
+msgid "Collaboration"
+msgstr "Zusammenarbeit"
+
+msgid "Share access"
+msgstr "Zugriff teilen"
+
+msgid "Revoke access"
+msgstr "Zugriff widerrufen"
+
+msgid "No collaborators yet."
+msgstr "Noch keine Mitwirkenden."
+
+msgid "Share"
+msgstr "Teilen"
+
+msgid "Revoke"
+msgstr "Widerrufen"
+
+msgid "Editor"
+msgstr "Bearbeiter"
+
+msgid "Viewer"
+msgstr "Betrachter"
+
+msgid "User not found."
+msgstr "Benutzer nicht gefunden."
+
+msgid "Search notes"
+msgstr "Notizen suchen"
+
+msgid "No matching notes."
+msgstr "Keine passenden Notizen."
+
+
+msgid "Email status"
+msgstr "E-Mail-Status"
+
+
+msgid "Sending verification email..."
+msgstr "Bestätigungs-E-Mail wird gesendet..."
+
+
+msgid "Unable to send the verification email. Please try again later."
+msgstr "Die Bestätigungs-E-Mail konnte nicht gesendet werden. Bitte versuchen Sie es später erneut."
+
+
+msgid "No new verification email was sent. Check the selected address or try again later."
+msgstr "Es wurde keine neue Bestätigungs-E-Mail gesendet. Prüfen Sie die ausgewählte Adresse oder versuchen Sie es später erneut."
+
+
+msgid "Choose an email address before sending verification."
+msgstr "Wählen Sie vor dem Senden eine E-Mail-Adresse aus."
+
+#: templates/home/v10
+msgid "Search, discover, create and continue your work in one workspace."
+msgstr "Suchen, entdecken, erstellen und weiterarbeiten – in einem gemeinsamen Arbeitsbereich."
+
+#: templates/home/v10
+msgid "Continue your work"
+msgstr "Weiterarbeiten"
+
+#: templates/home/v10
+msgid "All documents"
+msgstr "Alle Dokumente"
+
+#: templates/home/v10
+msgid "All notes"
+msgstr "Alle Notizen"
+
+#: templates/home/v10
+msgid "Sign in to see your recent documents and notes."
+msgstr "Melden Sie sich an, um Ihre letzten Dokumente und Notizen zu sehen."
+
+#: templates/home/v10
+msgid "Intelligence"
+msgstr "Intelligenz"
+
+#: templates/home/v10
+msgid "Creation"
+msgstr "Kreativität"
+
+#: templates/home/v10
+msgid "Workspace and marketplace"
+msgstr "Arbeitsbereich und Marktplatz"
+
+#: templates/home/v10/_music_foundation.html
+msgid "Creative workspace"
+msgstr "Kreativer Arbeitsbereich"
+
+#: templates/home/v10/_music_foundation.html
+msgid "Engine foundation"
+msgstr "Technische Grundlage"
+
+#: templates/home/v10/_music_foundation.html
+msgid "A precise foundation for digital composition."
+msgstr "Eine präzise Grundlage für digitale Komposition."
+
+#: templates/home/v10/_music_foundation.html
+msgid "Illustrative score preview"
+msgstr "Schematische Partiturvorschau"
+
+#: templates/home/v10/_music_foundation.html
+msgid "Exact musical timing"
+msgstr "Exakte musikalische Zeitwerte"
+
+#: templates/home/v10/_music_foundation.html
+msgid "Microtonal pitch"
+msgstr "Mikrotonale Tonhöhen"
+
+#: templates/home/v10/_music_foundation.html
+msgid "Score and MIDI contracts"
+msgstr "Partitur- und MIDI-Verträge"
+
+#: templates/home/v10/_music_foundation.html
+msgid "Arrangement and versioning"
+msgstr "Arrangement und Versionierung"
+
+#: templates/home/v10/_music_foundation.html
+msgid "Core engine integrated. Interactive music studio, playback and file intake are not available."
+msgstr "Kernmodul integriert. Interaktives Musikstudio, Wiedergabe und Dateiimport sind nicht verfügbar."
+
+#: templates/home/v10/_hero.html templates/home/v10/_apps.html
+msgid "Research. Discover. Create."
+msgstr "Recherchieren. Entdecken. Erschaffen."
+
+#: templates/home/v10/_hero.html templates/home/v10/_apps.html
+msgid "One intelligent workspace for knowledge, creativity and your work."
+msgstr "Ein intelligenter Arbeitsbereich für Wissen, Kreativität und Ihre Arbeit."
+
+#: templates/home/v10/_hero.html templates/home/v10/_apps.html
+msgid "Conversation history"
+msgstr "Gesprächsverlauf"
+
+#: templates/home/v10/_hero.html templates/home/v10/_apps.html
+msgid "Restricted"
+msgstr "Eingeschränkt"
+
+#: templates/home/v10/_music_foundation.html
+msgid "Private music projects, immutable score versions and export contracts"
+msgstr "Private Musikprojekte, unveränderliche Partiturversionen und Exportverträge"
+
+#: templates/home/v10/_music_foundation.html
+msgid "MIDI, MusicXML and native score export are service foundations, not interactive tools."
+msgstr "MIDI-, MusicXML- und native Partiturexporte sind Dienstgrundlagen, keine interaktiven Werkzeuge."
+
+msgid "Search retrieves existing records; it does not generate an AI answer."
+msgstr "Die Suche findet vorhandene Einträge; sie erzeugt keine KI-Antwort."

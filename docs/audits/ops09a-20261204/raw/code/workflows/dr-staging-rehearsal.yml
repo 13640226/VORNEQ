@@ -1,0 +1,62 @@
+name: DR Staging Rehearsal
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_restore:
+        description: 'Type "yes" to confirm restoring staging backup into the isolated DR target'
+        required: true
+        default: 'no'
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dr-staging-rehearsal
+  cancel-in-progress: false
+
+jobs:
+  rehearse:
+    if: ${{ false }} # C02 hard stop: no database execution
+    runs-on: ubuntu-latest
+    # C02-INVENTORY-01: bewusst "production" - die Probe liest die Produktionsquelle
+    # (PRODUCTION_SOURCE_DATABASE_URL) und DR_RESTORE_DATABASE_URL, die nur dort liegen.
+    environment: production
+    timeout-minutes: 60
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install PostgreSQL 18 client
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo install -d /usr/share/postgresql-common/pgdg
+          curl -fsSL https://www.postgresql.org/media/keys/ACCC4CF8.asc \
+            | sudo gpg --batch --yes --dearmor -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.gpg
+          . /etc/os-release
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.gpg] https://apt.postgresql.org/pub/repos/apt ${VERSION_CODENAME}-pgdg main" \
+            | sudo tee /etc/apt/sources.list.d/pgdg.list >/dev/null
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client-18
+          pg_dump --version
+          pg_restore --version
+
+      - name: Guard against unintended production target
+        env:
+          TARGET_DATABASE_URL: ${{ secrets.DR_RESTORE_DATABASE_URL }}
+          PRODUCTION_DATABASE_URL: ${{ secrets.PRODUCTION_SOURCE_DATABASE_URL }}
+          CONFIRM: ${{ inputs.confirm_restore }}
+          ALLOW_PRODUCTION_TARGET: 'false'
+        run: python3 scripts/db_target_guard.py guard --target-env TARGET_DATABASE_URL --production-env PRODUCTION_DATABASE_URL
+
+      - name: Run staging DR rehearsal
+        env:
+          STAGING_DATABASE_URL: ${{ secrets.STAGING_DATABASE_URL }}
+          DR_RESTORE_DATABASE_URL: ${{ secrets.DR_RESTORE_DATABASE_URL }}
+          CONFIRM_RESTORE: ${{ inputs.confirm_restore }}
+        run: |
+          export PATH="/usr/lib/postgresql/18/bin:$PATH"
+          python scripts/dr_staging_rehearsal.py

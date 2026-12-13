@@ -1,0 +1,6 @@
+{% extends "email/base.txt" %}{% load vq_email %}
+{% block heading %}{% vq_mail "signup.title" %}{% endblock %}
+{% block intro %}{% vq_mail "signup.intro" %}{% endblock %}
+{% block action %}{% vq_mail "confirm.button" %}:
+{{ activate_url }}{% endblock %}
+{% block note %}{% vq_mail "confirm.ignore" %}{% endblock %}

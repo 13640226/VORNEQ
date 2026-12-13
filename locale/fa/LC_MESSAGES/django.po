@@ -2138,3 +2138,622 @@ msgstr "زمینهٔ فضای کاری"
 
 msgid "Workspace status"
 msgstr "وضعیت فضای کاری"
+
+# Marketplace UI V2
+
+msgid "A moderator reviews it"
+msgstr "یک ناظر آن را بررسی می‌کند"
+
+msgid "After approval it can be published"
+msgstr "پس از تأیید، امکان انتشار آن فراهم می‌شود"
+
+msgid "All products"
+msgstr "همهٔ محصولات"
+
+msgid "Apply"
+msgstr "اعمال"
+
+
+msgid "Breadcrumb"
+msgstr "مسیر صفحه"
+
+
+
+msgid "Create your product with a description and file"
+msgstr "محصول خود را با توضیحات و فایل ایجاد کنید"
+
+msgid "Digital file delivered only to entitled accounts"
+msgstr "فایل دیجیتال فقط به حساب‌های دارای مجوز تحویل داده می‌شود"
+
+msgid "Download digital file"
+msgstr "دریافت فایل دیجیتال"
+
+msgid "Editing an approved product sends it back to review before it can be published again."
+msgstr "ویرایش محصول تأییدشده، آن را پیش از انتشار دوباره به صف بررسی برمی‌گرداند."
+
+msgid "Every product is reviewed by a moderator before it is published."
+msgstr "هر محصول پیش از انتشار توسط یک ناظر بررسی می‌شود."
+
+
+msgid "Free first"
+msgstr "ابتدا رایگان‌ها"
+
+
+
+msgid "Latest moderation decision"
+msgstr "آخرین تصمیم نظارت"
+
+
+msgid "Newest"
+msgstr "جدیدترین"
+
+
+msgid "No products have been published yet."
+msgstr "هنوز محصولی منتشر نشده است."
+
+msgid "No products match your search"
+msgstr "محصولی با جست‌وجوی شما مطابقت ندارد"
+
+
+msgid "Not published yet"
+msgstr "هنوز منتشر نشده"
+
+
+msgid "Paid product"
+msgstr "محصول پولی"
+
+
+
+msgid "Price and availability"
+msgstr "قیمت و دسترس‌پذیری"
+
+msgid "Product status overview"
+msgstr "نمای کلی وضعیت محصولات"
+
+
+
+msgid "Purchasing is not available yet."
+msgstr "امکان خرید هنوز فراهم نیست."
+
+msgid "Reviewed by a moderator before publication"
+msgstr "پیش از انتشار توسط ناظر بررسی شده است"
+
+msgid "Sign in to check your access"
+msgstr "برای بررسی دسترسی وارد شوید"
+
+msgid "Sign in to submit a product"
+msgstr "برای ثبت محصول وارد شوید"
+
+msgid "Sort by"
+msgstr "مرتب‌سازی بر اساس"
+
+msgid "Submit a new product"
+msgstr "ثبت محصول جدید"
+
+msgid "The marketplace is open for its first creators. Submitted products are reviewed before they become publicly available."
+msgstr "بازار برای نخستین سازندگان باز است. محصولات ثبت‌شده پیش از نمایش عمومی بررسی می‌شوند."
+
+msgid "Title A–Z"
+msgstr "عنوان (الفبایی)"
+
+
+
+msgid "Waiting for a moderator."
+msgstr "در انتظار بررسی ناظر."
+
+msgid "Trust Infrastructure"
+msgstr "زیرساخت اعتماد"
+
+msgid "Explore a connected digital platform for knowledge, research and creation."
+msgstr "پلتفرمی دیجیتال و به‌هم‌پیوسته برای دانش، پژوهش و آفرینش را کاوش کنید."
+
+msgid "Discover Applications"
+msgstr "آشنایی با اپلیکیشن‌ها"
+
+msgid "About VORNEQ"
+msgstr "درباره VORNEQ"
+
+msgid "Application Explorer"
+msgstr "کاوش اپلیکیشن‌ها"
+
+msgid "Explore public destinations and your private workspace when signed in."
+msgstr "بخش‌های عمومی و در صورت ورود، فضای کاری خصوصی خود را کاوش کنید."
+
+msgid "AI Studio"
+msgstr "استودیوی هوش مصنوعی"
+
+msgid "AI features require separate authorization. This page does not start paid operations."
+msgstr "قابلیت‌های هوش مصنوعی به مجوز جداگانه نیاز دارند. این صفحه عملیات پولی را آغاز نمی‌کند."
+
+msgid "Availability not confirmed"
+msgstr "دسترسی تأیید نشده"
+
+msgid "Image Studio"
+msgstr "استودیوی تصویر"
+
+msgid "Voice Lab"
+msgstr "آزمایشگاه صدا"
+
+msgid "Check the application for current access and availability."
+msgstr "برای وضعیت دسترسی و قابلیت، خود اپلیکیشن را بررسی کنید."
+
+msgid "Trust Center"
+msgstr "مرکز اعتماد"
+
+msgid "Inspect sources and context. A citation is not a guarantee of truth."
+msgstr "منابع و زمینه را بررسی کنید. استناد تضمین درستی نیست."
+
+msgid "Platform Philosophy"
+msgstr "فلسفه پلتفرم"
+
+msgid "Our direction emphasizes user control, scoped authorization and inspectable evidence. Philosophy V4.1 remains a proposal, not a claim of completed features."
+msgstr "مسیر پیشنهادی ما بر کنترل کاربر، مجوز محدود و شواهد قابل بررسی تأکید دارد. فلسفه V4.1 هنوز پیشنهاد است، نه ادعای تکمیل قابلیت‌ها."
+
+msgid "Notes access restricted"
+msgstr "دسترسی به یادداشت‌ها محدود است"
+
+msgid "Your account requires an identity binding. Contact the platform administrator."
+msgstr "حساب شما به اتصال هویت نیاز دارد. با مدیر پلتفرم تماس بگیرید."
+
+msgid "Your bound identity is inactive. Contact the platform administrator."
+msgstr "هویت متصل شما غیرفعال است. با مدیر پلتفرم تماس بگیرید."
+
+msgid "You do not have access to this note."
+msgstr "شما به این یادداشت دسترسی ندارید."
+
+#: templates/base.html
+msgid "Back"
+msgstr "بازگشت"
+
+#: templates/base.html
+msgid "Go back to the previous page"
+msgstr "بازگشت به صفحهٔ قبل"
+
+#: templates/partials/_standalone_nav.html
+msgid "Choose language"
+msgstr "انتخاب زبان"
+
+#: templates/partials/_standalone_nav.html
+msgid "Open profile"
+msgstr "باز کردن نمایه"
+
+#: templates/partials/_standalone_nav.html
+msgid "Language"
+msgstr "زبان"
+
+#: templates/home/_rail.html
+msgid "Destinations"
+msgstr "مقصدها"
+
+#: templates/home/_bottom_nav.html
+msgid "Quick navigation"
+msgstr "پیمایش سریع"
+
+#: templates/home/v6
+msgid "A citation is not a guarantee of truth."
+msgstr "ارجاع، تضمینی برای درستی نیست."
+
+#: templates/home/v6
+msgid "AI chat · limited access"
+msgstr "گفت‌وگوی هوش مصنوعی · دسترسی محدود"
+
+#: templates/home/v6
+msgid "Account menu"
+msgstr "منوی حساب"
+
+#: templates/home/v6
+msgid "Account settings"
+msgstr "تنظیمات حساب"
+
+#: templates/home/v6
+msgid "Answers from cited public sources"
+msgstr "پاسخ از منابع عمومی مستند"
+
+#: templates/home/v6
+msgid "Applications"
+msgstr "برنامه‌ها"
+
+#: templates/home/v6
+msgid "Chat"
+msgstr "گفت‌وگو"
+
+#: templates/home/v6
+msgid "Controlled testing"
+msgstr "آزمایش کنترل‌شده"
+
+#: templates/home/v6
+msgid "Create"
+msgstr "ساختن"
+
+#: templates/home/v6
+msgid "Create and manage images"
+msgstr "ساخت و مدیریت تصویر"
+
+#: templates/home/v6
+msgid "Create image"
+msgstr "ساخت تصویر"
+
+#: templates/home/v6
+msgid "Ctrl + Enter to search"
+msgstr "Ctrl + Enter برای جست‌وجو"
+
+#: templates/home/v6
+msgid "Dark theme"
+msgstr "پوستهٔ تیره"
+
+#: templates/home/v6
+msgid "Get started"
+msgstr "شروع کنید"
+
+#: templates/home/v6
+msgid "Knowledge, media and products"
+msgstr "دانش، رسانه و محصولات"
+
+#: templates/home/v6
+msgid "Main navigation"
+msgstr "پیمایش اصلی"
+
+#: templates/home/v6
+msgid "More"
+msgstr "بیشتر"
+
+#: templates/home/v6
+msgid "New chat"
+msgstr "گفت‌وگوی تازه"
+
+#: templates/home/v6
+msgid "Not available yet"
+msgstr "هنوز در دسترس نیست"
+
+#: templates/home/v6
+msgid "Nothing here yet"
+msgstr "هنوز چیزی اینجا نیست"
+
+#: templates/home/v6
+msgid "Profile"
+msgstr "نمایه"
+
+#: templates/home/v6
+msgid "Recent work"
+msgstr "کارهای اخیر"
+
+#: templates/home/v6
+msgid "Search documents, products, sources or a topic…"
+msgstr "جست‌وجوی سند، محصول، منبع یا موضوع…"
+
+#: templates/home/v6
+msgid "Settings"
+msgstr "تنظیمات"
+
+#: templates/home/v6
+msgid "Spoken conversations"
+msgstr "گفت‌وگوی صوتی"
+
+#: templates/home/v6
+msgid "This box searches VORNEQ. AI chat opens separately; its answers are drafts, not verified facts."
+msgstr "این کادر در VORNEQ جست‌وجو می‌کند. گفت‌وگوی هوش مصنوعی جداگانه باز می‌شود؛ پاسخ‌های آن پیش‌نویس‌اند، نه واقعیت‌های راستی‌آزمایی‌شده."
+
+#: templates/home/v6
+msgid "This box searches VORNEQ. No AI answer is generated here."
+msgstr "این کادر در VORNEQ جست‌وجو می‌کند. اینجا هیچ پاسخ هوش مصنوعی تولید نمی‌شود."
+
+#: templates/home/v6
+msgid "Toggle sidebar"
+msgstr "باز و بسته کردن نوار کناری"
+
+#: templates/home/v6
+msgid "VORNEQ — Precision Digital Infrastructure"
+msgstr "VORNEQ — زیرساخت دیجیتال دقیق"
+
+#: templates/home/v6
+msgid "Voice"
+msgstr "صدا"
+
+#: templates/home/v6
+msgid "Welcome back"
+msgstr "خوش برگشتید"
+
+#: templates/home/v6
+msgid "What will you create today?"
+msgstr "امروز چه چیزی می‌خواهید بسازید؟"
+
+#: templates/home/v6
+msgid "Workspace"
+msgstr "فضای کار"
+
+#: templates/home/v6
+msgid "Workspace, documents and notes"
+msgstr "فضای کار، اسناد و یادداشت‌ها"
+
+#: templates/home/v6
+msgid "Your newest documents and notes will appear here."
+msgstr "تازه‌ترین اسناد و یادداشت‌های شما اینجا نمایش داده می‌شوند."
+
+#: templates/home/v6
+msgid "Your personal hub"
+msgstr "مرکز شخصی شما"
+
+#: templates/home/v6
+msgid "Your private work, shared only with people you choose."
+msgstr "کار خصوصی شما، فقط با افرادی که انتخاب می‌کنید."
+
+# UI-01 App Shell V8 (templates/shell/)
+msgid "Open navigation"
+msgstr "باز کردن پیمایش"
+
+msgid "Close navigation"
+msgstr "بستن پیمایش"
+
+msgid "Search or jump to…"
+msgstr "جست‌وجو یا رفتن به…"
+
+msgid "Theme"
+msgstr "پوسته"
+
+msgid "Light theme"
+msgstr "پوستهٔ روشن"
+
+msgid "System theme"
+msgstr "پوستهٔ سیستم"
+
+msgid "My area"
+msgstr "فضای من"
+
+msgid "Navigation"
+msgstr "پیمایش"
+
+msgid "AI assistant"
+msgstr "دستیار هوش مصنوعی"
+
+msgid "AI"
+msgstr "هوش مصنوعی"
+
+msgid "Command palette"
+msgstr "پالت فرمان"
+
+msgid "Type a page name…"
+msgstr "نام صفحه را بنویسید…"
+
+msgid "Search pages"
+msgstr "جست‌وجوی صفحه‌ها"
+
+msgid "Pages"
+msgstr "صفحه‌ها"
+
+msgid "No matching page."
+msgstr "صفحه‌ای پیدا نشد."
+
+msgid "App shell preview"
+msgstr "پیش‌نمایش قاب برنامه"
+
+msgid "Internal preview of the new application frame. Existing pages are unchanged."
+msgstr "پیش‌نمایش داخلی قاب جدید برنامه. صفحه‌های فعلی تغییری نکرده‌اند."
+
+msgid "Sidebar on large screens, drawer on small screens."
+msgstr "نوار کناری در صفحه‌های بزرگ، کشو در صفحه‌های کوچک."
+
+msgid "Open with the keyboard shortcut and move with the arrow keys."
+msgstr "با میان‌بُر صفحه‌کلید باز کنید و با کلیدهای جهت حرکت کنید."
+
+msgid "Uses the existing theme preference without flicker."
+msgstr "از تنظیم پوسته فعلی بدون پرش استفاده می‌کند."
+
+msgid "AI chat is a separate page. It drafts answers from cited public sources; you check the quotes."
+msgstr "گفت‌وگوی هوش مصنوعی صفحه‌ای جداگانه است. پاسخ‌های اولیه را بر پایه منابع عمومیِ مورد استناد تهیه می‌کند؛ بررسی نقل‌قول‌ها بر عهده شماست."
+
+msgid "Books, articles and other library items."
+msgstr "کتاب‌ها، مقاله‌ها و سایر منابع کتابخانه."
+
+msgid "Search VORNEQ, open your work and move between applications from one place."
+msgstr "در VORNEQ جست‌وجو کنید، کارهای خود را باز کنید و از یک محیط میان برنامه‌ها جابه‌جا شوید."
+
+msgid "Search finds records already in VORNEQ and links to them. It never writes an answer."
+msgstr "جست‌وجو اطلاعات موجود در VORNEQ را پیدا می‌کند و به آن‌ها پیوند می‌دهد. هیچ پاسخی تولید نمی‌کند."
+
+msgid "Search or AI chat?"
+msgstr "جست‌وجو یا گفت‌وگوی هوش مصنوعی؟"
+
+msgid "Continue your discovery journey."
+msgstr "مسیر کشف خود را ادامه دهید."
+
+msgid "Sign in to access your workspace, saved context, documents, notes, and identity-linked activity."
+msgstr "برای دسترسی به فضای کاری، زمینه‌های ذخیره‌شده، اسناد، یادداشت‌ها و فعالیت‌های مرتبط با هویت خود وارد شوید."
+
+msgid "Secure sign-in"
+msgstr "ورود امن"
+
+msgid "Your credentials are used only to authenticate your VORNEQ account."
+msgstr "اطلاعات ورود شما فقط برای احراز هویت حساب VORNEQ استفاده می‌شود."
+
+msgid "Use your email address or username and password."
+msgstr "از نشانی ایمیل یا نام کاربری و رمز عبور خود استفاده کنید."
+
+msgid "We couldn't sign you in"
+msgstr "ورود شما موفق نبود"
+
+msgid "New to VORNEQ?"
+msgstr "تازه با VORNEQ آشنا شده‌اید؟"
+
+msgid "Verify your email address to access your personal workspace."
+msgstr "برای دسترسی به فضای کاری شخصی، نشانی ایمیل خود را تأیید کنید."
+
+msgid "Grid"
+msgstr "شبکه‌ای"
+
+msgid "List"
+msgstr "فهرست"
+
+msgid "New Document"
+msgstr "سند جدید"
+
+msgid "Edit Document"
+msgstr "ویرایش سند"
+
+msgid "Create, organize, and collaborate on your private documents."
+msgstr "اسناد خصوصی خود را ایجاد و سازماندهی کنید و به اشتراک بگذارید."
+
+msgid "No documents yet."
+msgstr "هنوز سندی وجود ندارد."
+
+msgid "Search documents"
+msgstr "جستجوی اسناد"
+
+msgid "Back to Documents"
+msgstr "بازگشت به اسناد"
+
+msgid "Collaboration"
+msgstr "همکاری"
+
+msgid "Share access"
+msgstr "اشتراک دسترسی"
+
+msgid "Revoke access"
+msgstr "لغو دسترسی"
+
+msgid "No collaborators yet."
+msgstr "هنوز همکاری وجود ندارد."
+
+msgid "Share"
+msgstr "اشتراک‌گذاری"
+
+msgid "Revoke"
+msgstr "لغو"
+
+msgid "Comma-separated tags"
+msgstr "برچسب‌ها با ویرگول جدا شوند"
+
+msgid "Username"
+msgstr "نام کاربری"
+
+msgid "Role"
+msgstr "نقش"
+
+msgid "Editor"
+msgstr "ویرایشگر"
+
+msgid "Viewer"
+msgstr "بیننده"
+
+msgid "User not found."
+msgstr "کاربر یافت نشد."
+
+msgid "Search notes"
+msgstr "جستجوی یادداشت‌ها"
+
+msgid "No matching notes."
+msgstr "یادداشت مناسبی یافت نشد."
+
+
+msgid "Email status"
+msgstr "وضعیت ایمیل"
+
+
+msgid "Sending verification email..."
+msgstr "در حال ارسال ایمیل تأیید..."
+
+
+msgid "Unable to send the verification email. Please try again later."
+msgstr "ارسال ایمیل تأیید موفق نبود. لطفاً بعداً دوباره تلاش کنید."
+
+
+msgid "No new verification email was sent. Check the selected address or try again later."
+msgstr "ایمیل تأیید جدیدی ارسال نشد. نشانی انتخاب‌شده را بررسی کنید یا بعداً تلاش کنید."
+
+
+msgid "Choose an email address before sending verification."
+msgstr "پیش از ارسال تأییدیه، یک نشانی ایمیل انتخاب کنید."
+
+#: templates/home/v10
+msgid "Search, discover, create and continue your work in one workspace."
+msgstr "جست‌وجو کنید، کشف کنید، بیافرینید و کارهایتان را در یک فضای کاری یکپارچه ادامه دهید."
+
+#: templates/home/v10
+msgid "Continue your work"
+msgstr "ادامهٔ کارها"
+
+#: templates/home/v10
+msgid "All documents"
+msgstr "همهٔ اسناد"
+
+#: templates/home/v10
+msgid "All notes"
+msgstr "همهٔ یادداشت‌ها"
+
+#: templates/home/v10
+msgid "Sign in to see your recent documents and notes."
+msgstr "برای دیدن اسناد و یادداشت‌های اخیرتان وارد شوید."
+
+#: templates/home/v10
+msgid "Intelligence"
+msgstr "هوش"
+
+#: templates/home/v10
+msgid "Creation"
+msgstr "آفرینش"
+
+#: templates/home/v10
+msgid "Workspace and marketplace"
+msgstr "فضای کار و بازارچه"
+
+#: templates/home/v10/_music_foundation.html
+msgid "Creative workspace"
+msgstr "فضای کار خلاقانه"
+
+#: templates/home/v10/_music_foundation.html
+msgid "Engine foundation"
+msgstr "زیرساخت موتور"
+
+#: templates/home/v10/_music_foundation.html
+msgid "A precise foundation for digital composition."
+msgstr "زیرساختی دقیق برای آهنگ‌سازی دیجیتال."
+
+#: templates/home/v10/_music_foundation.html
+msgid "Illustrative score preview"
+msgstr "نمای شماتیک نت‌های موسیقی"
+
+#: templates/home/v10/_music_foundation.html
+msgid "Exact musical timing"
+msgstr "زمان‌بندی دقیق موسیقی"
+
+#: templates/home/v10/_music_foundation.html
+msgid "Microtonal pitch"
+msgstr "زیر و بمی میکروتونال"
+
+#: templates/home/v10/_music_foundation.html
+msgid "Score and MIDI contracts"
+msgstr "قراردادهای پارتیتور و MIDI"
+
+#: templates/home/v10/_music_foundation.html
+msgid "Arrangement and versioning"
+msgstr "تنظیم و نسخه‌بندی"
+
+#: templates/home/v10/_music_foundation.html
+msgid "Core engine integrated. Interactive music studio, playback and file intake are not available."
+msgstr "موتور پایه یکپارچه شده است. استودیوی تعاملی موسیقی، پخش صدا و ورود فایل هنوز در دسترس نیست."
+
+#: templates/home/v10/_hero.html templates/home/v10/_apps.html
+msgid "Research. Discover. Create."
+msgstr "پژوهش. کشف. خلق."
+
+#: templates/home/v10/_hero.html templates/home/v10/_apps.html
+msgid "One intelligent workspace for knowledge, creativity and your work."
+msgstr "یک فضای کار هوشمند برای دانش، خلاقیت و فعالیت‌های شما."
+
+#: templates/home/v10/_hero.html templates/home/v10/_apps.html
+msgid "Conversation history"
+msgstr "تاریخچه گفت‌وگو"
+
+#: templates/home/v10/_hero.html templates/home/v10/_apps.html
+msgid "Restricted"
+msgstr "محدود"
+
+#: templates/home/v10/_music_foundation.html
+msgid "Private music projects, immutable score versions and export contracts"
+msgstr "پروژه‌های خصوصی موسیقی، نسخه‌های تغییرناپذیر پارتیتور و قراردادهای خروجی"
+
+#: templates/home/v10/_music_foundation.html
+msgid "MIDI, MusicXML and native score export are service foundations, not interactive tools."
+msgstr "خروجی MIDI، MusicXML و پارتیتور بومی زیرساخت سرویس هستند، نه ابزار تعاملی."
+
+msgid "Search retrieves existing records; it does not generate an AI answer."
+msgstr "جست‌وجو رکوردهای موجود را پیدا می‌کند؛ پاسخ هوش مصنوعی تولید نمی‌کند."

@@ -5,6 +5,8 @@ import time
 import uuid
 from unittest.mock import patch
 
+from apps.ai_core.tests.ledger_fakes import start_fake_ledger
+
 from django.contrib.auth import get_user_model
 from django.core.cache import cache
 from django.db import DatabaseError, connection, connections
@@ -54,9 +56,8 @@ class RecoveryEndpointTests(TestCase):
         quota = patch("apps.ai_core.views_global.reserve_global_request")
         quota.start()
         self.addCleanup(quota.stop)
-        ledger = patch("apps.ai_core.views_global.ledger_enabled", return_value=False)
-        ledger.start()
-        self.addCleanup(ledger.stop)
+        # V4-01: hosted chat is always ledger-bound; simulate the shared ledger.
+        self.ledger_reserve, self.ledger_settle = start_fake_ledger(self)
         retriever = patch("apps.ai_core.views_global.default_retriever",
                           return_value=FakeRetriever(evidence("en")))
         retriever.start()
@@ -97,6 +98,16 @@ class RecoveryEndpointTests(TestCase):
         self.assertEqual(first.status_code, 200)
         self.assertEqual(second.status_code, 200)
         self.assertEqual(second.json(), first.json())
+        self.generator.assert_called_once()
+
+    def test_v4_duplicate_request_reserves_ledger_exactly_once(self):
+        """TEST-09: the same request ID never creates a second reservation or charge."""
+        first = self.post()
+        second = self.post()
+        self.assertEqual((first.status_code, second.status_code), (200, 200))
+        self.assertEqual(second.json(), first.json())
+        self.ledger_reserve.assert_called_once()
+        self.ledger_settle.assert_called_once()
         self.generator.assert_called_once()
 
     def test_same_id_different_question_is_conflict(self):
@@ -184,6 +195,25 @@ class RecoveryEndpointTests(TestCase):
         second = self.post(question="?!")
         self.assertEqual(second.status_code, 422)
         self.generator.assert_not_called()
+
+    def test_rejected_quote_is_recovered_without_second_provider_call(self):
+        def forged(self_, *, question, language, sources):
+            result = good_output(sources, language)
+            result["citations"][0]["evidence_quote"] = "PRIVATE_FAKED_QUOTE_SENTINEL"
+            return result
+        self.generator.side_effect = forged
+        with self.assertLogs("apps.ai_core.views_global", level="WARNING") as log:
+            first = self.post()
+        self.assertEqual(first.status_code, 422)
+        self.assertEqual(first.json(), {"error": "INSUFFICIENT_EVIDENCE",
+                                        "reason_code": "citation_quote_mismatch"})
+        self.assertNotIn("PRIVATE_FAKED_QUOTE_SENTINEL", " ".join(log.output))
+        state = self.get_status().json()
+        self.assertEqual(state["status"], "failed")
+        self.assertEqual(state["http_status"], 422)
+        self.assertEqual(state["response"], first.json())
+        self.assertEqual(self.post().json(), first.json())
+        self.generator.assert_called_once()
 
     def test_cache_claim_failure_fails_closed(self):
         with patch.object(recovery.cache, "add", side_effect=ConnectionError("offline")):

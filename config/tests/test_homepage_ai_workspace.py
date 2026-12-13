@@ -6,7 +6,7 @@ from django.conf import settings
 from django.templatetags.static import static
 from django.test import TestCase
 from django.urls import reverse
-from django.utils.translation import override
+from django.utils.translation import gettext, override
 
 
 class HomepageAIWorkspaceTests(TestCase):
@@ -15,10 +15,10 @@ class HomepageAIWorkspaceTests(TestCase):
             return self.client.get(reverse("home"))
 
     def test_renders_all_languages(self):
-        titles = {
-            "en": "What do you need today?",
-            "de": "Was brauchen Sie heute?",
-            "fa": "امروز به چه چیزی نیاز دارید؟",
+        titles = {  # V6-02: owner-specified product titles
+            "en": "Research. Discover. Create.",
+            "de": "Recherchieren. Entdecken. Erschaffen.",
+            "fa": "پژوهش. کشف. خلق.",
         }
         for language, title in titles.items():
             with self.subTest(language=language):
@@ -42,20 +42,36 @@ class HomepageAIWorkspaceTests(TestCase):
 
     def test_progressive_enhancement_and_accessibility(self):
         html = self.get_home().content.decode("utf-8")
-        self.assertIn('id="vq-ai-question"', html)
-        self.assertIn('for="vq-ai-question"', html)
-        self.assertIn('aria-describedby="vq-ai-search-limitation"', html)
+        self.assertIn('id="vq-ix-question"', html)
+        self.assertIn('for="vq-ix-question"', html)
+        self.assertIn('aria-describedby="vq-ix-search-limitation"', html)
         self.assertIn('aria-label="Search across VORNEQ"', html)
         self.assertIn("data-vq-example", html)
-        self.assertIn(static("css/homepage-ai-cloud-v2.css"), html)
+        # V6-02: the homepage stylesheet is now design system + workspace layout.
+        self.assertIn(static("css/shell.css"), html)
+        self.assertIn(static("css/index-workspace-v10.css"), html)
+        self.assertNotIn("homepage-ai-cloud-v2.css", html)
         self.assertIn(static("js/homepage-ai-workspace-v1.js"), html)
         self.assertEqual(html.count("<h1"), 1)
 
+    def test_clear_search_is_localized_and_non_submit(self):
+        for language in ("en", "de", "fa"):
+            with self.subTest(language=language), override(language):
+                label = gettext("Clear search")
+                if language != "en":
+                    self.assertNotEqual(label, "Clear search")
+                self.assertContains(
+                    self.get_home(language),
+                    '<button class="vq-ix10-clear" type="button" data-vq-composer-clear hidden>'
+                    + label + "</button>",
+                    html=True,
+                )
+
     def test_css_js_are_local_and_non_generative(self):
         base = Path(settings.BASE_DIR)
-        css = (base / "assets/css/homepage-ai-cloud-v2.css").read_text(encoding="utf-8")
+        css = (base / "assets/css/v6-workspace.css").read_text(encoding="utf-8")  # V6-02 layout
         js = (base / "assets/js/homepage-ai-workspace-v1.js").read_text(encoding="utf-8")
-        self.assertIn("@media (max-width: 639px)", css)
+        self.assertIn("@media (max-width: 767px)", css)  # V6-02 mobile breakpoint
         self.assertIn("@media (max-width: 1023px)", css)
         self.assertIn('html[dir="rtl"]', css)
         self.assertIn("prefers-reduced-motion", css)

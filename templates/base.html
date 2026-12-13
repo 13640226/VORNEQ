@@ -22,6 +22,7 @@
 
     <link rel="stylesheet" href="{% static 'css/tokens.css' %}">
     <link rel="stylesheet" href="{% static 'css/theme-palettes.css' %}">
+    <link rel="stylesheet" href="{% static 'css/v6-tokens.css' %}">
     <link rel="stylesheet" href="{% static 'css/theme-selector.css' %}">
     <link rel="stylesheet" href="{% static 'css/base.css' %}">
     <link rel="stylesheet" href="{% static 'css/global-experience.css' %}">
@@ -32,13 +33,14 @@
     <link rel="stylesheet" href="{% static 'css/transitions.css' %}">
 
     {% block extra_head %}{% endblock %}
+    <link rel="stylesheet" href="{% static 'css/page-shell.css' %}">
 </head>
 <body class="{% block body_class %}{% endblock %}">
     <a href="#main-content" class="skip-link">
         {% trans "Skip to main content" %}
     </a>
 
-    {% include "partials/_standalone_nav.html" %}
+    {% block site_header %}{% include "partials/_standalone_nav.html" %}{% endblock %}
 
     {% if request.resolver_match.url_name != 'home' %}
     <nav class="global-back" aria-label="{% trans 'Page navigation' %}">
@@ -64,7 +66,7 @@
     {% if request.resolver_match.url_name != 'home' %}
     <footer class="site-footer" role="contentinfo">
         <div class="container site-footer__inner">
-            <span class="site-footer__brand">VORNEQ</span>
+            <span class="site-footer__brand">{% include 'partials/_brand_symbol.html' with symbol_class='site-footer__symbol' only %}<bdi dir="ltr">VORNEQ</bdi></span>
             <span class="site-footer__copy">
                 &copy; {% now "Y" %} — {% trans "Precision infrastructure for a trusted digital future." %}
             </span>

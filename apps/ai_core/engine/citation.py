@@ -17,6 +17,22 @@ class EvidenceRejected(ValueError):
     code = "insufficient_evidence"
 
 
+class GeneratedAnswerRejected(EvidenceRejected):
+    """Generated response schema/status/answer is untrusted or malformed."""
+
+
+class CitationIdentityRejected(EvidenceRejected):
+    """Generated citation source identifiers or shape cannot be trusted."""
+
+
+class CitationDigestRejected(EvidenceRejected):
+    """Generated citation digest does not match the trusted source snapshot."""
+
+
+class CitationQuoteRejected(EvidenceRejected):
+    """Generated verbatim quote is not in the trusted source excerpt."""
+
+
 def _valid_key(key):
     return isinstance(key, str) and len(key) <= 100 and any(
         key.startswith(prefix) and len(key) > len(prefix) for prefix in _ALLOWED
@@ -72,7 +88,7 @@ def authorized_context(sources):
     return result
 
 
-def validate_generated(output, *, sources, language):
+def validate_generated(output, *, sources, language, max_answer_chars=1000):
     """Reject fabricated IDs/digests/quotes or claimed independent verification.
 
     NOT an NLI/semantic-claim validator. Users must see verified=False.
@@ -80,42 +96,45 @@ def validate_generated(output, *, sources, language):
     fields = {"answer", "language", "citations", "model_status",
               "grounded_status", "verified", "error_code"}
     if not isinstance(output, dict) or set(output) != fields:
-        raise EvidenceRejected("invalid output schema")
+        raise GeneratedAnswerRejected("invalid output schema")
     if output["language"] != language or output["verified"] is not False:
-        raise EvidenceRejected("language or verification claim invalid")
+        raise GeneratedAnswerRejected("language or verification claim invalid")
     if (output["model_status"] != "generated" or
             output["grounded_status"] != "proposed" or output["error_code"] != ""):
-        raise EvidenceRejected("untrusted status claim")
+        raise GeneratedAnswerRejected("untrusted status claim")
+    from apps.ai_core.model_limits import MAX_VALIDATED_ANSWER_CHARS
+    if type(max_answer_chars) is not int or not 1 <= max_answer_chars <= MAX_VALIDATED_ANSWER_CHARS:
+        raise GeneratedAnswerRejected("invalid answer bound")
     answer = output["answer"]
-    if not isinstance(answer, str) or not 1 <= len(answer.strip()) <= 1000:
-        raise EvidenceRejected("invalid generated answer")
+    if not isinstance(answer, str) or not 1 <= len(answer.strip()) <= max_answer_chars:
+        raise GeneratedAnswerRejected("invalid generated answer")
     try:
-        answer = screen_and_redact(answer, limit=1000)
+        answer = screen_and_redact(answer, limit=max_answer_chars)
     except UnsafePrompt as exc:
-        raise EvidenceRejected("unsafe generated output") from exc
+        raise GeneratedAnswerRejected("unsafe generated output") from exc
     cites = output["citations"]
     if not isinstance(cites, list) or not 1 <= len(cites) <= min(3, len(sources)):
-        raise EvidenceRejected("missing or oversized citation list")
+        raise CitationIdentityRejected("missing or oversized citation list")
     source_map = {s["source_id"]: s for s in sources}
     used = set()
     for citation in cites:
         if not isinstance(citation, dict) or set(citation) != {
             "source_id", "evidence_digest", "evidence_quote"
         }:
-            raise EvidenceRejected("citation shape mismatch")
+            raise CitationIdentityRejected("citation shape mismatch")
         sid = citation["source_id"]
         if not isinstance(sid, str) or sid in used or sid not in source_map:
-            raise EvidenceRejected("unknown or duplicate citation")
+            raise CitationIdentityRejected("unknown or duplicate citation")
         used.add(sid)
         source = source_map[sid]
         if (citation["evidence_digest"] != source["evidence_digest"] or
                 not isinstance(citation["evidence_digest"], str) or
                 not _DIGEST.fullmatch(citation["evidence_digest"])):
-            raise EvidenceRejected("citation snapshot digest mismatch")
+            raise CitationDigestRejected("citation snapshot digest mismatch")
         quote = citation["evidence_quote"]
         if (not isinstance(quote, str) or not 8 <= len(quote) <= 300 or
                 quote not in source["excerpt"]):
-            raise EvidenceRejected("citation lacks exact source evidence")
+            raise CitationQuoteRejected("citation lacks exact source evidence")
     return {
         "mode": "grounded_draft",
         "answer": answer,
@@ -128,3 +147,10 @@ def validate_generated(output, *, sources, language):
         "grounded_status": "citation_and_quote_checked_claims_unverified",
         "error_code": "",
     }
+
+
+def validate_sectioned(output, *, passages, sources, language, question="", max_chars=2400, output_budget=None):
+    """V3 section-level validator; legacy validate_generated remains unchanged."""
+    from apps.ai_core.engine.sectioned import validate_sectioned as strict_validate
+    return strict_validate(output, passages=passages, sources=sources, language=language,
+                           question=question, max_chars=max_chars, output_budget=output_budget)

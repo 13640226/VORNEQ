@@ -1,5 +1,7 @@
 # C02 final evidence snapshot — 2026-11-16 (read-only; no release)
 
+> Historical preservation note (2026-12-13): This snapshot is reproduced from PR #630, not a fresh verification of its observations. Current main uses a separate exact-SHA conditional arm and independently authenticated one-use owner release. The legacy `PRODUCTION_WRITE_ENABLED` constant remains False but is not an authorization override. No historical release transfers to current main. The dated observations and NO-GO decision below remain historical, not operational authorization.
+
 **Scope:** Document the observed C02 evidence tied to the verified live Production source, and preserve the NO-GO decision. This is a historical snapshot, **not** a future execution authorization.
 
 | Field | Verified observation / limit |

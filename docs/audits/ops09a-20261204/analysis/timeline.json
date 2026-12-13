@@ -1,0 +1,3260 @@
+[
+ {
+  "observation_ref": "issue544_body",
+  "comment_created_utc": "2026-11-06T15:55:03Z",
+  "observed_utc": "2026-11-06T15:55Z",
+  "environment": "staging",
+  "observed_live_short": "1c0f38b87130",
+  "reported_authorized_short": "5dc8ba48451a",
+  "drift_text": "staging: live 1c0f38b87130 differs from authorized 5dc8ba48451a",
+  "deploy_watch_run": null,
+  "drift_index": 1,
+  "observed_live_full": "1c0f38b871309b1d48deaf54bf86e81796e320ac",
+  "live_commit": {
+   "full_sha": "1c0f38b871309b1d48deaf54bf86e81796e320ac",
+   "committed_utc": "2026-11-06T13:33:43Z",
+   "message_first_line": "Merge pull request #538 from 13640226/review/homepage-v3-1-local-evidence-20261106",
+   "in_main": true,
+   "compare_status": "ahead"
+  },
+  "reported_authorized_full": "5dc8ba48451ac3aa1fc65d36fb30b67982abaadf",
+  "owner_auth_for_live_env_before_observation": [],
+  "owner_auth_for_live_env_after_observation": [],
+  "owner_auth_for_live_other_env": [],
+  "latest_owner_auth_for_env_at_observation": {
+   "auth_id": "STAGING-04",
+   "sha": "5dc8ba48451ac3aa1fc65d36fb30b67982abaadf",
+   "created_utc": "2026-11-05T22:32:33Z"
+  },
+  "github_deployments_for_live_env": [],
+  "render_trigger_evidence_in_448": [
+   {
+    "comment_id": 6795577943,
+    "comment_utc": "2026-11-11T12:17:41Z",
+    "triggers": [],
+    "render_deploy_ids": [
+     "dep-dbmrauajnfac73b99qt0"
+    ],
+    "line": "Der erste danach in der geprüften Render-Reihe beobachtete abweichende Production-Stand wurde **2026-11-06 11:10:44 UTC** abgeschlossen: `397c8a1b4b79…`, Render-Deploy `dep-dbmrauajnfac73b99qt0`. Der automatische [Alarm #544](https://github.com/13640226/VORNEQ/issues/544) wurde am **2026-11-06 15:55"
+   },
+   {
+    "comment_id": 6795577943,
+    "comment_utc": "2026-11-11T12:17:41Z",
+    "triggers": [
+     "manual(production table, 24/24 per document)"
+    ],
+    "render_deploy_ids": [
+     "dep-dbmtgm5g1s2s73bsgnfg"
+    ],
+    "line": "| 03 | 2026-11-06 13:39:27 | `1c0f38b87130` | `dep-dbmtgm5g1s2s73bsgnfg` |"
+   },
+   {
+    "comment_id": 6795577943,
+    "comment_utc": "2026-11-11T12:17:41Z",
+    "triggers": [],
+    "render_deploy_ids": [
+     "dep-dbmtgm5g1s2s73bsgnfg"
+    ],
+    "line": "- **06.11. 13:39:27 UTC** — `1c0f38b871309b1d48deaf54bf86e81796e320ac`, `dep-dbmtgm5g1s2s73bsgnfg`, manuell; am selben Tag in #544 erkannt."
+   }
+  ],
+  "classification": "VERIFIED_UNAUTHORIZED_DEPLOY",
+  "classification_detail": "NO_OWNER_AUTH_FOR_ENV_AND_SHA (no matching OWNER-AUTH-DEPLOY at any time)",
+  "documented_render_triggers": [
+   "manual(production table, 24/24 per document)"
+  ],
+  "root_cause_status": "ROOT_CAUSE_UNRESOLVED",
+  "root_cause_note": "documented Render trigger(s) in #448 for this SHA: manual(production table, 24/24 per document) (prior read-only Render record, not re-verified in OPS-09A)"
+ },
+ {
+  "observation_ref": "issue544_body",
+  "comment_created_utc": "2026-11-06T15:55:03Z",
+  "observed_utc": "2026-11-06T15:55Z",
+  "environment": "production",
+  "observed_live_short": "1c0f38b87130",
+  "reported_authorized_short": "5dc8ba48451a",
+  "drift_text": "production: live 1c0f38b87130 differs from authorized 5dc8ba48451a",
+  "deploy_watch_run": null,
+  "drift_index": 2,
+  "observed_live_full": "1c0f38b871309b1d48deaf54bf86e81796e320ac",
+  "live_commit": {
+   "full_sha": "1c0f38b871309b1d48deaf54bf86e81796e320ac",
+   "committed_utc": "2026-11-06T13:33:43Z",
+   "message_first_line": "Merge pull request #538 from 13640226/review/homepage-v3-1-local-evidence-20261106",
+   "in_main": true,
+   "compare_status": "ahead"
+  },
+  "reported_authorized_full": "5dc8ba48451ac3aa1fc65d36fb30b67982abaadf",
+  "owner_auth_for_live_env_before_observation": [],
+  "owner_auth_for_live_env_after_observation": [],
+  "owner_auth_for_live_other_env": [],
+  "latest_owner_auth_for_env_at_observation": {
+   "auth_id": "PROD-04",
+   "sha": "5dc8ba48451ac3aa1fc65d36fb30b67982abaadf",
+   "created_utc": "2026-11-05T22:32:43Z"
+  },
+  "github_deployments_for_live_env": [],
+  "render_trigger_evidence_in_448": [
+   {
+    "comment_id": 6795577943,
+    "comment_utc": "2026-11-11T12:17:41Z",
+    "triggers": [],
+    "render_deploy_ids": [
+     "dep-dbmrauajnfac73b99qt0"
+    ],
+    "line": "Der erste danach in der geprüften Render-Reihe beobachtete abweichende Production-Stand wurde **2026-11-06 11:10:44 UTC** abgeschlossen: `397c8a1b4b79…`, Render-Deploy `dep-dbmrauajnfac73b99qt0`. Der automatische [Alarm #544](https://github.com/13640226/VORNEQ/issues/544) wurde am **2026-11-06 15:55"
+   },
+   {
+    "comment_id": 6795577943,
+    "comment_utc": "2026-11-11T12:17:41Z",
+    "triggers": [
+     "manual(production table, 24/24 per document)"
+    ],
+    "render_deploy_ids": [
+     "dep-dbmtgm5g1s2s73bsgnfg"
+    ],
+    "line": "| 03 | 2026-11-06 13:39:27 | `1c0f38b87130` | `dep-dbmtgm5g1s2s73bsgnfg` |"
+   },
+   {
+    "comment_id": 6795577943,
+    "comment_utc": "2026-11-11T12:17:41Z",
+    "triggers": [],
+    "render_deploy_ids": [
+     "dep-dbmtgm5g1s2s73bsgnfg"
+    ],
+    "line": "- **06.11. 13:39:27 UTC** — `1c0f38b871309b1d48deaf54bf86e81796e320ac`, `dep-dbmtgm5g1s2s73bsgnfg`, manuell; am selben Tag in #544 erkannt."
+   }
+  ],
+  "classification": "VERIFIED_UNAUTHORIZED_DEPLOY",
+  "classification_detail": "NO_OWNER_AUTH_FOR_ENV_AND_SHA (no matching OWNER-AUTH-DEPLOY at any time)",
+  "documented_render_triggers": [
+   "manual(production table, 24/24 per document)"
+  ],
+  "root_cause_status": "ROOT_CAUSE_UNRESOLVED",
+  "root_cause_note": "documented Render trigger(s) in #448 for this SHA: manual(production table, 24/24 per document) (prior read-only Render record, not re-verified in OPS-09A)"
+ },
+ {
+  "observation_ref": "issuecomment-6796707954",
+  "comment_created_utc": "2026-11-11T13:10:09Z",
+  "observed_utc": "2026-11-11T13:10:07Z",
+  "environment": "production",
+  "observed_live_short": "1e2606de3d9a",
+  "reported_authorized_short": "5dc8ba48451a",
+  "drift_text": "production: live 1e2606de3d9a differs from authorized 5dc8ba48451a",
+  "deploy_watch_run": "https://github.com/13640226/VORNEQ/actions/runs/43026662971",
+  "drift_index": 3,
+  "observed_live_full": "1e2606de3d9ac7035bffcb39cee6bc0eff486596",
+  "live_commit": {
+   "full_sha": "1e2606de3d9ac7035bffcb39cee6bc0eff486596",
+   "committed_utc": "2026-11-10T14:21:51Z",
+   "message_first_line": "feat(capabilities): add fail-closed staging actor binding diagnostic (#570)",
+   "in_main": true,
+   "compare_status": "ahead"
+  },
+  "reported_authorized_full": "5dc8ba48451ac3aa1fc65d36fb30b67982abaadf",
+  "owner_auth_for_live_env_before_observation": [],
+  "owner_auth_for_live_env_after_observation": [],
+  "owner_auth_for_live_other_env": [],
+  "latest_owner_auth_for_env_at_observation": {
+   "auth_id": "PROD-04",
+   "sha": "5dc8ba48451ac3aa1fc65d36fb30b67982abaadf",
+   "created_utc": "2026-11-05T22:32:43Z"
+  },
+  "github_deployments_for_live_env": [],
+  "render_trigger_evidence_in_448": [
+   {
+    "comment_id": 6795577943,
+    "comment_utc": "2026-11-11T12:17:41Z",
+    "triggers": [
+     "manual(production table, 24/24 per document)"
+    ],
+    "render_deploy_ids": [
+     "dep-dbpihb3bc2fs73aa5k5g"
+    ],
+    "line": "| 24 | 2026-11-10 14:23:35 | `1e2606de3d9a` | `dep-dbpihb3bc2fs73aa5k5g` |"
+   },
+   {
+    "comment_id": 6795577943,
+    "comment_utc": "2026-11-11T12:17:41Z",
+    "triggers": [],
+    "render_deploy_ids": [
+     "dep-dbpihb3bc2fs73aa5k5g",
+     "dep-dbpii3brjlhs7381dhjg"
+    ],
+    "line": "- **10.11. 14:23:35 UTC** — `1e2606de3d9ac7035bffcb39cee6bc0eff486596`, `dep-dbpihb3bc2fs73aa5k5g`, manuell (PR #570). Das beobachtete Staging-Deployment derselben SHA endete anschließend um **14:25:08 UTC** (`dep-dbpii3brjlhs7381dhjg`)."
+   }
+  ],
+  "classification": "VERIFIED_UNAUTHORIZED_DEPLOY",
+  "classification_detail": "NO_OWNER_AUTH_FOR_ENV_AND_SHA (no matching OWNER-AUTH-DEPLOY at any time)",
+  "documented_render_triggers": [
+   "manual(production table, 24/24 per document)"
+  ],
+  "root_cause_status": "ROOT_CAUSE_UNRESOLVED",
+  "root_cause_note": "documented Render trigger(s) in #448 for this SHA: manual(production table, 24/24 per document) (prior read-only Render record, not re-verified in OPS-09A)"
+ },
+ {
+  "observation_ref": "issuecomment-6799488384",
+  "comment_created_utc": "2026-11-11T15:10:18Z",
+  "observed_utc": "2026-11-11T15:10:17Z",
+  "environment": "production",
+  "observed_live_short": "500b2c094770",
+  "reported_authorized_short": "5dc8ba48451a",
+  "drift_text": "production: live 500b2c094770 differs from authorized 5dc8ba48451a",
+  "deploy_watch_run": "https://github.com/13640226/VORNEQ/actions/runs/43045625930",
+  "drift_index": 4,
+  "observed_live_full": "500b2c094770465cc0d059c301fe3be0f3a5a87f",
+  "live_commit": {
+   "full_sha": "500b2c094770465cc0d059c301fe3be0f3a5a87f",
+   "committed_utc": "2026-11-11T12:39:16Z",
+   "message_first_line": "fix(g4): journal changed drift states without duplicate alerts (#574)",
+   "in_main": true,
+   "compare_status": "ahead"
+  },
+  "reported_authorized_full": "5dc8ba48451ac3aa1fc65d36fb30b67982abaadf",
+  "owner_auth_for_live_env_before_observation": [
+   {
+    "auth_id": "PROD-05",
+    "created_utc": "2026-11-11T13:33:46Z",
+    "comment_id": 6797245182
+   }
+  ],
+  "owner_auth_for_live_env_after_observation": [],
+  "owner_auth_for_live_other_env": [
+   {
+    "auth_id": "G4-WATCH-574-STAGING-01",
+    "environment": "staging",
+    "created_utc": "2026-11-11T13:01:07Z"
+   },
+   {
+    "auth_id": "G4-WATCH-574-STAGING-02",
+    "environment": "staging",
+    "created_utc": "2026-11-11T13:25:50Z"
+   }
+  ],
+  "latest_owner_auth_for_env_at_observation": {
+   "auth_id": "PROD-05",
+   "sha": "500b2c094770465cc0d059c301fe3be0f3a5a87f",
+   "created_utc": "2026-11-11T13:33:46Z"
+  },
+  "github_deployments_for_live_env": [],
+  "render_trigger_evidence_in_448": [
+   {
+    "comment_id": 6798191908,
+    "comment_utc": "2026-11-11T14:15:33Z",
+    "triggers": [
+     "manual"
+    ],
+    "render_deploy_ids": [
+     "dep-dbq71vijnfac73ev2qrg"
+    ],
+    "line": "- **Live-Deployment laut Render:** `dep-dbq71vijnfac73ev2qrg`, SHA `500b2c094770465cc0d059c301fe3be0f3a5a87f`, `trigger=manual`."
+   }
+  ],
+  "classification": "VERIFIED_UNAUTHORIZED_DEPLOY",
+  "classification_detail": "AUTHORIZED_SHA_OUTSIDE_CONTROLLED_PATH (owner auth existed, no successful workflow deployment)",
+  "documented_render_triggers": [
+   "manual"
+  ],
+  "root_cause_status": "ROOT_CAUSE_UNRESOLVED",
+  "root_cause_note": "documented Render trigger(s) in #448 for this SHA: manual (prior read-only Render record, not re-verified in OPS-09A)"
+ },
+ {
+  "observation_ref": "issuecomment-6805927018",
+  "comment_created_utc": "2026-11-11T19:59:41Z",
+  "observed_utc": "2026-11-11T19:59:40Z",
+  "environment": "production",
+  "observed_live_short": "c7b6def2cbf5",
+  "reported_authorized_short": "36011a69415d",
+  "drift_text": "production: live c7b6def2cbf5 differs from authorized 36011a69415d",
+  "deploy_watch_run": "https://github.com/13640226/VORNEQ/actions/runs/43092276136",
+  "drift_index": 5,
+  "observed_live_full": "c7b6def2cbf5e7a8f481488f0daa0d011e9b7e63",
+  "live_commit": {
+   "full_sha": "c7b6def2cbf5e7a8f481488f0daa0d011e9b7e63",
+   "committed_utc": "2026-11-11T19:37:28Z",
+   "message_first_line": "feat(homepage): AI-first search workspace V1.1 (#578)",
+   "in_main": true,
+   "compare_status": "ahead"
+  },
+  "reported_authorized_full": "36011a69415d6bd1df1ada4b54f262baaeb7e5b7",
+  "owner_auth_for_live_env_before_observation": [
+   {
+    "auth_id": "PR578-PRODUCTION-01",
+    "created_utc": "2026-11-11T19:50:21Z",
+    "comment_id": 6805732335
+   },
+   {
+    "auth_id": "PR578-PRODUCTION-01",
+    "created_utc": "2026-11-11T19:50:51Z",
+    "comment_id": 6805742777
+   }
+  ],
+  "owner_auth_for_live_env_after_observation": [],
+  "owner_auth_for_live_other_env": [
+   {
+    "auth_id": "PR578-STAGING-01",
+    "environment": "staging",
+    "created_utc": "2026-11-11T19:42:45Z"
+   }
+  ],
+  "latest_owner_auth_for_env_at_observation": {
+   "auth_id": "PR578-PRODUCTION-01",
+   "sha": "c7b6def2cbf5e7a8f481488f0daa0d011e9b7e63",
+   "created_utc": "2026-11-11T19:50:51Z"
+  },
+  "github_deployments_for_live_env": [],
+  "render_trigger_evidence_in_448": [
+   {
+    "comment_id": 6808036314,
+    "comment_utc": "2026-11-11T21:58:49Z",
+    "triggers": [],
+    "render_deploy_ids": [
+     "dep-dbqcc1l6e07s73eq05l0"
+    ],
+    "line": "- Staging Render service `srv-dbm7dvc9v7es7393g70g`, `https://vorneq-staging.onrender.com`: current Render live deploy `dep-dbqcc1l6e07s73eq05l0`, SHA `c7b6def2cbf5e7a8f481488f0daa0d011e9b7e63` (V1.1), `autoDeploy=off`."
+   },
+   {
+    "comment_id": 6808036314,
+    "comment_utc": "2026-11-11T21:58:49Z",
+    "triggers": [],
+    "render_deploy_ids": [
+     "dep-dbqcirc9v7es73c6prcg"
+    ],
+    "line": "- Production Render service `srv-dadn07eq1p3s73eccau0`, `https://samankherad-staging-v2.onrender.com`: current Render live deploy `dep-dbqcirc9v7es73c6prcg`, SHA `c7b6def2cbf5e7a8f481488f0daa0d011e9b7e63` (V1.1), `autoDeploy=off`. Despite the staging-v2 hostname, this is the verified **Production** "
+   }
+  ],
+  "classification": "VERIFIED_UNAUTHORIZED_DEPLOY",
+  "classification_detail": "AUTHORIZED_SHA_OUTSIDE_CONTROLLED_PATH (owner auth existed, no successful workflow deployment)",
+  "documented_render_triggers": [],
+  "root_cause_status": "ROOT_CAUSE_UNRESOLVED",
+  "root_cause_note": "no Render deploy record available in GitHub evidence; direct Render audit requires separate authorization"
+ },
+ {
+  "observation_ref": "issuecomment-6813564732",
+  "comment_created_utc": "2026-11-12T03:32:06Z",
+  "observed_utc": "2026-11-12T03:32:05Z",
+  "environment": "staging",
+  "observed_live_short": "3f723533623d",
+  "reported_authorized_short": "7cd374b0954e",
+  "drift_text": "staging: live 3f723533623d differs from authorized 7cd374b0954e",
+  "deploy_watch_run": "https://github.com/13640226/VORNEQ/actions/runs/43148832363",
+  "drift_index": 6,
+  "observed_live_full": "3f723533623df5c3f932ca44e1384da0c82fdebf",
+  "live_commit": {
+   "full_sha": "3f723533623df5c3f932ca44e1384da0c82fdebf",
+   "committed_utc": "2026-11-12T02:54:31Z",
+   "message_first_line": "feat(ai): merge offline-only Global AI public retrieval Phase A",
+   "in_main": true,
+   "compare_status": "ahead"
+  },
+  "reported_authorized_full": "7cd374b0954eaf97ae89725e327c7f92eb664585",
+  "owner_auth_for_live_env_before_observation": [],
+  "owner_auth_for_live_env_after_observation": [],
+  "owner_auth_for_live_other_env": [],
+  "latest_owner_auth_for_env_at_observation": {
+   "auth_id": "PR580-G4-V2-STAGING-01",
+   "sha": "7cd374b0954eaf97ae89725e327c7f92eb664585",
+   "created_utc": "2026-11-11T23:26:38Z"
+  },
+  "github_deployments_for_live_env": [],
+  "render_trigger_evidence_in_448": [
+   {
+    "comment_id": 6813221074,
+    "comment_utc": "2026-11-12T03:09:52Z",
+    "triggers": [
+     "api"
+    ],
+    "render_deploy_ids": [
+     "dep-dbqio0uc6qcc73ffbrcg"
+    ],
+    "line": "- **Render deploy:** `dep-dbqio0uc6qcc73ffbrcg`, `trigger=api`, started 2026-11-12T03:01:23.916622Z and finished 2026-11-12T03:02:30.075889Z, status `live`, commit exactly `3f723533623df5c3f932ca44e1384da0c82fdebf`."
+   }
+  ],
+  "classification": "VERIFIED_UNAUTHORIZED_DEPLOY",
+  "classification_detail": "NO_OWNER_AUTH_FOR_ENV_AND_SHA (no matching OWNER-AUTH-DEPLOY at any time)",
+  "documented_render_triggers": [
+   "api"
+  ],
+  "root_cause_status": "ROOT_CAUSE_UNRESOLVED",
+  "root_cause_note": "documented Render trigger(s) in #448 for this SHA: api (prior read-only Render record, not re-verified in OPS-09A)"
+ },
+ {
+  "observation_ref": "issuecomment-6862022576",
+  "comment_created_utc": "2026-11-13T18:51:10Z",
+  "observed_utc": "2026-11-13T18:51:08Z",
+  "environment": "staging",
+  "observed_live_short": "8b28742979a7",
+  "reported_authorized_short": "91c16960de1f",
+  "drift_text": "staging: live 8b28742979a7 differs from authorized 91c16960de1f",
+  "deploy_watch_run": "https://github.com/13640226/VORNEQ/actions/runs/43486571433",
+  "drift_index": 7,
+  "observed_live_full": "8b28742979a7a286bf0b448e7996d1ea8099f8e5",
+  "live_commit": {
+   "full_sha": "8b28742979a7a286bf0b448e7996d1ea8099f8e5",
+   "committed_utc": "2026-11-13T16:57:37Z",
+   "message_first_line": "ci(ai): validate staging SDK installation on PR (G-01) (#594)",
+   "in_main": true,
+   "compare_status": "ahead"
+  },
+  "reported_authorized_full": "91c16960de1f2d07df65a196006def7a32879792",
+  "owner_auth_for_live_env_before_observation": [],
+  "owner_auth_for_live_env_after_observation": [],
+  "owner_auth_for_live_other_env": [],
+  "latest_owner_auth_for_env_at_observation": {
+   "auth_id": "PR591-AI-CODE-STAGING-20261113-01",
+   "sha": "91c16960de1f2d07df65a196006def7a32879792",
+   "created_utc": "2026-11-13T14:06:01Z"
+  },
+  "github_deployments_for_live_env": [],
+  "render_trigger_evidence_in_448": [],
+  "classification": "VERIFIED_UNAUTHORIZED_DEPLOY",
+  "classification_detail": "NO_OWNER_AUTH_FOR_ENV_AND_SHA (no matching OWNER-AUTH-DEPLOY at any time)",
+  "documented_render_triggers": [],
+  "root_cause_status": "ROOT_CAUSE_UNRESOLVED",
+  "root_cause_note": "no Render deploy record available in GitHub evidence; direct Render audit requires separate authorization"
+ },
+ {
+  "observation_ref": "issuecomment-6866640842",
+  "comment_created_utc": "2026-11-13T22:36:16Z",
+  "observed_utc": "2026-11-13T22:36:15Z",
+  "environment": "staging",
+  "observed_live_short": "0cb0c8dc9391",
+  "reported_authorized_short": "cbb529c086b6",
+  "drift_text": "staging: live 0cb0c8dc9391 differs from authorized cbb529c086b6",
+  "deploy_watch_run": "https://github.com/13640226/VORNEQ/actions/runs/43520602271",
+  "drift_index": 8,
+  "observed_live_full": "0cb0c8dc939138aa196f44ea49e367d18fb08507",
+  "live_commit": {
+   "full_sha": "0cb0c8dc939138aa196f44ea49e367d18fb08507",
+   "committed_utc": "2026-11-13T22:30:55Z",
+   "message_first_line": "fix(ai): staging-only 2048-token structured grounding and concise instructions (#602)",
+   "in_main": true,
+   "compare_status": "ahead"
+  },
+  "reported_authorized_full": "cbb529c086b69e48c8d840310c90cabb74c503b0",
+  "owner_auth_for_live_env_before_observation": [],
+  "owner_auth_for_live_env_after_observation": [],
+  "owner_auth_for_live_other_env": [],
+  "latest_owner_auth_for_env_at_observation": {
+   "auth_id": "STG-20261113-595-01",
+   "sha": "cbb529c086b69e48c8d840310c90cabb74c503b0",
+   "created_utc": "2026-11-13T18:55:45Z"
+  },
+  "github_deployments_for_live_env": [],
+  "render_trigger_evidence_in_448": [],
+  "classification": "VERIFIED_UNAUTHORIZED_DEPLOY",
+  "classification_detail": "NO_OWNER_AUTH_FOR_ENV_AND_SHA (no matching OWNER-AUTH-DEPLOY at any time)",
+  "documented_render_triggers": [],
+  "root_cause_status": "ROOT_CAUSE_UNRESOLVED",
+  "root_cause_note": "no Render deploy record available in GitHub evidence; direct Render audit requires separate authorization"
+ },
+ {
+  "observation_ref": "issuecomment-6870790494",
+  "comment_created_utc": "2026-11-14T03:13:44Z",
+  "observed_utc": "2026-11-14T03:13:42Z",
+  "environment": "staging",
+  "observed_live_short": "48c269549d8e",
+  "reported_authorized_short": "cbb529c086b6",
+  "drift_text": "staging: live 48c269549d8e differs from authorized cbb529c086b6",
+  "deploy_watch_run": "https://github.com/13640226/VORNEQ/actions/runs/43550497261",
+  "drift_index": 9,
+  "observed_live_full": "48c269549d8e38a0b6c7748c6225a9691726ae6a",
+  "live_commit": {
+   "full_sha": "48c269549d8e38a0b6c7748c6225a9691726ae6a",
+   "committed_utc": "2026-11-14T01:54:49Z",
+   "message_first_line": "feat(ai): shared prepaid ledger for staging and production (#608)",
+   "in_main": true,
+   "compare_status": "ahead"
+  },
+  "reported_authorized_full": "cbb529c086b69e48c8d840310c90cabb74c503b0",
+  "owner_auth_for_live_env_before_observation": [],
+  "owner_auth_for_live_env_after_observation": [],
+  "owner_auth_for_live_other_env": [],
+  "latest_owner_auth_for_env_at_observation": {
+   "auth_id": "STG-20261113-595-01",
+   "sha": "cbb529c086b69e48c8d840310c90cabb74c503b0",
+   "created_utc": "2026-11-13T18:55:45Z"
+  },
+  "github_deployments_for_live_env": [],
+  "render_trigger_evidence_in_448": [],
+  "classification": "VERIFIED_UNAUTHORIZED_DEPLOY",
+  "classification_detail": "NO_OWNER_AUTH_FOR_ENV_AND_SHA (no matching OWNER-AUTH-DEPLOY at any time)",
+  "documented_render_triggers": [],
+  "root_cause_status": "ROOT_CAUSE_UNRESOLVED",
+  "root_cause_note": "no Render deploy record available in GitHub evidence; direct Render audit requires separate authorization"
+ },
+ {
+  "observation_ref": "issuecomment-6870790494",
+  "comment_created_utc": "2026-11-14T03:13:44Z",
+  "observed_utc": "2026-11-14T03:13:42Z",
+  "environment": "production",
+  "observed_live_short": "c0557e09619f",
+  "reported_authorized_short": "91c16960de1f",
+  "drift_text": "production: live c0557e09619f differs from authorized 91c16960de1f",
+  "deploy_watch_run": "https://github.com/13640226/VORNEQ/actions/runs/43550497261",
+  "drift_index": 10,
+  "observed_live_full": "c0557e09619f3144208b062d72472d77f13cd6b9",
+  "live_commit": {
+   "full_sha": "c0557e09619f3144208b062d72472d77f13cd6b9",
+   "committed_utc": "2026-11-14T02:49:53Z",
+   "message_first_line": "test(ai): verify production disabled POST never invokes provider (#610)",
+   "in_main": true,
+   "compare_status": "ahead"
+  },
+  "reported_authorized_full": "91c16960de1f2d07df65a196006def7a32879792",
+  "owner_auth_for_live_env_before_observation": [],
+  "owner_auth_for_live_env_after_observation": [],
+  "owner_auth_for_live_other_env": [],
+  "latest_owner_auth_for_env_at_observation": {
+   "auth_id": "PR591-AI-CODE-PRODUCTION-20261113-01",
+   "sha": "91c16960de1f2d07df65a196006def7a32879792",
+   "created_utc": "2026-11-13T14:11:23Z"
+  },
+  "github_deployments_for_live_env": [],
+  "render_trigger_evidence_in_448": [],
+  "classification": "VERIFIED_UNAUTHORIZED_DEPLOY",
+  "classification_detail": "NO_OWNER_AUTH_FOR_ENV_AND_SHA (no matching OWNER-AUTH-DEPLOY at any time)",
+  "documented_render_triggers": [],
+  "root_cause_status": "ROOT_CAUSE_UNRESOLVED",
+  "root_cause_note": "no Render deploy record available in GitHub evidence; direct Render audit requires separate authorization"
+ },
+ {
+  "observation_ref": "issuecomment-6876578222",
+  "comment_created_utc": "2026-11-14T11:27:12Z",
+  "observed_utc": "2026-11-14T11:27:09Z",
+  "environment": "staging",
+  "observed_live_short": "a01154e7bd9d",
+  "reported_authorized_short": "cbb529c086b6",
+  "drift_text": "staging: live a01154e7bd9d differs from authorized cbb529c086b6",
+  "deploy_watch_run": "https://github.com/13640226/VORNEQ/actions/runs/43590072169",
+  "drift_index": 11,
+  "observed_live_full": "a01154e7bd9d204fc39088208307e5a1a00ba4c8",
+  "live_commit": {
+   "full_sha": "a01154e7bd9d204fc39088208307e5a1a00ba4c8",
+   "committed_utc": "2026-11-14T05:48:24Z",
+   "message_first_line": "feat(home): recover AI-first homepage V3.1 with composer input contract (#611)",
+   "in_main": true,
+   "compare_status": "ahead"
+  },
+  "reported_authorized_full": "cbb529c086b69e48c8d840310c90cabb74c503b0",
+  "owner_auth_for_live_env_before_observation": [],
+  "owner_auth_for_live_env_after_observation": [],
+  "owner_auth_for_live_other_env": [],
+  "latest_owner_auth_for_env_at_observation": {
+   "auth_id": "STG-20261113-595-01",
+   "sha": "cbb529c086b69e48c8d840310c90cabb74c503b0",
+   "created_utc": "2026-11-13T18:55:45Z"
+  },
+  "github_deployments_for_live_env": [],
+  "render_trigger_evidence_in_448": [],
+  "classification": "VERIFIED_UNAUTHORIZED_DEPLOY",
+  "classification_detail": "NO_OWNER_AUTH_FOR_ENV_AND_SHA (no matching OWNER-AUTH-DEPLOY at any time)",
+  "documented_render_triggers": [],
+  "root_cause_status": "ROOT_CAUSE_UNRESOLVED",
+  "root_cause_note": "no Render deploy record available in GitHub evidence; direct Render audit requires separate authorization"
+ },
+ {
+  "observation_ref": "issuecomment-6876578222",
+  "comment_created_utc": "2026-11-14T11:27:12Z",
+  "observed_utc": "2026-11-14T11:27:09Z",
+  "environment": "production",
+  "observed_live_short": "a01154e7bd9d",
+  "reported_authorized_short": "91c16960de1f",
+  "drift_text": "production: live a01154e7bd9d differs from authorized 91c16960de1f",
+  "deploy_watch_run": "https://github.com/13640226/VORNEQ/actions/runs/43590072169",
+  "drift_index": 12,
+  "observed_live_full": "a01154e7bd9d204fc39088208307e5a1a00ba4c8",
+  "live_commit": {
+   "full_sha": "a01154e7bd9d204fc39088208307e5a1a00ba4c8",
+   "committed_utc": "2026-11-14T05:48:24Z",
+   "message_first_line": "feat(home): recover AI-first homepage V3.1 with composer input contract (#611)",
+   "in_main": true,
+   "compare_status": "ahead"
+  },
+  "reported_authorized_full": "91c16960de1f2d07df65a196006def7a32879792",
+  "owner_auth_for_live_env_before_observation": [],
+  "owner_auth_for_live_env_after_observation": [],
+  "owner_auth_for_live_other_env": [],
+  "latest_owner_auth_for_env_at_observation": {
+   "auth_id": "PR591-AI-CODE-PRODUCTION-20261113-01",
+   "sha": "91c16960de1f2d07df65a196006def7a32879792",
+   "created_utc": "2026-11-13T14:11:23Z"
+  },
+  "github_deployments_for_live_env": [],
+  "render_trigger_evidence_in_448": [],
+  "classification": "VERIFIED_UNAUTHORIZED_DEPLOY",
+  "classification_detail": "NO_OWNER_AUTH_FOR_ENV_AND_SHA (no matching OWNER-AUTH-DEPLOY at any time)",
+  "documented_render_triggers": [],
+  "root_cause_status": "ROOT_CAUSE_UNRESOLVED",
+  "root_cause_note": "no Render deploy record available in GitHub evidence; direct Render audit requires separate authorization"
+ },
+ {
+  "observation_ref": "issuecomment-6885119790",
+  "comment_created_utc": "2026-11-14T22:22:31Z",
+  "observed_utc": "2026-11-14T22:22:30Z",
+  "environment": "staging",
+  "observed_live_short": "6a873fcde8bf",
+  "reported_authorized_short": "cbb529c086b6",
+  "drift_text": "staging: live 6a873fcde8bf differs from authorized cbb529c086b6",
+  "deploy_watch_run": "https://github.com/13640226/VORNEQ/actions/runs/43647747786",
+  "drift_index": 13,
+  "observed_live_full": "6a873fcde8bfcf02c65077a9dd862e80f1ca218c",
+  "live_commit": {
+   "full_sha": "6a873fcde8bfcf02c65077a9dd862e80f1ca218c",
+   "committed_utc": "2026-11-14T21:59:32Z",
+   "message_first_line": "fix(ai): staging 2048 output and prepaid ledger usage tests (#613)",
+   "in_main": true,
+   "compare_status": "ahead"
+  },
+  "reported_authorized_full": "cbb529c086b69e48c8d840310c90cabb74c503b0",
+  "owner_auth_for_live_env_before_observation": [],
+  "owner_auth_for_live_env_after_observation": [],
+  "owner_auth_for_live_other_env": [],
+  "latest_owner_auth_for_env_at_observation": {
+   "auth_id": "STG-20261113-595-01",
+   "sha": "cbb529c086b69e48c8d840310c90cabb74c503b0",
+   "created_utc": "2026-11-13T18:55:45Z"
+  },
+  "github_deployments_for_live_env": [],
+  "render_trigger_evidence_in_448": [],
+  "classification": "VERIFIED_UNAUTHORIZED_DEPLOY",
+  "classification_detail": "NO_OWNER_AUTH_FOR_ENV_AND_SHA (no matching OWNER-AUTH-DEPLOY at any time)",
+  "documented_render_triggers": [],
+  "root_cause_status": "ROOT_CAUSE_UNRESOLVED",
+  "root_cause_note": "no Render deploy record available in GitHub evidence; direct Render audit requires separate authorization"
+ },
+ {
+  "observation_ref": "issuecomment-6885119790",
+  "comment_created_utc": "2026-11-14T22:22:31Z",
+  "observed_utc": "2026-11-14T22:22:30Z",
+  "environment": "production",
+  "observed_live_short": "3236441923eb",
+  "reported_authorized_short": "91c16960de1f",
+  "drift_text": "production: live 3236441923eb differs from authorized 91c16960de1f",
+  "deploy_watch_run": "https://github.com/13640226/VORNEQ/actions/runs/43647747786",
+  "drift_index": 14,
+  "observed_live_full": "3236441923eb1a1ea5f78b83d747532c5bb8da99",
+  "live_commit": {
+   "full_sha": "3236441923eb1a1ea5f78b83d747532c5bb8da99",
+   "committed_utc": "2026-11-14T18:58:48Z",
+   "message_first_line": "fix(ai-ledger): remove legacy 100 USD provisioning ceiling while preserving prepaid checks (#612)",
+   "in_main": true,
+   "compare_status": "ahead"
+  },
+  "reported_authorized_full": "91c16960de1f2d07df65a196006def7a32879792",
+  "owner_auth_for_live_env_before_observation": [],
+  "owner_auth_for_live_env_after_observation": [],
+  "owner_auth_for_live_other_env": [],
+  "latest_owner_auth_for_env_at_observation": {
+   "auth_id": "PR591-AI-CODE-PRODUCTION-20261113-01",
+   "sha": "91c16960de1f2d07df65a196006def7a32879792",
+   "created_utc": "2026-11-13T14:11:23Z"
+  },
+  "github_deployments_for_live_env": [],
+  "render_trigger_evidence_in_448": [],
+  "classification": "VERIFIED_UNAUTHORIZED_DEPLOY",
+  "classification_detail": "NO_OWNER_AUTH_FOR_ENV_AND_SHA (no matching OWNER-AUTH-DEPLOY at any time)",
+  "documented_render_triggers": [],
+  "root_cause_status": "ROOT_CAUSE_UNRESOLVED",
+  "root_cause_note": "no Render deploy record available in GitHub evidence; direct Render audit requires separate authorization"
+ },
+ {
+  "observation_ref": "issuecomment-6889087605",
+  "comment_created_utc": "2026-11-15T04:20:25Z",
+  "observed_utc": "2026-11-15T04:20:24Z",
+  "environment": "production",
+  "observed_live_short": "3236441923eb",
+  "reported_authorized_short": "91c16960de1f",
+  "drift_text": "production: live 3236441923eb differs from authorized 91c16960de1f",
+  "deploy_watch_run": "https://github.com/13640226/VORNEQ/actions/runs/43676313080",
+  "drift_index": 15,
+  "observed_live_full": "3236441923eb1a1ea5f78b83d747532c5bb8da99",
+  "live_commit": {
+   "full_sha": "3236441923eb1a1ea5f78b83d747532c5bb8da99",
+   "committed_utc": "2026-11-14T18:58:48Z",
+   "message_first_line": "fix(ai-ledger): remove legacy 100 USD provisioning ceiling while preserving prepaid checks (#612)",
+   "in_main": true,
+   "compare_status": "ahead"
+  },
+  "reported_authorized_full": "91c16960de1f2d07df65a196006def7a32879792",
+  "owner_auth_for_live_env_before_observation": [],
+  "owner_auth_for_live_env_after_observation": [],
+  "owner_auth_for_live_other_env": [],
+  "latest_owner_auth_for_env_at_observation": {
+   "auth_id": "PR591-AI-CODE-PRODUCTION-20261113-01",
+   "sha": "91c16960de1f2d07df65a196006def7a32879792",
+   "created_utc": "2026-11-13T14:11:23Z"
+  },
+  "github_deployments_for_live_env": [],
+  "render_trigger_evidence_in_448": [],
+  "classification": "VERIFIED_UNAUTHORIZED_DEPLOY",
+  "classification_detail": "NO_OWNER_AUTH_FOR_ENV_AND_SHA (no matching OWNER-AUTH-DEPLOY at any time)",
+  "documented_render_triggers": [],
+  "root_cause_status": "ROOT_CAUSE_UNRESOLVED",
+  "root_cause_note": "no Render deploy record available in GitHub evidence; direct Render audit requires separate authorization"
+ },
+ {
+  "observation_ref": "issuecomment-6893219414",
+  "comment_created_utc": "2026-11-15T10:50:13Z",
+  "observed_utc": "2026-11-15T10:50:11Z",
+  "environment": "staging",
+  "observed_live_short": "3a1ca4ef4636",
+  "reported_authorized_short": "ca0c65300bab",
+  "drift_text": "staging: live 3a1ca4ef4636 differs from authorized ca0c65300bab",
+  "deploy_watch_run": "https://github.com/13640226/VORNEQ/actions/runs/43705977515",
+  "drift_index": 16,
+  "observed_live_full": "3a1ca4ef4636d07e7257e96c08458b0cde57657e",
+  "live_commit": {
+   "full_sha": "3a1ca4ef4636d07e7257e96c08458b0cde57657e",
+   "committed_utc": "2026-11-15T09:16:11Z",
+   "message_first_line": "test(ai-ledger): stabilize C15 concurrent reserve settlement (#618)",
+   "in_main": true,
+   "compare_status": "ahead"
+  },
+  "reported_authorized_full": "ca0c65300babe8d8b999a3dd4a68a4ada0e27d45",
+  "owner_auth_for_live_env_before_observation": [],
+  "owner_auth_for_live_env_after_observation": [],
+  "owner_auth_for_live_other_env": [],
+  "latest_owner_auth_for_env_at_observation": {
+   "auth_id": "PR614-STAGING-20261114-01",
+   "sha": "ca0c65300babe8d8b999a3dd4a68a4ada0e27d45",
+   "created_utc": "2026-11-14T22:39:37Z"
+  },
+  "github_deployments_for_live_env": [],
+  "render_trigger_evidence_in_448": [
+   {
+    "comment_id": 6892411977,
+    "comment_utc": "2026-11-15T09:35:20Z",
+    "triggers": [],
+    "render_deploy_ids": [
+     "dep-dbsnl6jbc2fs73c2kkk0"
+    ],
+    "line": "- Staging remains separately `live` at same SHA `3a1ca4ef4636d07e7257e96c08458b0cde57657e`, deploy `dep-dbsnl6jbc2fs73c2kkk0`."
+   }
+  ],
+  "classification": "VERIFIED_UNAUTHORIZED_DEPLOY",
+  "classification_detail": "NO_OWNER_AUTH_FOR_ENV_AND_SHA (no matching OWNER-AUTH-DEPLOY at any time)",
+  "documented_render_triggers": [],
+  "root_cause_status": "ROOT_CAUSE_UNRESOLVED",
+  "root_cause_note": "no Render deploy record available in GitHub evidence; direct Render audit requires separate authorization"
+ },
+ {
+  "observation_ref": "issuecomment-6893219414",
+  "comment_created_utc": "2026-11-15T10:50:13Z",
+  "observed_utc": "2026-11-15T10:50:11Z",
+  "environment": "production",
+  "observed_live_short": "3a1ca4ef4636",
+  "reported_authorized_short": "91c16960de1f",
+  "drift_text": "production: live 3a1ca4ef4636 differs from authorized 91c16960de1f",
+  "deploy_watch_run": "https://github.com/13640226/VORNEQ/actions/runs/43705977515",
+  "drift_index": 17,
+  "observed_live_full": "3a1ca4ef4636d07e7257e96c08458b0cde57657e",
+  "live_commit": {
+   "full_sha": "3a1ca4ef4636d07e7257e96c08458b0cde57657e",
+   "committed_utc": "2026-11-15T09:16:11Z",
+   "message_first_line": "test(ai-ledger): stabilize C15 concurrent reserve settlement (#618)",
+   "in_main": true,
+   "compare_status": "ahead"
+  },
+  "reported_authorized_full": "91c16960de1f2d07df65a196006def7a32879792",
+  "owner_auth_for_live_env_before_observation": [],
+  "owner_auth_for_live_env_after_observation": [],
+  "owner_auth_for_live_other_env": [],
+  "latest_owner_auth_for_env_at_observation": {
+   "auth_id": "PR591-AI-CODE-PRODUCTION-20261113-01",
+   "sha": "91c16960de1f2d07df65a196006def7a32879792",
+   "created_utc": "2026-11-13T14:11:23Z"
+  },
+  "github_deployments_for_live_env": [],
+  "render_trigger_evidence_in_448": [
+   {
+    "comment_id": 6892411977,
+    "comment_utc": "2026-11-15T09:35:20Z",
+    "triggers": [],
+    "render_deploy_ids": [
+     "dep-dbsnl6jbc2fs73c2kkk0"
+    ],
+    "line": "- Staging remains separately `live` at same SHA `3a1ca4ef4636d07e7257e96c08458b0cde57657e`, deploy `dep-dbsnl6jbc2fs73c2kkk0`."
+   }
+  ],
+  "classification": "VERIFIED_UNAUTHORIZED_DEPLOY",
+  "classification_detail": "NO_OWNER_AUTH_FOR_ENV_AND_SHA (no matching OWNER-AUTH-DEPLOY at any time)",
+  "documented_render_triggers": [],
+  "root_cause_status": "ROOT_CAUSE_UNRESOLVED",
+  "root_cause_note": "no Render deploy record available in GitHub evidence; direct Render audit requires separate authorization"
+ },
+ {
+  "observation_ref": "issuecomment-6898590478",
+  "comment_created_utc": "2026-11-15T17:42:07Z",
+  "observed_utc": "2026-11-15T17:42:05Z",
+  "environment": "staging",
+  "observed_live_short": "3a1ca4ef4636",
+  "reported_authorized_short": "ca0c65300bab",
+  "drift_text": "staging: live 3a1ca4ef4636 differs from authorized ca0c65300bab",
+  "deploy_watch_run": "https://github.com/13640226/VORNEQ/actions/runs/43742568290",
+  "drift_index": 18,
+  "observed_live_full": "3a1ca4ef4636d07e7257e96c08458b0cde57657e",
+  "live_commit": {
+   "full_sha": "3a1ca4ef4636d07e7257e96c08458b0cde57657e",
+   "committed_utc": "2026-11-15T09:16:11Z",
+   "message_first_line": "test(ai-ledger): stabilize C15 concurrent reserve settlement (#618)",
+   "in_main": true,
+   "compare_status": "ahead"
+  },
+  "reported_authorized_full": "ca0c65300babe8d8b999a3dd4a68a4ada0e27d45",
+  "owner_auth_for_live_env_before_observation": [],
+  "owner_auth_for_live_env_after_observation": [],
+  "owner_auth_for_live_other_env": [],
+  "latest_owner_auth_for_env_at_observation": {
+   "auth_id": "PR614-STAGING-20261114-01",
+   "sha": "ca0c65300babe8d8b999a3dd4a68a4ada0e27d45",
+   "created_utc": "2026-11-14T22:39:37Z"
+  },
+  "github_deployments_for_live_env": [],
+  "render_trigger_evidence_in_448": [
+   {
+    "comment_id": 6892411977,
+    "comment_utc": "2026-11-15T09:35:20Z",
+    "triggers": [],
+    "render_deploy_ids": [
+     "dep-dbsnl6jbc2fs73c2kkk0"
+    ],
+    "line": "- Staging remains separately `live` at same SHA `3a1ca4ef4636d07e7257e96c08458b0cde57657e`, deploy `dep-dbsnl6jbc2fs73c2kkk0`."
+   }
+  ],
+  "classification": "VERIFIED_UNAUTHORIZED_DEPLOY",
+  "classification_detail": "NO_OWNER_AUTH_FOR_ENV_AND_SHA (no matching OWNER-AUTH-DEPLOY at any time)",
+  "documented_render_triggers": [],
+  "root_cause_status": "ROOT_CAUSE_UNRESOLVED",
+  "root_cause_note": "no Render deploy record available in GitHub evidence; direct Render audit requires separate authorization"
+ },
+ {
+  "observation_ref": "issuecomment-6898590478",
+  "comment_created_utc": "2026-11-15T17:42:07Z",
+  "observed_utc": "2026-11-15T17:42:05Z",
+  "environment": "production",
+  "observed_live_short": "b135f2663719",
+  "reported_authorized_short": "91c16960de1f",
+  "drift_text": "production: live b135f2663719 differs from authorized 91c16960de1f",
+  "deploy_watch_run": "https://github.com/13640226/VORNEQ/actions/runs/43742568290",
+  "drift_index": 19,
+  "observed_live_full": "b135f266371959a26724ea77f6f8a9cac7a6ab42",
+  "live_commit": {
+   "full_sha": "b135f266371959a26724ea77f6f8a9cac7a6ab42",
+   "committed_utc": "2026-11-15T15:49:47Z",
+   "message_first_line": "test(c02): preserve isolated real PostgreSQL session and migration lifecycle tests (#624)",
+   "in_main": true,
+   "compare_status": "ahead"
+  },
+  "reported_authorized_full": "91c16960de1f2d07df65a196006def7a32879792",
+  "owner_auth_for_live_env_before_observation": [],
+  "owner_auth_for_live_env_after_observation": [],
+  "owner_auth_for_live_other_env": [],
+  "latest_owner_auth_for_env_at_observation": {
+   "auth_id": "PR591-AI-CODE-PRODUCTION-20261113-01",
+   "sha": "91c16960de1f2d07df65a196006def7a32879792",
+   "created_utc": "2026-11-13T14:11:23Z"
+  },
+  "github_deployments_for_live_env": [],
+  "render_trigger_evidence_in_448": [],
+  "classification": "VERIFIED_UNAUTHORIZED_DEPLOY",
+  "classification_detail": "NO_OWNER_AUTH_FOR_ENV_AND_SHA (no matching OWNER-AUTH-DEPLOY at any time)",
+  "documented_render_triggers": [],
+  "root_cause_status": "ROOT_CAUSE_UNRESOLVED",
+  "root_cause_note": "no Render deploy record available in GitHub evidence; direct Render audit requires separate authorization"
+ },
+ {
+  "observation_ref": "issuecomment-6902664608",
+  "comment_created_utc": "2026-11-15T22:47:56Z",
+  "observed_utc": "2026-11-15T22:47:55Z",
+  "environment": "staging",
+  "observed_live_short": "3a1ca4ef4636",
+  "reported_authorized_short": "ca0c65300bab",
+  "drift_text": "staging: live 3a1ca4ef4636 differs from authorized ca0c65300bab",
+  "deploy_watch_run": "https://github.com/13640226/VORNEQ/actions/runs/43771256642",
+  "drift_index": 20,
+  "observed_live_full": "3a1ca4ef4636d07e7257e96c08458b0cde57657e",
+  "live_commit": {
+   "full_sha": "3a1ca4ef4636d07e7257e96c08458b0cde57657e",
+   "committed_utc": "2026-11-15T09:16:11Z",
+   "message_first_line": "test(ai-ledger): stabilize C15 concurrent reserve settlement (#618)",
+   "in_main": true,
+   "compare_status": "ahead"
+  },
+  "reported_authorized_full": "ca0c65300babe8d8b999a3dd4a68a4ada0e27d45",
+  "owner_auth_for_live_env_before_observation": [],
+  "owner_auth_for_live_env_after_observation": [],
+  "owner_auth_for_live_other_env": [],
+  "latest_owner_auth_for_env_at_observation": {
+   "auth_id": "PR614-STAGING-20261114-01",
+   "sha": "ca0c65300babe8d8b999a3dd4a68a4ada0e27d45",
+   "created_utc": "2026-11-14T22:39:37Z"
+  },
+  "github_deployments_for_live_env": [],
+  "render_trigger_evidence_in_448": [
+   {
+    "comment_id": 6892411977,
+    "comment_utc": "2026-11-15T09:35:20Z",
+    "triggers": [],
+    "render_deploy_ids": [
+     "dep-dbsnl6jbc2fs73c2kkk0"
+    ],
+    "line": "- Staging remains separately `live` at same SHA `3a1ca4ef4636d07e7257e96c08458b0cde57657e`, deploy `dep-dbsnl6jbc2fs73c2kkk0`."
+   }
+  ],
+  "classification": "VERIFIED_UNAUTHORIZED_DEPLOY",
+  "classification_detail": "NO_OWNER_AUTH_FOR_ENV_AND_SHA (no matching OWNER-AUTH-DEPLOY at any time)",
+  "documented_render_triggers": [],
+  "root_cause_status": "ROOT_CAUSE_UNRESOLVED",
+  "root_cause_note": "no Render deploy record available in GitHub evidence; direct Render audit requires separate authorization"
+ },
+ {
+  "observation_ref": "issuecomment-6902664608",
+  "comment_created_utc": "2026-11-15T22:47:56Z",
+  "observed_utc": "2026-11-15T22:47:55Z",
+  "environment": "production",
+  "observed_live_short": "37b2ce05ae59",
+  "reported_authorized_short": "91c16960de1f",
+  "drift_text": "production: live 37b2ce05ae59 differs from authorized 91c16960de1f",
+  "deploy_watch_run": "https://github.com/13640226/VORNEQ/actions/runs/43771256642",
+  "drift_index": 21,
+  "observed_live_full": "37b2ce05ae59f984fd9181aa25395d098d24879f",
+  "live_commit": {
+   "full_sha": "37b2ce05ae59f984fd9181aa25395d098d24879f",
+   "committed_utc": "2026-11-15T22:20:54Z",
+   "message_first_line": "feat(c02): add fail-closed Stage C runner and operational URL binding (#629)",
+   "in_main": true,
+   "compare_status": "ahead"
+  },
+  "reported_authorized_full": "91c16960de1f2d07df65a196006def7a32879792",
+  "owner_auth_for_live_env_before_observation": [],
+  "owner_auth_for_live_env_after_observation": [],
+  "owner_auth_for_live_other_env": [],
+  "latest_owner_auth_for_env_at_observation": {
+   "auth_id": "PR591-AI-CODE-PRODUCTION-20261113-01",
+   "sha": "91c16960de1f2d07df65a196006def7a32879792",
+   "created_utc": "2026-11-13T14:11:23Z"
+  },
+  "github_deployments_for_live_env": [],
+  "render_trigger_evidence_in_448": [],
+  "classification": "VERIFIED_UNAUTHORIZED_DEPLOY",
+  "classification_detail": "NO_OWNER_AUTH_FOR_ENV_AND_SHA (no matching OWNER-AUTH-DEPLOY at any time)",
+  "documented_render_triggers": [],
+  "root_cause_status": "ROOT_CAUSE_UNRESOLVED",
+  "root_cause_note": "no Render deploy record available in GitHub evidence; direct Render audit requires separate authorization"
+ },
+ {
+  "observation_ref": "issuecomment-6914847099",
+  "comment_created_utc": "2026-11-16T11:14:11Z",
+  "observed_utc": "2026-11-16T11:14:10Z",
+  "environment": "staging",
+  "observed_live_short": "1b533a46c9e0",
+  "reported_authorized_short": "ca0c65300bab",
+  "drift_text": "staging: live 1b533a46c9e0 differs from authorized ca0c65300bab",
+  "deploy_watch_run": "https://github.com/13640226/VORNEQ/actions/runs/43855909661",
+  "drift_index": 22,
+  "observed_live_full": "1b533a46c9e0c1eac219dbc8aa6a9a078304567b",
+  "live_commit": {
+   "full_sha": "1b533a46c9e0c1eac219dbc8aa6a9a078304567b",
+   "committed_utc": "2026-11-16T10:44:29Z",
+   "message_first_line": "feat(c02): propose strictly guarded one-use production runner enablement (#631)",
+   "in_main": true,
+   "compare_status": "ahead"
+  },
+  "reported_authorized_full": "ca0c65300babe8d8b999a3dd4a68a4ada0e27d45",
+  "owner_auth_for_live_env_before_observation": [
+   {
+    "auth_id": "C02-STAGING-20261116-01",
+    "created_utc": "2026-11-16T10:56:54Z",
+    "comment_id": 6914469811
+   }
+  ],
+  "owner_auth_for_live_env_after_observation": [],
+  "owner_auth_for_live_other_env": [],
+  "latest_owner_auth_for_env_at_observation": {
+   "auth_id": "C02-STAGING-20261116-01",
+   "sha": "1b533a46c9e0c1eac219dbc8aa6a9a078304567b",
+   "created_utc": "2026-11-16T10:56:54Z"
+  },
+  "github_deployments_for_live_env": [],
+  "render_trigger_evidence_in_448": [
+   {
+    "comment_id": 6914645100,
+    "comment_utc": "2026-11-16T11:04:47Z",
+    "triggers": [],
+    "render_deploy_ids": [
+     "dep-dbte4q15efls73as6sig"
+    ],
+    "line": "Linked manual deploy: `dep-dbte4q15efls73as6sig` / SHA `1b533a46c9e0c1eac219dbc8aa6a9a078304567b`."
+   }
+  ],
+  "classification": "VERIFIED_UNAUTHORIZED_DEPLOY",
+  "classification_detail": "AUTHORIZED_SHA_OUTSIDE_CONTROLLED_PATH (owner auth existed, no successful workflow deployment)",
+  "documented_render_triggers": [],
+  "root_cause_status": "ROOT_CAUSE_UNRESOLVED",
+  "root_cause_note": "no Render deploy record available in GitHub evidence; direct Render audit requires separate authorization"
+ },
+ {
+  "observation_ref": "issuecomment-6914847099",
+  "comment_created_utc": "2026-11-16T11:14:11Z",
+  "observed_utc": "2026-11-16T11:14:10Z",
+  "environment": "production",
+  "observed_live_short": "1b533a46c9e0",
+  "reported_authorized_short": "91c16960de1f",
+  "drift_text": "production: live 1b533a46c9e0 differs from authorized 91c16960de1f",
+  "deploy_watch_run": "https://github.com/13640226/VORNEQ/actions/runs/43855909661",
+  "drift_index": 23,
+  "observed_live_full": "1b533a46c9e0c1eac219dbc8aa6a9a078304567b",
+  "live_commit": {
+   "full_sha": "1b533a46c9e0c1eac219dbc8aa6a9a078304567b",
+   "committed_utc": "2026-11-16T10:44:29Z",
+   "message_first_line": "feat(c02): propose strictly guarded one-use production runner enablement (#631)",
+   "in_main": true,
+   "compare_status": "ahead"
+  },
+  "reported_authorized_full": "91c16960de1f2d07df65a196006def7a32879792",
+  "owner_auth_for_live_env_before_observation": [],
+  "owner_auth_for_live_env_after_observation": [],
+  "owner_auth_for_live_other_env": [
+   {
+    "auth_id": "C02-STAGING-20261116-01",
+    "environment": "staging",
+    "created_utc": "2026-11-16T10:56:54Z"
+   }
+  ],
+  "latest_owner_auth_for_env_at_observation": {
+   "auth_id": "PR591-AI-CODE-PRODUCTION-20261113-01",
+   "sha": "91c16960de1f2d07df65a196006def7a32879792",
+   "created_utc": "2026-11-13T14:11:23Z"
+  },
+  "github_deployments_for_live_env": [],
+  "render_trigger_evidence_in_448": [
+   {
+    "comment_id": 6914645100,
+    "comment_utc": "2026-11-16T11:04:47Z",
+    "triggers": [],
+    "render_deploy_ids": [
+     "dep-dbte4q15efls73as6sig"
+    ],
+    "line": "Linked manual deploy: `dep-dbte4q15efls73as6sig` / SHA `1b533a46c9e0c1eac219dbc8aa6a9a078304567b`."
+   }
+  ],
+  "classification": "VERIFIED_UNAUTHORIZED_DEPLOY",
+  "classification_detail": "NO_OWNER_AUTH_FOR_ENV_AND_SHA (no matching OWNER-AUTH-DEPLOY at any time)",
+  "documented_render_triggers": [],
+  "root_cause_status": "ROOT_CAUSE_UNRESOLVED",
+  "root_cause_note": "no Render deploy record available in GitHub evidence; direct Render audit requires separate authorization"
+ },
+ {
+  "observation_ref": "issuecomment-6930659343",
+  "comment_created_utc": "2026-11-16T21:59:55Z",
+  "observed_utc": "2026-11-16T21:59:53Z",
+  "environment": "staging",
+  "observed_live_short": "94d67b354c2b",
+  "reported_authorized_short": "ca0c65300bab",
+  "drift_text": "staging: live 94d67b354c2b differs from authorized ca0c65300bab",
+  "deploy_watch_run": "https://github.com/13640226/VORNEQ/actions/runs/43965607423",
+  "drift_index": 24,
+  "observed_live_full": "94d67b354c2b0b4613349dddcd61464ef748b04b",
+  "live_commit": {
+   "full_sha": "94d67b354c2b0b4613349dddcd61464ef748b04b",
+   "committed_utc": "2026-11-16T12:29:46Z",
+   "message_first_line": "fix(c02): enforce durable one-use authorization and TOCTOU fail-closed guards (#632)",
+   "in_main": true,
+   "compare_status": "ahead"
+  },
+  "reported_authorized_full": "ca0c65300babe8d8b999a3dd4a68a4ada0e27d45",
+  "owner_auth_for_live_env_before_observation": [
+   {
+    "auth_id": "C02-STAGING-PR632-20261116-01",
+    "created_utc": "2026-11-16T12:38:12Z",
+    "comment_id": 6916634810
+   }
+  ],
+  "owner_auth_for_live_env_after_observation": [],
+  "owner_auth_for_live_other_env": [
+   {
+    "auth_id": "C02-PROD-PR632-20261116-01",
+    "environment": "production",
+    "created_utc": "2026-11-16T12:47:25Z"
+   }
+  ],
+  "latest_owner_auth_for_env_at_observation": {
+   "auth_id": "C02-STAGING-PR632-20261116-01",
+   "sha": "94d67b354c2b0b4613349dddcd61464ef748b04b",
+   "created_utc": "2026-11-16T12:38:12Z"
+  },
+  "github_deployments_for_live_env": [],
+  "render_trigger_evidence_in_448": [
+   {
+    "comment_id": 6923546052,
+    "comment_utc": "2026-11-16T17:14:13Z",
+    "triggers": [],
+    "render_deploy_ids": [
+     "dep-dbtjaqui0phs73dhch9g"
+    ],
+    "line": "- Current Production deploy: `dep-dbtjaqui0phs73dhch9g`, `live`, SHA `94d67b354c2b0b4613349dddcd61464ef748b04b`; no extra deploy triggered for this check."
+   },
+   {
+    "comment_id": 6923588286,
+    "comment_utc": "2026-11-16T17:15:56Z",
+    "triggers": [],
+    "render_deploy_ids": [
+     "dep-dbtjaqui0phs73dhch9g"
+    ],
+    "line": "**Previously independently verified post-removal runtime health:** `GET /health/` HTTP 200 with database/storage/cache all `ok`; expected DB id, database name and release. `GET /fa/discover/products-commerce/` HTTP 200, and Render request log reported 19 database queries. Live release SHA `94d67b354"
+   },
+   {
+    "comment_id": 6924748791,
+    "comment_utc": "2026-11-16T18:04:29Z",
+    "triggers": [],
+    "render_deploy_ids": [
+     "dep-dbtjaqui0phs73dhch9g"
+    ],
+    "line": "- Status `live`; finished `2026-11-16T18:03:03.808062Z`. Previous live deployment `dep-dbtjaqui0phs73dhch9g` / SHA `94d67b354c2b0b4613349dddcd61464ef748b04b` now `deactivated`."
+   }
+  ],
+  "classification": "VERIFIED_UNAUTHORIZED_DEPLOY",
+  "classification_detail": "AUTHORIZED_SHA_OUTSIDE_CONTROLLED_PATH (owner auth existed, no successful workflow deployment)",
+  "documented_render_triggers": [],
+  "root_cause_status": "ROOT_CAUSE_UNRESOLVED",
+  "root_cause_note": "no Render deploy record available in GitHub evidence; direct Render audit requires separate authorization"
+ },
+ {
+  "observation_ref": "issuecomment-6930659343",
+  "comment_created_utc": "2026-11-16T21:59:55Z",
+  "observed_utc": "2026-11-16T21:59:53Z",
+  "environment": "production",
+  "observed_live_short": "ce54f993c1d8",
+  "reported_authorized_short": "91c16960de1f",
+  "drift_text": "production: live ce54f993c1d8 differs from authorized 91c16960de1f",
+  "deploy_watch_run": "https://github.com/13640226/VORNEQ/actions/runs/43965607423",
+  "drift_index": 25,
+  "observed_live_full": "ce54f993c1d83ecd5d31fe377629f6ca0ae61e48",
+  "live_commit": {
+   "full_sha": "ce54f993c1d83ecd5d31fe377629f6ca0ae61e48",
+   "committed_utc": "2026-11-16T21:36:01Z",
+   "message_first_line": "feat(c02): SHA-bound conditional Stage C runner, fail-closed (NO-GO) (#636)",
+   "in_main": true,
+   "compare_status": "ahead"
+  },
+  "reported_authorized_full": "91c16960de1f2d07df65a196006def7a32879792",
+  "owner_auth_for_live_env_before_observation": [],
+  "owner_auth_for_live_env_after_observation": [],
+  "owner_auth_for_live_other_env": [],
+  "latest_owner_auth_for_env_at_observation": {
+   "auth_id": "C02-PROD-PR632-20261116-01",
+   "sha": "94d67b354c2b0b4613349dddcd61464ef748b04b",
+   "created_utc": "2026-11-16T12:47:25Z"
+  },
+  "github_deployments_for_live_env": [],
+  "render_trigger_evidence_in_448": [
+   {
+    "comment_id": 6933517630,
+    "comment_utc": "2026-11-17T00:16:37Z",
+    "triggers": [],
+    "render_deploy_ids": [
+     "dep-dbtp3llckfvc7393ahd0"
+    ],
+    "line": "Fresh authenticated Render `list_deploys` after the mutation still showed latest Production deploy **`dep-dbtp3llckfvc7393ahd0`, `live`**, same SHA `ce54f993c1d83ecd5d31fe377629f6ca0ae61e48`, completed `2026-11-16T23:30:21.975632Z`. No new deployment was present; `autoDeploy=no`."
+   },
+   {
+    "comment_id": 6933851857,
+    "comment_utc": "2026-11-17T00:33:02Z",
+    "triggers": [],
+    "render_deploy_ids": [
+     "dep-dbtpq5rl550s73904lj0"
+    ],
+    "line": "- Production current live GitHub and Render SHA: `ce54f993c1d83ecd5d31fe377629f6ca0ae61e48`, deploy `dep-dbtpq5rl550s73904lj0` (manual/live)."
+   },
+   {
+    "comment_id": 6933988775,
+    "comment_utc": "2026-11-17T00:40:07Z",
+    "triggers": [
+     "service_updated"
+    ],
+    "render_deploy_ids": [
+     "dep-dbtq3456e07s73as4u1g"
+    ],
+    "line": "**Production:** service `srv-dadn07eq1p3s73eccau0`; deployed main SHA `ce54f993c1d83ecd5d31fe377629f6ca0ae61e48`; latest Render deploy `dep-dbtq3456e07s73as4u1g`, `live`, trigger `service_updated`, finished `2026-11-17T00:36:54.933873Z`. This job was already live when investigated; no deploy initiat"
+   },
+   {
+    "comment_id": 6934582465,
+    "comment_utc": "2026-11-17T01:09:29Z",
+    "triggers": [],
+    "render_deploy_ids": [
+     "dep-dbtq3456e07s73as4u1g"
+    ],
+    "line": "- Latest LIVE deploy: `dep-dbtq3456e07s73as4u1g`, **older** SHA `ce54f993c1d83ecd5d31fe377629f6ca0ae61e48`."
+   },
+   {
+    "comment_id": 6934615948,
+    "comment_utc": "2026-11-17T01:11:28Z",
+    "triggers": [],
+    "render_deploy_ids": [
+     "dep-dbtq3456e07s73as4u1g"
+    ],
+    "line": "**Fresh post-save authenticated control-plane verification:** `autoDeploy=no`; no new deploy. The latest `live` Production deploy remains `dep-dbtq3456e07s73as4u1g`, SHA **`ce54f993c1d83ecd5d31fe377629f6ca0ae61e48`**. GitHub `main` remains `445d053a0eacea345ccbb36d49ca14ad47a18048`. Therefore **the "
+   }
+  ],
+  "classification": "VERIFIED_UNAUTHORIZED_DEPLOY",
+  "classification_detail": "NO_OWNER_AUTH_FOR_ENV_AND_SHA (no matching OWNER-AUTH-DEPLOY at any time)",
+  "documented_render_triggers": [
+   "service_updated"
+  ],
+  "root_cause_status": "ROOT_CAUSE_UNRESOLVED",
+  "root_cause_note": "documented Render trigger(s) in #448 for this SHA: service_updated (prior read-only Render record, not re-verified in OPS-09A)"
+ },
+ {
+  "observation_ref": "issuecomment-6938358811",
+  "comment_created_utc": "2026-11-17T04:29:13Z",
+  "observed_utc": "2026-11-17T04:29:11Z",
+  "environment": "staging",
+  "observed_live_short": "94d67b354c2b",
+  "reported_authorized_short": "ca0c65300bab",
+  "drift_text": "staging: live 94d67b354c2b differs from authorized ca0c65300bab",
+  "deploy_watch_run": "https://github.com/13640226/VORNEQ/actions/runs/44017486066",
+  "drift_index": 26,
+  "observed_live_full": "94d67b354c2b0b4613349dddcd61464ef748b04b",
+  "live_commit": {
+   "full_sha": "94d67b354c2b0b4613349dddcd61464ef748b04b",
+   "committed_utc": "2026-11-16T12:29:46Z",
+   "message_first_line": "fix(c02): enforce durable one-use authorization and TOCTOU fail-closed guards (#632)",
+   "in_main": true,
+   "compare_status": "ahead"
+  },
+  "reported_authorized_full": "ca0c65300babe8d8b999a3dd4a68a4ada0e27d45",
+  "owner_auth_for_live_env_before_observation": [
+   {
+    "auth_id": "C02-STAGING-PR632-20261116-01",
+    "created_utc": "2026-11-16T12:38:12Z",
+    "comment_id": 6916634810
+   }
+  ],
+  "owner_auth_for_live_env_after_observation": [],
+  "owner_auth_for_live_other_env": [
+   {
+    "auth_id": "C02-PROD-PR632-20261116-01",
+    "environment": "production",
+    "created_utc": "2026-11-16T12:47:25Z"
+   }
+  ],
+  "latest_owner_auth_for_env_at_observation": {
+   "auth_id": "C02-STAGING-PR632-20261116-01",
+   "sha": "94d67b354c2b0b4613349dddcd61464ef748b04b",
+   "created_utc": "2026-11-16T12:38:12Z"
+  },
+  "github_deployments_for_live_env": [],
+  "render_trigger_evidence_in_448": [
+   {
+    "comment_id": 6923546052,
+    "comment_utc": "2026-11-16T17:14:13Z",
+    "triggers": [],
+    "render_deploy_ids": [
+     "dep-dbtjaqui0phs73dhch9g"
+    ],
+    "line": "- Current Production deploy: `dep-dbtjaqui0phs73dhch9g`, `live`, SHA `94d67b354c2b0b4613349dddcd61464ef748b04b`; no extra deploy triggered for this check."
+   },
+   {
+    "comment_id": 6923588286,
+    "comment_utc": "2026-11-16T17:15:56Z",
+    "triggers": [],
+    "render_deploy_ids": [
+     "dep-dbtjaqui0phs73dhch9g"
+    ],
+    "line": "**Previously independently verified post-removal runtime health:** `GET /health/` HTTP 200 with database/storage/cache all `ok`; expected DB id, database name and release. `GET /fa/discover/products-commerce/` HTTP 200, and Render request log reported 19 database queries. Live release SHA `94d67b354"
+   },
+   {
+    "comment_id": 6924748791,
+    "comment_utc": "2026-11-16T18:04:29Z",
+    "triggers": [],
+    "render_deploy_ids": [
+     "dep-dbtjaqui0phs73dhch9g"
+    ],
+    "line": "- Status `live`; finished `2026-11-16T18:03:03.808062Z`. Previous live deployment `dep-dbtjaqui0phs73dhch9g` / SHA `94d67b354c2b0b4613349dddcd61464ef748b04b` now `deactivated`."
+   }
+  ],
+  "classification": "VERIFIED_UNAUTHORIZED_DEPLOY",
+  "classification_detail": "AUTHORIZED_SHA_OUTSIDE_CONTROLLED_PATH (owner auth existed, no successful workflow deployment)",
+  "documented_render_triggers": [],
+  "root_cause_status": "ROOT_CAUSE_UNRESOLVED",
+  "root_cause_note": "no Render deploy record available in GitHub evidence; direct Render audit requires separate authorization"
+ },
+ {
+  "observation_ref": "issuecomment-6938358811",
+  "comment_created_utc": "2026-11-17T04:29:13Z",
+  "observed_utc": "2026-11-17T04:29:11Z",
+  "environment": "production",
+  "observed_live_short": "c92882a39051",
+  "reported_authorized_short": "91c16960de1f",
+  "drift_text": "production: live c92882a39051 differs from authorized 91c16960de1f",
+  "deploy_watch_run": "https://github.com/13640226/VORNEQ/actions/runs/44017486066",
+  "drift_index": 27,
+  "observed_live_full": "c92882a39051aa611fc2ba483788077edf90ea31",
+  "live_commit": {
+   "full_sha": "c92882a39051aa611fc2ba483788077edf90ea31",
+   "committed_utc": "2026-11-17T02:48:24Z",
+   "message_first_line": "feat(ai-chat): V2 responsive UI and protected Production copy (#639)",
+   "in_main": true,
+   "compare_status": "ahead"
+  },
+  "reported_authorized_full": "91c16960de1f2d07df65a196006def7a32879792",
+  "owner_auth_for_live_env_before_observation": [],
+  "owner_auth_for_live_env_after_observation": [],
+  "owner_auth_for_live_other_env": [],
+  "latest_owner_auth_for_env_at_observation": {
+   "auth_id": "C02-PROD-PR632-20261116-01",
+   "sha": "94d67b354c2b0b4613349dddcd61464ef748b04b",
+   "created_utc": "2026-11-16T12:47:25Z"
+  },
+  "github_deployments_for_live_env": [],
+  "render_trigger_evidence_in_448": [
+   {
+    "comment_id": 6946821541,
+    "comment_utc": "2026-11-17T11:31:48Z",
+    "triggers": [],
+    "render_deploy_ids": [
+     "dep-dbts4sm7bikc73fis17g"
+    ],
+    "line": "- Render Production service `srv-dadn07eq1p3s73eccau0`, workspace `tea-da71asm1egvs73f1fec0`, `autoDeploy=no`. **Important:** Owner previously deployed the new SHA manually: deploy `dep-dbts4sm7bikc73fis17g` is already **LIVE** on exact `c92882a39051aa611fc2ba483788077edf90ea31` since 2026-11-17 02:"
+   },
+   {
+    "comment_id": 6947894978,
+    "comment_utc": "2026-11-17T12:21:49Z",
+    "triggers": [],
+    "render_deploy_ids": [
+     "dep-dbu3p93l550s739rl660"
+    ],
+    "line": "**Operational boundaries:** Render Production remains LIVE deploy `dep-dbu3p93l550s739rl660`, **old SHA `c92882a39051aa611fc2ba483788077edf90ea31`**. No Deploy, environment write, migration, database write, Ledger change, key manipulation, or paid OpenAI call performed. Existing Production AI SHA au"
+   },
+   {
+    "comment_id": 6948087049,
+    "comment_utc": "2026-11-17T12:30:34Z",
+    "triggers": [],
+    "render_deploy_ids": [
+     "dep-dbu3p93l550s739rl660"
+    ],
+    "line": "- Existing LIVE deploy `dep-dbu3p93l550s739rl660` on previous SHA `c92882a39051aa611fc2ba483788077edf90ea31`."
+   }
+  ],
+  "classification": "VERIFIED_UNAUTHORIZED_DEPLOY",
+  "classification_detail": "NO_OWNER_AUTH_FOR_ENV_AND_SHA (no matching OWNER-AUTH-DEPLOY at any time)",
+  "documented_render_triggers": [],
+  "root_cause_status": "ROOT_CAUSE_UNRESOLVED",
+  "root_cause_note": "no Render deploy record available in GitHub evidence; direct Render audit requires separate authorization"
+ },
+ {
+  "observation_ref": "issuecomment-6950772269",
+  "comment_created_utc": "2026-11-17T14:22:49Z",
+  "observed_utc": "2026-11-17T14:22:47Z",
+  "environment": "staging",
+  "observed_live_short": "94d67b354c2b",
+  "reported_authorized_short": "ca0c65300bab",
+  "drift_text": "staging: live 94d67b354c2b differs from authorized ca0c65300bab",
+  "deploy_watch_run": "https://github.com/13640226/VORNEQ/actions/runs/44102423137",
+  "drift_index": 28,
+  "observed_live_full": "94d67b354c2b0b4613349dddcd61464ef748b04b",
+  "live_commit": {
+   "full_sha": "94d67b354c2b0b4613349dddcd61464ef748b04b",
+   "committed_utc": "2026-11-16T12:29:46Z",
+   "message_first_line": "fix(c02): enforce durable one-use authorization and TOCTOU fail-closed guards (#632)",
+   "in_main": true,
+   "compare_status": "ahead"
+  },
+  "reported_authorized_full": "ca0c65300babe8d8b999a3dd4a68a4ada0e27d45",
+  "owner_auth_for_live_env_before_observation": [
+   {
+    "auth_id": "C02-STAGING-PR632-20261116-01",
+    "created_utc": "2026-11-16T12:38:12Z",
+    "comment_id": 6916634810
+   }
+  ],
+  "owner_auth_for_live_env_after_observation": [],
+  "owner_auth_for_live_other_env": [
+   {
+    "auth_id": "C02-PROD-PR632-20261116-01",
+    "environment": "production",
+    "created_utc": "2026-11-16T12:47:25Z"
+   }
+  ],
+  "latest_owner_auth_for_env_at_observation": {
+   "auth_id": "C02-STAGING-PR632-20261116-01",
+   "sha": "94d67b354c2b0b4613349dddcd61464ef748b04b",
+   "created_utc": "2026-11-16T12:38:12Z"
+  },
+  "github_deployments_for_live_env": [],
+  "render_trigger_evidence_in_448": [
+   {
+    "comment_id": 6923546052,
+    "comment_utc": "2026-11-16T17:14:13Z",
+    "triggers": [],
+    "render_deploy_ids": [
+     "dep-dbtjaqui0phs73dhch9g"
+    ],
+    "line": "- Current Production deploy: `dep-dbtjaqui0phs73dhch9g`, `live`, SHA `94d67b354c2b0b4613349dddcd61464ef748b04b`; no extra deploy triggered for this check."
+   },
+   {
+    "comment_id": 6923588286,
+    "comment_utc": "2026-11-16T17:15:56Z",
+    "triggers": [],
+    "render_deploy_ids": [
+     "dep-dbtjaqui0phs73dhch9g"
+    ],
+    "line": "**Previously independently verified post-removal runtime health:** `GET /health/` HTTP 200 with database/storage/cache all `ok`; expected DB id, database name and release. `GET /fa/discover/products-commerce/` HTTP 200, and Render request log reported 19 database queries. Live release SHA `94d67b354"
+   },
+   {
+    "comment_id": 6924748791,
+    "comment_utc": "2026-11-16T18:04:29Z",
+    "triggers": [],
+    "render_deploy_ids": [
+     "dep-dbtjaqui0phs73dhch9g"
+    ],
+    "line": "- Status `live`; finished `2026-11-16T18:03:03.808062Z`. Previous live deployment `dep-dbtjaqui0phs73dhch9g` / SHA `94d67b354c2b0b4613349dddcd61464ef748b04b` now `deactivated`."
+   }
+  ],
+  "classification": "VERIFIED_UNAUTHORIZED_DEPLOY",
+  "classification_detail": "AUTHORIZED_SHA_OUTSIDE_CONTROLLED_PATH (owner auth existed, no successful workflow deployment)",
+  "documented_render_triggers": [],
+  "root_cause_status": "ROOT_CAUSE_UNRESOLVED",
+  "root_cause_note": "no Render deploy record available in GitHub evidence; direct Render audit requires separate authorization"
+ },
+ {
+  "observation_ref": "issuecomment-6950772269",
+  "comment_created_utc": "2026-11-17T14:22:49Z",
+  "observed_utc": "2026-11-17T14:22:47Z",
+  "environment": "production",
+  "observed_live_short": "6170bc46b9bd",
+  "reported_authorized_short": "91c16960de1f",
+  "drift_text": "production: live 6170bc46b9bd differs from authorized 91c16960de1f",
+  "deploy_watch_run": "https://github.com/13640226/VORNEQ/actions/runs/44102423137",
+  "drift_index": 29,
+  "observed_live_full": "6170bc46b9bd798b9828ebde14847f7230d93aaf",
+  "live_commit": {
+   "full_sha": "6170bc46b9bd798b9828ebde14847f7230d93aaf",
+   "committed_utc": "2026-11-17T13:29:47Z",
+   "message_first_line": "feat(ai): improve Persian Wikipedia keyword retrieval (#641)",
+   "in_main": true,
+   "compare_status": "ahead"
+  },
+  "reported_authorized_full": "91c16960de1f2d07df65a196006def7a32879792",
+  "owner_auth_for_live_env_before_observation": [],
+  "owner_auth_for_live_env_after_observation": [],
+  "owner_auth_for_live_other_env": [],
+  "latest_owner_auth_for_env_at_observation": {
+   "auth_id": "C02-PROD-PR632-20261116-01",
+   "sha": "94d67b354c2b0b4613349dddcd61464ef748b04b",
+   "created_utc": "2026-11-16T12:47:25Z"
+  },
+  "github_deployments_for_live_env": [],
+  "render_trigger_evidence_in_448": [],
+  "classification": "VERIFIED_UNAUTHORIZED_DEPLOY",
+  "classification_detail": "NO_OWNER_AUTH_FOR_ENV_AND_SHA (no matching OWNER-AUTH-DEPLOY at any time)",
+  "documented_render_triggers": [],
+  "root_cause_status": "ROOT_CAUSE_UNRESOLVED",
+  "root_cause_note": "no Render deploy record available in GitHub evidence; direct Render audit requires separate authorization"
+ },
+ {
+  "observation_ref": "issuecomment-6963333035",
+  "comment_created_utc": "2026-11-17T22:52:01Z",
+  "observed_utc": "2026-11-17T22:51:59Z",
+  "environment": "staging",
+  "observed_live_short": "0f3eb4b4841d",
+  "reported_authorized_short": "ca0c65300bab",
+  "drift_text": "staging: live 0f3eb4b4841d differs from authorized ca0c65300bab",
+  "deploy_watch_run": "https://github.com/13640226/VORNEQ/actions/runs/44194119735",
+  "drift_index": 30,
+  "observed_live_full": "0f3eb4b4841d03c7eb71722fbeca28cc6fda2e05",
+  "live_commit": {
+   "full_sha": "0f3eb4b4841d03c7eb71722fbeca28cc6fda2e05",
+   "committed_utc": "2026-11-17T20:59:41Z",
+   "message_first_line": "fix(ai): harden model citation source ID instructions and fail-closed tests (#645)",
+   "in_main": true,
+   "compare_status": "ahead"
+  },
+  "reported_authorized_full": "ca0c65300babe8d8b999a3dd4a68a4ada0e27d45",
+  "owner_auth_for_live_env_before_observation": [],
+  "owner_auth_for_live_env_after_observation": [],
+  "owner_auth_for_live_other_env": [],
+  "latest_owner_auth_for_env_at_observation": {
+   "auth_id": "C02-STAGING-PR632-20261116-01",
+   "sha": "94d67b354c2b0b4613349dddcd61464ef748b04b",
+   "created_utc": "2026-11-16T12:38:12Z"
+  },
+  "github_deployments_for_live_env": [],
+  "render_trigger_evidence_in_448": [],
+  "classification": "VERIFIED_UNAUTHORIZED_DEPLOY",
+  "classification_detail": "NO_OWNER_AUTH_FOR_ENV_AND_SHA (no matching OWNER-AUTH-DEPLOY at any time)",
+  "documented_render_triggers": [],
+  "root_cause_status": "ROOT_CAUSE_UNRESOLVED",
+  "root_cause_note": "no Render deploy record available in GitHub evidence; direct Render audit requires separate authorization"
+ },
+ {
+  "observation_ref": "issuecomment-6963333035",
+  "comment_created_utc": "2026-11-17T22:52:01Z",
+  "observed_utc": "2026-11-17T22:51:59Z",
+  "environment": "production",
+  "observed_live_short": "1f735d8a48e5",
+  "reported_authorized_short": "91c16960de1f",
+  "drift_text": "production: live 1f735d8a48e5 differs from authorized 91c16960de1f",
+  "deploy_watch_run": "https://github.com/13640226/VORNEQ/actions/runs/44194119735",
+  "drift_index": 31,
+  "observed_live_full": "1f735d8a48e53e3d39028dadd16909741b3d2a89",
+  "live_commit": {
+   "full_sha": "1f735d8a48e53e3d39028dadd16909741b3d2a89",
+   "committed_utc": "2026-11-17T22:26:01Z",
+   "message_first_line": "fix(ai): Production 60s provider and 100s Gunicorn timeout headroom (#647)",
+   "in_main": true,
+   "compare_status": "ahead"
+  },
+  "reported_authorized_full": "91c16960de1f2d07df65a196006def7a32879792",
+  "owner_auth_for_live_env_before_observation": [],
+  "owner_auth_for_live_env_after_observation": [],
+  "owner_auth_for_live_other_env": [],
+  "latest_owner_auth_for_env_at_observation": {
+   "auth_id": "C02-PROD-PR632-20261116-01",
+   "sha": "94d67b354c2b0b4613349dddcd61464ef748b04b",
+   "created_utc": "2026-11-16T12:47:25Z"
+  },
+  "github_deployments_for_live_env": [],
+  "render_trigger_evidence_in_448": [],
+  "classification": "VERIFIED_UNAUTHORIZED_DEPLOY",
+  "classification_detail": "NO_OWNER_AUTH_FOR_ENV_AND_SHA (no matching OWNER-AUTH-DEPLOY at any time)",
+  "documented_render_triggers": [],
+  "root_cause_status": "ROOT_CAUSE_UNRESOLVED",
+  "root_cause_note": "no Render deploy record available in GitHub evidence; direct Render audit requires separate authorization"
+ },
+ {
+  "observation_ref": "issuecomment-6968903106",
+  "comment_created_utc": "2026-11-18T04:18:17Z",
+  "observed_utc": "2026-11-18T04:18:15Z",
+  "environment": "staging",
+  "observed_live_short": "0f3eb4b4841d",
+  "reported_authorized_short": "ca0c65300bab",
+  "drift_text": "staging: live 0f3eb4b4841d differs from authorized ca0c65300bab",
+  "deploy_watch_run": "https://github.com/13640226/VORNEQ/actions/runs/44236366965",
+  "drift_index": 32,
+  "observed_live_full": "0f3eb4b4841d03c7eb71722fbeca28cc6fda2e05",
+  "live_commit": {
+   "full_sha": "0f3eb4b4841d03c7eb71722fbeca28cc6fda2e05",
+   "committed_utc": "2026-11-17T20:59:41Z",
+   "message_first_line": "fix(ai): harden model citation source ID instructions and fail-closed tests (#645)",
+   "in_main": true,
+   "compare_status": "ahead"
+  },
+  "reported_authorized_full": "ca0c65300babe8d8b999a3dd4a68a4ada0e27d45",
+  "owner_auth_for_live_env_before_observation": [],
+  "owner_auth_for_live_env_after_observation": [],
+  "owner_auth_for_live_other_env": [],
+  "latest_owner_auth_for_env_at_observation": {
+   "auth_id": "C02-STAGING-PR632-20261116-01",
+   "sha": "94d67b354c2b0b4613349dddcd61464ef748b04b",
+   "created_utc": "2026-11-16T12:38:12Z"
+  },
+  "github_deployments_for_live_env": [],
+  "render_trigger_evidence_in_448": [],
+  "classification": "VERIFIED_UNAUTHORIZED_DEPLOY",
+  "classification_detail": "NO_OWNER_AUTH_FOR_ENV_AND_SHA (no matching OWNER-AUTH-DEPLOY at any time)",
+  "documented_render_triggers": [],
+  "root_cause_status": "ROOT_CAUSE_UNRESOLVED",
+  "root_cause_note": "no Render deploy record available in GitHub evidence; direct Render audit requires separate authorization"
+ },
+ {
+  "observation_ref": "issuecomment-6968903106",
+  "comment_created_utc": "2026-11-18T04:18:17Z",
+  "observed_utc": "2026-11-18T04:18:15Z",
+  "environment": "production",
+  "observed_live_short": "e8796d11c5c8",
+  "reported_authorized_short": "91c16960de1f",
+  "drift_text": "production: live e8796d11c5c8 differs from authorized 91c16960de1f",
+  "deploy_watch_run": "https://github.com/13640226/VORNEQ/actions/runs/44236366965",
+  "drift_index": 33,
+  "observed_live_full": "e8796d11c5c89644081d2209a95166e405463ecd",
+  "live_commit": {
+   "full_sha": "e8796d11c5c89644081d2209a95166e405463ecd",
+   "committed_utc": "2026-11-17T23:25:56Z",
+   "message_first_line": "docs(c02): sanitized isolated ai_core.0003 restore evidence (#648)",
+   "in_main": true,
+   "compare_status": "ahead"
+  },
+  "reported_authorized_full": "91c16960de1f2d07df65a196006def7a32879792",
+  "owner_auth_for_live_env_before_observation": [],
+  "owner_auth_for_live_env_after_observation": [],
+  "owner_auth_for_live_other_env": [],
+  "latest_owner_auth_for_env_at_observation": {
+   "auth_id": "C02-PROD-PR632-20261116-01",
+   "sha": "94d67b354c2b0b4613349dddcd61464ef748b04b",
+   "created_utc": "2026-11-16T12:47:25Z"
+  },
+  "github_deployments_for_live_env": [],
+  "render_trigger_evidence_in_448": [
+   {
+    "comment_id": 6967334501,
+    "comment_utc": "2026-11-18T02:38:02Z",
+    "triggers": [],
+    "render_deploy_ids": [
+     "dep-dbugjb2jnfac73d68460"
+    ],
+    "line": "- Exact GitHub `main` and Render LIVE Production SHA: `e8796d11c5c89644081d2209a95166e405463ecd`; live deploy `dep-dbugjb2jnfac73d68460`, service `srv-dadn07eq1p3s73eccau0`; workspace `tea-da71asm1egvs73f1fec0`."
+   },
+   {
+    "comment_id": 6967396571,
+    "comment_utc": "2026-11-18T02:41:58Z",
+    "triggers": [],
+    "render_deploy_ids": [
+     "dep-dbugvb49v7es738hnr4g"
+    ],
+    "line": "- ONE auto-triggered Deploy `dep-dbugvb49v7es738hnr4g` LIVE on exact `e8796d11c5c89644081d2209a95166e405463ecd` at `2026-11-18T02:39:32.809241Z`."
+   }
+  ],
+  "classification": "VERIFIED_UNAUTHORIZED_DEPLOY",
+  "classification_detail": "NO_OWNER_AUTH_FOR_ENV_AND_SHA (no matching OWNER-AUTH-DEPLOY at any time)",
+  "documented_render_triggers": [],
+  "root_cause_status": "ROOT_CAUSE_UNRESOLVED",
+  "root_cause_note": "no Render deploy record available in GitHub evidence; direct Render audit requires separate authorization"
+ },
+ {
+  "observation_ref": "issuecomment-6979630432",
+  "comment_created_utc": "2026-11-18T13:14:22Z",
+  "observed_utc": "2026-11-18T13:14:20Z",
+  "environment": "production",
+  "observed_live_short": "e8796d11c5c8",
+  "reported_authorized_short": "91c16960de1f",
+  "drift_text": "production: live e8796d11c5c8 differs from authorized 91c16960de1f",
+  "deploy_watch_run": "https://github.com/13640226/VORNEQ/actions/runs/44311630087",
+  "drift_index": 34,
+  "observed_live_full": "e8796d11c5c89644081d2209a95166e405463ecd",
+  "live_commit": {
+   "full_sha": "e8796d11c5c89644081d2209a95166e405463ecd",
+   "committed_utc": "2026-11-17T23:25:56Z",
+   "message_first_line": "docs(c02): sanitized isolated ai_core.0003 restore evidence (#648)",
+   "in_main": true,
+   "compare_status": "ahead"
+  },
+  "reported_authorized_full": "91c16960de1f2d07df65a196006def7a32879792",
+  "owner_auth_for_live_env_before_observation": [],
+  "owner_auth_for_live_env_after_observation": [],
+  "owner_auth_for_live_other_env": [],
+  "latest_owner_auth_for_env_at_observation": {
+   "auth_id": "PR649-PRODUCTION-20261118-01",
+   "sha": "18a537ff3766726a5121cf1fed0d7ce37a396366",
+   "created_utc": "2026-11-18T13:07:02Z"
+  },
+  "github_deployments_for_live_env": [],
+  "render_trigger_evidence_in_448": [
+   {
+    "comment_id": 6967334501,
+    "comment_utc": "2026-11-18T02:38:02Z",
+    "triggers": [],
+    "render_deploy_ids": [
+     "dep-dbugjb2jnfac73d68460"
+    ],
+    "line": "- Exact GitHub `main` and Render LIVE Production SHA: `e8796d11c5c89644081d2209a95166e405463ecd`; live deploy `dep-dbugjb2jnfac73d68460`, service `srv-dadn07eq1p3s73eccau0`; workspace `tea-da71asm1egvs73f1fec0`."
+   },
+   {
+    "comment_id": 6967396571,
+    "comment_utc": "2026-11-18T02:41:58Z",
+    "triggers": [],
+    "render_deploy_ids": [
+     "dep-dbugvb49v7es738hnr4g"
+    ],
+    "line": "- ONE auto-triggered Deploy `dep-dbugvb49v7es738hnr4g` LIVE on exact `e8796d11c5c89644081d2209a95166e405463ecd` at `2026-11-18T02:39:32.809241Z`."
+   }
+  ],
+  "classification": "VERIFIED_UNAUTHORIZED_DEPLOY",
+  "classification_detail": "NO_OWNER_AUTH_FOR_ENV_AND_SHA (no matching OWNER-AUTH-DEPLOY at any time)",
+  "documented_render_triggers": [],
+  "root_cause_status": "ROOT_CAUSE_UNRESOLVED",
+  "root_cause_note": "no Render deploy record available in GitHub evidence; direct Render audit requires separate authorization"
+ },
+ {
+  "observation_ref": "issuecomment-6992765485",
+  "comment_created_utc": "2026-11-18T21:55:27Z",
+  "observed_utc": "2026-11-18T21:55:26Z",
+  "environment": "staging",
+  "observed_live_short": "849d5ca3e7b2",
+  "reported_authorized_short": "18a537ff3766",
+  "drift_text": "staging: live 849d5ca3e7b2 differs from authorized 18a537ff3766",
+  "deploy_watch_run": "https://github.com/13640226/VORNEQ/actions/runs/44406395433",
+  "drift_index": 35,
+  "observed_live_full": "849d5ca3e7b20ef7d00a98f019fbd48494251c51",
+  "live_commit": {
+   "full_sha": "849d5ca3e7b20ef7d00a98f019fbd48494251c51",
+   "committed_utc": "2026-11-18T20:07:16Z",
+   "message_first_line": "feat(ai): V3 Stage 2 sectioned grounded answers (#653)",
+   "in_main": true,
+   "compare_status": "ahead"
+  },
+  "reported_authorized_full": "18a537ff3766726a5121cf1fed0d7ce37a396366",
+  "owner_auth_for_live_env_before_observation": [],
+  "owner_auth_for_live_env_after_observation": [],
+  "owner_auth_for_live_other_env": [],
+  "latest_owner_auth_for_env_at_observation": {
+   "auth_id": "PR649-STAGING-20261118-01",
+   "sha": "18a537ff3766726a5121cf1fed0d7ce37a396366",
+   "created_utc": "2026-11-18T13:06:53Z"
+  },
+  "github_deployments_for_live_env": [],
+  "render_trigger_evidence_in_448": [],
+  "classification": "VERIFIED_UNAUTHORIZED_DEPLOY",
+  "classification_detail": "NO_OWNER_AUTH_FOR_ENV_AND_SHA (no matching OWNER-AUTH-DEPLOY at any time)",
+  "documented_render_triggers": [],
+  "root_cause_status": "ROOT_CAUSE_UNRESOLVED",
+  "root_cause_note": "no Render deploy record available in GitHub evidence; direct Render audit requires separate authorization"
+ },
+ {
+  "observation_ref": "issuecomment-6992765485",
+  "comment_created_utc": "2026-11-18T21:55:27Z",
+  "observed_utc": "2026-11-18T21:55:26Z",
+  "environment": "production",
+  "observed_live_short": "3de4f9fa2b3a",
+  "reported_authorized_short": "18a537ff3766",
+  "drift_text": "production: live 3de4f9fa2b3a differs from authorized 18a537ff3766",
+  "deploy_watch_run": "https://github.com/13640226/VORNEQ/actions/runs/44406395433",
+  "drift_index": 36,
+  "observed_live_full": "3de4f9fa2b3a11fd13ba3fd476fa1265481cbbba",
+  "live_commit": {
+   "full_sha": "3de4f9fa2b3a11fd13ba3fd476fa1265481cbbba",
+   "committed_utc": "2026-11-18T16:53:50Z",
+   "message_first_line": "feat(ai): V3 stage 1 bounded intelligent response engine (#651)",
+   "in_main": true,
+   "compare_status": "ahead"
+  },
+  "reported_authorized_full": "18a537ff3766726a5121cf1fed0d7ce37a396366",
+  "owner_auth_for_live_env_before_observation": [],
+  "owner_auth_for_live_env_after_observation": [],
+  "owner_auth_for_live_other_env": [],
+  "latest_owner_auth_for_env_at_observation": {
+   "auth_id": "PR649-PRODUCTION-20261118-01",
+   "sha": "18a537ff3766726a5121cf1fed0d7ce37a396366",
+   "created_utc": "2026-11-18T13:07:02Z"
+  },
+  "github_deployments_for_live_env": [],
+  "render_trigger_evidence_in_448": [],
+  "classification": "VERIFIED_UNAUTHORIZED_DEPLOY",
+  "classification_detail": "NO_OWNER_AUTH_FOR_ENV_AND_SHA (no matching OWNER-AUTH-DEPLOY at any time)",
+  "documented_render_triggers": [],
+  "root_cause_status": "ROOT_CAUSE_UNRESOLVED",
+  "root_cause_note": "no Render deploy record available in GitHub evidence; direct Render audit requires separate authorization"
+ },
+ {
+  "observation_ref": "issuecomment-6998736934",
+  "comment_created_utc": "2026-11-19T03:25:25Z",
+  "observed_utc": "2026-11-19T03:25:23Z",
+  "environment": "staging",
+  "observed_live_short": "3c24668cf7eb",
+  "reported_authorized_short": "18a537ff3766",
+  "drift_text": "staging: live 3c24668cf7eb differs from authorized 18a537ff3766",
+  "deploy_watch_run": "https://github.com/13640226/VORNEQ/actions/runs/44451300936",
+  "drift_index": 37,
+  "observed_live_full": "3c24668cf7eb55c4bb84276a21b5963a815f5ead",
+  "live_commit": {
+   "full_sha": "3c24668cf7eb55c4bb84276a21b5963a815f5ead",
+   "committed_utc": "2026-11-18T22:29:07Z",
+   "message_first_line": "fix(ai): enforce independent Stage 2 staging daily cost cap (#654)",
+   "in_main": true,
+   "compare_status": "ahead"
+  },
+  "reported_authorized_full": "18a537ff3766726a5121cf1fed0d7ce37a396366",
+  "owner_auth_for_live_env_before_observation": [],
+  "owner_auth_for_live_env_after_observation": [],
+  "owner_auth_for_live_other_env": [],
+  "latest_owner_auth_for_env_at_observation": {
+   "auth_id": "PR649-STAGING-20261118-01",
+   "sha": "18a537ff3766726a5121cf1fed0d7ce37a396366",
+   "created_utc": "2026-11-18T13:06:53Z"
+  },
+  "github_deployments_for_live_env": [],
+  "render_trigger_evidence_in_448": [],
+  "classification": "VERIFIED_UNAUTHORIZED_DEPLOY",
+  "classification_detail": "NO_OWNER_AUTH_FOR_ENV_AND_SHA (no matching OWNER-AUTH-DEPLOY at any time)",
+  "documented_render_triggers": [],
+  "root_cause_status": "ROOT_CAUSE_UNRESOLVED",
+  "root_cause_note": "no Render deploy record available in GitHub evidence; direct Render audit requires separate authorization"
+ },
+ {
+  "observation_ref": "issuecomment-6998736934",
+  "comment_created_utc": "2026-11-19T03:25:25Z",
+  "observed_utc": "2026-11-19T03:25:23Z",
+  "environment": "production",
+  "observed_live_short": "e074f8b6949f",
+  "reported_authorized_short": "18a537ff3766",
+  "drift_text": "production: live e074f8b6949f differs from authorized 18a537ff3766",
+  "deploy_watch_run": "https://github.com/13640226/VORNEQ/actions/runs/44451300936",
+  "drift_index": 38,
+  "observed_live_full": "e074f8b6949f041329f81d00e13893e02c7ba6e1",
+  "live_commit": {
+   "full_sha": "e074f8b6949f041329f81d00e13893e02c7ba6e1",
+   "committed_utc": "2026-11-19T00:59:33Z",
+   "message_first_line": "feat(marketplace): add audited fail-closed fixture cleanup runner (#656)",
+   "in_main": true,
+   "compare_status": "ahead"
+  },
+  "reported_authorized_full": "18a537ff3766726a5121cf1fed0d7ce37a396366",
+  "owner_auth_for_live_env_before_observation": [],
+  "owner_auth_for_live_env_after_observation": [],
+  "owner_auth_for_live_other_env": [],
+  "latest_owner_auth_for_env_at_observation": {
+   "auth_id": "PR649-PRODUCTION-20261118-01",
+   "sha": "18a537ff3766726a5121cf1fed0d7ce37a396366",
+   "created_utc": "2026-11-18T13:07:02Z"
+  },
+  "github_deployments_for_live_env": [],
+  "render_trigger_evidence_in_448": [],
+  "classification": "VERIFIED_UNAUTHORIZED_DEPLOY",
+  "classification_detail": "NO_OWNER_AUTH_FOR_ENV_AND_SHA (no matching OWNER-AUTH-DEPLOY at any time)",
+  "documented_render_triggers": [],
+  "root_cause_status": "ROOT_CAUSE_UNRESOLVED",
+  "root_cause_note": "no Render deploy record available in GitHub evidence; direct Render audit requires separate authorization"
+ },
+ {
+  "observation_ref": "issuecomment-7009885339",
+  "comment_created_utc": "2026-11-19T13:02:08Z",
+  "observed_utc": "2026-11-19T13:02:06Z",
+  "environment": "staging",
+  "observed_live_short": "f6b44d49f81a",
+  "reported_authorized_short": "18a537ff3766",
+  "drift_text": "staging: live f6b44d49f81a differs from authorized 18a537ff3766",
+  "deploy_watch_run": "https://github.com/13640226/VORNEQ/actions/runs/44529431627",
+  "drift_index": 39,
+  "observed_live_full": "f6b44d49f81aac538f90b03522413e35c3ed7b47",
+  "live_commit": {
+   "full_sha": "f6b44d49f81aac538f90b03522413e35c3ed7b47",
+   "committed_utc": "2026-11-19T12:25:32Z",
+   "message_first_line": "fix(marketplace): shield historical benchmark and smoke fixtures in public views (#655)",
+   "in_main": true,
+   "compare_status": "ahead"
+  },
+  "reported_authorized_full": "18a537ff3766726a5121cf1fed0d7ce37a396366",
+  "owner_auth_for_live_env_before_observation": [],
+  "owner_auth_for_live_env_after_observation": [],
+  "owner_auth_for_live_other_env": [],
+  "latest_owner_auth_for_env_at_observation": {
+   "auth_id": "PR649-STAGING-20261118-01",
+   "sha": "18a537ff3766726a5121cf1fed0d7ce37a396366",
+   "created_utc": "2026-11-18T13:06:53Z"
+  },
+  "github_deployments_for_live_env": [],
+  "render_trigger_evidence_in_448": [],
+  "classification": "VERIFIED_UNAUTHORIZED_DEPLOY",
+  "classification_detail": "NO_OWNER_AUTH_FOR_ENV_AND_SHA (no matching OWNER-AUTH-DEPLOY at any time)",
+  "documented_render_triggers": [],
+  "root_cause_status": "ROOT_CAUSE_UNRESOLVED",
+  "root_cause_note": "no Render deploy record available in GitHub evidence; direct Render audit requires separate authorization"
+ },
+ {
+  "observation_ref": "issuecomment-7009885339",
+  "comment_created_utc": "2026-11-19T13:02:08Z",
+  "observed_utc": "2026-11-19T13:02:06Z",
+  "environment": "production",
+  "observed_live_short": "e074f8b6949f",
+  "reported_authorized_short": "18a537ff3766",
+  "drift_text": "production: live e074f8b6949f differs from authorized 18a537ff3766",
+  "deploy_watch_run": "https://github.com/13640226/VORNEQ/actions/runs/44529431627",
+  "drift_index": 40,
+  "observed_live_full": "e074f8b6949f041329f81d00e13893e02c7ba6e1",
+  "live_commit": {
+   "full_sha": "e074f8b6949f041329f81d00e13893e02c7ba6e1",
+   "committed_utc": "2026-11-19T00:59:33Z",
+   "message_first_line": "feat(marketplace): add audited fail-closed fixture cleanup runner (#656)",
+   "in_main": true,
+   "compare_status": "ahead"
+  },
+  "reported_authorized_full": "18a537ff3766726a5121cf1fed0d7ce37a396366",
+  "owner_auth_for_live_env_before_observation": [],
+  "owner_auth_for_live_env_after_observation": [],
+  "owner_auth_for_live_other_env": [],
+  "latest_owner_auth_for_env_at_observation": {
+   "auth_id": "PR649-PRODUCTION-20261118-01",
+   "sha": "18a537ff3766726a5121cf1fed0d7ce37a396366",
+   "created_utc": "2026-11-18T13:07:02Z"
+  },
+  "github_deployments_for_live_env": [],
+  "render_trigger_evidence_in_448": [],
+  "classification": "VERIFIED_UNAUTHORIZED_DEPLOY",
+  "classification_detail": "NO_OWNER_AUTH_FOR_ENV_AND_SHA (no matching OWNER-AUTH-DEPLOY at any time)",
+  "documented_render_triggers": [],
+  "root_cause_status": "ROOT_CAUSE_UNRESOLVED",
+  "root_cause_note": "no Render deploy record available in GitHub evidence; direct Render audit requires separate authorization"
+ },
+ {
+  "observation_ref": "issuecomment-7022757786",
+  "comment_created_utc": "2026-11-19T21:30:33Z",
+  "observed_utc": "2026-11-19T21:30:31Z",
+  "environment": "staging",
+  "observed_live_short": "fcab203983b7",
+  "reported_authorized_short": "18a537ff3766",
+  "drift_text": "staging: live fcab203983b7 differs from authorized 18a537ff3766",
+  "deploy_watch_run": "https://github.com/13640226/VORNEQ/actions/runs/44619432776",
+  "drift_index": 41,
+  "observed_live_full": "fcab203983b73541cd5acaeacc77a36fb142ade4",
+  "live_commit": {
+   "full_sha": "fcab203983b73541cd5acaeacc77a36fb142ade4",
+   "committed_utc": "2026-11-19T19:57:27Z",
+   "message_first_line": "feat(ai): guarded image generation V1 with durable ledger settlement (#660)",
+   "in_main": true,
+   "compare_status": "ahead"
+  },
+  "reported_authorized_full": "18a537ff3766726a5121cf1fed0d7ce37a396366",
+  "owner_auth_for_live_env_before_observation": [],
+  "owner_auth_for_live_env_after_observation": [],
+  "owner_auth_for_live_other_env": [],
+  "latest_owner_auth_for_env_at_observation": {
+   "auth_id": "PR649-STAGING-20261118-01",
+   "sha": "18a537ff3766726a5121cf1fed0d7ce37a396366",
+   "created_utc": "2026-11-18T13:06:53Z"
+  },
+  "github_deployments_for_live_env": [],
+  "render_trigger_evidence_in_448": [],
+  "classification": "VERIFIED_UNAUTHORIZED_DEPLOY",
+  "classification_detail": "NO_OWNER_AUTH_FOR_ENV_AND_SHA (no matching OWNER-AUTH-DEPLOY at any time)",
+  "documented_render_triggers": [],
+  "root_cause_status": "ROOT_CAUSE_UNRESOLVED",
+  "root_cause_note": "no Render deploy record available in GitHub evidence; direct Render audit requires separate authorization"
+ },
+ {
+  "observation_ref": "issuecomment-7022757786",
+  "comment_created_utc": "2026-11-19T21:30:33Z",
+  "observed_utc": "2026-11-19T21:30:31Z",
+  "environment": "production",
+  "observed_live_short": "28672758efdc",
+  "reported_authorized_short": "18a537ff3766",
+  "drift_text": "production: live 28672758efdc differs from authorized 18a537ff3766",
+  "deploy_watch_run": "https://github.com/13640226/VORNEQ/actions/runs/44619432776",
+  "drift_index": 42,
+  "observed_live_full": "28672758efdc5fd7a7d49a23fc443eba9a4a7d02",
+  "live_commit": {
+   "full_sha": "28672758efdc5fd7a7d49a23fc443eba9a4a7d02",
+   "committed_utc": "2026-11-19T16:31:14Z",
+   "message_first_line": "fix(marketplace): prevent mobile responsive overflow at large text sizes (#659)",
+   "in_main": true,
+   "compare_status": "ahead"
+  },
+  "reported_authorized_full": "18a537ff3766726a5121cf1fed0d7ce37a396366",
+  "owner_auth_for_live_env_before_observation": [],
+  "owner_auth_for_live_env_after_observation": [],
+  "owner_auth_for_live_other_env": [],
+  "latest_owner_auth_for_env_at_observation": {
+   "auth_id": "PR649-PRODUCTION-20261118-01",
+   "sha": "18a537ff3766726a5121cf1fed0d7ce37a396366",
+   "created_utc": "2026-11-18T13:07:02Z"
+  },
+  "github_deployments_for_live_env": [],
+  "render_trigger_evidence_in_448": [],
+  "classification": "VERIFIED_UNAUTHORIZED_DEPLOY",
+  "classification_detail": "NO_OWNER_AUTH_FOR_ENV_AND_SHA (no matching OWNER-AUTH-DEPLOY at any time)",
+  "documented_render_triggers": [],
+  "root_cause_status": "ROOT_CAUSE_UNRESOLVED",
+  "root_cause_note": "no Render deploy record available in GitHub evidence; direct Render audit requires separate authorization"
+ },
+ {
+  "observation_ref": "issuecomment-7029197168",
+  "comment_created_utc": "2026-11-20T03:12:19Z",
+  "observed_utc": "2026-11-20T03:12:18Z",
+  "environment": "staging",
+  "observed_live_short": "047394392103",
+  "reported_authorized_short": "18a537ff3766",
+  "drift_text": "staging: live 047394392103 differs from authorized 18a537ff3766",
+  "deploy_watch_run": "https://github.com/13640226/VORNEQ/actions/runs/44666091930",
+  "drift_index": 43,
+  "observed_live_full": "04739439210350814f9c7e7ffcc3218235296a14",
+  "live_commit": {
+   "full_sha": "04739439210350814f9c7e7ffcc3218235296a14",
+   "committed_utc": "2026-11-20T01:06:41Z",
+   "message_first_line": "docs(ai): waive human independent review for staging image 0004 only (#664)",
+   "in_main": true,
+   "compare_status": "ahead"
+  },
+  "reported_authorized_full": "18a537ff3766726a5121cf1fed0d7ce37a396366",
+  "owner_auth_for_live_env_before_observation": [],
+  "owner_auth_for_live_env_after_observation": [],
+  "owner_auth_for_live_other_env": [],
+  "latest_owner_auth_for_env_at_observation": {
+   "auth_id": "PR649-STAGING-20261118-01",
+   "sha": "18a537ff3766726a5121cf1fed0d7ce37a396366",
+   "created_utc": "2026-11-18T13:06:53Z"
+  },
+  "github_deployments_for_live_env": [],
+  "render_trigger_evidence_in_448": [],
+  "classification": "VERIFIED_UNAUTHORIZED_DEPLOY",
+  "classification_detail": "NO_OWNER_AUTH_FOR_ENV_AND_SHA (no matching OWNER-AUTH-DEPLOY at any time)",
+  "documented_render_triggers": [],
+  "root_cause_status": "ROOT_CAUSE_UNRESOLVED",
+  "root_cause_note": "no Render deploy record available in GitHub evidence; direct Render audit requires separate authorization"
+ },
+ {
+  "observation_ref": "issuecomment-7029197168",
+  "comment_created_utc": "2026-11-20T03:12:19Z",
+  "observed_utc": "2026-11-20T03:12:18Z",
+  "environment": "production",
+  "observed_live_short": "28672758efdc",
+  "reported_authorized_short": "18a537ff3766",
+  "drift_text": "production: live 28672758efdc differs from authorized 18a537ff3766",
+  "deploy_watch_run": "https://github.com/13640226/VORNEQ/actions/runs/44666091930",
+  "drift_index": 44,
+  "observed_live_full": "28672758efdc5fd7a7d49a23fc443eba9a4a7d02",
+  "live_commit": {
+   "full_sha": "28672758efdc5fd7a7d49a23fc443eba9a4a7d02",
+   "committed_utc": "2026-11-19T16:31:14Z",
+   "message_first_line": "fix(marketplace): prevent mobile responsive overflow at large text sizes (#659)",
+   "in_main": true,
+   "compare_status": "ahead"
+  },
+  "reported_authorized_full": "18a537ff3766726a5121cf1fed0d7ce37a396366",
+  "owner_auth_for_live_env_before_observation": [],
+  "owner_auth_for_live_env_after_observation": [],
+  "owner_auth_for_live_other_env": [],
+  "latest_owner_auth_for_env_at_observation": {
+   "auth_id": "PR649-PRODUCTION-20261118-01",
+   "sha": "18a537ff3766726a5121cf1fed0d7ce37a396366",
+   "created_utc": "2026-11-18T13:07:02Z"
+  },
+  "github_deployments_for_live_env": [],
+  "render_trigger_evidence_in_448": [],
+  "classification": "VERIFIED_UNAUTHORIZED_DEPLOY",
+  "classification_detail": "NO_OWNER_AUTH_FOR_ENV_AND_SHA (no matching OWNER-AUTH-DEPLOY at any time)",
+  "documented_render_triggers": [],
+  "root_cause_status": "ROOT_CAUSE_UNRESOLVED",
+  "root_cause_note": "no Render deploy record available in GitHub evidence; direct Render audit requires separate authorization"
+ },
+ {
+  "observation_ref": "issuecomment-7038763044",
+  "comment_created_utc": "2026-11-20T11:47:58Z",
+  "observed_utc": "2026-11-20T11:47:57Z",
+  "environment": "staging",
+  "observed_live_short": "1bcdb92d0f81",
+  "reported_authorized_short": "18a537ff3766",
+  "drift_text": "staging: live 1bcdb92d0f81 differs from authorized 18a537ff3766",
+  "deploy_watch_run": "https://github.com/13640226/VORNEQ/actions/runs/44730499169",
+  "drift_index": 45,
+  "observed_live_full": "1bcdb92d0f8114317894c774598450973e0479d5",
+  "live_commit": {
+   "full_sha": "1bcdb92d0f8114317894c774598450973e0479d5",
+   "committed_utc": "2026-11-20T04:52:37Z",
+   "message_first_line": "feat(image): prepare mock-only staging Worker identity (#667)",
+   "in_main": true,
+   "compare_status": "ahead"
+  },
+  "reported_authorized_full": "18a537ff3766726a5121cf1fed0d7ce37a396366",
+  "owner_auth_for_live_env_before_observation": [],
+  "owner_auth_for_live_env_after_observation": [],
+  "owner_auth_for_live_other_env": [],
+  "latest_owner_auth_for_env_at_observation": {
+   "auth_id": "PR649-STAGING-20261118-01",
+   "sha": "18a537ff3766726a5121cf1fed0d7ce37a396366",
+   "created_utc": "2026-11-18T13:06:53Z"
+  },
+  "github_deployments_for_live_env": [],
+  "render_trigger_evidence_in_448": [],
+  "classification": "VERIFIED_UNAUTHORIZED_DEPLOY",
+  "classification_detail": "NO_OWNER_AUTH_FOR_ENV_AND_SHA (no matching OWNER-AUTH-DEPLOY at any time)",
+  "documented_render_triggers": [],
+  "root_cause_status": "ROOT_CAUSE_UNRESOLVED",
+  "root_cause_note": "no Render deploy record available in GitHub evidence; direct Render audit requires separate authorization"
+ },
+ {
+  "observation_ref": "issuecomment-7038763044",
+  "comment_created_utc": "2026-11-20T11:47:58Z",
+  "observed_utc": "2026-11-20T11:47:57Z",
+  "environment": "production",
+  "observed_live_short": "28672758efdc",
+  "reported_authorized_short": "18a537ff3766",
+  "drift_text": "production: live 28672758efdc differs from authorized 18a537ff3766",
+  "deploy_watch_run": "https://github.com/13640226/VORNEQ/actions/runs/44730499169",
+  "drift_index": 46,
+  "observed_live_full": "28672758efdc5fd7a7d49a23fc443eba9a4a7d02",
+  "live_commit": {
+   "full_sha": "28672758efdc5fd7a7d49a23fc443eba9a4a7d02",
+   "committed_utc": "2026-11-19T16:31:14Z",
+   "message_first_line": "fix(marketplace): prevent mobile responsive overflow at large text sizes (#659)",
+   "in_main": true,
+   "compare_status": "ahead"
+  },
+  "reported_authorized_full": "18a537ff3766726a5121cf1fed0d7ce37a396366",
+  "owner_auth_for_live_env_before_observation": [],
+  "owner_auth_for_live_env_after_observation": [],
+  "owner_auth_for_live_other_env": [],
+  "latest_owner_auth_for_env_at_observation": {
+   "auth_id": "PR649-PRODUCTION-20261118-01",
+   "sha": "18a537ff3766726a5121cf1fed0d7ce37a396366",
+   "created_utc": "2026-11-18T13:07:02Z"
+  },
+  "github_deployments_for_live_env": [],
+  "render_trigger_evidence_in_448": [],
+  "classification": "VERIFIED_UNAUTHORIZED_DEPLOY",
+  "classification_detail": "NO_OWNER_AUTH_FOR_ENV_AND_SHA (no matching OWNER-AUTH-DEPLOY at any time)",
+  "documented_render_triggers": [],
+  "root_cause_status": "ROOT_CAUSE_UNRESOLVED",
+  "root_cause_note": "no Render deploy record available in GitHub evidence; direct Render audit requires separate authorization"
+ },
+ {
+  "observation_ref": "issuecomment-7049594750",
+  "comment_created_utc": "2026-11-20T20:14:27Z",
+  "observed_utc": "2026-11-20T20:14:25Z",
+  "environment": "staging",
+  "observed_live_short": "10563f4f21b9",
+  "reported_authorized_short": "18a537ff3766",
+  "drift_text": "staging: live 10563f4f21b9 differs from authorized 18a537ff3766",
+  "deploy_watch_run": "https://github.com/13640226/VORNEQ/actions/runs/44809503673",
+  "drift_index": 47,
+  "observed_live_full": "10563f4f21b9a2ffd9500b33fda269b6b88ec409",
+  "live_commit": {
+   "full_sha": "10563f4f21b9a2ffd9500b33fda269b6b88ec409",
+   "committed_utc": "2026-11-20T18:06:58Z",
+   "message_first_line": "fix(image): R2-Signed-URLs mit SigV4 (region auto) statt SigV2 (#669)",
+   "in_main": true,
+   "compare_status": "ahead"
+  },
+  "reported_authorized_full": "18a537ff3766726a5121cf1fed0d7ce37a396366",
+  "owner_auth_for_live_env_before_observation": [],
+  "owner_auth_for_live_env_after_observation": [],
+  "owner_auth_for_live_other_env": [],
+  "latest_owner_auth_for_env_at_observation": {
+   "auth_id": "PR649-STAGING-20261118-01",
+   "sha": "18a537ff3766726a5121cf1fed0d7ce37a396366",
+   "created_utc": "2026-11-18T13:06:53Z"
+  },
+  "github_deployments_for_live_env": [],
+  "render_trigger_evidence_in_448": [],
+  "classification": "VERIFIED_UNAUTHORIZED_DEPLOY",
+  "classification_detail": "NO_OWNER_AUTH_FOR_ENV_AND_SHA (no matching OWNER-AUTH-DEPLOY at any time)",
+  "documented_render_triggers": [],
+  "root_cause_status": "ROOT_CAUSE_UNRESOLVED",
+  "root_cause_note": "no Render deploy record available in GitHub evidence; direct Render audit requires separate authorization"
+ },
+ {
+  "observation_ref": "issuecomment-7049594750",
+  "comment_created_utc": "2026-11-20T20:14:27Z",
+  "observed_utc": "2026-11-20T20:14:25Z",
+  "environment": "production",
+  "observed_live_short": "28672758efdc",
+  "reported_authorized_short": "18a537ff3766",
+  "drift_text": "production: live 28672758efdc differs from authorized 18a537ff3766",
+  "deploy_watch_run": "https://github.com/13640226/VORNEQ/actions/runs/44809503673",
+  "drift_index": 48,
+  "observed_live_full": "28672758efdc5fd7a7d49a23fc443eba9a4a7d02",
+  "live_commit": {
+   "full_sha": "28672758efdc5fd7a7d49a23fc443eba9a4a7d02",
+   "committed_utc": "2026-11-19T16:31:14Z",
+   "message_first_line": "fix(marketplace): prevent mobile responsive overflow at large text sizes (#659)",
+   "in_main": true,
+   "compare_status": "ahead"
+  },
+  "reported_authorized_full": "18a537ff3766726a5121cf1fed0d7ce37a396366",
+  "owner_auth_for_live_env_before_observation": [],
+  "owner_auth_for_live_env_after_observation": [],
+  "owner_auth_for_live_other_env": [],
+  "latest_owner_auth_for_env_at_observation": {
+   "auth_id": "PR649-PRODUCTION-20261118-01",
+   "sha": "18a537ff3766726a5121cf1fed0d7ce37a396366",
+   "created_utc": "2026-11-18T13:07:02Z"
+  },
+  "github_deployments_for_live_env": [],
+  "render_trigger_evidence_in_448": [],
+  "classification": "VERIFIED_UNAUTHORIZED_DEPLOY",
+  "classification_detail": "NO_OWNER_AUTH_FOR_ENV_AND_SHA (no matching OWNER-AUTH-DEPLOY at any time)",
+  "documented_render_triggers": [],
+  "root_cause_status": "ROOT_CAUSE_UNRESOLVED",
+  "root_cause_note": "no Render deploy record available in GitHub evidence; direct Render audit requires separate authorization"
+ },
+ {
+  "observation_ref": "issuecomment-7055388712",
+  "comment_created_utc": "2026-11-21T01:47:12Z",
+  "observed_utc": "2026-11-21T01:47:10Z",
+  "environment": "production",
+  "observed_live_short": "28672758efdc",
+  "reported_authorized_short": "18a537ff3766",
+  "drift_text": "production: live 28672758efdc differs from authorized 18a537ff3766",
+  "deploy_watch_run": "https://github.com/13640226/VORNEQ/actions/runs/44852188789",
+  "drift_index": 49,
+  "observed_live_full": "28672758efdc5fd7a7d49a23fc443eba9a4a7d02",
+  "live_commit": {
+   "full_sha": "28672758efdc5fd7a7d49a23fc443eba9a4a7d02",
+   "committed_utc": "2026-11-19T16:31:14Z",
+   "message_first_line": "fix(marketplace): prevent mobile responsive overflow at large text sizes (#659)",
+   "in_main": true,
+   "compare_status": "ahead"
+  },
+  "reported_authorized_full": "18a537ff3766726a5121cf1fed0d7ce37a396366",
+  "owner_auth_for_live_env_before_observation": [],
+  "owner_auth_for_live_env_after_observation": [],
+  "owner_auth_for_live_other_env": [],
+  "latest_owner_auth_for_env_at_observation": {
+   "auth_id": "PR649-PRODUCTION-20261118-01",
+   "sha": "18a537ff3766726a5121cf1fed0d7ce37a396366",
+   "created_utc": "2026-11-18T13:07:02Z"
+  },
+  "github_deployments_for_live_env": [],
+  "render_trigger_evidence_in_448": [],
+  "classification": "VERIFIED_UNAUTHORIZED_DEPLOY",
+  "classification_detail": "NO_OWNER_AUTH_FOR_ENV_AND_SHA (no matching OWNER-AUTH-DEPLOY at any time)",
+  "documented_render_triggers": [],
+  "root_cause_status": "ROOT_CAUSE_UNRESOLVED",
+  "root_cause_note": "no Render deploy record available in GitHub evidence; direct Render audit requires separate authorization"
+ },
+ {
+  "observation_ref": "issuecomment-7070591595",
+  "comment_created_utc": "2026-11-21T23:01:42Z",
+  "observed_utc": "2026-11-21T23:01:40Z",
+  "environment": "production",
+  "observed_live_short": "c09c1ab597bd",
+  "reported_authorized_short": "18a537ff3766",
+  "drift_text": "production: live c09c1ab597bd differs from authorized 18a537ff3766",
+  "deploy_watch_run": "https://github.com/13640226/VORNEQ/actions/runs/44959698442",
+  "drift_index": 50,
+  "observed_live_full": "c09c1ab597bd2d4b9ff6d316279a0d6acdadb6be",
+  "live_commit": {
+   "full_sha": "c09c1ab597bd2d4b9ff6d316279a0d6acdadb6be",
+   "committed_utc": "2026-11-21T19:34:22Z",
+   "message_first_line": "Merge pull request #677 from 13640226/fix/staging-image-ledger-daily-preflight-20261121",
+   "in_main": true,
+   "compare_status": "ahead"
+  },
+  "reported_authorized_full": "18a537ff3766726a5121cf1fed0d7ce37a396366",
+  "owner_auth_for_live_env_before_observation": [],
+  "owner_auth_for_live_env_after_observation": [],
+  "owner_auth_for_live_other_env": [
+   {
+    "auth_id": "PR677-STAGING-20261121-01",
+    "environment": "staging",
+    "created_utc": "2026-11-21T19:43:51Z"
+   }
+  ],
+  "latest_owner_auth_for_env_at_observation": {
+   "auth_id": "PR649-PRODUCTION-20261118-01",
+   "sha": "18a537ff3766726a5121cf1fed0d7ce37a396366",
+   "created_utc": "2026-11-18T13:07:02Z"
+  },
+  "github_deployments_for_live_env": [],
+  "render_trigger_evidence_in_448": [
+   {
+    "comment_id": 7069305519,
+    "comment_utc": "2026-11-21T21:12:06Z",
+    "triggers": [],
+    "render_deploy_ids": [
+     "dep-dc0vbjafngtc73e2g1p0"
+    ],
+    "line": "This confirms the Admin1-only scope and resolves the allowlist discrepancy documented in preparation #7069279125. Exact GitHub main and LIVE Production SHA c09c1ab597bd2d4b9ff6d316279a0d6acdadb6be, service srv-dadn07eq1p3s73eccau0, existing live deploy dep-dc0vbjafngtc73e2g1p0; all six CI matrix job"
+   }
+  ],
+  "classification": "VERIFIED_UNAUTHORIZED_DEPLOY",
+  "classification_detail": "NO_OWNER_AUTH_FOR_ENV_AND_SHA (no matching OWNER-AUTH-DEPLOY at any time)",
+  "documented_render_triggers": [],
+  "root_cause_status": "ROOT_CAUSE_UNRESOLVED",
+  "root_cause_note": "no Render deploy record available in GitHub evidence; direct Render audit requires separate authorization"
+ },
+ {
+  "observation_ref": "issuecomment-7085619832",
+  "comment_created_utc": "2026-11-22T20:53:07Z",
+  "observed_utc": "2026-11-22T20:53:06Z",
+  "environment": "staging",
+  "observed_live_short": "d77c2e651dee",
+  "reported_authorized_short": "f5006784e072",
+  "drift_text": "staging: live d77c2e651dee differs from authorized f5006784e072",
+  "deploy_watch_run": "https://github.com/13640226/VORNEQ/actions/runs/45068921444",
+  "drift_index": 51,
+  "observed_live_full": "d77c2e651dee2fe661e68513daa843c53c6411d5",
+  "live_commit": {
+   "full_sha": "d77c2e651dee2fe661e68513daa843c53c6411d5",
+   "committed_utc": "2026-11-22T20:28:15Z",
+   "message_first_line": "Merge pull request #689 from 13640226/fix/voice-staging-env-wiring",
+   "in_main": true,
+   "compare_status": "ahead"
+  },
+  "reported_authorized_full": "f5006784e0728284e4acd4128548b3eda70a3528",
+  "owner_auth_for_live_env_before_observation": [],
+  "owner_auth_for_live_env_after_observation": [
+   {
+    "auth_id": "VOICE-STAGING-20261122-01",
+    "created_utc": "2026-11-22T20:54:23Z",
+    "comment_id": 7085635955
+   }
+  ],
+  "owner_auth_for_live_other_env": [],
+  "latest_owner_auth_for_env_at_observation": {
+   "auth_id": "DEPLOY-687-STAGING-20261122-01",
+   "sha": "f5006784e0728284e4acd4128548b3eda70a3528",
+   "created_utc": "2026-11-22T07:35:42Z"
+  },
+  "github_deployments_for_live_env": [],
+  "render_trigger_evidence_in_448": [],
+  "classification": "AUTHORIZATION_TIMING_MISMATCH",
+  "classification_detail": "owner auth for this env/SHA was posted only after the observation",
+  "documented_render_triggers": [],
+  "root_cause_status": "ROOT_CAUSE_UNRESOLVED",
+  "root_cause_note": "no Render deploy record available in GitHub evidence; direct Render audit requires separate authorization"
+ },
+ {
+  "observation_ref": "issuecomment-7085619832",
+  "comment_created_utc": "2026-11-22T20:53:07Z",
+  "observed_utc": "2026-11-22T20:53:06Z",
+  "environment": "production",
+  "observed_live_short": "5975b08ef051",
+  "reported_authorized_short": "08a1cabee221",
+  "drift_text": "production: live 5975b08ef051 differs from authorized 08a1cabee221",
+  "deploy_watch_run": "https://github.com/13640226/VORNEQ/actions/runs/45068921444",
+  "drift_index": 52,
+  "observed_live_full": "5975b08ef051971143f695af3c71202cc5217f54",
+  "live_commit": {
+   "full_sha": "5975b08ef051971143f695af3c71202cc5217f54",
+   "committed_utc": "2026-11-22T19:49:00Z",
+   "message_first_line": "Merge pull request #688 from 13640226/feat/voice-core-foundation",
+   "in_main": true,
+   "compare_status": "ahead"
+  },
+  "reported_authorized_full": "08a1cabee2218c7ad3079a27e780e45052452f93",
+  "owner_auth_for_live_env_before_observation": [],
+  "owner_auth_for_live_env_after_observation": [],
+  "owner_auth_for_live_other_env": [],
+  "latest_owner_auth_for_env_at_observation": {
+   "auth_id": "DEPLOY-682-PRODUCTION-20261122-01",
+   "sha": "08a1cabee2218c7ad3079a27e780e45052452f93",
+   "created_utc": "2026-11-22T01:59:24Z"
+  },
+  "github_deployments_for_live_env": [],
+  "render_trigger_evidence_in_448": [],
+  "classification": "VERIFIED_UNAUTHORIZED_DEPLOY",
+  "classification_detail": "NO_OWNER_AUTH_FOR_ENV_AND_SHA (no matching OWNER-AUTH-DEPLOY at any time)",
+  "documented_render_triggers": [],
+  "root_cause_status": "ROOT_CAUSE_UNRESOLVED",
+  "root_cause_note": "no Render deploy record available in GitHub evidence; direct Render audit requires separate authorization"
+ },
+ {
+  "observation_ref": "issuecomment-7085927673",
+  "comment_created_utc": "2026-11-22T21:16:45Z",
+  "observed_utc": "2026-11-22T21:16:43Z",
+  "environment": "production",
+  "observed_live_short": "5975b08ef051",
+  "reported_authorized_short": "08a1cabee221",
+  "drift_text": "production: live 5975b08ef051 differs from authorized 08a1cabee221",
+  "deploy_watch_run": "https://github.com/13640226/VORNEQ/actions/runs/45071183884",
+  "drift_index": 53,
+  "observed_live_full": "5975b08ef051971143f695af3c71202cc5217f54",
+  "live_commit": {
+   "full_sha": "5975b08ef051971143f695af3c71202cc5217f54",
+   "committed_utc": "2026-11-22T19:49:00Z",
+   "message_first_line": "Merge pull request #688 from 13640226/feat/voice-core-foundation",
+   "in_main": true,
+   "compare_status": "ahead"
+  },
+  "reported_authorized_full": "08a1cabee2218c7ad3079a27e780e45052452f93",
+  "owner_auth_for_live_env_before_observation": [],
+  "owner_auth_for_live_env_after_observation": [],
+  "owner_auth_for_live_other_env": [],
+  "latest_owner_auth_for_env_at_observation": {
+   "auth_id": "DEPLOY-682-PRODUCTION-20261122-01",
+   "sha": "08a1cabee2218c7ad3079a27e780e45052452f93",
+   "created_utc": "2026-11-22T01:59:24Z"
+  },
+  "github_deployments_for_live_env": [],
+  "render_trigger_evidence_in_448": [],
+  "classification": "VERIFIED_UNAUTHORIZED_DEPLOY",
+  "classification_detail": "NO_OWNER_AUTH_FOR_ENV_AND_SHA (no matching OWNER-AUTH-DEPLOY at any time)",
+  "documented_render_triggers": [],
+  "root_cause_status": "ROOT_CAUSE_UNRESOLVED",
+  "root_cause_note": "no Render deploy record available in GitHub evidence; direct Render audit requires separate authorization"
+ },
+ {
+  "observation_ref": "issuecomment-7087274549",
+  "comment_created_utc": "2026-11-22T23:03:07Z",
+  "observed_utc": "2026-11-22T23:03:06Z",
+  "environment": "staging",
+  "observed_live_short": "22a805a19596",
+  "reported_authorized_short": "497280ddd58d",
+  "drift_text": "staging: live 22a805a19596 differs from authorized 497280ddd58d",
+  "deploy_watch_run": "https://github.com/13640226/VORNEQ/actions/runs/45081059417",
+  "drift_index": 54,
+  "observed_live_full": "22a805a19596100dbd8d7c23bc3a75f489f719ba",
+  "live_commit": {
+   "full_sha": "22a805a19596100dbd8d7c23bc3a75f489f719ba",
+   "committed_utc": "2026-11-22T22:40:29Z",
+   "message_first_line": "Merge pull request #692 from 13640226/fix/homepage-remove-duplicate-ai-handoff-20261122",
+   "in_main": true,
+   "compare_status": "ahead"
+  },
+  "reported_authorized_full": "497280ddd58d243aea8f1f546f93c866dadbcd1f",
+  "owner_auth_for_live_env_before_observation": [
+   {
+    "auth_id": "FIX-692-STAGING-01",
+    "created_utc": "2026-11-22T22:52:14Z",
+    "comment_id": 7087139761
+   }
+  ],
+  "owner_auth_for_live_env_after_observation": [],
+  "owner_auth_for_live_other_env": [],
+  "latest_owner_auth_for_env_at_observation": {
+   "auth_id": "FIX-692-STAGING-01",
+   "sha": "22a805a19596100dbd8d7c23bc3a75f489f719ba",
+   "created_utc": "2026-11-22T22:52:14Z"
+  },
+  "github_deployments_for_live_env": [],
+  "render_trigger_evidence_in_448": [],
+  "classification": "VERIFIED_UNAUTHORIZED_DEPLOY",
+  "classification_detail": "AUTHORIZED_SHA_OUTSIDE_CONTROLLED_PATH (owner auth existed, no successful workflow deployment)",
+  "documented_render_triggers": [],
+  "root_cause_status": "ROOT_CAUSE_UNRESOLVED",
+  "root_cause_note": "no Render deploy record available in GitHub evidence; direct Render audit requires separate authorization"
+ },
+ {
+  "observation_ref": "issuecomment-7087274549",
+  "comment_created_utc": "2026-11-22T23:03:07Z",
+  "observed_utc": "2026-11-22T23:03:06Z",
+  "environment": "production",
+  "observed_live_short": "5975b08ef051",
+  "reported_authorized_short": "08a1cabee221",
+  "drift_text": "production: live 5975b08ef051 differs from authorized 08a1cabee221",
+  "deploy_watch_run": "https://github.com/13640226/VORNEQ/actions/runs/45081059417",
+  "drift_index": 55,
+  "observed_live_full": "5975b08ef051971143f695af3c71202cc5217f54",
+  "live_commit": {
+   "full_sha": "5975b08ef051971143f695af3c71202cc5217f54",
+   "committed_utc": "2026-11-22T19:49:00Z",
+   "message_first_line": "Merge pull request #688 from 13640226/feat/voice-core-foundation",
+   "in_main": true,
+   "compare_status": "ahead"
+  },
+  "reported_authorized_full": "08a1cabee2218c7ad3079a27e780e45052452f93",
+  "owner_auth_for_live_env_before_observation": [],
+  "owner_auth_for_live_env_after_observation": [],
+  "owner_auth_for_live_other_env": [],
+  "latest_owner_auth_for_env_at_observation": {
+   "auth_id": "DEPLOY-682-PRODUCTION-20261122-01",
+   "sha": "08a1cabee2218c7ad3079a27e780e45052452f93",
+   "created_utc": "2026-11-22T01:59:24Z"
+  },
+  "github_deployments_for_live_env": [],
+  "render_trigger_evidence_in_448": [],
+  "classification": "VERIFIED_UNAUTHORIZED_DEPLOY",
+  "classification_detail": "NO_OWNER_AUTH_FOR_ENV_AND_SHA (no matching OWNER-AUTH-DEPLOY at any time)",
+  "documented_render_triggers": [],
+  "root_cause_status": "ROOT_CAUSE_UNRESOLVED",
+  "root_cause_note": "no Render deploy record available in GitHub evidence; direct Render audit requires separate authorization"
+ },
+ {
+  "observation_ref": "issuecomment-7087583400",
+  "comment_created_utc": "2026-11-22T23:27:07Z",
+  "observed_utc": "2026-11-22T23:27:06Z",
+  "environment": "production",
+  "observed_live_short": "5975b08ef051",
+  "reported_authorized_short": "08a1cabee221",
+  "drift_text": "production: live 5975b08ef051 differs from authorized 08a1cabee221",
+  "deploy_watch_run": "https://github.com/13640226/VORNEQ/actions/runs/45083304291",
+  "drift_index": 56,
+  "observed_live_full": "5975b08ef051971143f695af3c71202cc5217f54",
+  "live_commit": {
+   "full_sha": "5975b08ef051971143f695af3c71202cc5217f54",
+   "committed_utc": "2026-11-22T19:49:00Z",
+   "message_first_line": "Merge pull request #688 from 13640226/feat/voice-core-foundation",
+   "in_main": true,
+   "compare_status": "ahead"
+  },
+  "reported_authorized_full": "08a1cabee2218c7ad3079a27e780e45052452f93",
+  "owner_auth_for_live_env_before_observation": [],
+  "owner_auth_for_live_env_after_observation": [],
+  "owner_auth_for_live_other_env": [],
+  "latest_owner_auth_for_env_at_observation": {
+   "auth_id": "DEPLOY-682-PRODUCTION-20261122-01",
+   "sha": "08a1cabee2218c7ad3079a27e780e45052452f93",
+   "created_utc": "2026-11-22T01:59:24Z"
+  },
+  "github_deployments_for_live_env": [],
+  "render_trigger_evidence_in_448": [],
+  "classification": "VERIFIED_UNAUTHORIZED_DEPLOY",
+  "classification_detail": "NO_OWNER_AUTH_FOR_ENV_AND_SHA (no matching OWNER-AUTH-DEPLOY at any time)",
+  "documented_render_triggers": [],
+  "root_cause_status": "ROOT_CAUSE_UNRESOLVED",
+  "root_cause_note": "no Render deploy record available in GitHub evidence; direct Render audit requires separate authorization"
+ },
+ {
+  "observation_ref": "issuecomment-7093032560",
+  "comment_created_utc": "2026-11-23T06:07:43Z",
+  "observed_utc": "2026-11-23T06:07:42Z",
+  "environment": "production",
+  "observed_live_short": "32c29b578143",
+  "reported_authorized_short": "ea82dec80621",
+  "drift_text": "production: live 32c29b578143 differs from authorized ea82dec80621",
+  "deploy_watch_run": "https://github.com/13640226/VORNEQ/actions/runs/45122042036",
+  "drift_index": 57,
+  "observed_live_full": "32c29b578143655a299a364e18eb51fc119fa6c2",
+  "live_commit": {
+   "full_sha": "32c29b578143655a299a364e18eb51fc119fa6c2",
+   "committed_utc": "2026-11-23T05:34:12Z",
+   "message_first_line": "fix(ai): add safe production chat gate diagnostics (#700)",
+   "in_main": true,
+   "compare_status": "ahead"
+  },
+  "reported_authorized_full": "ea82dec80621c6290b6c84d34035f1c6e7a5e804",
+  "owner_auth_for_live_env_before_observation": [],
+  "owner_auth_for_live_env_after_observation": [],
+  "owner_auth_for_live_other_env": [],
+  "latest_owner_auth_for_env_at_observation": {
+   "auth_id": "DEPLOY-693-PRODUCTION-20261123-01",
+   "sha": "ea82dec80621c6290b6c84d34035f1c6e7a5e804",
+   "created_utc": "2026-11-22T23:30:14Z"
+  },
+  "github_deployments_for_live_env": [],
+  "render_trigger_evidence_in_448": [],
+  "classification": "VERIFIED_UNAUTHORIZED_DEPLOY",
+  "classification_detail": "NO_OWNER_AUTH_FOR_ENV_AND_SHA (no matching OWNER-AUTH-DEPLOY at any time)",
+  "documented_render_triggers": [],
+  "root_cause_status": "ROOT_CAUSE_UNRESOLVED",
+  "root_cause_note": "no Render deploy record available in GitHub evidence; direct Render audit requires separate authorization"
+ },
+ {
+  "observation_ref": "issuecomment-7095327437",
+  "comment_created_utc": "2026-11-23T08:20:12Z",
+  "observed_utc": "2026-11-23T08:20:10Z",
+  "environment": "production",
+  "observed_live_short": "8202b10be4be",
+  "reported_authorized_short": "da916c73f49c",
+  "drift_text": "production: live 8202b10be4be differs from authorized da916c73f49c",
+  "deploy_watch_run": "https://github.com/13640226/VORNEQ/actions/runs/45137755678",
+  "drift_index": 58,
+  "observed_live_full": "8202b10be4bed1e58111f842d64bf19f6f7fb7f0",
+  "live_commit": {
+   "full_sha": "8202b10be4bed1e58111f842d64bf19f6f7fb7f0",
+   "committed_utc": "2026-11-23T07:19:27Z",
+   "message_first_line": "Merge pull request #702 from 13640226/feat/image-studio-production-readonly-20261123",
+   "in_main": true,
+   "compare_status": "ahead"
+  },
+  "reported_authorized_full": "da916c73f49cbfac602b00f7072110af07f90bd8",
+  "owner_auth_for_live_env_before_observation": [],
+  "owner_auth_for_live_env_after_observation": [],
+  "owner_auth_for_live_other_env": [],
+  "latest_owner_auth_for_env_at_observation": {
+   "auth_id": "DEPLOY-701-PRODUCTION-20261123-01",
+   "sha": "da916c73f49cbfac602b00f7072110af07f90bd8",
+   "created_utc": "2026-11-23T06:39:30Z"
+  },
+  "github_deployments_for_live_env": [],
+  "render_trigger_evidence_in_448": [],
+  "classification": "VERIFIED_UNAUTHORIZED_DEPLOY",
+  "classification_detail": "NO_OWNER_AUTH_FOR_ENV_AND_SHA (no matching OWNER-AUTH-DEPLOY at any time)",
+  "documented_render_triggers": [],
+  "root_cause_status": "ROOT_CAUSE_UNRESOLVED",
+  "root_cause_note": "no Render deploy record available in GitHub evidence; direct Render audit requires separate authorization"
+ },
+ {
+  "observation_ref": "issuecomment-7101288023",
+  "comment_created_utc": "2026-11-23T12:34:02Z",
+  "observed_utc": "2026-11-23T12:34:00Z",
+  "environment": "production",
+  "observed_live_short": "18793411bdd1",
+  "reported_authorized_short": "8083350485a3",
+  "drift_text": "production: live 18793411bdd1 differs from authorized 8083350485a3",
+  "deploy_watch_run": "https://github.com/13640226/VORNEQ/actions/runs/45175487181",
+  "drift_index": 59,
+  "observed_live_full": "18793411bdd1e99583e7de9ca1eeb2f995506807",
+  "live_commit": {
+   "full_sha": "18793411bdd1e99583e7de9ca1eeb2f995506807",
+   "committed_utc": "2026-11-23T11:26:14Z",
+   "message_first_line": "Merge pull request #707 from 13640226/fix/image-production-preview-input-20261123",
+   "in_main": true,
+   "compare_status": "ahead"
+  },
+  "reported_authorized_full": "8083350485a3fa20b9de658884aacadd8fb8d3b3",
+  "owner_auth_for_live_env_before_observation": [],
+  "owner_auth_for_live_env_after_observation": [],
+  "owner_auth_for_live_other_env": [],
+  "latest_owner_auth_for_env_at_observation": {
+   "auth_id": "DEPLOY-703-PRODUCTION-20261123-01",
+   "sha": "8083350485a3fa20b9de658884aacadd8fb8d3b3",
+   "created_utc": "2026-11-23T08:20:58Z"
+  },
+  "github_deployments_for_live_env": [],
+  "render_trigger_evidence_in_448": [],
+  "classification": "VERIFIED_UNAUTHORIZED_DEPLOY",
+  "classification_detail": "NO_OWNER_AUTH_FOR_ENV_AND_SHA (no matching OWNER-AUTH-DEPLOY at any time)",
+  "documented_render_triggers": [],
+  "root_cause_status": "ROOT_CAUSE_UNRESOLVED",
+  "root_cause_note": "no Render deploy record available in GitHub evidence; direct Render audit requires separate authorization"
+ },
+ {
+  "observation_ref": "issuecomment-7118473053",
+  "comment_created_utc": "2026-11-24T00:49:36Z",
+  "observed_utc": "2026-11-24T00:49:34Z",
+  "environment": "staging",
+  "observed_live_short": "1028ac7306ef",
+  "reported_authorized_short": "8083350485a3",
+  "drift_text": "staging: live 1028ac7306ef differs from authorized 8083350485a3",
+  "deploy_watch_run": "https://github.com/13640226/VORNEQ/actions/runs/45300259439",
+  "drift_index": 60,
+  "observed_live_full": "1028ac7306ef751da4cdab74a1cc08342bc793d8",
+  "live_commit": {
+   "full_sha": "1028ac7306ef751da4cdab74a1cc08342bc793d8",
+   "committed_utc": "2026-11-23T23:56:01Z",
+   "message_first_line": "fix(nav): compact mobile header into two rows (#724)",
+   "in_main": true,
+   "compare_status": "ahead"
+  },
+  "reported_authorized_full": "8083350485a3fa20b9de658884aacadd8fb8d3b3",
+  "owner_auth_for_live_env_before_observation": [],
+  "owner_auth_for_live_env_after_observation": [],
+  "owner_auth_for_live_other_env": [],
+  "latest_owner_auth_for_env_at_observation": {
+   "auth_id": "DEPLOY-703-STAGING-20261123-01",
+   "sha": "8083350485a3fa20b9de658884aacadd8fb8d3b3",
+   "created_utc": "2026-11-23T08:17:23Z"
+  },
+  "github_deployments_for_live_env": [],
+  "render_trigger_evidence_in_448": [],
+  "classification": "VERIFIED_UNAUTHORIZED_DEPLOY",
+  "classification_detail": "NO_OWNER_AUTH_FOR_ENV_AND_SHA (no matching OWNER-AUTH-DEPLOY at any time)",
+  "documented_render_triggers": [],
+  "root_cause_status": "ROOT_CAUSE_UNRESOLVED",
+  "root_cause_note": "no Render deploy record available in GitHub evidence; direct Render audit requires separate authorization"
+ },
+ {
+  "observation_ref": "issuecomment-7118473053",
+  "comment_created_utc": "2026-11-24T00:49:36Z",
+  "observed_utc": "2026-11-24T00:49:34Z",
+  "environment": "production",
+  "observed_live_short": "1028ac7306ef",
+  "reported_authorized_short": "8083350485a3",
+  "drift_text": "production: live 1028ac7306ef differs from authorized 8083350485a3",
+  "deploy_watch_run": "https://github.com/13640226/VORNEQ/actions/runs/45300259439",
+  "drift_index": 61,
+  "observed_live_full": "1028ac7306ef751da4cdab74a1cc08342bc793d8",
+  "live_commit": {
+   "full_sha": "1028ac7306ef751da4cdab74a1cc08342bc793d8",
+   "committed_utc": "2026-11-23T23:56:01Z",
+   "message_first_line": "fix(nav): compact mobile header into two rows (#724)",
+   "in_main": true,
+   "compare_status": "ahead"
+  },
+  "reported_authorized_full": "8083350485a3fa20b9de658884aacadd8fb8d3b3",
+  "owner_auth_for_live_env_before_observation": [],
+  "owner_auth_for_live_env_after_observation": [],
+  "owner_auth_for_live_other_env": [],
+  "latest_owner_auth_for_env_at_observation": {
+   "auth_id": "DEPLOY-703-PRODUCTION-20261123-01",
+   "sha": "8083350485a3fa20b9de658884aacadd8fb8d3b3",
+   "created_utc": "2026-11-23T08:20:58Z"
+  },
+  "github_deployments_for_live_env": [],
+  "render_trigger_evidence_in_448": [],
+  "classification": "VERIFIED_UNAUTHORIZED_DEPLOY",
+  "classification_detail": "NO_OWNER_AUTH_FOR_ENV_AND_SHA (no matching OWNER-AUTH-DEPLOY at any time)",
+  "documented_render_triggers": [],
+  "root_cause_status": "ROOT_CAUSE_UNRESOLVED",
+  "root_cause_note": "no Render deploy record available in GitHub evidence; direct Render audit requires separate authorization"
+ },
+ {
+  "observation_ref": "issuecomment-7129399796",
+  "comment_created_utc": "2026-11-24T10:54:21Z",
+  "observed_utc": "2026-11-24T10:54:20Z",
+  "environment": "staging",
+  "observed_live_short": "b761e3012e76",
+  "reported_authorized_short": "8083350485a3",
+  "drift_text": "staging: live b761e3012e76 differs from authorized 8083350485a3",
+  "deploy_watch_run": "https://github.com/13640226/VORNEQ/actions/runs/45379139226",
+  "drift_index": 62,
+  "observed_live_full": "b761e3012e760ea0fcc3de7e297402cec853cbc9",
+  "live_commit": {
+   "full_sha": "b761e3012e760ea0fcc3de7e297402cec853cbc9",
+   "committed_utc": "2026-11-24T07:49:35Z",
+   "message_first_line": "Merge pull request #734 from 13640226/feat/email-system-v2-localization",
+   "in_main": true,
+   "compare_status": "ahead"
+  },
+  "reported_authorized_full": "8083350485a3fa20b9de658884aacadd8fb8d3b3",
+  "owner_auth_for_live_env_before_observation": [],
+  "owner_auth_for_live_env_after_observation": [],
+  "owner_auth_for_live_other_env": [],
+  "latest_owner_auth_for_env_at_observation": {
+   "auth_id": "DEPLOY-703-STAGING-20261123-01",
+   "sha": "8083350485a3fa20b9de658884aacadd8fb8d3b3",
+   "created_utc": "2026-11-23T08:17:23Z"
+  },
+  "github_deployments_for_live_env": [],
+  "render_trigger_evidence_in_448": [],
+  "classification": "VERIFIED_UNAUTHORIZED_DEPLOY",
+  "classification_detail": "NO_OWNER_AUTH_FOR_ENV_AND_SHA (no matching OWNER-AUTH-DEPLOY at any time)",
+  "documented_render_triggers": [],
+  "root_cause_status": "ROOT_CAUSE_UNRESOLVED",
+  "root_cause_note": "no Render deploy record available in GitHub evidence; direct Render audit requires separate authorization"
+ },
+ {
+  "observation_ref": "issuecomment-7129399796",
+  "comment_created_utc": "2026-11-24T10:54:21Z",
+  "observed_utc": "2026-11-24T10:54:20Z",
+  "environment": "production",
+  "observed_live_short": "b761e3012e76",
+  "reported_authorized_short": "8083350485a3",
+  "drift_text": "production: live b761e3012e76 differs from authorized 8083350485a3",
+  "deploy_watch_run": "https://github.com/13640226/VORNEQ/actions/runs/45379139226",
+  "drift_index": 63,
+  "observed_live_full": "b761e3012e760ea0fcc3de7e297402cec853cbc9",
+  "live_commit": {
+   "full_sha": "b761e3012e760ea0fcc3de7e297402cec853cbc9",
+   "committed_utc": "2026-11-24T07:49:35Z",
+   "message_first_line": "Merge pull request #734 from 13640226/feat/email-system-v2-localization",
+   "in_main": true,
+   "compare_status": "ahead"
+  },
+  "reported_authorized_full": "8083350485a3fa20b9de658884aacadd8fb8d3b3",
+  "owner_auth_for_live_env_before_observation": [],
+  "owner_auth_for_live_env_after_observation": [],
+  "owner_auth_for_live_other_env": [],
+  "latest_owner_auth_for_env_at_observation": {
+   "auth_id": "DEPLOY-703-PRODUCTION-20261123-01",
+   "sha": "8083350485a3fa20b9de658884aacadd8fb8d3b3",
+   "created_utc": "2026-11-23T08:20:58Z"
+  },
+  "github_deployments_for_live_env": [],
+  "render_trigger_evidence_in_448": [],
+  "classification": "VERIFIED_UNAUTHORIZED_DEPLOY",
+  "classification_detail": "NO_OWNER_AUTH_FOR_ENV_AND_SHA (no matching OWNER-AUTH-DEPLOY at any time)",
+  "documented_render_triggers": [],
+  "root_cause_status": "ROOT_CAUSE_UNRESOLVED",
+  "root_cause_note": "no Render deploy record available in GitHub evidence; direct Render audit requires separate authorization"
+ },
+ {
+  "observation_ref": "issuecomment-7144579164",
+  "comment_created_utc": "2026-11-24T21:10:37Z",
+  "observed_utc": "2026-11-24T21:10:35Z",
+  "environment": "staging",
+  "observed_live_short": "9541cd04e3f1",
+  "reported_authorized_short": "8083350485a3",
+  "drift_text": "staging: live 9541cd04e3f1 differs from authorized 8083350485a3",
+  "deploy_watch_run": "https://github.com/13640226/VORNEQ/actions/runs/45488359150",
+  "drift_index": 64,
+  "observed_live_full": "9541cd04e3f13ea538b51f4d81d1d42ce0041fba",
+  "live_commit": {
+   "full_sha": "9541cd04e3f13ea538b51f4d81d1d42ce0041fba",
+   "committed_utc": "2026-11-24T20:18:37Z",
+   "message_first_line": "Merge pull request #735 from 13640226/feat/email-system-v3-professional-design",
+   "in_main": true,
+   "compare_status": "ahead"
+  },
+  "reported_authorized_full": "8083350485a3fa20b9de658884aacadd8fb8d3b3",
+  "owner_auth_for_live_env_before_observation": [],
+  "owner_auth_for_live_env_after_observation": [],
+  "owner_auth_for_live_other_env": [],
+  "latest_owner_auth_for_env_at_observation": {
+   "auth_id": "DEPLOY-703-STAGING-20261123-01",
+   "sha": "8083350485a3fa20b9de658884aacadd8fb8d3b3",
+   "created_utc": "2026-11-23T08:17:23Z"
+  },
+  "github_deployments_for_live_env": [],
+  "render_trigger_evidence_in_448": [],
+  "classification": "VERIFIED_UNAUTHORIZED_DEPLOY",
+  "classification_detail": "NO_OWNER_AUTH_FOR_ENV_AND_SHA (no matching OWNER-AUTH-DEPLOY at any time)",
+  "documented_render_triggers": [],
+  "root_cause_status": "ROOT_CAUSE_UNRESOLVED",
+  "root_cause_note": "no Render deploy record available in GitHub evidence; direct Render audit requires separate authorization"
+ },
+ {
+  "observation_ref": "issuecomment-7144579164",
+  "comment_created_utc": "2026-11-24T21:10:37Z",
+  "observed_utc": "2026-11-24T21:10:35Z",
+  "environment": "production",
+  "observed_live_short": "9541cd04e3f1",
+  "reported_authorized_short": "8083350485a3",
+  "drift_text": "production: live 9541cd04e3f1 differs from authorized 8083350485a3",
+  "deploy_watch_run": "https://github.com/13640226/VORNEQ/actions/runs/45488359150",
+  "drift_index": 65,
+  "observed_live_full": "9541cd04e3f13ea538b51f4d81d1d42ce0041fba",
+  "live_commit": {
+   "full_sha": "9541cd04e3f13ea538b51f4d81d1d42ce0041fba",
+   "committed_utc": "2026-11-24T20:18:37Z",
+   "message_first_line": "Merge pull request #735 from 13640226/feat/email-system-v3-professional-design",
+   "in_main": true,
+   "compare_status": "ahead"
+  },
+  "reported_authorized_full": "8083350485a3fa20b9de658884aacadd8fb8d3b3",
+  "owner_auth_for_live_env_before_observation": [],
+  "owner_auth_for_live_env_after_observation": [],
+  "owner_auth_for_live_other_env": [],
+  "latest_owner_auth_for_env_at_observation": {
+   "auth_id": "DEPLOY-703-PRODUCTION-20261123-01",
+   "sha": "8083350485a3fa20b9de658884aacadd8fb8d3b3",
+   "created_utc": "2026-11-23T08:20:58Z"
+  },
+  "github_deployments_for_live_env": [],
+  "render_trigger_evidence_in_448": [],
+  "classification": "VERIFIED_UNAUTHORIZED_DEPLOY",
+  "classification_detail": "NO_OWNER_AUTH_FOR_ENV_AND_SHA (no matching OWNER-AUTH-DEPLOY at any time)",
+  "documented_render_triggers": [],
+  "root_cause_status": "ROOT_CAUSE_UNRESOLVED",
+  "root_cause_note": "no Render deploy record available in GitHub evidence; direct Render audit requires separate authorization"
+ },
+ {
+  "observation_ref": "issuecomment-7145676226",
+  "comment_created_utc": "2026-11-24T22:00:24Z",
+  "observed_utc": "2026-11-24T22:00:22Z",
+  "environment": "production",
+  "observed_live_short": "9541cd04e3f1",
+  "reported_authorized_short": "8083350485a3",
+  "drift_text": "production: live 9541cd04e3f1 differs from authorized 8083350485a3",
+  "deploy_watch_run": "https://github.com/13640226/VORNEQ/actions/runs/45496636459",
+  "drift_index": 66,
+  "observed_live_full": "9541cd04e3f13ea538b51f4d81d1d42ce0041fba",
+  "live_commit": {
+   "full_sha": "9541cd04e3f13ea538b51f4d81d1d42ce0041fba",
+   "committed_utc": "2026-11-24T20:18:37Z",
+   "message_first_line": "Merge pull request #735 from 13640226/feat/email-system-v3-professional-design",
+   "in_main": true,
+   "compare_status": "ahead"
+  },
+  "reported_authorized_full": "8083350485a3fa20b9de658884aacadd8fb8d3b3",
+  "owner_auth_for_live_env_before_observation": [],
+  "owner_auth_for_live_env_after_observation": [],
+  "owner_auth_for_live_other_env": [],
+  "latest_owner_auth_for_env_at_observation": {
+   "auth_id": "DEPLOY-703-PRODUCTION-20261123-01",
+   "sha": "8083350485a3fa20b9de658884aacadd8fb8d3b3",
+   "created_utc": "2026-11-23T08:20:58Z"
+  },
+  "github_deployments_for_live_env": [],
+  "render_trigger_evidence_in_448": [],
+  "classification": "VERIFIED_UNAUTHORIZED_DEPLOY",
+  "classification_detail": "NO_OWNER_AUTH_FOR_ENV_AND_SHA (no matching OWNER-AUTH-DEPLOY at any time)",
+  "documented_render_triggers": [],
+  "root_cause_status": "ROOT_CAUSE_UNRESOLVED",
+  "root_cause_note": "no Render deploy record available in GitHub evidence; direct Render audit requires separate authorization"
+ },
+ {
+  "observation_ref": "issuecomment-7188080938",
+  "comment_created_utc": "2026-11-26T09:30:23Z",
+  "observed_utc": "2026-11-26T09:30:21Z",
+  "environment": "staging",
+  "observed_live_short": "e153d180504b",
+  "reported_authorized_short": "b6473ea5340f",
+  "drift_text": "staging: live e153d180504b differs from authorized b6473ea5340f",
+  "deploy_watch_run": "https://github.com/13640226/VORNEQ/actions/runs/45792554789",
+  "drift_index": 67,
+  "observed_live_full": "e153d180504bf38d4615bb1709a7d5e9537d4450",
+  "live_commit": {
+   "full_sha": "e153d180504bf38d4615bb1709a7d5e9537d4450",
+   "committed_utc": "2026-11-26T05:58:58Z",
+   "message_first_line": "Merge pull request #753 from 13640226/fix/vorneq-ui-03-image-size-parity",
+   "in_main": true,
+   "compare_status": "ahead"
+  },
+  "reported_authorized_full": "b6473ea5340f16f827f9c3970687f3ba500937b4",
+  "owner_auth_for_live_env_before_observation": [],
+  "owner_auth_for_live_env_after_observation": [],
+  "owner_auth_for_live_other_env": [],
+  "latest_owner_auth_for_env_at_observation": {
+   "auth_id": "DEPLOY-UI02-STG-20261126-01",
+   "sha": "b6473ea5340f16f827f9c3970687f3ba500937b4",
+   "created_utc": "2026-11-26T02:50:50Z"
+  },
+  "github_deployments_for_live_env": [],
+  "render_trigger_evidence_in_448": [],
+  "classification": "VERIFIED_UNAUTHORIZED_DEPLOY",
+  "classification_detail": "NO_OWNER_AUTH_FOR_ENV_AND_SHA (no matching OWNER-AUTH-DEPLOY at any time)",
+  "documented_render_triggers": [],
+  "root_cause_status": "ROOT_CAUSE_UNRESOLVED",
+  "root_cause_note": "no Render deploy record available in GitHub evidence; direct Render audit requires separate authorization"
+ },
+ {
+  "observation_ref": "issuecomment-7188080938",
+  "comment_created_utc": "2026-11-26T09:30:23Z",
+  "observed_utc": "2026-11-26T09:30:21Z",
+  "environment": "production",
+  "observed_live_short": "e153d180504b",
+  "reported_authorized_short": "b6473ea5340f",
+  "drift_text": "production: live e153d180504b differs from authorized b6473ea5340f",
+  "deploy_watch_run": "https://github.com/13640226/VORNEQ/actions/runs/45792554789",
+  "drift_index": 68,
+  "observed_live_full": "e153d180504bf38d4615bb1709a7d5e9537d4450",
+  "live_commit": {
+   "full_sha": "e153d180504bf38d4615bb1709a7d5e9537d4450",
+   "committed_utc": "2026-11-26T05:58:58Z",
+   "message_first_line": "Merge pull request #753 from 13640226/fix/vorneq-ui-03-image-size-parity",
+   "in_main": true,
+   "compare_status": "ahead"
+  },
+  "reported_authorized_full": "b6473ea5340f16f827f9c3970687f3ba500937b4",
+  "owner_auth_for_live_env_before_observation": [],
+  "owner_auth_for_live_env_after_observation": [],
+  "owner_auth_for_live_other_env": [],
+  "latest_owner_auth_for_env_at_observation": {
+   "auth_id": "DEPLOY-UI02-PROD-20261126-01",
+   "sha": "b6473ea5340f16f827f9c3970687f3ba500937b4",
+   "created_utc": "2026-11-26T02:53:56Z"
+  },
+  "github_deployments_for_live_env": [],
+  "render_trigger_evidence_in_448": [],
+  "classification": "VERIFIED_UNAUTHORIZED_DEPLOY",
+  "classification_detail": "NO_OWNER_AUTH_FOR_ENV_AND_SHA (no matching OWNER-AUTH-DEPLOY at any time)",
+  "documented_render_triggers": [],
+  "root_cause_status": "ROOT_CAUSE_UNRESOLVED",
+  "root_cause_note": "no Render deploy record available in GitHub evidence; direct Render audit requires separate authorization"
+ },
+ {
+  "observation_ref": "issuecomment-7201778531",
+  "comment_created_utc": "2026-11-26T19:36:50Z",
+  "observed_utc": "2026-11-26T19:36:47Z",
+  "environment": "staging",
+  "observed_live_short": "5fb18458fba1",
+  "reported_authorized_short": "b6473ea5340f",
+  "drift_text": "staging: live 5fb18458fba1 differs from authorized b6473ea5340f",
+  "deploy_watch_run": "https://github.com/13640226/VORNEQ/actions/runs/45884917296",
+  "drift_index": 69,
+  "observed_live_full": "5fb18458fba17c00128bc6c1534565507b9c6a32",
+  "live_commit": {
+   "full_sha": "5fb18458fba17c00128bc6c1534565507b9c6a32",
+   "committed_utc": "2026-11-26T17:25:44Z",
+   "message_first_line": "Merge pull request #756 from 13640226/feat/vorneq-ui-06-knowledge-workspace-v8",
+   "in_main": true,
+   "compare_status": "ahead"
+  },
+  "reported_authorized_full": "b6473ea5340f16f827f9c3970687f3ba500937b4",
+  "owner_auth_for_live_env_before_observation": [],
+  "owner_auth_for_live_env_after_observation": [],
+  "owner_auth_for_live_other_env": [],
+  "latest_owner_auth_for_env_at_observation": {
+   "auth_id": "DEPLOY-UI02-STG-20261126-01",
+   "sha": "b6473ea5340f16f827f9c3970687f3ba500937b4",
+   "created_utc": "2026-11-26T02:50:50Z"
+  },
+  "github_deployments_for_live_env": [],
+  "render_trigger_evidence_in_448": [],
+  "classification": "VERIFIED_UNAUTHORIZED_DEPLOY",
+  "classification_detail": "NO_OWNER_AUTH_FOR_ENV_AND_SHA (no matching OWNER-AUTH-DEPLOY at any time)",
+  "documented_render_triggers": [],
+  "root_cause_status": "ROOT_CAUSE_UNRESOLVED",
+  "root_cause_note": "no Render deploy record available in GitHub evidence; direct Render audit requires separate authorization"
+ },
+ {
+  "observation_ref": "issuecomment-7201778531",
+  "comment_created_utc": "2026-11-26T19:36:50Z",
+  "observed_utc": "2026-11-26T19:36:47Z",
+  "environment": "production",
+  "observed_live_short": "5fb18458fba1",
+  "reported_authorized_short": "b6473ea5340f",
+  "drift_text": "production: live 5fb18458fba1 differs from authorized b6473ea5340f",
+  "deploy_watch_run": "https://github.com/13640226/VORNEQ/actions/runs/45884917296",
+  "drift_index": 70,
+  "observed_live_full": "5fb18458fba17c00128bc6c1534565507b9c6a32",
+  "live_commit": {
+   "full_sha": "5fb18458fba17c00128bc6c1534565507b9c6a32",
+   "committed_utc": "2026-11-26T17:25:44Z",
+   "message_first_line": "Merge pull request #756 from 13640226/feat/vorneq-ui-06-knowledge-workspace-v8",
+   "in_main": true,
+   "compare_status": "ahead"
+  },
+  "reported_authorized_full": "b6473ea5340f16f827f9c3970687f3ba500937b4",
+  "owner_auth_for_live_env_before_observation": [],
+  "owner_auth_for_live_env_after_observation": [],
+  "owner_auth_for_live_other_env": [],
+  "latest_owner_auth_for_env_at_observation": {
+   "auth_id": "DEPLOY-UI02-PROD-20261126-01",
+   "sha": "b6473ea5340f16f827f9c3970687f3ba500937b4",
+   "created_utc": "2026-11-26T02:53:56Z"
+  },
+  "github_deployments_for_live_env": [],
+  "render_trigger_evidence_in_448": [],
+  "classification": "VERIFIED_UNAUTHORIZED_DEPLOY",
+  "classification_detail": "NO_OWNER_AUTH_FOR_ENV_AND_SHA (no matching OWNER-AUTH-DEPLOY at any time)",
+  "documented_render_triggers": [],
+  "root_cause_status": "ROOT_CAUSE_UNRESOLVED",
+  "root_cause_note": "no Render deploy record available in GitHub evidence; direct Render audit requires separate authorization"
+ },
+ {
+  "observation_ref": "issuecomment-7208489919",
+  "comment_created_utc": "2026-11-27T02:51:05Z",
+  "observed_utc": "2026-11-27T02:51:03Z",
+  "environment": "staging",
+  "observed_live_short": "befd7ea27162",
+  "reported_authorized_short": "b6473ea5340f",
+  "drift_text": "staging: live befd7ea27162 differs from authorized b6473ea5340f",
+  "deploy_watch_run": "https://github.com/13640226/VORNEQ/actions/runs/45930724829",
+  "drift_index": 71,
+  "observed_live_full": "befd7ea27162944f13276c0bc90401bbf7193089",
+  "live_commit": {
+   "full_sha": "befd7ea27162944f13276c0bc90401bbf7193089",
+   "committed_utc": "2026-11-27T01:12:26Z",
+   "message_first_line": "Merge pull request #763 from 13640226/fix/email-verification-feedback",
+   "in_main": true,
+   "compare_status": "ahead"
+  },
+  "reported_authorized_full": "b6473ea5340f16f827f9c3970687f3ba500937b4",
+  "owner_auth_for_live_env_before_observation": [],
+  "owner_auth_for_live_env_after_observation": [],
+  "owner_auth_for_live_other_env": [],
+  "latest_owner_auth_for_env_at_observation": {
+   "auth_id": "DEPLOY-UI02-STG-20261126-01",
+   "sha": "b6473ea5340f16f827f9c3970687f3ba500937b4",
+   "created_utc": "2026-11-26T02:50:50Z"
+  },
+  "github_deployments_for_live_env": [],
+  "render_trigger_evidence_in_448": [],
+  "classification": "VERIFIED_UNAUTHORIZED_DEPLOY",
+  "classification_detail": "NO_OWNER_AUTH_FOR_ENV_AND_SHA (no matching OWNER-AUTH-DEPLOY at any time)",
+  "documented_render_triggers": [],
+  "root_cause_status": "ROOT_CAUSE_UNRESOLVED",
+  "root_cause_note": "no Render deploy record available in GitHub evidence; direct Render audit requires separate authorization"
+ },
+ {
+  "observation_ref": "issuecomment-7208489919",
+  "comment_created_utc": "2026-11-27T02:51:05Z",
+  "observed_utc": "2026-11-27T02:51:03Z",
+  "environment": "production",
+  "observed_live_short": "befd7ea27162",
+  "reported_authorized_short": "b6473ea5340f",
+  "drift_text": "production: live befd7ea27162 differs from authorized b6473ea5340f",
+  "deploy_watch_run": "https://github.com/13640226/VORNEQ/actions/runs/45930724829",
+  "drift_index": 72,
+  "observed_live_full": "befd7ea27162944f13276c0bc90401bbf7193089",
+  "live_commit": {
+   "full_sha": "befd7ea27162944f13276c0bc90401bbf7193089",
+   "committed_utc": "2026-11-27T01:12:26Z",
+   "message_first_line": "Merge pull request #763 from 13640226/fix/email-verification-feedback",
+   "in_main": true,
+   "compare_status": "ahead"
+  },
+  "reported_authorized_full": "b6473ea5340f16f827f9c3970687f3ba500937b4",
+  "owner_auth_for_live_env_before_observation": [],
+  "owner_auth_for_live_env_after_observation": [],
+  "owner_auth_for_live_other_env": [],
+  "latest_owner_auth_for_env_at_observation": {
+   "auth_id": "DEPLOY-UI02-PROD-20261126-01",
+   "sha": "b6473ea5340f16f827f9c3970687f3ba500937b4",
+   "created_utc": "2026-11-26T02:53:56Z"
+  },
+  "github_deployments_for_live_env": [],
+  "render_trigger_evidence_in_448": [],
+  "classification": "VERIFIED_UNAUTHORIZED_DEPLOY",
+  "classification_detail": "NO_OWNER_AUTH_FOR_ENV_AND_SHA (no matching OWNER-AUTH-DEPLOY at any time)",
+  "documented_render_triggers": [],
+  "root_cause_status": "ROOT_CAUSE_UNRESOLVED",
+  "root_cause_note": "no Render deploy record available in GitHub evidence; direct Render audit requires separate authorization"
+ },
+ {
+  "observation_ref": "issuecomment-7209901572",
+  "comment_created_utc": "2026-11-27T04:33:56Z",
+  "observed_utc": "2026-11-27T04:33:55Z",
+  "environment": "staging",
+  "observed_live_short": "d14d178e6bc6",
+  "reported_authorized_short": "b6473ea5340f",
+  "drift_text": "staging: live d14d178e6bc6 differs from authorized b6473ea5340f",
+  "deploy_watch_run": "https://github.com/13640226/VORNEQ/actions/runs/45940660134",
+  "drift_index": 73,
+  "observed_live_full": "d14d178e6bc65de7220a8e7b920747ae0c23d677",
+  "live_commit": {
+   "full_sha": "d14d178e6bc65de7220a8e7b920747ae0c23d677",
+   "committed_utc": "2026-11-27T02:58:35Z",
+   "message_first_line": "Merge pull request #764 from 13640226/chore/runtime-audit-readonly",
+   "in_main": true,
+   "compare_status": "ahead"
+  },
+  "reported_authorized_full": "b6473ea5340f16f827f9c3970687f3ba500937b4",
+  "owner_auth_for_live_env_before_observation": [],
+  "owner_auth_for_live_env_after_observation": [],
+  "owner_auth_for_live_other_env": [],
+  "latest_owner_auth_for_env_at_observation": {
+   "auth_id": "DEPLOY-UI02-STG-20261126-01",
+   "sha": "b6473ea5340f16f827f9c3970687f3ba500937b4",
+   "created_utc": "2026-11-26T02:50:50Z"
+  },
+  "github_deployments_for_live_env": [],
+  "render_trigger_evidence_in_448": [],
+  "classification": "VERIFIED_UNAUTHORIZED_DEPLOY",
+  "classification_detail": "NO_OWNER_AUTH_FOR_ENV_AND_SHA (no matching OWNER-AUTH-DEPLOY at any time)",
+  "documented_render_triggers": [],
+  "root_cause_status": "ROOT_CAUSE_UNRESOLVED",
+  "root_cause_note": "no Render deploy record available in GitHub evidence; direct Render audit requires separate authorization"
+ },
+ {
+  "observation_ref": "issuecomment-7209901572",
+  "comment_created_utc": "2026-11-27T04:33:56Z",
+  "observed_utc": "2026-11-27T04:33:55Z",
+  "environment": "production",
+  "observed_live_short": "d14d178e6bc6",
+  "reported_authorized_short": "b6473ea5340f",
+  "drift_text": "production: live d14d178e6bc6 differs from authorized b6473ea5340f",
+  "deploy_watch_run": "https://github.com/13640226/VORNEQ/actions/runs/45940660134",
+  "drift_index": 74,
+  "observed_live_full": "d14d178e6bc65de7220a8e7b920747ae0c23d677",
+  "live_commit": {
+   "full_sha": "d14d178e6bc65de7220a8e7b920747ae0c23d677",
+   "committed_utc": "2026-11-27T02:58:35Z",
+   "message_first_line": "Merge pull request #764 from 13640226/chore/runtime-audit-readonly",
+   "in_main": true,
+   "compare_status": "ahead"
+  },
+  "reported_authorized_full": "b6473ea5340f16f827f9c3970687f3ba500937b4",
+  "owner_auth_for_live_env_before_observation": [],
+  "owner_auth_for_live_env_after_observation": [],
+  "owner_auth_for_live_other_env": [],
+  "latest_owner_auth_for_env_at_observation": {
+   "auth_id": "DEPLOY-UI02-PROD-20261126-01",
+   "sha": "b6473ea5340f16f827f9c3970687f3ba500937b4",
+   "created_utc": "2026-11-26T02:53:56Z"
+  },
+  "github_deployments_for_live_env": [],
+  "render_trigger_evidence_in_448": [],
+  "classification": "VERIFIED_UNAUTHORIZED_DEPLOY",
+  "classification_detail": "NO_OWNER_AUTH_FOR_ENV_AND_SHA (no matching OWNER-AUTH-DEPLOY at any time)",
+  "documented_render_triggers": [],
+  "root_cause_status": "ROOT_CAUSE_UNRESOLVED",
+  "root_cause_note": "no Render deploy record available in GitHub evidence; direct Render audit requires separate authorization"
+ },
+ {
+  "observation_ref": "issuecomment-7210346151",
+  "comment_created_utc": "2026-11-27T05:05:53Z",
+  "observed_utc": "2026-11-27T05:05:52Z",
+  "environment": "production",
+  "observed_live_short": "d14d178e6bc6",
+  "reported_authorized_short": "b6473ea5340f",
+  "drift_text": "production: live d14d178e6bc6 differs from authorized b6473ea5340f",
+  "deploy_watch_run": "https://github.com/13640226/VORNEQ/actions/runs/45943721501",
+  "drift_index": 75,
+  "observed_live_full": "d14d178e6bc65de7220a8e7b920747ae0c23d677",
+  "live_commit": {
+   "full_sha": "d14d178e6bc65de7220a8e7b920747ae0c23d677",
+   "committed_utc": "2026-11-27T02:58:35Z",
+   "message_first_line": "Merge pull request #764 from 13640226/chore/runtime-audit-readonly",
+   "in_main": true,
+   "compare_status": "ahead"
+  },
+  "reported_authorized_full": "b6473ea5340f16f827f9c3970687f3ba500937b4",
+  "owner_auth_for_live_env_before_observation": [],
+  "owner_auth_for_live_env_after_observation": [],
+  "owner_auth_for_live_other_env": [],
+  "latest_owner_auth_for_env_at_observation": {
+   "auth_id": "DEPLOY-UI02-PROD-20261126-01",
+   "sha": "b6473ea5340f16f827f9c3970687f3ba500937b4",
+   "created_utc": "2026-11-26T02:53:56Z"
+  },
+  "github_deployments_for_live_env": [],
+  "render_trigger_evidence_in_448": [],
+  "classification": "VERIFIED_UNAUTHORIZED_DEPLOY",
+  "classification_detail": "NO_OWNER_AUTH_FOR_ENV_AND_SHA (no matching OWNER-AUTH-DEPLOY at any time)",
+  "documented_render_triggers": [],
+  "root_cause_status": "ROOT_CAUSE_UNRESOLVED",
+  "root_cause_note": "no Render deploy record available in GitHub evidence; direct Render audit requires separate authorization"
+ },
+ {
+  "observation_ref": "issuecomment-7228903263",
+  "comment_created_utc": "2026-11-27T21:57:31Z",
+  "observed_utc": "2026-11-27T21:57:29Z",
+  "environment": "staging",
+  "observed_live_short": "unknown",
+  "reported_authorized_short": null,
+  "drift_text": "staging: live release is unknown",
+  "deploy_watch_run": "https://github.com/13640226/VORNEQ/actions/runs/46073578687",
+  "drift_index": 76,
+  "observed_live_full": null,
+  "live_commit": null,
+  "reported_authorized_full": null,
+  "owner_auth_for_live_env_before_observation": [],
+  "owner_auth_for_live_env_after_observation": [],
+  "owner_auth_for_live_other_env": [],
+  "latest_owner_auth_for_env_at_observation": {
+   "auth_id": "DEPLOY-CHAT-V91-STG-20261127-01",
+   "sha": "e25be58999920a98481d58c15f42bcfb295308d5",
+   "created_utc": "2026-11-27T08:31:27Z"
+  },
+  "github_deployments_for_live_env": [],
+  "render_trigger_evidence_in_448": [],
+  "classification": "RELEASE_IDENTITY_UNKNOWN",
+  "classification_detail": "health endpoint returned no usable release",
+  "documented_render_triggers": [],
+  "root_cause_status": "ROOT_CAUSE_UNRESOLVED",
+  "root_cause_note": "no Render deploy record available in GitHub evidence; direct Render audit requires separate authorization"
+ },
+ {
+  "observation_ref": "issuecomment-7239591813",
+  "comment_created_utc": "2026-11-28T12:58:00Z",
+  "observed_utc": "2026-11-28T12:57:58Z",
+  "environment": "staging",
+  "observed_live_short": "5b69d2fc8828",
+  "reported_authorized_short": "e25be5899992",
+  "drift_text": "staging: live 5b69d2fc8828 differs from authorized e25be5899992",
+  "deploy_watch_run": "https://github.com/13640226/VORNEQ/actions/runs/46147221284",
+  "drift_index": 77,
+  "observed_live_full": "5b69d2fc8828c3752c7bacb38a7badeaea9ebb82",
+  "live_commit": {
+   "full_sha": "5b69d2fc8828c3752c7bacb38a7badeaea9ebb82",
+   "committed_utc": "2026-11-28T10:05:47Z",
+   "message_first_line": "Merge pull request #773 from 13640226/fix/chat-history-only-copy",
+   "in_main": true,
+   "compare_status": "ahead"
+  },
+  "reported_authorized_full": "e25be58999920a98481d58c15f42bcfb295308d5",
+  "owner_auth_for_live_env_before_observation": [],
+  "owner_auth_for_live_env_after_observation": [],
+  "owner_auth_for_live_other_env": [],
+  "latest_owner_auth_for_env_at_observation": {
+   "auth_id": "DEPLOY-CHAT-V91-STG-20261127-01",
+   "sha": "e25be58999920a98481d58c15f42bcfb295308d5",
+   "created_utc": "2026-11-27T08:31:27Z"
+  },
+  "github_deployments_for_live_env": [],
+  "render_trigger_evidence_in_448": [],
+  "classification": "VERIFIED_UNAUTHORIZED_DEPLOY",
+  "classification_detail": "NO_OWNER_AUTH_FOR_ENV_AND_SHA (no matching OWNER-AUTH-DEPLOY at any time)",
+  "documented_render_triggers": [],
+  "root_cause_status": "ROOT_CAUSE_UNRESOLVED",
+  "root_cause_note": "no Render deploy record available in GitHub evidence; direct Render audit requires separate authorization"
+ },
+ {
+  "observation_ref": "issuecomment-7239591813",
+  "comment_created_utc": "2026-11-28T12:58:00Z",
+  "observed_utc": "2026-11-28T12:57:58Z",
+  "environment": "production",
+  "observed_live_short": "unknown",
+  "reported_authorized_short": null,
+  "drift_text": "production: live release is unknown",
+  "deploy_watch_run": "https://github.com/13640226/VORNEQ/actions/runs/46147221284",
+  "drift_index": 78,
+  "observed_live_full": null,
+  "live_commit": null,
+  "reported_authorized_full": null,
+  "owner_auth_for_live_env_before_observation": [],
+  "owner_auth_for_live_env_after_observation": [],
+  "owner_auth_for_live_other_env": [],
+  "latest_owner_auth_for_env_at_observation": {
+   "auth_id": "DEPLOY-CHAT-V91-PROD-20261127-01",
+   "sha": "e25be58999920a98481d58c15f42bcfb295308d5",
+   "created_utc": "2026-11-27T08:35:15Z"
+  },
+  "github_deployments_for_live_env": [],
+  "render_trigger_evidence_in_448": [],
+  "classification": "RELEASE_IDENTITY_UNKNOWN",
+  "classification_detail": "health endpoint returned no usable release",
+  "documented_render_triggers": [],
+  "root_cause_status": "ROOT_CAUSE_UNRESOLVED",
+  "root_cause_note": "no Render deploy record available in GitHub evidence; direct Render audit requires separate authorization"
+ },
+ {
+  "observation_ref": "issuecomment-7241107388",
+  "comment_created_utc": "2026-11-28T14:59:41Z",
+  "observed_utc": "2026-11-28T14:59:39Z",
+  "environment": "production",
+  "observed_live_short": "5b69d2fc8828",
+  "reported_authorized_short": "e25be5899992",
+  "drift_text": "production: live 5b69d2fc8828 differs from authorized e25be5899992",
+  "deploy_watch_run": "https://github.com/13640226/VORNEQ/actions/runs/46157465510",
+  "drift_index": 79,
+  "observed_live_full": "5b69d2fc8828c3752c7bacb38a7badeaea9ebb82",
+  "live_commit": {
+   "full_sha": "5b69d2fc8828c3752c7bacb38a7badeaea9ebb82",
+   "committed_utc": "2026-11-28T10:05:47Z",
+   "message_first_line": "Merge pull request #773 from 13640226/fix/chat-history-only-copy",
+   "in_main": true,
+   "compare_status": "ahead"
+  },
+  "reported_authorized_full": "e25be58999920a98481d58c15f42bcfb295308d5",
+  "owner_auth_for_live_env_before_observation": [],
+  "owner_auth_for_live_env_after_observation": [],
+  "owner_auth_for_live_other_env": [],
+  "latest_owner_auth_for_env_at_observation": {
+   "auth_id": "DEPLOY-CHAT-V91-PROD-20261127-01",
+   "sha": "e25be58999920a98481d58c15f42bcfb295308d5",
+   "created_utc": "2026-11-27T08:35:15Z"
+  },
+  "github_deployments_for_live_env": [],
+  "render_trigger_evidence_in_448": [],
+  "classification": "VERIFIED_UNAUTHORIZED_DEPLOY",
+  "classification_detail": "NO_OWNER_AUTH_FOR_ENV_AND_SHA (no matching OWNER-AUTH-DEPLOY at any time)",
+  "documented_render_triggers": [],
+  "root_cause_status": "ROOT_CAUSE_UNRESOLVED",
+  "root_cause_note": "no Render deploy record available in GitHub evidence; direct Render audit requires separate authorization"
+ }
+]

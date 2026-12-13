@@ -1,8 +1,8 @@
-{% extends "base.html" %}
+{% extends "shell/app_base.html" %}
 {% load i18n static %}
 
-{# AI-first workspace V3: presentation, Search handoff and gated navigation only. #}
-{# No inference, no private queries and no API calls are made from this page. #}
+{# VIS-02: Index Workspace V10 on the App Shell V8 (header, sidebar, drawer, bottom navigation and command palette #}
+{# come from shell/app_base.html). No inference, no private queries and no API calls are made from this page. #}
 {% block title %}VORNEQ — {% trans "AI workspace" %}{% endblock %}
 
 {% block meta %}
@@ -18,24 +18,30 @@
 <meta name="twitter:card" content="summary">
 {% endblock %}
 
+{% block body_class %}vq-index-v10{% endblock %}
+
 {% block extra_head %}
-<link rel="stylesheet" href="{% static 'css/homepage-ai-cloud-v2.css' %}">
+<link rel="stylesheet" href="{% static 'css/index-workspace-v10.css' %}">
 {% endblock %}
 
+{# Navigation follows the real gates of this page: AI links only when the server gates allow them, #}
+{# private destinations only for signed-in visitors. The command palette is built from these links. #}
+{% block sidebar_items %}{% include "shell/_workspace_sidebar.html" %}{% endblock %}
+
+{% block bottomnav_items %}{% include "shell/_workspace_bottomnav.html" %}{% endblock %}
+
 {% block content %}
-<div class="vq-home" data-vq-ai-workspace>
-  <div class="vq-shell">
-    {# DOM order = keyboard order: workspace first, then destinations, then context. #}
-    {# The grid places the rail visually at the inline start on wide screens.        #}
-    <div class="vq-main">
-      {% include "home/_composer.html" %}
-      {% include "home/_tools.html" %}
-      {% include "home/_account.html" %}
-    </div>
-
-    {% include "home/_rail.html" %}
-
-    {% include "home/_context.html" %}
+{# The shared V8 icon sprite (vq-ix-*) is reused unchanged; search, chat, studio and knowledge pages include it too. #}
+{% include "home/v8/_icons.html" %}
+<div class="vq-ix10" data-vq-ai-workspace data-vq-index-v10>
+  <div class="vq-ix11-home" data-vq-index-v11>
+    {% include "home/v10/_hero.html" %}
+    {% include "home/v10/_apps.html" %}
+    <section class="vq-ix11-personal" data-vq-personal-workspace aria-labelledby="vq-ix10-continue-title">
+      {% include "home/v10/_activity.html" %}
+      {% include "home/v10/_quick_actions.html" %}
+    </section>
+    {% include "home/v10/_footer.html" %}
   </div>
 </div>
 {% endblock %}

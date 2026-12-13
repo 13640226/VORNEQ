@@ -4,12 +4,11 @@ from decimal import Decimal, InvalidOperation
 
 from django.conf import settings
 from django.contrib.auth.decorators import login_required
-from django.http import HttpResponse
+from django.http import Http404, HttpResponse
 from django.shortcuts import render
 from django.urls import reverse
 from django.utils.translation import get_language
 
-from apps.ai_core.chat_strings import chat_labels
 from apps.core.models import Artifact, ContextualReputation, Entitlement
 from apps.core.services.public_graph import PublicGraphUnavailable, get_public_graph
 from apps.search.services import UnifiedSearch
@@ -88,30 +87,56 @@ def _ai_chat_available_for(user):
     Anonymous visitors never reach the policy checks (keeps the public homepage
     free of AI configuration lookups and database queries). The link is a
     navigation hint only: the chat page and its API re-check every gate.
+    V11.1F-B1: delegates to the AI domain adapter (same gate order), which
+    answers release evidence from cache only and never starts a network request.
+    """
+    from apps.ai_core.presentation import chat_entry_available
+    return chat_entry_available(user)
+
+
+def _image_studio_available_for(user):
+    """Mirror the Image Studio page gates for a navigation hint; never weaker.
+
+    Anonymous visitors never reach the policy checks. The studio page and its
+    job API re-check every gate; this only decides whether a link is shown.
+    V11.1F-B1: delegates to the AI domain adapter (cache-only release evidence).
+    """
+    from apps.ai_core.presentation import image_studio_entry_available
+    return image_studio_entry_available(user)
+
+
+def _recent_work_for(user, limit=3):
+    """Owner-scoped recent documents and notes for the signed-in workspace.
+
+    Reuses the domain services, so the same readability and ownership rules as
+    the list pages apply. A user without a resolvable identity gets empty lists.
     """
     if not getattr(user, "is_authenticated", False):
-        return False
-    from apps.ai_core.chat_page import is_chat_enabled
-    if not is_chat_enabled():
-        return False
-    environment = getattr(settings, "VORNEQ_ENV", "")
-    if environment == "staging":
-        from apps.ai_core.staging_policy import actor_allowed
-        return actor_allowed(user)
-    if environment == "production":
-        from apps.ai_core.production_policy import production_actor_allowed
-        return production_actor_allowed(user)
-    return environment == "development"
+        return [], []
+    from django.core.exceptions import PermissionDenied
+
+    from apps.documents.services import DocumentService
+    from apps.notes.services import NoteService
+    try:
+        documents = DocumentService.personal_home_recent_documents(user=user, limit=limit)
+    except PermissionDenied:
+        documents = []
+    try:
+        notes = list(NoteService.list_notes(user)[:limit])
+    except PermissionDenied:
+        notes = []
+    return documents, notes
 
 
 def home(request):
-    """AI-first workspace: Search handoff plus an AI chat link only when allowed."""
-    chat_enabled = _ai_chat_available_for(request.user)
-    labels = chat_labels(get_language()) if chat_enabled else {}
+    """Product-first workspace (V6-02): Search composer, gated AI links, own recent work."""
+    from apps.ai_core.presentation import navigation_context
+    navigation = navigation_context(request)
+    recent_documents, recent_notes = _recent_work_for(request.user)
     return render(request, "index.html", {
-        "phase_c_chat_enabled": chat_enabled,
-        "phase_c_chat_link_label": labels.get("entry", ""),
-        "phase_c_chat_warning": labels.get("warning", ""),
+        **navigation,
+        "recent_documents": recent_documents,
+        "recent_notes": recent_notes,
     })
 
 
@@ -194,6 +219,10 @@ def _attach_discover_graphs(payload):
     return {**payload, "results": enriched}
 
 
+def knowledge(request):
+    return discover(request, domain="knowledge")
+
+
 def discover(request, domain=None):
     """Render public discovery using retrieval-only, disclosure-safe metadata."""
     service = UnifiedSearch()
@@ -202,7 +231,8 @@ def discover(request, domain=None):
     page = _positive_int(request.GET.get("page"), 1)
 
     filters = {}
-    if requested_type in DISCOVER_TYPES:
+    allowed_types = DISCOVER_DOMAIN_TYPES["knowledge"] if domain == "knowledge" else DISCOVER_TYPES
+    if requested_type in allowed_types:
         filters["types"] = {requested_type}
     elif domain in DISCOVER_DOMAIN_TYPES:
         filters["types"] = DISCOVER_DOMAIN_TYPES[domain]
@@ -233,11 +263,13 @@ def discover(request, domain=None):
         **payload,
         "discover_domain": domain,
         "discover_query": query,
-        "current_type": requested_type if requested_type in DISCOVER_TYPES else "",
+        "current_type": requested_type if requested_type in allowed_types else "",
         "domain_supported": domain_supported,
         "is_recent": not query and not requested_type,
     }
-    return render(request, "discover/placeholder.html", context)
+    from apps.ai_core.presentation import navigation_context
+    context.update(navigation_context(request))
+    return render(request, "knowledge/index.html" if domain == "knowledge" else "discover/placeholder.html", context)
 
 
 def search_page(request):
@@ -269,6 +301,8 @@ def search_page(request):
         "current_price_max": request.GET.get("price_max", "").strip(),
         "page_size": page_size,
     }
+    from apps.ai_core.presentation import navigation_context
+    context.update(navigation_context(request))
     return render(request, "search.html", context)
 
 
@@ -298,3 +332,25 @@ def profile(request):
         "verification_activity": get_verification_activity(request.user),
     }
     return render(request, "profile.html", context)
+
+
+def shell_preview_allowed(request):
+    """UI-01: Vorschau des App-Shells nur lokal oder für Staff.
+
+    In jeder gehosteten Umgebung (Staging und Produktion) ist die Seite für
+    normale Nutzer nicht vorhanden (404), damit kein halbfertiger Rahmen
+    öffentlich erreichbar ist.
+    """
+    if getattr(settings, "VORNEQ_ENV", None) == "development":
+        return True
+    user = getattr(request, "user", None)
+    return bool(user is not None and user.is_authenticated and user.is_staff)
+
+
+def shell_test_view(request):
+    if not shell_preview_allowed(request):
+        raise Http404
+    response = render(request, "shell/_test_page.html")
+    response["X-Robots-Tag"] = "noindex, nofollow"
+    response["Cache-Control"] = "private, no-store"
+    return response

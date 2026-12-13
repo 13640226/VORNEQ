@@ -8,6 +8,8 @@ from django.core.files.storage import default_storage
 from django.db import connection
 from django.http import JsonResponse
 
+from config.schema_health import check_schema
+
 
 logger = structlog.get_logger(__name__)
 
@@ -99,6 +101,8 @@ def health_check(request):
         logger.exception("health.cache_failed")
         checks["cache"] = "error"
 
+    checks["schema"] = check_schema() if checks["database"] == "ok" else "unavailable"
+
     healthy = all(value == "ok" for value in checks.values())
     duration_ms = round((time.monotonic() - started) * 1000, 2)
     payload = {
@@ -117,6 +121,14 @@ def health_check(request):
         duration_ms=duration_ms,
     )
     response = JsonResponse(payload, status=200 if healthy else 503)
+    if request.method == "HEAD":
+        response.content = b""
+    return response
+
+
+def liveness(request):
+    """Process-only liveness: dependency failures must not induce restart loops."""
+    response = JsonResponse({"status": "ok"})
     if request.method == "HEAD":
         response.content = b""
     return response

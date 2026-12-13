@@ -1,0 +1,122 @@
+{
+ "total_count": 6,
+ "environments": [
+  {
+   "id": 26381776926,
+   "node_id": "EN_kwDOUKgOpM8AAAAGJHn4Hg",
+   "name": "deploy-production",
+   "url": "https://api.github.com/repos/13640226/VORNEQ/environments/deploy-production",
+   "html_url": "https://github.com/13640226/VORNEQ/deployments/activity_log?environments_filter=deploy-production",
+   "created_at": "2026-11-05T15:49:32Z",
+   "updated_at": "2026-11-05T15:49:32Z",
+   "can_admins_bypass": true,
+   "protection_rules": [
+    {
+     "id": 71416606,
+     "node_id": "GA_kwDOUKgOpM4EQbse",
+     "type": "branch_policy"
+    }
+   ],
+   "deployment_branch_policy": {
+    "protected_branches": false,
+    "custom_branch_policies": true
+   }
+  },
+  {
+   "id": 26381701365,
+   "node_id": "EN_kwDOUKgOpM8AAAAGJHjQ9Q",
+   "name": "deploy-staging",
+   "url": "https://api.github.com/repos/13640226/VORNEQ/environments/deploy-staging",
+   "html_url": "https://github.com/13640226/VORNEQ/deployments/activity_log?environments_filter=deploy-staging",
+   "created_at": "2026-11-05T15:48:49Z",
+   "updated_at": "2026-11-05T15:48:49Z",
+   "can_admins_bypass": true,
+   "protection_rules": [
+    {
+     "id": 71416521,
+     "node_id": "GA_kwDOUKgOpM4EQbrJ",
+     "type": "branch_policy"
+    }
+   ],
+   "deployment_branch_policy": {
+    "protected_branches": false,
+    "custom_branch_policies": true
+   }
+  },
+  {
+   "id": 21283780088,
+   "node_id": "EN_kwDOUKgOpM8AAAAE9Jy1-A",
+   "name": "main - saman-kherad-staging",
+   "url": "https://api.github.com/repos/13640226/VORNEQ/environments/main - saman-kherad-staging",
+   "html_url": "https://github.com/13640226/VORNEQ/deployments/activity_log?environments_filter=main+-+saman-kherad-staging",
+   "created_at": "2026-09-05T00:33:05Z",
+   "updated_at": "2026-09-05T00:33:05Z",
+   "can_admins_bypass": true,
+   "protection_rules": [],
+   "deployment_branch_policy": null
+  },
+  {
+   "id": 26057686454,
+   "node_id": "EN_kwDOUKgOpM8AAAAGESi9tg",
+   "name": "production",
+   "url": "https://api.github.com/repos/13640226/VORNEQ/environments/production",
+   "html_url": "https://github.com/13640226/VORNEQ/deployments/activity_log?environments_filter=production",
+   "created_at": "2026-11-02T19:45:42Z",
+   "updated_at": "2026-11-02T19:45:42Z",
+   "can_admins_bypass": true,
+   "protection_rules": [
+    {
+     "id": 71015415,
+     "node_id": "GA_kwDOUKgOpM4EO5v3",
+     "type": "branch_policy"
+    }
+   ],
+   "deployment_branch_policy": {
+    "protected_branches": false,
+    "custom_branch_policies": true
+   }
+  },
+  {
+   "id": 21372896253,
+   "node_id": "EN_kwDOUKgOpM8AAAAE-eyD_Q",
+   "name": "staging",
+   "url": "https://api.github.com/repos/13640226/VORNEQ/environments/staging",
+   "html_url": "https://github.com/13640226/VORNEQ/deployments/activity_log?environments_filter=staging",
+   "created_at": "2026-09-07T00:31:37Z",
+   "updated_at": "2026-09-07T00:31:37Z",
+   "can_admins_bypass": true,
+   "protection_rules": [
+    {
+     "id": 71015426,
+     "node_id": "GA_kwDOUKgOpM4EO5wC",
+     "type": "branch_policy"
+    }
+   ],
+   "deployment_branch_policy": {
+    "protected_branches": false,
+    "custom_branch_policies": true
+   }
+  },
+  {
+   "id": 24579999446,
+   "node_id": "EN_kwDOUKgOpM8AAAAFuRUG1g",
+   "name": "staging-migration",
+   "url": "https://api.github.com/repos/13640226/VORNEQ/environments/staging-migration",
+   "html_url": "https://github.com/13640226/VORNEQ/deployments/activity_log?environments_filter=staging-migration",
+   "created_at": "2026-10-17T15:27:59Z",
+   "updated_at": "2026-10-17T15:27:59Z",
+   "can_admins_bypass": true,
+   "protection_rules": [
+    {
+     "id": 69149070,
+     "node_id": "GA_kwDOUKgOpM4EHyGO",
+     "type": "branch_policy"
+    }
+   ],
+   "deployment_branch_policy": {
+    "protected_branches": false,
+    "custom_branch_policies": true
+   }
+  }
+ ]
+}
