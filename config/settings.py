@@ -480,9 +480,14 @@ VORNEQ_AI_CHAT_RECOVERY_PRODUCTION_ENABLED = (
 VORNEQ_AI_LEDGER_MODE = os.environ.get("VORNEQ_AI_LEDGER_MODE", "shared")
 if VORNEQ_AI_LEDGER_MODE not in ("shared", "local"):
     raise ImproperlyConfigured("VORNEQ_AI_LEDGER_MODE must be 'shared' or 'local'.")
+# RECOVERY-28F: a configuration flag must not qualify a financial authority.
+# Local routing and migrations are LAB-only until independent admission and
+# operational cutover have been qualified and separately authorized.
+if VORNEQ_AI_LEDGER_MODE == "local" and VORNEQ_ENV != "development":
+    raise ImproperlyConfigured("HOLD_LOCAL_LEDGER_AUTHORITY_NOT_QUALIFIED")
 VORNEQ_AI_LEDGER_ENABLED = (
     VORNEQ_ENV in ("staging", "production") and env_bool("VORNEQ_AI_LEDGER_ENABLED", False)
-    and (VORNEQ_AI_LEDGER_MODE == "local" or bool(os.environ.get("VORNEQ_AI_LEDGER_DATABASE_URL")))
+    and bool(os.environ.get("VORNEQ_AI_LEDGER_DATABASE_URL"))
 )
 VORNEQ_AI_LEDGER_ID = os.environ.get("VORNEQ_AI_LEDGER_ID", "")
 VORNEQ_AI_LEDGER_DB_NAME = os.environ.get("VORNEQ_AI_LEDGER_DB_NAME", "")
