@@ -24,3 +24,14 @@ registry.register(
         show_in_primary_nav=False,
     )
 )
+
+
+# B4: a non-operational presentation declaration, not an AppManifest or
+# executable capability. The separate financial research LAB is not imported.
+from .presentation.contract import Readiness
+from .presentation.declarations import PresentationDeclaration, presentation_declarations
+
+presentation_declarations.register(PresentationDeclaration(
+    presentation_id="ui.finance.research_studio",
+    title=_("Financial Intelligence Studio"), category="financial",
+    readiness=Readiness.LAB_ONLY, order=60))

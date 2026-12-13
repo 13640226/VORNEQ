@@ -1,0 +1,59 @@
+{% extends "shell/app_base.html" %}
+{% load i18n static %}
+{% block title %}{% trans "Financial Intelligence Studio" %} — VORNEQ{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/financial-research-preview.css' %}">{% endblock %}
+{% block content %}
+<section class="vq-fin-preview" aria-labelledby="vq-fin-lab-title" data-finance-lab="synthetic-only">
+  <header class="vq-fin-preview__header">
+    <h1 id="vq-fin-lab-title">{% trans "Financial Intelligence Studio" %}</h1>
+    <p>{% trans "Synthetic laboratory execution only." %}</p>
+    <p>{% trans "Live trading and broker access disabled." %}</p>
+    <p>{% trans "Fixture only; no investment recommendation." %}</p>
+  </header>
+  <section class="vq-fin-preview__panel" aria-labelledby="vq-fin-lab-run">
+    <h2 id="vq-fin-lab-run">{% trans "Research specification preview" %}</h2>
+    <form method="post" action="{% url 'financial_research:dashboard' %}">
+      {% csrf_token %}
+      <label for="vq-fin-lab-scenario">{% trans "Synthetic scenario" %}</label>
+      <select id="vq-fin-lab-scenario" name="scenario">
+        {% for scenario in scenarios %}<option value="{{ scenario }}">{{ scenario }}</option>{% endfor %}
+      </select>
+      <button type="submit">{% trans "Run synthetic fixture" %}</button>
+    </form>
+    <p><bdi dir="ltr">EUR/USD · H1 · 10 bars · seed 42 · SMA (2, 4) · 1000 USD · 0.20 USD</bdi></p>
+  </section>
+  {% if unavailable %}<p role="alert">{% trans "Laboratory run unavailable." %}</p>{% endif %}
+  {% if run %}
+  <div class="vq-fin-preview__grid">
+    <section class="vq-fin-preview__panel" aria-labelledby="vq-fin-lab-price">
+      <h2 id="vq-fin-lab-price">{% trans "Synthetic example, not a market quotation." %}</h2>
+      <table class="vq-fin-preview__chart">
+        <caption>{% trans "Illustrative price series" %}</caption>
+        <thead><tr><th scope="col">{% trans "Example bar index" %}</th><th scope="col">{% trans "Example close price" %}</th></tr></thead>
+        <tbody>{% for index, price in run.bars %}<tr><th scope="row"><bdi dir="ltr">{{ index }}</bdi></th><td><bdi dir="ltr">{{ price }}</bdi></td></tr>{% endfor %}</tbody>
+      </table>
+    </section>
+    <section class="vq-fin-preview__panel" aria-labelledby="vq-fin-lab-result">
+      <h2 id="vq-fin-lab-result">{% trans "Synthetic fixture result" %}</h2>
+      <dl>
+        <dt>{% trans "Engineering qualification" %}</dt><dd><bdi dir="ltr">{{ run.bundle.payload.validity.engineering }}</bdi></dd>
+        <dt>{% trans "Result status" %}</dt><dd><bdi dir="ltr">{{ run.bundle.payload.result.status }}</bdi></dd>
+        <dt>{% trans "Simulated net result (USD)" %}</dt><dd><bdi dir="ltr">{{ run.bundle.payload.result.metric.value }}</bdi></dd>
+      </dl>
+      <p>{% trans "Statistical qualification unavailable." %}</p>
+      <p>{% trans "Unverified or failed results are not approved research outcomes." %}</p>
+    </section>
+    <section class="vq-fin-preview__panel" aria-labelledby="vq-fin-lab-evidence">
+      <h2 id="vq-fin-lab-evidence">{% trans "Evidence and validity preview" %}</h2>
+      <ul>{% for name, state in run.bundle.payload.validity.checks %}<li><bdi dir="ltr">{{ name }}: {{ state }}</bdi></li>{% endfor %}</ul>
+      <dl>
+        <dt>Specification digest</dt><dd><bdi dir="ltr">{{ run.bundle.payload.spec_digest }}</bdi></dd>
+        <dt>Result digest</dt><dd><bdi dir="ltr">{{ run.bundle.payload.result_digest }}</bdi></dd>
+        <dt>Execution digest</dt><dd><bdi dir="ltr">{{ run.bundle.execution_digest }}</bdi></dd>
+      </dl>
+      <p>{% trans "Evidence is displayed for this request only; it is not durably stored." %}</p>
+    </section>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}
