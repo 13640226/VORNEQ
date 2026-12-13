@@ -653,3 +653,51 @@ html[lang="fa"] .vq-ix11-home .vq-ix10-title {
 @container (min-width: 780px) {
   .vq-ix11-home [data-workspace="financial"] { grid-column: 1 / -1; }
 }
+
+/* V12-B1: retrieval first, separately gated AI navigation.
+   Scope to this hero; keep document order, form behavior and palette tokens. */
+.vq-ix11-home > .vq-ix10-hero .vq-ix10-search-label {
+  display: block;
+  padding-block-start: var(--v11-space-3);
+  padding-inline: var(--v11-space-4);
+  color: var(--vq-text);
+  font-weight: 650;
+  font-size: var(--vq10-fs-support);
+  line-height: var(--vq10-lh-body);
+  overflow-wrap: anywhere;
+}
+.vq-ix11-home > .vq-ix10-hero .vq-ix10-composer__field {
+  padding-block-start: var(--v11-space-2);
+}
+.vq-ix11-home > .vq-ix10-hero .vq-ix10-note {
+  padding: var(--v11-space-3);
+  border-inline-start: 2px solid var(--v11-line);
+  background: var(--vq-elevated);
+  border-radius: var(--v11-radius-sm);
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+.vq-ix11-home > .vq-ix10-hero .vq-ix10-note > strong {
+  display: block;
+  margin-block-end: var(--v11-space-1);
+  color: var(--vq-text);
+}
+.vq-ix11-home > .vq-ix10-hero .vq-ix10-assist {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  gap: var(--v11-space-3);
+  min-inline-size: 0;
+}
+.vq-ix11-home > .vq-ix10-hero .vq-ix10-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--v11-space-2);
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+@media (max-width: 719px) {
+  .vq-ix11-home > .vq-ix10-hero .vq-ix10-search-label {
+    padding-inline: var(--v11-space-3);
+  }
+}
