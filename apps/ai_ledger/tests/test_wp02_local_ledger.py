@@ -370,7 +370,7 @@ class TransferHardeningTests(CopyAndRollbackTests):
         ProviderBudgetAccount.objects.using(LEDGER_ALIAS).create(
             id=uuid.uuid4(), provider_id="p", model_id="m", active_tariff=tariff, total_allowance_micro=10,
             safety_reserve_micro=0, emergency_stop=False)
-        with self.assertRaisesMessage(CommandError, "HOLD_PROVIDER_BOUND_LEDGER_NOT_EMPTY"):
+        with self.assertRaisesMessage(CommandError, "HOLD_SOURCE_NOT_MOVE_READY PROVIDER_BOUND_INVENTORY_NOT_EMPTY"):
             self.copy()
         self.assertFalse(BudgetAccount.objects.using("default").exists())
 
