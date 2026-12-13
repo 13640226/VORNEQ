@@ -1,0 +1,68 @@
+{% extends "shell/app_base.html" %}
+{% load static i18n %}
+{% block title %}v{{ version.number }} · {{ project.title }} — {% trans "Music Studio" %}{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'music_studio/studio.css' %}">{% endblock %}
+{% block body_class %}vq-music-studio{% endblock %}
+{% block content %}
+<section class="ms" aria-labelledby="ms-title">
+    <a class="ms__back" href="{% url 'music_studio:project' project_id=project.pk %}"><bdi>{{ project.title }}</bdi></a>
+    <header class="ms__header">
+        <div>
+            <p class="ms__eyebrow">{% trans "Saved version" %}</p>
+            <h1 id="ms-title">{% blocktrans with number=version.number %}Version {{ number }}{% endblocktrans %}</h1>
+            <p class="ms__sub"><time datetime="{{ version.created_at|date:'c' }}">{{ version.created_at|date:"Y-m-d H:i" }}</time> · <bdi dir="ltr">{{ version.generator }}</bdi></p>
+        </div>
+    </header>
+    {% include "music_studio/_messages.html" %}
+    <div class="ms-stack">
+        <section class="ms-card" aria-labelledby="ms-overview">
+            <h2 id="ms-overview">{% trans "Overview" %}</h2>
+            <dl class="ms-stats">
+                <div><dt>{% trans "Notes" context "music notes" %}</dt><dd>{{ summary.notes }}</dd></div>
+                <div><dt>{% trans "Tracks" %}</dt><dd>{{ summary.tracks|length }}</dd></div>
+                <div><dt>{% trans "Tempo (BPM)" %}</dt><dd><bdi dir="ltr">{{ summary.tempo_bpm }}</bdi></dd></div>
+                <div><dt>{% trans "Meter" %}</dt><dd><bdi dir="ltr">{{ summary.meter }}</bdi></dd></div>
+                <div><dt>{% trans "Key" %}</dt><dd><bdi dir="ltr">{{ summary.key }}</bdi></dd></div>
+                <div><dt>{% trans "Length (quarters)" %}</dt><dd><bdi dir="ltr">{{ summary.length_quarters }}</bdi></dd></div>
+            </dl>
+        </section>
+        <section class="ms-card" aria-labelledby="ms-tracks">
+            <h2 id="ms-tracks">{% trans "Tracks" %}</h2>
+            <div class="ms-table-wrap">
+                <table class="ms-table">
+                    <thead><tr><th scope="col">{% trans "Track" %}</th><th scope="col">{% trans "MIDI channel" %}</th><th scope="col">{% trans "Program" %}</th><th scope="col">{% trans "Notes" context "music notes" %}</th><th scope="col">{% trans "Automation" %}</th></tr></thead>
+                    <tbody>
+                    {% for t in summary.tracks %}
+                    <tr>
+                        <td><bdi>{{ t.name }}</bdi>{% if t.percussion %} <span class="ms-badge">{% trans "Drums" %}</span>{% endif %}</td>
+                        <td class="ms-num">{% if t.channel is not None %}{{ t.channel|add:1 }}{% else %}—{% endif %}</td>
+                        <td class="ms-num">{% if t.program is not None %}{{ t.program|add:1 }}{% else %}—{% endif %}</td>
+                        <td class="ms-num">{{ t.notes }}</td>
+                        <td class="ms-num">{{ t.automation_lanes }}</td>
+                    </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+        <section class="ms-card" aria-labelledby="ms-exports">
+            <h2 id="ms-exports">{% trans "Export" %}</h2>
+            <div class="ms-exports">
+                {% for e in exports %}
+                {% if e.artifact %}
+                <a class="ms-btn{% if e.kind != 'v2json' %} ms-btn--ghost{% endif %}" href="{% url 'music_studio:download' version_id=version.pk kind=e.kind %}">{{ e.label }} <span class="ms-badge">{% trans "stored" %}</span></a>
+                {% else %}
+                <form method="post" action="{% url 'music_studio:export' version_id=version.pk kind=e.kind %}">
+                    {% csrf_token %}
+                    <button class="ms-btn{% if e.kind != 'v2json' %} ms-btn--ghost{% endif %}" type="submit">{{ e.label }}</button>
+                </form>
+                {% endif %}
+                {% endfor %}
+            </div>
+            <p class="ms-note">{% trans "V2 JSON keeps the complete score. MIDI and MusicXML are refused rather than silently dropping data they cannot represent (e.g. microtones or automation)." %}</p>
+            <p class="ms-note">{% trans "Rights status: not verified — private export only." %}</p>
+            <p class="ms-hash">SHA-256 <bdi dir="ltr">{{ version.digest }}</bdi></p>
+        </section>
+    </div>
+</section>
+{% endblock %}

@@ -1,0 +1,253 @@
+{
+ "source_sha": "ffcd090f905b4dec217e71e9853b88014f238835+FIX-05-worktree",
+ "database": "PostgreSQL 16.15",
+ "python": "3.13.18",
+ "tests": [
+  {
+   "test": "test_default_is_off",
+   "class": "test_default_is_off",
+   "result": "ok"
+  },
+  {
+   "test": "test_canonical_score_json_round_trip",
+   "class": "test_canonical_score_json_round_trip",
+   "result": "ok"
+  },
+  {
+   "test": "test_cross_owner_native_score_refused",
+   "class": "test_cross_owner_native_score_refused",
+   "result": "ok"
+  },
+  {
+   "test": "test_database_blocks_ordinary_updates",
+   "class": "test_database_blocks_ordinary_updates",
+   "result": "ok"
+  },
+  {
+   "test": "test_device_catalog_retains_all_models_without_send_authority",
+   "class": "test_device_catalog_retains_all_models_without_send_authority",
+   "result": "ok"
+  },
+  {
+   "test": "test_export_title_snapshot_is_stable",
+   "class": "test_export_title_snapshot_is_stable",
+   "result": "ok"
+  },
+  {
+   "test": "test_invalid_inputs",
+   "class": "test_invalid_inputs",
+   "result": "ok"
+  },
+  {
+   "test": "test_midi_export_matches_composer_and_is_stored_once",
+   "class": "test_midi_export_matches_composer_and_is_stored_once",
+   "result": "ok"
+  },
+  {
+   "test": "test_musicxml_export_validates_and_carries_title",
+   "class": "test_musicxml_export_validates_and_carries_title",
+   "result": "ok"
+  },
+  {
+   "test": "test_native_100k_score_matches_historical_fixture_and_round_trips",
+   "class": "test_native_100k_score_matches_historical_fixture_and_round_trips",
+   "result": "ok"
+  },
+  {
+   "test": "test_native_version_parent_and_export",
+   "class": "test_native_version_parent_and_export",
+   "result": "ok"
+  },
+  {
+   "test": "test_owner_isolation",
+   "class": "test_owner_isolation",
+   "result": "ok"
+  },
+  {
+   "test": "test_provenance_and_license_are_canonical_core_records",
+   "class": "test_provenance_and_license_are_canonical_core_records",
+   "result": "ok"
+  },
+  {
+   "test": "test_score_integrity_on_read_even_without_database_guard",
+   "class": "test_score_integrity_on_read_even_without_database_guard",
+   "result": "ok"
+  },
+  {
+   "test": "test_user_deletion_removes_projects",
+   "class": "test_user_deletion_removes_projects",
+   "result": "ok"
+  },
+  {
+   "test": "test_v2_only_data_preserved_and_narrow_export_refused",
+   "class": "test_v2_only_data_preserved_and_narrow_export_refused",
+   "result": "ok"
+  },
+  {
+   "test": "test_versions_are_numbered_and_idempotent_by_content",
+   "class": "test_versions_are_numbered_and_idempotent_by_content",
+   "result": "ok"
+  },
+  {
+   "test": "test_not_registered_in_platform_shell_when_off",
+   "class": "test_not_registered_in_platform_shell_when_off",
+   "result": "ok"
+  },
+  {
+   "test": "test_registered_with_route_and_nav_when_on",
+   "class": "test_registered_with_route_and_nav_when_on",
+   "result": "ok"
+  },
+  {
+   "test": "test_history_does_not_load_score_payload",
+   "class": "test_history_does_not_load_score_payload",
+   "result": "ok"
+  },
+  {
+   "test": "test_defaults",
+   "class": "test_defaults",
+   "result": "ok"
+  },
+  {
+   "test": "test_invalid_configuration_rejected",
+   "class": "test_invalid_configuration_rejected",
+   "result": "ok"
+  },
+  {
+   "test": "test_keys_are_stable_namespaced_and_distinct",
+   "class": "test_keys_are_stable_namespaced_and_distinct",
+   "result": "ok"
+  },
+  {
+   "test": "test_unsupported_database_fails_closed",
+   "class": "test_unsupported_database_fails_closed",
+   "result": "ok"
+  },
+  {
+   "test": "test_admission_does_not_depend_on_cache",
+   "class": "test_admission_does_not_depend_on_cache",
+   "result": "skipped 'process-local slot table (SQLite development backend)'"
+  },
+  {
+   "test": "test_duplicate_acquisition_rejected_and_released_on_exit",
+   "class": "test_duplicate_acquisition_rejected_and_released_on_exit",
+   "result": "skipped 'process-local slot table (SQLite development backend)'"
+  },
+  {
+   "test": "test_exception_safe_release_and_rollback",
+   "class": "test_exception_safe_release_and_rollback",
+   "result": "skipped 'process-local slot table (SQLite development backend)'"
+  },
+  {
+   "test": "test_http_429_consistency_for_all_heavy_routes",
+   "class": "test_http_429_consistency_for_all_heavy_routes",
+   "result": "skipped 'process-local slot table (SQLite development backend)'"
+  },
+  {
+   "test": "test_multiple_slots_and_global_limit",
+   "class": "test_multiple_slots_and_global_limit",
+   "result": "skipped 'process-local slot table (SQLite development backend)'"
+  },
+  {
+   "test": "test_default_budget_admits_the_100k_fixture_size",
+   "class": "test_default_budget_admits_the_100k_fixture_size",
+   "result": "ok"
+  },
+  {
+   "test": "test_corrupt_stored_score_detected_as_integrity_failure",
+   "class": "test_corrupt_stored_score_detected_as_integrity_failure",
+   "result": "ok"
+  },
+  {
+   "test": "test_integrity_failure_is_not_a_user_error_class",
+   "class": "test_integrity_failure_is_not_a_user_error_class",
+   "result": "ok"
+  },
+  {
+   "test": "test_tampered_artifact_detected",
+   "class": "test_tampered_artifact_detected",
+   "result": "ok"
+  },
+  {
+   "test": "test_artifact_size_cap",
+   "class": "test_artifact_size_cap",
+   "result": "ok"
+  },
+  {
+   "test": "test_non_ascii_payload_counted_as_bytes_not_characters",
+   "class": "test_non_ascii_payload_counted_as_bytes_not_characters",
+   "result": "ok"
+  },
+  {
+   "test": "test_project_quota",
+   "class": "test_project_quota",
+   "result": "ok"
+  },
+  {
+   "test": "test_stored_bytes_counts_scores_and_artifacts_in_bytes",
+   "class": "test_stored_bytes_counts_scores_and_artifacts_in_bytes",
+   "result": "ok"
+  },
+  {
+   "test": "test_concurrent_delete_and_compose",
+   "class": "test_concurrent_delete_and_compose",
+   "result": "ok"
+  },
+  {
+   "test": "test_concurrent_delete_and_export",
+   "class": "test_concurrent_delete_and_export",
+   "result": "ok"
+  },
+  {
+   "test": "test_crash_sigkill_and_sigterm_release_the_slot",
+   "class": "test_crash_sigkill_and_sigterm_release_the_slot",
+   "result": "ok"
+  },
+  {
+   "test": "test_cross_process_parallel_jobs_respect_limit",
+   "class": "test_cross_process_parallel_jobs_respect_limit",
+   "result": "ok"
+  },
+  {
+   "test": "test_cross_session_exclusion_and_release_by_commit",
+   "class": "test_cross_session_exclusion_and_release_by_commit",
+   "result": "ok"
+  },
+  {
+   "test": "test_global_limit_across_users",
+   "class": "test_global_limit_across_users",
+   "result": "ok"
+  },
+  {
+   "test": "test_paused_stale_owner_loses_slot_and_cannot_commit",
+   "class": "test_paused_stale_owner_loses_slot_and_cannot_commit",
+   "result": "ok"
+  },
+  {
+   "test": "test_stale_compose_result_is_not_stored",
+   "class": "test_stale_compose_result_is_not_stored",
+   "result": "ok"
+  },
+  {
+   "test": "test_time_limit_aborts_job_and_rolls_back_its_writes",
+   "class": "test_time_limit_aborts_job_and_rolls_back_its_writes",
+   "result": "ok"
+  },
+  {
+   "test": "test_parallel_project_creation_respects_quota",
+   "class": "test_parallel_project_creation_respects_quota",
+   "result": "ok"
+  },
+  {
+   "test": "test_parallel_version_storage_respects_user_quota",
+   "class": "test_parallel_version_storage_respects_user_quota",
+   "result": "ok"
+  },
+  {
+   "summary": "Ran 73 tests in 27.941s"
+  },
+  {
+   "status": "OK (skipped=5)"
+  }
+ ]
+}
