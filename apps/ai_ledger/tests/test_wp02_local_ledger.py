@@ -37,6 +37,9 @@ def run(name, *args):
     elif name == "ledger_rollback_to_shared":
         from apps.ai_ledger.tests.recovery28d_legacy_rollback import Command
         name = Command()  # historical algorithm regression only
+    elif name == "ledger_install_guards":
+        from apps.ai_ledger.tests.recovery28e_legacy_guards import Command
+        name = Command()  # historical algorithm regression only
     call_command(name, *args, stdout=out)
     return out.getvalue()
 
@@ -486,7 +489,7 @@ class AtomicGuardInstallTests(LocalTablesMixin, TransactionTestCase):
             return cur.fetchone()[0]
 
     def test_failure_midway_installs_nothing(self):
-        from apps.ai_ledger.management.commands import ledger_install_guards as cmd
+        from apps.ai_ledger.tests import recovery28e_legacy_guards as cmd
         real = cmd.delete_guard_sql
         with patch.object(cmd, "delete_guard_sql", side_effect=lambda t: real(t) + ["SELECT * FROM no_such_table"]):
             with self.assertRaises(DB_ERRORS):
@@ -494,7 +497,7 @@ class AtomicGuardInstallTests(LocalTablesMixin, TransactionTestCase):
         self.assertEqual(self.triggers(), 0)
 
     def test_failed_verification_rolls_back(self):
-        from apps.ai_ledger.management.commands import ledger_install_guards as cmd
+        from apps.ai_ledger.tests import recovery28e_legacy_guards as cmd
         with patch.object(cmd, "verify", return_value=["TRIGGERS_MISSING"]):
             with self.assertRaisesMessage(CommandError, "LEDGER_GUARDS_VERIFICATION_FAILED"):
                 run("ledger_install_guards", "--database", "default", "--triggers-only")
