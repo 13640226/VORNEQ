@@ -3395,3 +3395,48 @@ msgstr "Synthetischer Aufwärtstrend"
 #: templates/financial_research/_dashboard_preview.html
 msgid "Fixture only; no investment recommendation."
 msgstr "Nur Testbeispiel; keine Anlageempfehlung."
+
+
+#: templates/financial_research/lab_dashboard.html
+msgid "Synthetic laboratory execution only."
+msgstr "Ausschließlich synthetische Laborausführung."
+
+
+#: templates/financial_research/lab_dashboard.html
+msgid "Run synthetic fixture"
+msgstr "Synthetischen Testlauf starten"
+
+
+#: templates/financial_research/lab_dashboard.html
+msgid "Laboratory run unavailable."
+msgstr "Laborausführung nicht verfügbar."
+
+
+#: templates/financial_research/lab_dashboard.html
+msgid "Synthetic fixture result"
+msgstr "Synthetisches Testergebnis"
+
+
+#: templates/financial_research/lab_dashboard.html
+msgid "Engineering qualification"
+msgstr "Technische Qualifizierung"
+
+
+#: templates/financial_research/lab_dashboard.html
+msgid "Result status"
+msgstr "Ergebnisstatus"
+
+
+#: templates/financial_research/lab_dashboard.html
+msgid "Simulated net result (USD)"
+msgstr "Simuliertes Nettoergebnis (USD)"
+
+
+#: templates/financial_research/lab_dashboard.html
+msgid "Unverified or failed results are not approved research outcomes."
+msgstr "Ungeprüfte oder fehlgeschlagene Ergebnisse sind keine freigegebenen Forschungsergebnisse."
+
+
+#: templates/financial_research/lab_dashboard.html
+msgid "Evidence is displayed for this request only; it is not durably stored."
+msgstr "Nachweise werden nur für diese Anfrage angezeigt; keine dauerhafte Speicherung."

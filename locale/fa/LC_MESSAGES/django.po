@@ -3096,3 +3096,48 @@ msgstr "روند صعودی مصنوعی"
 #: templates/financial_research/_dashboard_preview.html
 msgid "Fixture only; no investment recommendation."
 msgstr "فقط نمونه آزمایشی؛ بدون توصیه سرمایه‌گذاری."
+
+
+#: templates/financial_research/lab_dashboard.html
+msgid "Synthetic laboratory execution only."
+msgstr "صرفاً اجرای آزمایشگاهی مصنوعی."
+
+
+#: templates/financial_research/lab_dashboard.html
+msgid "Run synthetic fixture"
+msgstr "اجرای نمونه مصنوعی"
+
+
+#: templates/financial_research/lab_dashboard.html
+msgid "Laboratory run unavailable."
+msgstr "اجرای آزمایشگاهی در دسترس نیست."
+
+
+#: templates/financial_research/lab_dashboard.html
+msgid "Synthetic fixture result"
+msgstr "نتیجه آزمون مصنوعی"
+
+
+#: templates/financial_research/lab_dashboard.html
+msgid "Engineering qualification"
+msgstr "احراز صلاحیت مهندسی"
+
+
+#: templates/financial_research/lab_dashboard.html
+msgid "Result status"
+msgstr "وضعیت نتیجه"
+
+
+#: templates/financial_research/lab_dashboard.html
+msgid "Simulated net result (USD)"
+msgstr "نتیجه خالص شبیه‌سازی‌شده (دلار)"
+
+
+#: templates/financial_research/lab_dashboard.html
+msgid "Unverified or failed results are not approved research outcomes."
+msgstr "نتایج نامعتبر یا ناموفق، پژوهش تأییدشده محسوب نمی‌شوند."
+
+
+#: templates/financial_research/lab_dashboard.html
+msgid "Evidence is displayed for this request only; it is not durably stored."
+msgstr "شواهد فقط برای همین درخواست نمایش داده می‌شوند و ذخیره دائمی ندارند."
