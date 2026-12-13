@@ -31,6 +31,9 @@ DB_ERRORS = (IntegrityError, InternalError, ProgrammingError)
 
 def run(name, *args):
     out = StringIO()
+    if name == "ledger_copy_to_local":
+        from apps.ai_ledger.tests.recovery28c_legacy_copy import Command
+        name = Command()  # historical algorithm regression only
     call_command(name, *args, stdout=out)
     return out.getvalue()
 
@@ -241,7 +244,7 @@ class CopyAndRollbackTests(LocalTablesMixin, TransactionTestCase):
 
     def test_source_change_during_copy_rolls_back(self):
         self.freeze("production")
-        from apps.ai_ledger.management.commands import ledger_copy_to_local as cmd
+        from apps.ai_ledger.tests import recovery28c_legacy_copy as cmd
         real = cmd.env_digest
         calls = []
 
@@ -352,7 +355,7 @@ class TransferHardeningTests(CopyAndRollbackTests):
         self.assertEqual(src.consumed_before_micro, self.src.consumed_before_micro)     # allocation != usage
 
     def test_allocation_rechecks_cap_under_lock(self):
-        from apps.ai_ledger.management.commands.ledger_copy_to_local import _record_allocation
+        from apps.ai_ledger.tests.recovery28c_legacy_copy import _record_allocation
         self.freeze("production")
         allowance = self.default_allowance()
         BudgetAccount.objects.using(LEDGER_ALIAS).filter(pk=self.src.pk).update(
@@ -365,7 +368,7 @@ class TransferHardeningTests(CopyAndRollbackTests):
     def test_concurrent_same_environment_allocations_only_one_wins(self):
         from concurrent.futures import ThreadPoolExecutor
         from threading import Barrier
-        from apps.ai_ledger.management.commands.ledger_copy_to_local import _record_allocation
+        from apps.ai_ledger.tests.recovery28c_legacy_copy import _record_allocation
         self.freeze("production")
         allowance = self.default_allowance()
         barrier = Barrier(2)
@@ -401,7 +404,7 @@ class TransferHardeningTests(CopyAndRollbackTests):
             note__startswith="allocation:").exists())
 
     def test_allocation_retry_with_different_amount_under_lock_holds(self):
-        from apps.ai_ledger.management.commands.ledger_copy_to_local import _record_allocation
+        from apps.ai_ledger.tests.recovery28c_legacy_copy import _record_allocation
         self.freeze("production")
         note = f"allocation:production:{self.DEST_ID}"
         allowance = self.default_allowance()
@@ -413,7 +416,7 @@ class TransferHardeningTests(CopyAndRollbackTests):
 
     def test_allocation_is_idempotent_after_destination_failure(self):
         self.freeze("production")
-        from apps.ai_ledger.management.commands import ledger_copy_to_local as cmd
+        from apps.ai_ledger.tests import recovery28c_legacy_copy as cmd
         with patch.object(cmd, "_insert", side_effect=RuntimeError("disk full")):
             with self.assertRaises(RuntimeError):
                 self.copy()

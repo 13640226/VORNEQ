@@ -14,6 +14,8 @@ from contextlib import closing
 import psycopg2
 from psycopg2.extras import Json
 
+from apps.ai_ledger.durable_transfer import TransferHold as Hold, require, run_transfer
+
 SOURCE_DB = "test_vorneq_ai_ledger"
 DEST_DB = "test_vorneq"
 A = "public.ai_ledger_budgetaccount"
@@ -33,15 +35,6 @@ PROVIDER_TABLES = ("ai_ledger_providertariff", "ai_ledger_providerbudgetaccount"
                    "ai_ledger_providerboundreservation")
 CRASH_POINTS = ("before_source_commit", "after_source_commit", "before_destination_commit",
                 "after_destination_commit", "before_ack_commit", "after_ack_commit")
-
-
-class Hold(Exception):
-    pass
-
-
-def require(condition, reason):
-    if not condition:
-        raise Hold(reason)
 
 
 def canonical(value):
@@ -204,61 +197,27 @@ def copy_or_verify(conn, payload, seal, state):
     verify_destination(conn, payload)
 
 
-def transfer(src, dst, request, crash):
-    require(set(request) == {"transfer", "source", "destination", "environment", "allowance"},
-            "REQUEST_FIELDS")
-    for key in ("transfer", "source", "destination"):
-        require(str(uuid.UUID(request[key])) == request[key], "REQUEST_UUID")
-    require(request["source"] != request["destination"] and request["environment"] == "production"
-            and type(request["allowance"]) is int and request["allowance"] > 0, "REQUEST_SCOPE")
-    with src:
-        src_id = identity(src, SOURCE_DB)
-    with dst:
-        dst_id = identity(dst, DEST_DB)
-    require(src_id["oid"] != dst_id["oid"] and src_id["cluster"] == dst_id["cluster"],
-            "DATABASE_PAIR_IDENTITY")
-    ids = {"source": src_id, "destination": dst_id}
-    note = "allocation:" + request["environment"] + ":" + request["destination"]
-    with src:
-        pk, payload = source_snapshot(src, request, ids)
-        marker = [(pk, note, request["allowance"])]
-        row = intent_row(src, request)
-        if row is None:
-            require(source_markers(src, pk) == [], "UNBOUND_SOURCE_ALLOCATION")
-            seal = digest(payload)
-            query(src, f"INSERT INTO {INTENT}(transfer_id,source_ledger,environment,destination_ledger,"
-                  "digest,payload,state) VALUES (%s,%s,%s,%s,%s,%s,'prepared')",
-                  [request["transfer"], request["source"], request["environment"],
-                   request["destination"], seal, Json(payload)])
-            query(src, f"INSERT INTO {X}(account_id,note,amount_micro,recorded_at) "
-                  "VALUES (%s,%s,%s,clock_timestamp())", marker[0])
-        else:
-            verify_intent(row, request, payload)
-        require(source_markers(src, pk) == marker, "SOURCE_MARKER_BINDING")
-        checkpoint("before_source_commit", crash)
-    checkpoint("after_source_commit", crash)
+def prepare_intent(src, request, payload, seal, marker):
+    query(src, f"INSERT INTO {INTENT}(transfer_id,source_ledger,environment,destination_ledger,"
+          "digest,payload,state) VALUES (%s,%s,%s,%s,%s,%s,'prepared')",
+          [request["transfer"], request["source"], request["environment"],
+           request["destination"], seal, Json(payload)])
+    query(src, f"INSERT INTO {X}(account_id,note,amount_micro,recorded_at) "
+          "VALUES (%s,%s,%s,clock_timestamp())", marker)
 
-    # Reacquire the source account lock and compare the durable intent. All
-    # cooperating retries take source then destination locks in this order.
-    # A destination commit cannot be undone by failure to acknowledge at source.
-    with src:
-        pk, payload = source_snapshot(src, request, ids)
-        seal, state = verify_intent(intent_row(src, request), request, payload)
-        require(source_markers(src, pk) == [(pk, note, request["allowance"])], "SOURCE_MARKER_BINDING")
-        with dst:
-            # Serializes destination receipt admission, including an empty table.
-            query(dst, f"LOCK TABLE {RECEIPT} IN SHARE ROW EXCLUSIVE MODE")
-            copy_or_verify(dst, payload, seal, state)
-            checkpoint("before_destination_commit", crash)
-        checkpoint("after_destination_commit", crash)
-        if state == "prepared":
-            query(src, f"UPDATE {INTENT} SET state='completed' WHERE transfer_id=%s AND state='prepared'",
-                  [request["transfer"]])
-        require(verify_intent(intent_row(src, request), request, payload) == (seal, "completed"),
-                "ACK_READBACK")
-        checkpoint("before_ack_commit", crash)
-    checkpoint("after_ack_commit", crash)
-    return seal
+
+def lock_destination(dst):
+    query(dst, f"LOCK TABLE {RECEIPT} IN SHARE ROW EXCLUSIVE MODE")
+
+
+def mark_completed(src, request):
+    query(src, f"UPDATE {INTENT} SET state='completed' WHERE transfer_id=%s AND state='prepared'",
+          [request["transfer"]])
+
+
+def transfer(src, dst, request, crash):
+    return run_transfer(src, dst, request, sys.modules[__name__],
+                        checkpoint=lambda point: checkpoint(point, crash))
 
 
 def main():

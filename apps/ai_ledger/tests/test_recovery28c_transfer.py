@@ -5,12 +5,19 @@ import subprocess
 import sys
 import uuid
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import closing, contextmanager
+from io import StringIO
+from unittest.mock import patch
 from unittest import skipUnless
 
 from django.conf import settings
+from django.core.management import call_command
+from django.core.management.base import CommandError
 from django.db import connections
 from django.test import TransactionTestCase, override_settings
 
+from apps.ai_ledger import router
+from apps.ai_ledger.management.commands.ledger_copy_to_local import Command
 from apps.ai_ledger.models import BudgetAccount, BudgetReservation, ExternalUsageRecord
 from apps.ai_ledger.service import settle
 from apps.ai_ledger.tests import helpers as h
@@ -207,3 +214,49 @@ class Recovery28CTransferTests(LocalTablesMixin, TransactionTestCase):
         self.hold(self.child(), "UNBOUND_SOURCE_ALLOCATION")
         self.assertEqual(self.state(), ([], []))
         self.assertFalse(BudgetAccount.objects.using("default").exists())
+
+    def product_copy(self, request=None, include_transfer_id=True):
+        request = self.request if request is None else request
+        out = StringIO()
+        args = ["--confirm", "--environment", request["environment"],
+                "--source-ledger-id", request["source"], "--ledger-id", request["destination"],
+                "--allowance-micro", str(request["allowance"])]
+        if include_transfer_id:
+            args += ["--transfer-id", request["transfer"]]
+        with patch.object(router, "LEDGER_ALIAS", "default"):
+            call_command("ledger_copy_to_local", *args, stdout=out)
+        return out.getvalue().strip()
+
+    @contextmanager
+    def synthetic_authority(self, request):
+        lab.process_guard()
+        with closing(lab.connect(self.cfg[LEDGER_ALIAS], lab.SOURCE_DB)) as src:
+            with closing(lab.connect(self.cfg["default"], lab.DEST_DB)) as dst:
+                yield src, dst, lab
+
+    def test_product_confirm_without_transfer_identity_denied(self):
+        with self.assertRaisesMessage(CommandError, "HOLD_DURABLE_TRANSFER_ID_REQUIRED"):
+            self.product_copy(include_transfer_id=False)
+        self.assert_shape(None, False)
+
+    def test_product_confirm_without_qualified_authority_denied(self):
+        with self.assertRaisesMessage(CommandError, "HOLD_DURABLE_TRANSFER_AUTHORITY_NOT_QUALIFIED"):
+            self.product_copy()
+        self.assert_shape(None, False)
+
+    def test_product_command_recovers_and_replays_committed_destination(self):
+        self.assertEqual(self.child(crash="after_destination_commit").returncode, 73)
+        self.assert_shape("prepared", True)
+        with patch.object(Command, "durable_authority", side_effect=self.synthetic_authority):
+            first = self.product_copy()
+            self.assertRegex(first, r"^LEDGER_TRANSFER_COMPLETED_FROZEN [0-9a-f]{64}$")
+            self.assert_shape("completed", True)
+            self.assertEqual(self.product_copy(), first)
+        self.assert_shape("completed", True)
+
+    def test_product_command_refuses_changed_intent(self):
+        self.assertEqual(self.child(crash="after_source_commit").returncode, 73)
+        with patch.object(Command, "durable_authority", side_effect=self.synthetic_authority):
+            with self.assertRaisesMessage(CommandError, "INTENT_BINDING_OR_SOURCE_DRIFT"):
+                self.product_copy(request={**self.request, "allowance": 5001})
+        self.assert_shape("prepared", False)

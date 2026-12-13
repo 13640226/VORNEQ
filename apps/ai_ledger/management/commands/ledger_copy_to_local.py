@@ -1,38 +1,8 @@
-"""ADR-022 step 3: copy ONE environment's ledger history into the local ledger.
+"""ADR-022: read-only transfer planning and gated durable transfer entrypoint.
 
-Source: the shared ledger (alias ``ai_ledger``), read in one REPEATABLE READ,
-READ ONLY snapshot. Destination: this environment's application DB
-(``default``), written in ONE transaction that is rolled back on any mismatch.
-
-Preconditions (all checked, otherwise HOLD):
-* this process runs in ``VORNEQ_AI_LEDGER_MODE=local``;
-* the source report is move-ready (no open reserved/dispatched/uncertain rows,
-  totals consistent, split conserved);
-* writes for this environment are frozen at the source: the environment is no
-  longer in the source account's ``allowed_environments`` (so ``reserve`` for it
-  is refused there);
-* the destination ledger id does not exist yet.
-
-Accounting (no double counting): the copied FINALIZED rows are the history and
-are counted once, in ``finalized_micro``; ``consumed_before_micro`` of the new
-account is 0. The shared allowance is NOT copied: ``--allowance-micro`` is set
-by the owner. The new account starts with ``emergency_stop=True``.
-
-Staged transfer, total cap: each copy records its allowance in the SOURCE as an
-``ExternalUsageRecord`` with note ``allocation:<env>:<destination-id>`` (it does
-NOT change ``consumed_before_micro``; it is an allocation, not usage). A copy is
-refused if the sum of all allocations would exceed
-``total_allowance - safety_reserve - consumed_before`` of the source account, so
-staging + production can never spend more than the shared ledger allowed.
-Re-running with the same destination reuses the allocation (idempotent).
-
-Not copied, by design: source ``ExternalUsageRecord`` usage (already contained
-in the source ``consumed_before_micro``, hence in the cap above).
-Provider-bound accounts/reservations: if ANY exist, the copy is a HOLD (they are
-a separate, test-only ledger and have no migration path yet).
-
-Verification before commit: digest(source, env, account) == digest(destination,
-env, new account), and the source digest re-read after the copy is unchanged.
+Confirmed transfer never uses the historical copy implementation. No production
+financial authority is qualified here; the default authority provider denies.
+The historical algorithm survives exclusively as a regression fixture.
 """
 import uuid
 
@@ -41,6 +11,7 @@ from django.db import connections, transaction
 from django.db.models import Sum
 
 from apps.ai_ledger import router
+from apps.ai_ledger.durable_transfer import TransferHold, run_transfer, validate_request
 from apps.ai_ledger.management.commands.ledger_reconciliation_report import (
     ENVIRONMENTS, ISOLATION_SQL, build_report, env_digest)
 
@@ -64,14 +35,6 @@ def _snapshot(alias):
     if conn.vendor == "postgresql":
         with conn.cursor() as cur:
             cur.execute(ISOLATION_SQL)
-
-
-def _insert(alias, table, columns, rows, account_pk):
-    cols = list(columns) + ["account_id"]
-    sql = "INSERT INTO {} ({}) VALUES ({})".format(table, ", ".join(cols), ", ".join(["%s"] * len(cols)))
-    with connections[alias].cursor() as cur:
-        for row in rows:
-            cur.execute(sql, list(row) + [account_pk])
 
 
 def _check_allocation(account, env, note, allowance, current):
@@ -109,22 +72,6 @@ def _check_allocation(account, env, note, allowance, current):
     return bool(same_env)
 
 
-def _record_allocation(source_pk, env, note, allowance):
-    """Serialize allocation admission on the source account; never trust a prior snapshot."""
-    from apps.ai_ledger.models import BudgetAccount, ExternalUsageRecord as X
-    with transaction.atomic(using=SOURCE):
-        locked = BudgetAccount.objects.using(SOURCE).select_for_update().get(pk=source_pk)
-        if env in locked.allowed_environments.split(","):
-            raise CommandError("HOLD_SOURCE_WRITES_NOT_FROZEN")
-        current = list(X.objects.using(SOURCE).filter(
-            account=locked, note__startswith=ALLOCATION).values_list("note", "amount_micro"))
-        if locked.reserved_micro or locked.uncertain_micro:
-            raise CommandError("HOLD_SOURCE_NOT_MOVE_READY")
-        exists = _check_allocation(locked, env, note, allowance, current)
-        if not exists:
-            X.objects.using(SOURCE).create(account=locked, amount_micro=allowance, note=note)
-
-
 class Command(BaseCommand):
     help = "Copy one environment's history from the shared ledger to the local ledger (owner, ADR-022)."
 
@@ -134,8 +81,38 @@ class Command(BaseCommand):
         parser.add_argument("--ledger-id", required=True, help="new destination ledger UUID")
         parser.add_argument("--allowance-micro", required=True, type=int)
         parser.add_argument("--confirm", action="store_true")
+        parser.add_argument("--transfer-id", help="stable UUID for durable transfer and recovery")
+
+    def durable_authority(self, request):
+        # No environment flag or fallback can grant financial write authority.
+        raise CommandError("HOLD_DURABLE_TRANSFER_AUTHORITY_NOT_QUALIFIED")
 
     def handle(self, *args, **o):
+        if o["confirm"]:
+            if router.LEDGER_ALIAS != DEST:
+                raise CommandError("HOLD_NOT_LOCAL_MODE")
+            if SOURCE not in connections.databases:
+                raise CommandError("HOLD_SOURCE_LEDGER_NOT_CONFIGURED")
+            if not o.get("transfer_id"):
+                raise CommandError("HOLD_DURABLE_TRANSFER_ID_REQUIRED")
+            request = dict(transfer=o["transfer_id"], source=o["source_ledger_id"],
+                           destination=o["ledger_id"], environment=o["environment"],
+                           allowance=o["allowance_micro"])
+            try:
+                validate_request(request)
+                with self.durable_authority(request) as (src, dst, backend):
+                    seal = run_transfer(src, dst, request, backend)
+            except TransferHold as exc:
+                raise CommandError("HOLD " + str(exc)) from None
+            except CommandError:
+                raise
+            except Exception:
+                raise CommandError("HOLD_DURABLE_TRANSFER_INDETERMINATE") from None
+            self.stdout.write("LEDGER_TRANSFER_COMPLETED_FROZEN " + seal)
+            return
+        self._plan(*args, **o)
+
+    def _plan(self, *args, **o):
         from apps.ai_ledger.models import (BudgetAccount, BudgetReservation as R, ExternalUsageRecord as X,
                                            ProductionImageUsage as I, ProviderBoundReservation,
                                            ProviderBudgetAccount)
@@ -185,26 +162,4 @@ class Command(BaseCommand):
                 "history_finalized_micro": finalized, "allowance_micro": allowance,
                 "other_allocations_micro": others, "source_cap_micro": cap,
                 "source_digest": source_digest}
-        if not o["confirm"]:
-            self.stdout.write(f"DRY_RUN {plan}")
-            return
-
-        if BudgetAccount.objects.using(DEST).filter(ledger_id=dst_id).exists():
-            raise CommandError("HOLD_DESTINATION_EXISTS")
-        _record_allocation(src.pk, env, note, allowance)
-        with transaction.atomic(using=DEST):
-            dst = BudgetAccount.objects.using(DEST).create(
-                ledger_id=dst_id, total_allowance_micro=allowance, safety_reserve_micro=0,
-                consumed_before_micro=0,           # history is counted once: in finalized_micro
-                reserved_micro=0, finalized_micro=finalized, uncertain_micro=0,
-                emergency_stop=True, allowed_environments=env, **template)
-            _insert(DEST, R._meta.db_table, RES_COLUMNS, rows, dst.pk)
-            _insert(DEST, I._meta.db_table, IMG_COLUMNS, images, dst.pk)
-            dest_digest = env_digest(DEST, env, [dst.pk])
-            if dest_digest != source_digest:
-                raise CommandError("HOLD_DIGEST_MISMATCH_ROLLED_BACK")
-            with transaction.atomic(using=SOURCE):
-                _snapshot(SOURCE)
-                if env_digest(SOURCE, env, [src.pk]) != source_digest:
-                    raise CommandError("HOLD_SOURCE_CHANGED_DURING_COPY_ROLLED_BACK")
-        self.stdout.write(f"LEDGER_COPIED {plan} destination_digest={dest_digest}")
+        self.stdout.write(f"DRY_RUN {plan}")
