@@ -619,3 +619,58 @@ class Recovery28FB2Tests(TransferFixture,TransactionTestCase):
             writer.rollback()
         self.assertEqual(gate.read("snapshot"),before)
         self.assertIsNone(gate.read("inspect")[0]["receipt"])
+
+
+    def test_signed_copy_bridge_native_commit_and_replay_denial(self):
+        from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+        from apps.ai_ledger.tests import recovery28f_signed_admission_lab as signed
+
+        gate = self.dstgate
+        authority = Ed25519PrivateKey.generate()
+        pinned = authority.public_key()
+        body = self.body()
+        with closing(gate.open("writer")) as writer:
+            envelope = signed.prepare_envelope(gate, writer, body, pinned)
+            signature = authority.sign(signed.signing_bytes(envelope))
+            grant = signed.admit_copy(gate, writer, body, envelope, signature, pinned)
+            receipt = gate.apply(writer, grant)
+            writer.commit()
+            self.assertEqual(receipt["after"], gate.read("snapshot"))
+            self.assertEqual(gate.read("inspect")[0]["receipt"], receipt)
+            with self.assertRaises(psycopg2.Error) as err:
+                gate.apply(writer, grant)
+            self.assertEqual(err.exception.pgcode, "42501")
+            writer.rollback()
+        self.assert_shape("prepared", True)
+
+    def test_signed_copy_bridge_denies_wrong_key_tamper_expiry_and_body(self):
+        import time
+        from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+        from apps.ai_ledger.tests import recovery28f_signed_admission_lab as signed
+
+        gate = self.dstgate
+        authority = Ed25519PrivateKey.generate()
+        foreign = Ed25519PrivateKey.generate()
+        pinned = authority.public_key()
+        body = self.body()
+        before = gate.read("snapshot")
+        with closing(gate.open("writer")) as writer:
+            envelope = signed.prepare_envelope(gate, writer, body, pinned)
+            signature = authority.sign(signed.signing_bytes(envelope))
+            expired = signed.prepare_envelope(gate, writer, body, pinned,
+                                              issued_at=int(time.time()) - 120)
+            cases = (
+                ("foreign-key", body, envelope,
+                 foreign.sign(signed.signing_bytes(envelope)), "SIGNATURE_DENIED"),
+                ("tamper", body, dict(envelope, operation="rollback"), signature, "SIGNATURE_DENIED"),
+                ("wrong-body", dict(body, source_digest="0" * 64), envelope, signature,
+                 "BINDING_DENIED:body_sha256"),
+                ("expired", body, expired, authority.sign(signed.signing_bytes(expired)), "EXPIRY_DENIED"),
+            )
+            for name, request, proposal, sig, reason in cases:
+                with self.subTest(case=name), self.assertRaisesRegex(ValueError, reason):
+                    signed.admit_copy(gate, writer, request, proposal, sig, pinned)
+                self.assertEqual(gate.read("inspect"), [])
+                self.assertEqual(gate.read("snapshot"), before)
+            writer.rollback()
+        self.assert_shape("prepared", False)
