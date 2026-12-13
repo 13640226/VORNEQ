@@ -7,7 +7,7 @@
     <span class="vq-ix10-app__desc">{% trans "Exact musical timing" %} · {% trans "Microtonal pitch" %} · {% trans "Score and MIDI contracts" %}</span>
     <span class="vq-ix10-status">{% if index_core_foundation %}{% trans "Engine foundation" %}{% else %}{% trans "Restricted" %}{% endif %}</span>
   </div>
-  <p class="vq-ix11-foundation-note">{% if index_core_foundation %}{% trans "Core engine integrated. Interactive music studio, playback and file intake are not available." %}{% else %}{% trans "Not available yet" %}{% endif %}</p>
+  <p class="vq-ix11-foundation-note">{% if index_core_foundation %}{% if index_music_continuation.url %}{% trans "Score and MIDI contracts" %}{% else %}{% trans "Core engine integrated. Interactive music studio, playback and file intake are not available." %}{% endif %}{% else %}{% trans "Not available yet" %}{% endif %}</p>
   <div class="vq-ix10-app vq-ix10-app--off vq-ix-tone-2" data-state="{% if index_studio_foundation %}FOUNDATION{% else %}RESTRICTED{% endif %}" data-vq-index-card="music-studio" data-vq-music-studio-foundation aria-disabled="true">
     <span class="vq-ix10-icontile"><svg class="vq-icon" aria-hidden="true" focusable="false"><use href="#vq-i-note"></use></svg></span>
     <h4 class="vq-ix10-app__name">Music Studio</h4>
