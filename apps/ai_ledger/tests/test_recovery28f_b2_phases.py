@@ -674,3 +674,61 @@ class Recovery28FB2Tests(TransferFixture,TransactionTestCase):
                 self.assertEqual(gate.read("snapshot"), before)
             writer.rollback()
         self.assert_shape("prepared", False)
+
+
+    def test_signed_observation_requires_commit_then_verifies_exact_state(self):
+        from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+        from apps.ai_ledger.tests import recovery28f_signed_admission_lab as signed
+        from apps.ai_ledger.tests import recovery28f_signed_observation_lab as observation
+
+        gate = self.dstgate
+        authority = Ed25519PrivateKey.generate()
+        witness = Ed25519PrivateKey.generate()
+        challenge = str(uuid.uuid4())
+        body = self.body()
+        with closing(gate.open("writer")) as writer:
+            proposal = signed.prepare_envelope(gate, writer, body, authority.public_key())
+            grant = signed.admit_copy(gate, writer, body, proposal,
+                                      authority.sign(signed.signing_bytes(proposal)),
+                                      authority.public_key())
+            receipt = gate.apply(writer, grant)
+            with self.assertRaisesRegex(ValueError, "WAIT_EVIDENCE"):
+                observation.observe(gate, grant, challenge, witness)
+            writer.commit()
+        envelope, signature = observation.observe(gate, grant, challenge, witness)
+        self.assertEqual(observation.verify(gate, grant, challenge, envelope,
+                                            signature, witness.public_key()), receipt)
+        # Existing ACK still trusts the fixture's semantic remote evidence.
+        # This test does not claim that SQL enforces the observer signature.
+        self.srcgate.execute("ack", dict(body, remote=self.remote()))
+        self.assert_shape("completed", True)
+
+    def test_signed_observation_rejects_wrong_key_challenge_expiry_and_drift(self):
+        import time
+        from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+        from apps.ai_ledger.tests import recovery28f_signed_observation_lab as observation
+
+        gate = self.dstgate
+        witness = Ed25519PrivateKey.generate()
+        foreign = Ed25519PrivateKey.generate()
+        challenge = str(uuid.uuid4())
+        with closing(gate.open("writer")) as writer:
+            grant = gate.grant(writer, "copy", self.body())
+            gate.apply(writer, grant)
+            writer.commit()
+        envelope, signature = observation.observe(gate, grant, challenge, witness)
+        expired = dict(envelope, observed_at=int(time.time()) - 90,
+                       expires_at=int(time.time()) - 60)
+        cases = (
+            (challenge, envelope, foreign.sign(observation.signing_bytes(envelope)), "OBSERVATION_SIGNATURE"),
+            (str(uuid.uuid4()), envelope, signature, "OBSERVATION_BINDING:challenge"),
+            (challenge, dict(envelope, snapshot_sha256="0" * 64), signature, "OBSERVATION_SIGNATURE"),
+            (challenge, expired, witness.sign(observation.signing_bytes(expired)), "OBSERVATION_EXPIRY"),
+        )
+        for expected_challenge, proposal, sig, reason in cases:
+            with self.subTest(reason=reason), self.assertRaisesRegex(ValueError, reason):
+                observation.verify(gate, grant, expected_challenge, proposal, sig, witness.public_key())
+        self.posting(1)
+        with self.assertRaisesRegex(ValueError, "OBSERVATION_DRIFT"):
+            observation.verify(gate, grant, challenge, envelope, signature, witness.public_key())
+        self.assertEqual(self.srcgate.read("inspect"), [])
