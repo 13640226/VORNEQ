@@ -430,8 +430,27 @@ class TransferHardeningTests(CopyAndRollbackTests):
     def test_shared_reservation_holds_after_allocation(self):
         self.freeze("production")
         self.copy()
-        with self.assertRaises(service.LedgerUnavailable):
+        with self.assertRaises(service.LedgerUnavailable) as err:
             do_reserve_explicit("staging")
+        self.assertIn("shared ledger allowance allocated", str(err.exception.__cause__))
+
+    def test_unmoved_history_counts_against_source_cap(self):
+        self.freeze("production")
+        with self.assertRaisesMessage(CommandError, "HOLD_ALLOWANCE_TOTAL_EXCEEDS_SOURCE"):
+            self.copy(allowance=self.cap())
+        self.assertFalse(ExternalUsageRecord.objects.using(LEDGER_ALIAS).filter(
+            note__startswith="allocation:").exists())
+
+    def test_allocation_retry_with_different_amount_under_lock_holds(self):
+        from apps.ai_ledger.management.commands.ledger_copy_to_local import _record_allocation
+        self.freeze("production")
+        note = f"allocation:production:{self.DEST_ID}"
+        allowance = self.default_allowance()
+        _record_allocation(self.src.pk, "production", note, allowance)
+        with self.assertRaisesMessage(CommandError, "HOLD_ENVIRONMENT_ALREADY_ALLOCATED_DIFFERENTLY"):
+            _record_allocation(self.src.pk, "production", note, allowance + 1)
+        self.assertEqual(ExternalUsageRecord.objects.using(LEDGER_ALIAS).get(note=note).amount_micro,
+                         allowance)
 
     def test_allocation_is_idempotent_after_destination_failure(self):
         self.freeze("production")

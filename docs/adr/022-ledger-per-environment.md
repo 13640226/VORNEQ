@@ -80,3 +80,5 @@ Bekannte Grenze: Der bezahlte Image-Worker nutzt in seinem Preflight weiterhin a
 - Nach einer Zuteilung sind neue Reservierungen auf dem gemeinsamen Quellkonto gesperrt. Die andere Umgebung kann während des Cutovers nicht weiter aus dem gemeinsamen Konto reservieren. Dies ersetzt die frühere Annahme eines parallel nutzbaren gemeinsamen Kontos.
 - Rollback verwendet `rollback:<env>:<local-ledger-uuid>` als stabile Identität; `--cutover-id` ist nur ein Label. Abweichende historische Marker oder fehlende passende Zuteilung führen zu HOLD. Keine automatische Aufhebung des Quellkontostopps.
 - Keine Behauptung einer verteilten atomaren Transaktion, eines produktiv qualifizierten Cutovers oder einer Freigabe zur bezahlten Verarbeitung. Crash-Recovery und unabhängige Finanzautorität bleiben separat zu qualifizieren.
+
+- Noch nicht übertragene FINALIZED-Textkosten werden zusätzlich zu den Zuteilungen auf den gemeinsamen Cap angerechnet (auch bei Dry-Run); ungültige oder mehrfache Zuteilungsmarker blockieren die Aufnahme. Der bereits bestehende separate, ungekappte Bildkostenpfad ist nicht freigegeben.

@@ -74,6 +74,41 @@ def _insert(alias, table, columns, rows, account_pk):
             cur.execute(sql, list(row) + [account_pk])
 
 
+def _check_allocation(account, env, note, allowance, current):
+    """Count unmoved history in addition to committed destination allowances."""
+    from apps.ai_ledger.models import BudgetReservation as R
+    if type(allowance) is not int or allowance <= 0:
+        raise CommandError("HOLD_INVALID_ALLOWANCE")
+    if len({n for n, _ in current}) != len(current):
+        raise CommandError("HOLD_DUPLICATE_ALLOCATION_MARKERS")
+    environments = set()
+    for marker, amount in current:
+        parts = marker.split(":")
+        if len(parts) != 3 or parts[0] != "allocation" or parts[1] not in ENVIRONMENTS or amount <= 0:
+            raise CommandError("HOLD_INVALID_ALLOCATION_MARKER")
+        try:
+            if str(uuid.UUID(parts[2])) != parts[2]:
+                raise ValueError
+        except ValueError:
+            raise CommandError("HOLD_INVALID_ALLOCATION_MARKER") from None
+        if parts[1] in environments:
+            raise CommandError("HOLD_DUPLICATE_ENVIRONMENT_ALLOCATIONS")
+        environments.add(parts[1])
+    same_env = [(n, a) for n, a in current if n.startswith(f"{ALLOCATION}{env}:")]
+    if same_env and same_env != [(note, allowance)]:
+        raise CommandError("HOLD_ENVIRONMENT_ALREADY_ALLOCATED_DIFFERENTLY")
+    rows = R.objects.using(SOURCE).filter(account=account, status=R.FINALIZED)
+    history = int(rows.filter(environment=env).aggregate(v=Sum("observed_micro"))["v"] or 0)
+    if allowance < history:
+        raise CommandError("HOLD_ALLOWANCE_BELOW_HISTORY")
+    unmoved = int(rows.exclude(environment__in=environments | {env}).aggregate(
+        v=Sum("observed_micro"))["v"] or 0)
+    cap = account.total_allowance_micro - account.safety_reserve_micro - account.consumed_before_micro
+    if sum(a for n, a in current if n != note) + allowance + unmoved > cap:
+        raise CommandError("HOLD_ALLOWANCE_TOTAL_EXCEEDS_SOURCE")
+    return bool(same_env)
+
+
 def _record_allocation(source_pk, env, note, allowance):
     """Serialize allocation admission on the source account; never trust a prior snapshot."""
     from apps.ai_ledger.models import BudgetAccount, ExternalUsageRecord as X
@@ -83,17 +118,10 @@ def _record_allocation(source_pk, env, note, allowance):
             raise CommandError("HOLD_SOURCE_WRITES_NOT_FROZEN")
         current = list(X.objects.using(SOURCE).filter(
             account=locked, note__startswith=ALLOCATION).values_list("note", "amount_micro"))
-        if len({n for n, _ in current}) != len(current):
-            raise CommandError("HOLD_DUPLICATE_ALLOCATION_MARKERS")
-        same_env = [(n, a) for n, a in current if n.startswith(f"{ALLOCATION}{env}:")]
-        if same_env and same_env != [(note, allowance)]:
-            raise CommandError("HOLD_ENVIRONMENT_ALREADY_ALLOCATED_DIFFERENTLY")
-        cap = locked.total_allowance_micro - locked.safety_reserve_micro - locked.consumed_before_micro
-        if sum(a for n, a in current if n != note) + allowance > cap:
-            raise CommandError("HOLD_ALLOWANCE_TOTAL_EXCEEDS_SOURCE")
         if locked.reserved_micro or locked.uncertain_micro:
             raise CommandError("HOLD_SOURCE_NOT_MOVE_READY")
-        if not same_env:
+        exists = _check_allocation(locked, env, note, allowance, current)
+        if not exists:
             X.objects.using(SOURCE).create(account=locked, amount_micro=allowance, note=note)
 
 
@@ -135,8 +163,11 @@ class Command(BaseCommand):
                 raise CommandError("HOLD_SOURCE_WRITES_NOT_FROZEN")
             if _has_rows(SOURCE, ProviderBoundReservation) or _has_rows(SOURCE, ProviderBudgetAccount):
                 raise CommandError("HOLD_PROVIDER_BOUND_LEDGER_NOT_EMPTY")
-            allocations = {n: a for n, a in X.objects.using(SOURCE).filter(
-                account=src, note__startswith=ALLOCATION).values_list("note", "amount_micro")}
+            allocations = list(X.objects.using(SOURCE).filter(
+                account=src, note__startswith=ALLOCATION).values_list("note", "amount_micro"))
+            allowance = o["allowance_micro"]
+            note = f"{ALLOCATION}{env}:{dst_id}"
+            _check_allocation(src, env, note, allowance, allocations)
             cap = src.total_allowance_micro - src.safety_reserve_micro - src.consumed_before_micro
             rows = list(R.objects.using(SOURCE).filter(account=src, environment=env)
                         .order_by("id").values_list(*RES_COLUMNS))
@@ -149,16 +180,7 @@ class Command(BaseCommand):
             template = {f: getattr(src, f) for f in ("currency", "model_id", "input_price_micro_per_mtok",
                                                      "output_price_micro_per_mtok")}
 
-        allowance = o["allowance_micro"]
-        if allowance <= 0 or allowance < finalized:
-            raise CommandError("HOLD_ALLOWANCE_BELOW_HISTORY")
-        note = f"{ALLOCATION}{env}:{dst_id}"
-        same_env = {n: a for n, a in allocations.items() if n.startswith(f"{ALLOCATION}{env}:")}
-        if same_env and same_env != {note: allowance}:
-            raise CommandError("HOLD_ENVIRONMENT_ALREADY_ALLOCATED_DIFFERENTLY")
-        others = sum(a for n, a in allocations.items() if n != note)
-        if others + allowance > cap:
-            raise CommandError("HOLD_ALLOWANCE_TOTAL_EXCEEDS_SOURCE")
+        others = sum(a for n, a in allocations if n != note)
         plan = {"environment": env, "rows": len(rows), "image_rows": len(images),
                 "history_finalized_micro": finalized, "allowance_micro": allowance,
                 "other_allocations_micro": others, "source_cap_micro": cap,
