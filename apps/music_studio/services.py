@@ -7,6 +7,8 @@ import dataclasses
 import hashlib
 import re
 from dataclasses import dataclass
+from datetime import datetime
+from uuid import UUID
 
 from django.conf import settings
 from django.contrib.auth import get_user_model
@@ -245,6 +247,31 @@ def list_projects(user):
     _require_enabled()
     _owner(user)
     return list(MusicProject.objects.filter(owner_id=user.pk).order_by("-updated_at", "-created_at"))
+
+
+@dataclass(frozen=True, slots=True)
+class HomeProjectSummary:
+    pk: UUID
+    title: str
+    updated_at: datetime
+
+
+def home_recent_projects(user):
+    """At most three owner-bound metadata rows, never score or artifact payloads.
+
+    This is a Workspace-specific read contract, so both existing flags apply.
+    Presentation admission is not a substitute for this domain check.
+    """
+    from .vorneq_app import workspace_enabled
+
+    if not workspace_enabled():
+        raise StudioDisabled("music studio workspace disabled")
+    _require_enabled()
+    _owner(user)
+    rows = (MusicProject.objects.filter(owner_id=user.pk)
+            .order_by("-updated_at", "-created_at", "-pk")
+            .values_list("pk", "title", "updated_at")[:3])
+    return tuple(HomeProjectSummary(*row) for row in rows)
 
 
 def get_project(user, project_id):

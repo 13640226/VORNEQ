@@ -1,0 +1,28 @@
+/* B5 design fragment only. Consumes VORNEQ design tokens; no global overrides. */
+.vq-fin-preview {
+  display: grid;
+  gap: var(--space-5);
+  color: var(--color-text-primary);
+  padding: var(--space-4);
+  overflow-wrap: anywhere;
+}
+.vq-fin-preview__header { max-inline-size: 80ch; }
+.vq-fin-preview__grid {
+  display: grid;
+  gap: var(--space-4);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  align-items: start;
+}
+.vq-fin-preview__panel {
+  min-inline-size: 0;
+  background: var(--color-bg-surface);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: var(--space-4);
+}
+.vq-fin-preview__panel h2 { font-size: var(--font-size-h3); margin-block: 0 var(--space-3); }
+.vq-fin-preview__panel dd { margin-inline-start: 0; margin-block-end: var(--space-3); font-variant-numeric: tabular-nums; }
+.vq-fin-preview__chart { margin: 0; }
+.vq-fin-preview__chart svg { display: block; inline-size: 100%; max-block-size: 12rem; }
+.vq-fin-preview__chart table { inline-size: 100%; border-collapse: collapse; }
+.vq-fin-preview__chart th, .vq-fin-preview__chart td { padding: var(--space-2); border-block-end: var(--border-width) solid var(--color-border); text-align: start; font-variant-numeric: tabular-nums; }

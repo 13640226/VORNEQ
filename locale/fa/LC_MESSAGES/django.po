@@ -2981,3 +2981,163 @@ msgstr "این قطعه برای باز شدن در اینجا بیش از حد 
 
 msgid "It exceeds the memory budget of a single music job on this server. Nothing was changed."
 msgstr "از سقف حافظه یک کار موسیقی روی این سرور بیشتر است. هیچ تغییری انجام نشد."
+
+
+#: config/index_composition.py
+msgid "Financial Intelligence"
+msgstr "هوش مالی"
+
+
+#: config/index_composition.py
+msgid "Financial Intelligence Studio"
+msgstr "استودیو هوش مالی"
+
+
+#: config/index_composition.py
+msgid "Synthetic research, strategy testing and reproducible evidence. No live trading."
+msgstr "پژوهش مصنوعی، آزمون استراتژی و شواهد بازتولیدپذیر. بدون معاملات واقعی."
+
+
+#: config/index_composition.py
+msgid "Laboratory only"
+msgstr "فقط آزمایشگاهی"
+
+
+#: templates/financial_research/_dashboard_preview.html
+msgid "Financial research dashboard preview"
+msgstr "پیش‌نمایش داشبورد پژوهش مالی"
+
+
+#: templates/financial_research/_dashboard_preview.html
+msgid "Design preview only — no execution or market connection."
+msgstr "فقط پیش‌نمایش طراحی — بدون اجرا یا اتصال به بازار."
+
+
+#: templates/financial_research/_dashboard_preview.html
+msgid "Synthetic example, not a market quotation."
+msgstr "نمونه مصنوعی، نه نرخ واقعی بازار."
+
+
+#: templates/financial_research/_dashboard_preview.html
+msgid "Research specification preview"
+msgstr "پیش‌نمایش مشخصات پژوهش"
+
+
+#: templates/financial_research/_dashboard_preview.html
+msgid "Synthetic scenario"
+msgstr "سناریوی مصنوعی"
+
+
+#: templates/financial_research/_dashboard_preview.html
+msgid "Illustrative capital (USD)"
+msgstr "سرمایه نمونه (دلار)"
+
+
+#: templates/financial_research/_dashboard_preview.html
+msgid "Round-trip example cost (USD)"
+msgstr "هزینه نمونه رفت و برگشت (دلار)"
+
+
+#: templates/financial_research/_dashboard_preview.html
+msgid "Fixed example strategy"
+msgstr "استراتژی نمونه ثابت"
+
+
+#: templates/financial_research/_dashboard_preview.html
+msgid "Illustrative price series"
+msgstr "سری قیمت نمونه"
+
+
+#: templates/financial_research/_dashboard_preview.html
+msgid "Illustrative result, not a verified run."
+msgstr "نتیجه نمونه، نه اجرای تأییدشده."
+
+
+#: templates/financial_research/_dashboard_preview.html
+msgid "Expected net result (USD)"
+msgstr "نتیجه خالص مورد انتظار (دلار)"
+
+
+#: templates/financial_research/_dashboard_preview.html
+msgid "Evidence and validity preview"
+msgstr "پیش‌نمایش شواهد و اعتبار"
+
+
+#: templates/financial_research/_dashboard_preview.html
+msgid "Not evaluated in this preview."
+msgstr "در این پیش‌نمایش ارزیابی نشده است."
+
+
+#: templates/financial_research/_dashboard_preview.html
+msgid "Statistical qualification unavailable."
+msgstr "احراز صلاحیت آماری در دسترس نیست."
+
+
+#: templates/financial_research/_dashboard_preview.html
+msgid "Live trading and broker access disabled."
+msgstr "معاملات واقعی و دسترسی به بروکر غیرفعال است."
+
+
+#: templates/financial_research/_dashboard_preview.html
+msgid "Example bar index"
+msgstr "شماره کندل نمونه"
+
+
+#: templates/financial_research/_dashboard_preview.html
+msgid "Example close price"
+msgstr "قیمت بسته‌شدن نمونه"
+
+
+#: templates/financial_research/_dashboard_preview.html
+msgid "Synthetic uptrend"
+msgstr "روند صعودی مصنوعی"
+
+
+#: templates/financial_research/_dashboard_preview.html
+msgid "Fixture only; no investment recommendation."
+msgstr "فقط نمونه آزمایشی؛ بدون توصیه سرمایه‌گذاری."
+
+
+#: templates/financial_research/lab_dashboard.html
+msgid "Synthetic laboratory execution only."
+msgstr "صرفاً اجرای آزمایشگاهی مصنوعی."
+
+
+#: templates/financial_research/lab_dashboard.html
+msgid "Run synthetic fixture"
+msgstr "اجرای نمونه مصنوعی"
+
+
+#: templates/financial_research/lab_dashboard.html
+msgid "Laboratory run unavailable."
+msgstr "اجرای آزمایشگاهی در دسترس نیست."
+
+
+#: templates/financial_research/lab_dashboard.html
+msgid "Synthetic fixture result"
+msgstr "نتیجه آزمون مصنوعی"
+
+
+#: templates/financial_research/lab_dashboard.html
+msgid "Engineering qualification"
+msgstr "احراز صلاحیت مهندسی"
+
+
+#: templates/financial_research/lab_dashboard.html
+msgid "Result status"
+msgstr "وضعیت نتیجه"
+
+
+#: templates/financial_research/lab_dashboard.html
+msgid "Simulated net result (USD)"
+msgstr "نتیجه خالص شبیه‌سازی‌شده (دلار)"
+
+
+#: templates/financial_research/lab_dashboard.html
+msgid "Unverified or failed results are not approved research outcomes."
+msgstr "نتایج نامعتبر یا ناموفق، پژوهش تأییدشده محسوب نمی‌شوند."
+
+
+#: templates/financial_research/lab_dashboard.html
+msgid "Evidence is displayed for this request only; it is not durably stored."
+msgstr "شواهد فقط برای همین درخواست نمایش داده می‌شوند و ذخیره دائمی ندارند."

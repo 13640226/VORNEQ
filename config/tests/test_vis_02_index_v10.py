@@ -78,7 +78,7 @@ class IndexV10Tests(NoProviderMixin, TestCase):
         for tag in re.findall(r"<(?:a|div) class=\"vq-ix10-app vq-ix10-app--off[^\"]*\"[^>]*>", html):
             self.assertTrue(tag.startswith("<div"))
             self.assertNotIn("href", tag)
-        self.assertEqual(html.count('class="vq-ix10-group"'), 3)
+        self.assertEqual(html.count('class="vq-ix10-group"'), 4)
 
     def test_recent_work_is_owner_service_output_and_escaped(self):
         self.client.force_login(self.user)
@@ -106,3 +106,68 @@ class IndexV10Tests(NoProviderMixin, TestCase):
         self.assertNotRegex(css, r"@import|@font-face|url\(\s*['\"]?https?:|100vw")
         for value in ("prefers-reduced-motion", "forced-colors", "var(--vq-target)", "overflow-wrap: anywhere"):
             self.assertIn(value, css)
+
+    def test_v12_b1_visible_search_label_and_warning_precede_ai_in_all_locales(self):
+        from django.utils.html import escape
+
+        statement = "Search retrieves existing records; it does not generate an AI answer."
+        privacy = ("Your text opens the Search page. AI answers are not enabled yet. "
+                   "Do not enter personal or confidential data.")
+        for lang in ("en", "de", "fa"):
+            with self.subTest(lang=lang), translation.override(lang):
+                html = self.home(lang)
+                form_start = html.index('<form class="vq-ix10-composer"')
+                form_end = html.index("</form>", form_start)
+                note_start = html.index('<p class="vq-ix10-note" id="vq-ix-search-limitation">')
+                note_end = html.index("</p>", note_start)
+                assist_start = html.index('<div class="vq-ix10-assist">', note_end)
+                form = html[form_start:form_end]
+                note = html[note_start:note_end]
+                self.assertLess(form_end, note_start)
+                self.assertLess(note_end, assist_start)
+                self.assertEqual(html.count('id="vq-ix-search-limitation"'), 1)
+                self.assertIn('aria-describedby="vq-ix-search-limitation"', form)
+                self.assertIn('method="get"', form)
+                self.assertIn(f'action="{reverse("search_page")}"', form)
+                self.assertIn('maxlength="200"', form)
+                label = translation.gettext("Search across VORNEQ")
+                explanation = translation.gettext(statement)
+                warning = translation.gettext(privacy)
+                if lang != "en":
+                    self.assertNotEqual(label, "Search across VORNEQ")
+                    self.assertNotEqual(explanation, statement)
+                    self.assertNotEqual(warning, privacy)
+                self.assertIn(f'<label class="vq-ix10-search-label" for="vq-ix-question">{escape(label)}</label>', form)
+                self.assertIn(f"<strong>{escape(explanation)}</strong>", note)
+                self.assertIn(str(escape(warning)), note)
+                self.assertNotIn(reverse("ai_core:chat"), html)
+
+    def test_v12_b1_gate_specific_warning_and_separate_navigation(self):
+        self.client.force_login(self.user)
+
+        def verify(html, expected, absent, warning):
+            form_start = html.index('<form class="vq-ix10-composer"')
+            form_end = html.index("</form>", form_start)
+            note_start = html.index('id="vq-ix-search-limitation"')
+            note_end = html.index("</p>", note_start)
+            assist_start = html.index('<div class="vq-ix10-assist">', note_end)
+            assist_end = html.index("</section>", assist_start)
+            self.assertLess(form_end, note_start)
+            self.assertLess(note_end, assist_start)
+            self.assertIn(warning, html[note_start:note_end])
+            self.assertIn(expected, html[assist_start:assist_end])
+            for marker in absent:
+                self.assertNotIn(marker, html[form_start:assist_end])
+            self.assertNotIn(reverse("ai_core:chat"), html[form_start:form_end])
+
+        verify(self.home(), "vq-ix10-ai--off",
+               ("data-vq-phase-c-link", "data-vq-history-link"),
+               "AI answers are not enabled yet.")
+        verify(self.home(**DEV_AI), "data-vq-phase-c-link",
+               ("vq-ix10-ai--off", "data-vq-history-link"),
+               "AI chat is a separate page; its answers are drafts")
+        with patch("apps.ai_core.chat_page.history_available_for", return_value=True):
+            verify(self.home(), "data-vq-history-link",
+                   ("data-vq-phase-c-link", "vq-ix10-ai--off"),
+                   "AI answers are not enabled yet.")
+
