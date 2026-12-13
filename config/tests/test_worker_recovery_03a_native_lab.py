@@ -57,12 +57,8 @@ def inspect_complete(external, journal, binding, comment_id):
         raise gov.Hold("03A_COMPLETION_DIVERGENCE")
 
 
-def qualify(trust, external, journal, supervisor, github, now, auth=AUTH):
-    """Test-only composition: validate, reserve anchor, commit receipt, verify.
-
-    After reservation every ambiguous result is HOLD; there is no retry,
-    reset, external deployment trigger or production authorization.
-    """
+def qualify_observers(trust, supervisor, github, now, auth=AUTH):
+    """Reusable synthetic validation only; no storage or live trigger."""
     anchor.guard()
     s = trust.open(supervisor, attest.SUPERVISOR, "cutover")
     x = trust.open(github, attest.GITHUB, "github")
@@ -110,17 +106,24 @@ def qualify(trust, external, journal, supervisor, github, now, auth=AUTH):
     )
     if type(cid) is not int or cid <= 0:
         raise gov.Hold("03A_COMMENT_ID")
-    if external.current()[0] != 0 or read_receipt(journal) != []:
-        raise gov.Hold("03A_SLOT_NOT_FRESH")
     # Owner comment remains bound to native Evidence.digest(); the two
     # authenticated envelopes and comment ID are additionally bound in the slot.
     proof = digest({"supervisor": hashlib.sha256(supervisor.body).hexdigest(),
                     "github": hashlib.sha256(github.body).hexdigest(),
                     "comment_id": cid})
     binding = (auth, x["sha"], 1, proof)
+    return binding, cid
+
+
+def qualify(trust, external, journal, supervisor, github, now, auth=AUTH):
+    """Validate, reserve anchor, commit receipt, verify; synthetic only."""
+    binding, cid = qualify_observers(trust, supervisor, github, now, auth)
+    auth, sha, _, proof = binding
+    if external.current()[0] != 0 or read_receipt(journal) != []:
+        raise gov.Hold("03A_SLOT_NOT_FRESH")
     external.reserve(binding)
-    journal.consume(auth_id=auth, sha=x["sha"], digest=proof, comment_id=cid)
-    if read_receipt(journal) != [(auth, gov.SERVICE, x["sha"], proof, cid)]:
+    journal.consume(auth_id=auth, sha=sha, digest=proof, comment_id=cid)
+    if read_receipt(journal) != [(auth, gov.SERVICE, sha, proof, cid)]:
         raise gov.Hold("03A_RECEIPT_MISMATCH")
     external.complete(binding)
     inspect_complete(external, journal, binding, cid)
