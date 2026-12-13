@@ -160,3 +160,93 @@ class IndexV111BTests(NoProviderMixin, TestCase):
         self.assertEqual(len(cards),1)
         self.assertEqual(cards[0]["data-state"],"AVAILABLE")
         assert_navigation_only(self, home_fragment(html))
+
+    def test_v12_b2_exact_card_identity_order_and_destinations(self):
+        expected = ["chat", "search", "history", "image", "music-core",
+                    "music-studio", "voice", "discover", "knowledge", "library", "evidence"]
+        for lang in ("en", "de", "fa"):
+            with self.subTest(lang=lang), translation.override(lang):
+                tree = Tree(home_fragment(self.page(lang)))
+                cards = [(t, a) for t, a, _ in tree.nodes if "data-vq-index-card" in a]
+                self.assertEqual([a["data-vq-index-card"] for _, a in cards], expected)
+                by_key = {a["data-vq-index-card"]: (t, a) for t, a in cards}
+                for key, href in (
+                    ("search", reverse("search_page")),
+                    ("discover", reverse("discover")),
+                    ("knowledge", reverse("discover_knowledge")),
+                    ("library", reverse("discover_knowledge") + "?type=libraryitem"),
+                    ("evidence", reverse("orientation")),
+                ):
+                    tag, attrs = by_key[key]
+                    self.assertEqual((tag, attrs["href"], attrs["data-state"]), ("a", href, "AVAILABLE"))
+                self.assertNotEqual(by_key["discover"][1]["href"], reverse("home"))
+                for key in ("chat", "image"):
+                    self.assertEqual(by_key[key][1]["href"], reverse("account_login"))
+                for key in ("history", "music-core", "music-studio", "voice"):
+                    self.assertNotIn("href", by_key[key][1])
+                assert_navigation_only(self, home_fragment(self.page(lang)))
+
+    def test_v12_b2_missing_snapshot_entries_never_create_capability_links(self):
+        from apps.platform_shell.presentation.snapshot import PresentationSnapshot
+        with patch("apps.platform_shell.presentation.snapshot.build_snapshot",
+                   return_value=PresentationSnapshot(())) as build:
+            html = self.page()
+        build.assert_called_once()
+        cards = {a["data-vq-index-card"]: (t, a)
+                 for t, a, _ in Tree(home_fragment(html)).nodes if "data-vq-index-card" in a}
+        self.assertEqual(len(cards), 11)
+        for key, (tag, attrs) in cards.items():
+            if key == "evidence":  # independent named information route
+                self.assertEqual(tag, "a")
+                continue
+            self.assertEqual(tag, "div", key)
+            self.assertNotIn("href", attrs)
+            self.assertEqual(attrs["data-state"], "RESTRICTED")
+
+    def test_v12_b2_history_and_unknown_are_not_promoted(self):
+        from apps.platform_shell.presentation.contract import Admission, CapabilityPresentation, Readiness, Reason
+        from apps.platform_shell.presentation.snapshot import PresentationSnapshot
+        self.client.force_login(self.user)
+        route = reverse("ai_core:chat")
+        snapshot = PresentationSnapshot((
+            CapabilityPresentation("ui.ai.chat", None, "Chat", "intelligence",
+                                   Readiness.RESTRICTED_PREVIEW, Admission.UNKNOWN,
+                                   Reason.RELEASE_EVIDENCE_STALE, None, None, True, False),
+            CapabilityPresentation("ui.ai.chat_history", None, "History", "intelligence",
+                                   Readiness.RESTRICTED_PREVIEW, Admission.READ_ONLY,
+                                   Reason.HISTORY_ONLY, None, route, True, False),
+        ))
+        with patch("apps.platform_shell.presentation.snapshot.build_snapshot", return_value=snapshot):
+            html = self.page()
+        cards = {a["data-vq-index-card"]: (t, a)
+                 for t, a, _ in Tree(home_fragment(html)).nodes if "data-vq-index-card" in a}
+        self.assertNotIn("href", cards["chat"][1])
+        self.assertNotIn("data-vq-phase-c-link", html)
+        self.assertEqual(cards["history"][1]["href"], route + "?lang=en")
+        self.assertIn("data-vq-workspace-history", cards["history"][1])
+        assert_navigation_only(self, home_fragment(html))
+
+    def test_v12_b2_wrong_public_destination_and_missing_route_fail_closed(self):
+        from apps.platform_shell.presentation.contract import Admission, CapabilityPresentation, Readiness, Reason
+        from apps.platform_shell.presentation.snapshot import PresentationSnapshot
+        from config.index_composition import compose_index
+        from django.urls import NoReverseMatch
+        snapshot = PresentationSnapshot((
+            CapabilityPresentation("ui.app.search", "search", "Search", "app",
+                                   Readiness.RELEASED, Admission.ENTRY_OFFERED, Reason.NONE,
+                                   reverse("home"), None, False, True),
+            CapabilityPresentation("ui.app.knowledge", "knowledge", "Knowledge", "app",
+                                   Readiness.RELEASED, Admission.ENTRY_OFFERED, Reason.NONE,
+                                   reverse("discover_knowledge"), None, False, True),
+        ))
+        with patch("config.index_composition.reverse", side_effect=NoReverseMatch):
+            groups, core, studio = compose_index(snapshot, {}, authenticated=False)
+        self.assertTrue(all(card.href is None for group in groups for card in group.cards))
+        self.assertFalse(core or studio)
+        groups, _, _ = compose_index(snapshot, {}, authenticated=False)
+        cards = {card.key: card for group in groups for card in group.cards}
+        self.assertIsNone(cards["search"].href)  # mismatched admitted destination
+        self.assertEqual(cards["library"].href, reverse("discover_knowledge") + "?type=libraryitem")
+        groups, _, _ = compose_index(snapshot, {}, authenticated=True)
+        self.assertTrue(all(card.href is None for group in groups for card in group.cards
+                            if card.key != "evidence"))  # no reuse across actor classes
