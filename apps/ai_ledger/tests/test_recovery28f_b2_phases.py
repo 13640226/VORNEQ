@@ -174,10 +174,11 @@ class PhaseBoundary:
                  OR EXISTS(SELECT 1 FROM {t.R}) OR EXISTS(SELECT 1 FROM {t.X})
                  OR EXISTS(SELECT 1 FROM {t.I}) OR EXISTS(SELECT 1 FROM {t.RECEIPT})
               THEN RAISE EXCEPTION 'DESTINATION_COLLISION' USING ERRCODE='42501'; END IF;
-              IF NOT EXISTS(SELECT 1 FROM jsonb_array_elements(p->'rows') z
-                            WHERE jsonb_array_length(z)<>13)
+              IF NOT EXISTS(SELECT 1 FROM jsonb_array_elements(p->'rows') AS item(row_value)
+                            WHERE jsonb_array_length(item.row_value)<>13)
                  AND (SELECT count(*) FROM jsonb_array_elements(p->'rows')) =
-                     (SELECT count(DISTINCT z->>0) FROM jsonb_array_elements(p->'rows') z)
+                     (SELECT count(DISTINCT item.row_value->>0)
+                        FROM jsonb_array_elements(p->'rows') AS item(row_value))
               THEN NULL; ELSE RAISE EXCEPTION 'ROW_SHAPE' USING ERRCODE='42501'; END IF;
               pol:={s}.policy(p);
               INSERT INTO {t.A} ({cols},updated_at)
