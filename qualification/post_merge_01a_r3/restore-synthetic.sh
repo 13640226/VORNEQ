@@ -4,6 +4,16 @@ test "$(id -u)" != 0
 export LC_ALL=C
 if (exec 3<>/dev/tcp/github.com/443) 2>/dev/null; then exit 1; fi
 echo "R3_RESTORE_EGRESS_BLOCKED PASS"
+normalizer=/src/qualification/post_merge_01a_r3/normalize-check-casts.awk
+old="    CONSTRAINT ai_msg_role_valid CHECK (((role)::text = ANY ((ARRAY['user'::character varying, 'assistant'::character varying])::text[])))"
+new="    CONSTRAINT ai_msg_role_valid CHECK (((role)::text = ANY (ARRAY[('user'::character varying)::text, ('assistant'::character varying)::text])))"
+norm() { printf '%s\n' "$1" | awk -f "$normalizer"; }
+test "$(norm "$old")" = "$(norm "$new")"
+test "$(norm "$old")" != "$(norm "${new/assistant/other}")"
+unknown="${new/ai_msg_role_valid/unknown_constraint}"
+test "$(norm "$unknown")" = "$unknown"
+test "$(norm "$new")" != "$(norm "${new/ANY/ALL}")"
+echo "R3_NORMALIZER_POSITIVE_NEGATIVE PASS"
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 sql() { psql -X -v ON_ERROR_STOP=1 -h "$1" -U vorneq -d "$2" "${@:3}"; }
@@ -24,8 +34,9 @@ canonical_schema() {
 snapshot() {
   local host="$1" db="$2" out="$3"
   pg_dump -h "$host" -U vorneq -d "$db" --schema-only --no-owner --no-privileges | sed -E '/^\\(un)?restrict /d' > "$out.schema"
-  canonical_schema "$out.schema" "$out.schema_objects"
-  sql "$host" "$db" -At <<'SQL' > "$out.catalog"
+  awk -f /src/qualification/post_merge_01a_r3/normalize-check-casts.awk "$out.schema" > "$out.schema_normalized"
+  canonical_schema "$out.schema_normalized" "$out.schema_objects"
+  sql "$host" "$db" -At <<'SQL' > "$out.catalog_raw"
 WITH objects AS (
   SELECT 'relation' AS kind, c.relname AS name,
     jsonb_build_array(c.relkind,c.relpersistence,c.relrowsecurity,c.relforcerowsecurity,c.relreplident,c.reloptions)::text AS definition
@@ -39,7 +50,7 @@ WITH objects AS (
   LEFT JOIN pg_collation coll ON coll.oid=a.attcollation
   WHERE n.nspname='public' AND c.relkind IN ('r','p','v','m','f') AND a.attnum>0 AND NOT a.attisdropped
   UNION ALL
-  SELECT 'constraint',c.relname||'.'||k.conname,jsonb_build_array(pg_get_constraintdef(k.oid),k.convalidated,k.condeferrable,k.condeferred)::text
+  SELECT 'constraint',c.relname||'.'||k.conname,jsonb_build_array(pg_get_constraintdef(k.oid),k.convalidated,k.conenforced,k.condeferrable,k.condeferred)::text
   FROM pg_constraint k JOIN pg_class c ON c.oid=k.conrelid JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public'
   UNION ALL
   SELECT 'index',c.relname,jsonb_build_array(pg_get_indexdef(c.oid),i.indisvalid,i.indisready,i.indisunique,i.indisprimary)::text
@@ -56,6 +67,7 @@ WITH objects AS (
 )
 SELECT jsonb_build_array(kind,name,definition)::text FROM objects ORDER BY kind COLLATE "C",name COLLATE "C",definition COLLATE "C";
 SQL
+  awk -f /src/qualification/post_merge_01a_r3/normalize-check-casts.awk "$out.catalog_raw" > "$out.catalog"
   sql "$host" "$db" -At <<'SQL' > "$out.data"
 SELECT format('SELECT %L, count(*), md5(coalesce(string_agg(to_jsonb(t)::text, chr(10) ORDER BY to_jsonb(t)::text COLLATE "C"), '''')) FROM %I.%I t;', schemaname||'.'||tablename, schemaname, tablename)
 FROM pg_tables WHERE schemaname='public' ORDER BY tablename COLLATE "C";
@@ -93,6 +105,13 @@ for role in app ledger; do
     echo "R3_RESTORE_MATCH $role $kind PASS"
   done
   echo "R3_CATALOG_COUNTS $role $(cat "$tmp/$role.after.counts")"
+  sql source "$src" -f /src/qualification/post_merge_01a_r3/native-check-probes.sql
+  sql dest "$dst" -f /src/qualification/post_merge_01a_r3/native-check-probes.sql
+  snapshot dest "$dst" "$tmp/$role.postprobe"
+  for kind in schema_objects catalog data seq migrations counts; do
+    cmp "$tmp/$role.after.$kind" "$tmp/$role.postprobe.$kind"
+  done
+  echo "R3_PROBE_ROLLBACK $role PASS"
 done
 test "$(sql dest restore_app -Atc "SELECT count(*) FROM auth_group WHERE name='R3_SYNTHETIC_RESTORE_PROBE'")" = 1
 test "$(sql dest restore_ledger -Atc "SELECT count(*) FROM ai_ledger_budgetaccount WHERE model_id='synthetic-r3-model' AND emergency_stop AND total_allowance_micro=1000000 AND safety_reserve_micro=10000")" = 1
