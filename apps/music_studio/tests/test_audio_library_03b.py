@@ -9,7 +9,8 @@ from unittest.mock import patch
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.db import connection, connections, IntegrityError, transaction
-from django.test import TestCase, TransactionTestCase, override_settings, RequestFactory
+from django.test import Client, TestCase, TransactionTestCase, override_settings, RequestFactory
+from django.urls import path
 from django.middleware.csrf import get_token
 from django.contrib.auth.models import AnonymousUser
 
@@ -21,6 +22,13 @@ from apps.music_studio.wav_intake import InvalidWav, READ_BLOCK
 def wav(n=8, byte=0):
     return struct.pack("<4sI4s4sIHHIIHH4sI", b"RIFF", n+36, b"WAVE", b"fmt ", 16,
                        1, 2, 44100, 176400, 4, 16, b"data", n) + bytes([byte])*n
+
+
+# Explicit test-only routes: startup registry remains default-off.
+urlpatterns = [
+    path("lab-audio/<uuid:project_id>/upload/", views.audio_upload),
+    path("lab-audio/<uuid:asset_id>/download/", views.audio_download),
+]
 
 
 FLAGS = dict(VORNEQ_MUSIC_STUDIO_ENABLED=True, VORNEQ_MUSIC_STUDIO_WORKSPACE_ENABLED=True,
@@ -172,6 +180,37 @@ class AudioLibraryTests(TestCase):
     def test_http_reject_content_encoding(self):
         request = self.upload_request(wav(), HTTP_CONTENT_ENCODING="gzip")
         self.assertEqual(views.audio_upload(request, self.project.pk).status_code, 415)
+
+    @override_settings(ROOT_URLCONF=__name__)
+    def test_full_middleware_rejects_multipart_before_parser(self):
+        client = Client(enforce_csrf_checks=True)
+        client.force_login(self.owner)
+        with patch("django.http.multipartparser.MultiPartParser.parse",
+                   side_effect=AssertionError("multipart parsed before rejection")):
+            response = client.post(f"/lab-audio/{self.project.pk}/upload/", {"file":"bad"})
+        self.assertEqual(response.status_code, 415)
+        self.assertFalse(MusicAudioAsset.objects.exists())
+
+    @override_settings(ROOT_URLCONF=__name__)
+    def test_full_middleware_csrf_and_authenticated_download(self):
+        client = Client(enforce_csrf_checks=True)
+        client.force_login(self.owner)
+        url = f"/lab-audio/{self.project.pk}/upload/"
+        self.assertEqual(client.post(url, wav(), content_type="application/octet-stream").status_code, 403)
+        request = self.factory.get("/")
+        token = get_token(request)
+        client.cookies[settings.CSRF_COOKIE_NAME] = request.META["CSRF_COOKIE"]
+        result = client.post(url, wav(), content_type="application/octet-stream", HTTP_X_CSRFTOKEN=token)
+        self.assertEqual(result.status_code, 201)
+        pk = result.json()["id"]
+        response = client.get(f"/lab-audio/{pk}/download/")
+        try:
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(b"".join(response.streaming_content), wav())
+        finally:
+            response.close()
+        client.force_login(self.other)
+        self.assertEqual(client.get(f"/lab-audio/{pk}/download/").status_code, 404)
 
     def test_http_anonymous_redirect(self):
         request = self.factory.get("/audio/")

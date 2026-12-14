@@ -8,7 +8,8 @@ from django.views.decorators.http import require_GET, require_POST
 
 from . import audio_library as lib, services as s
 from .views import studio_view
-from .wav_intake import InvalidWav, MAX_BYTES
+from .wav_intake import InvalidWav
+from .audio_ingress import upload_envelope
 
 
 def audio_gate(view):
@@ -43,15 +44,9 @@ def audio_list(request, project_id):
 @require_POST
 @csrf_protect
 def audio_upload(request, project_id):
-    if (request.content_type != "application/octet-stream" or request.content_params
-            or request.META.get("HTTP_TRANSFER_ENCODING") or request.META.get("HTTP_CONTENT_ENCODING")):
-        return JsonResponse({"error": "raw_pcm_wav_required"}, status=415)
-    length = request.META.get("CONTENT_LENGTH", "")
-    if not isinstance(length, str) or not length.isascii() or not length.isdecimal() or len(length) > 9:
-        return JsonResponse({"error": "content_length_required"}, status=411)
-    size = int(length)
-    if not 45 <= size <= min(MAX_BYTES, s.max_artifact_bytes()):
-        return JsonResponse({"error": "size_limit"}, status=413)
+    rejected, size = upload_envelope(request)
+    if rejected is not None:
+        return rejected
     try:
         row = lib.import_wav(request.user, project_id, request, size)
     except InvalidWav:
