@@ -254,6 +254,96 @@ class AudioLibraryTests(TransactionTestCase):
         with override_settings(VORNEQ_MUSIC_AUDIO_LIBRARY_ENABLED=False):
             self.assertNotContains(client.get(url, secure=True), "data-audio-library")
 
+    @override_settings(ROOT_URLCONF=__name__)
+    def test_seek_single_ranges_and_headers(self):
+        raw = wav(READ_BLOCK*2+4, byte=19)
+        row = self.save(raw)
+        client = Client()
+        client.force_login(self.owner)
+        url = f"/lab-audio/{row.pk}/play/"
+        for header, start, end in (
+            ("bytes=0-43", 0, 43),
+            ("bytes=65530-65550", 65530, 65550),
+            ("bytes=65536-", 65536, len(raw)-1),
+            ("bytes=-16", len(raw)-16, len(raw)-1),
+            ("bytes=0-9999999", 0, len(raw)-1),
+            ("bytes=-9999999", 0, len(raw)-1),
+        ):
+            with self.subTest(header=header):
+                response = client.get(url, secure=True, HTTP_RANGE=header)
+                try:
+                    self.assertEqual(response.status_code, 206)
+                    self.assertEqual(response["Accept-Ranges"], "bytes")
+                    self.assertEqual(response["Content-Range"], f"bytes {start}-{end}/{len(raw)}")
+                    self.assertEqual(int(response["Content-Length"]), end-start+1)
+                    self.assertEqual(response["ETag"], '"'+row.sha256+'"')
+                    self.assertEqual(response["Content-Type"], "audio/wav")
+                    self.assertIn("no-store", response["Cache-Control"])
+                    self.assertEqual(b"".join(response.streaming_content), raw[start:end+1])
+                finally:
+                    response.close()
+
+    @override_settings(ROOT_URLCONF=__name__)
+    def test_seek_invalid_ranges_and_conditional_fallback(self):
+        raw = wav()
+        row = self.save(raw)
+        client = Client()
+        client.force_login(self.owner)
+        url = f"/lab-audio/{row.pk}/play/"
+        for header in ("bytes=52-", "bytes=12-4", "bytes=-0", "bytes=-",
+                       "bytes=0-1,4-5", "items=0-3", "bytes="+"9"*100+"-", "bytes=+1-3"):
+            with self.subTest(header=header):
+                response = client.get(url, secure=True, HTTP_RANGE=header)
+                self.assertEqual(response.status_code, 416)
+                self.assertEqual(response["Content-Range"], "bytes */52")
+                self.assertEqual(response.content, b"")
+                self.assertIn("no-store", response["Cache-Control"])
+        for condition, expected, body in (('"wrong"', 200, raw), ('"'+row.sha256+'"', 206, raw[4:8])):
+            response = client.get(url, secure=True, HTTP_RANGE="bytes=4-7", HTTP_IF_RANGE=condition)
+            try:
+                self.assertEqual(response.status_code, expected)
+                self.assertEqual(b"".join(response.streaming_content), body)
+            finally:
+                response.close()
+        response = client.get(f"/lab-audio/{row.pk}/download/", secure=True, HTTP_RANGE="bytes=0-3")
+        try:
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(b"".join(response.streaming_content), raw)
+        finally:
+            response.close()
+
+    @override_settings(ROOT_URLCONF=__name__)
+    def test_seek_authentication_and_integrity_before_emission(self):
+        row = self.save()
+        url = f"/lab-audio/{row.pk}/play/"
+        client = Client()
+        self.assertEqual(client.get(url, secure=True, HTTP_RANGE="bytes=0-3").status_code, 302)
+        client.force_login(self.other)
+        response = client.get(url, secure=True, HTTP_RANGE="bytes=0-3")
+        self.assertEqual(response.status_code, 404)
+        self.assertNotIn("Content-Range", response)
+        client.force_login(self.owner)
+        with override_settings(VORNEQ_MUSIC_AUDIO_LIBRARY_ENABLED=False):
+            self.assertEqual(client.get(url, secure=True, HTTP_RANGE="bytes=0-3").status_code, 404)
+        row.chunks.all().delete()
+        response = client.get(url, secure=True, HTTP_RANGE="bytes=0-3")
+        self.assertEqual(response.status_code, 500)
+        self.assertFalse(response.streaming)
+
+    def test_seek_iterator_closes_on_response_close_and_limits_reads(self):
+        raw = wav(READ_BLOCK*2)
+        row = self.save(raw)
+        stream = io.BytesIO(raw)
+        request = self.factory.get("/play/", HTTP_RANGE="bytes=44-65580")
+        request.user = self.owner
+        with patch.object(lib, "verified_audio", return_value=(row, stream)):
+            response = views.audio_play(request, row.pk)
+            self.assertEqual(response.status_code, 206)
+            iterator = iter(response.streaming_content)
+            self.assertEqual(len(next(iterator)), READ_BLOCK)
+            response.close()
+            self.assertTrue(stream.closed)
+
     def test_http_anonymous_redirect(self):
         request = self.factory.get("/audio/")
         request.user = AnonymousUser()
