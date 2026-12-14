@@ -235,7 +235,9 @@ class AudioLibraryTests(TransactionTestCase):
         with override_settings(VORNEQ_MUSIC_AUDIO_LIBRARY_ENABLED=False):
             self.assertEqual(client.get(url, secure=True).status_code, 404)
 
-    @override_settings(ROOT_URLCONF="apps.music_studio.tests.urls")
+    @override_settings(ROOT_URLCONF="apps.music_studio.tests.urls",
+                       STORAGES={**settings.STORAGES, "staticfiles": {
+                           "BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"}})
     def test_project_library_template_and_flag(self):
         from django.urls import reverse
         from django.utils import translation
