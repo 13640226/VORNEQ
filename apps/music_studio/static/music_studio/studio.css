@@ -71,3 +71,9 @@
 .ms-mixer fieldset { min-width: 0; border: 1px solid var(--vq-border); border-radius: 6px; padding: .65rem; }
 .ms-mixer label { display: flex; align-items: center; gap: .4rem; margin-block: .35rem; }
 .ms-mixer input[type=range] { min-width: 0; flex: 1; }
+
+.ms-mixer :is(input[type=range], input[type=checkbox]):focus-visible {
+    outline: 2px solid var(--vq-focus); outline-offset: 3px;
+}
+.ms-mixer label { min-height: 24px; }
+.ms-mixer input[type=checkbox] { inline-size: 1.25rem; block-size: 1.25rem; }

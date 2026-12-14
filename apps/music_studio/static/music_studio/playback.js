@@ -217,8 +217,10 @@
                     for (const key of ["gain","pan","mute","solo"]) {
                         const label=document.createElement("label"), input=document.createElement("input");
                         label.textContent=mixer.dataset[key]+" "; input.dataset.mix=key;
+                        input.setAttribute("aria-label", legend.textContent+" — "+mixer.dataset[key]);
                         if (key==="gain" || key==="pan") {
                             input.type="range"; input.min=key==="gain"?"0":"-100"; input.max="100"; input.value=String(m[key]*100);
+                            input.step="1"; input.dir="ltr";
                         } else {input.type="checkbox";input.checked=m[key];}
                         input.addEventListener("input",()=>{m[key]=input.type==="checkbox"?input.checked:Number(input.value)/100;if(ctx)updateMix();});
                         label.append(input);row.append(label);

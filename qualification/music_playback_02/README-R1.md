@@ -43,3 +43,21 @@ and template are unchanged from R1. The local browser harness and driver
 were recorded separately by hash; raw temporary database and WAV excluded.
 Existing GitHub CI is unchanged; Node tests are separately executed locally.
 The PR is draft, no merge or deployment authorization.
+
+## R3 localization and keyboard qualification
+
+The 10 previously missing Mixer/WAV strings are now translated in each of
+German and Persian. Both catalogs passed msgfmt --check --check-format
+(existing missing PO header metadata warnings remain). Scoped English,
+German and Persian actual Django pages were checked in Edge using synthetic
+test sessions and temp SQLite only. 24/24 browser controls passed, including
+20 distinct control labels, ArrowLeft gain adjustment, Tab to pan/mute,
+Space toggle, WAV export and invariant artifact count/score digest.
+Normal enabled Play contrast ratios: navy 6.27, light 4.62, vorneQ 4.62,
+blue 6.89, gold 8.96, emerald 8.28, purple 6.06. Persian dir=rtl.
+Exact WAV SHA-256 remained 663133c634f88d890111b44f857aeb49959f8918a15e9d66fee929aecd318c91.
+The initial generated harness had a syntax-escaping error; corrected rerun
+passed. One loopback connection reset occurred on browser shutdown after
+the controls passed; process exit 0. No full WCAG/assistive technology,
+Firefox/Android, hosted or physical acoustic qualification claimed.
+Raw R3 harness is local. CI on the revised candidate is required separately.

@@ -3519,3 +3519,43 @@ msgstr "Wiedergabefortschritt"
 #: apps/music_studio/templates/music_studio/version.html
 msgid "Playback requires JavaScript."
 msgstr "Wiedergabe erfordert JavaScript."
+
+#: apps/music_studio/templates/music_studio/version.html
+msgid "Mixer"
+msgstr "Mischpult"
+
+#: apps/music_studio/templates/music_studio/version.html
+msgid "Pan"
+msgstr "Panorama"
+
+#: apps/music_studio/templates/music_studio/version.html
+msgid "Mute"
+msgstr "Stummschalten"
+
+#: apps/music_studio/templates/music_studio/version.html
+msgid "Solo"
+msgstr "Solo"
+
+#: apps/music_studio/templates/music_studio/version.html
+msgid "Rendering WAV"
+msgstr "WAV wird gerendert"
+
+#: apps/music_studio/templates/music_studio/version.html
+msgid "WAV download requested"
+msgstr "WAV-Download angefordert"
+
+#: apps/music_studio/templates/music_studio/version.html
+msgid "Download WAV preview (48 kHz / 24-bit)"
+msgstr "WAV-Vorschau herunterladen (48 kHz / 24 Bit)"
+
+#: apps/music_studio/templates/music_studio/version.html
+msgid "Play or pause first. WAV uses current channel settings, not monitor volume. Maximum 60 seconds; complex scores may be refused."
+msgstr "Zuerst abspielen oder pausieren. WAV verwendet die aktuellen Kanaleinstellungen, nicht die Wiedergabelautstärke. Höchstens 60 Sekunden; komplexe Partituren können abgelehnt werden."
+
+#: apps/music_studio/templates/music_studio/version.html
+msgid "WAV download requested with peak attenuation"
+msgstr "WAV-Download mit Spitzenpegelabsenkung angefordert"
+
+#: apps/music_studio/templates/music_studio/version.html
+msgid "WAV preview unavailable for this score or browser."
+msgstr "WAV-Vorschau für diese Partitur oder diesen Browser nicht verfügbar."

@@ -3220,3 +3220,43 @@ msgstr "پیشرفت پخش"
 #: apps/music_studio/templates/music_studio/version.html
 msgid "Playback requires JavaScript."
 msgstr "پخش به جاوااسکریپت نیاز دارد."
+
+#: apps/music_studio/templates/music_studio/version.html
+msgid "Mixer"
+msgstr "میکسر"
+
+#: apps/music_studio/templates/music_studio/version.html
+msgid "Pan"
+msgstr "موقعیت استریو"
+
+#: apps/music_studio/templates/music_studio/version.html
+msgid "Mute"
+msgstr "قطع صدا"
+
+#: apps/music_studio/templates/music_studio/version.html
+msgid "Solo"
+msgstr "پخش انفرادی"
+
+#: apps/music_studio/templates/music_studio/version.html
+msgid "Rendering WAV"
+msgstr "در حال تولید WAV"
+
+#: apps/music_studio/templates/music_studio/version.html
+msgid "WAV download requested"
+msgstr "درخواست دانلود WAV ثبت شد"
+
+#: apps/music_studio/templates/music_studio/version.html
+msgid "Download WAV preview (48 kHz / 24-bit)"
+msgstr "دانلود پیش‌نمایش WAV (۴۸ کیلوهرتز / ۲۴ بیت)"
+
+#: apps/music_studio/templates/music_studio/version.html
+msgid "Play or pause first. WAV uses current channel settings, not monitor volume. Maximum 60 seconds; complex scores may be refused."
+msgstr "ابتدا پخش کنید یا مکث کنید. WAV از تنظیمات فعلی کانال‌ها استفاده می‌کند، نه بلندی صدای شنیدن. حداکثر ۶۰ ثانیه؛ ممکن است قطعه‌های پیچیده پذیرفته نشوند."
+
+#: apps/music_studio/templates/music_studio/version.html
+msgid "WAV download requested with peak attenuation"
+msgstr "درخواست دانلود WAV با کاهش سطح پیک ثبت شد"
+
+#: apps/music_studio/templates/music_studio/version.html
+msgid "WAV preview unavailable for this score or browser."
+msgstr "پیش‌نمایش WAV برای این قطعه یا مرورگر در دسترس نیست."
