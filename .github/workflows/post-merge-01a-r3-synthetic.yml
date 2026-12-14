@@ -34,7 +34,7 @@ jobs:
               -e POSTGRES_USER=vorneq -e POSTGRES_PASSWORD=synthetic-r3-only -e POSTGRES_DB=vorneq "$PG_IMAGE"
             ready=false
             for i in $(seq 1 60); do
-              if docker exec "r3-$role" pg_isready -U vorneq -d vorneq; then ready=true; break; fi
+              if docker exec "r3-$role" pg_isready -h 127.0.0.1 -U vorneq -d vorneq; then ready=true; break; fi
               sleep 2
             done
             test "$ready" = true

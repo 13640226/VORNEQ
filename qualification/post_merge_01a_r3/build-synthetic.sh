@@ -1,6 +1,11 @@
 #!/bin/sh
 set -eu
 test "$(id -u)" != 0
+cp -r /src /tmp/app
+cd /tmp/app
+python -m venv /tmp/venv
+. /tmp/venv/bin/activate
+pip install --no-index --find-links /w --require-hashes --only-binary=:all: -r requirements-ci.lock -r requirements-file-intake.lock
 python - <<'PY'
 import os, socket, ipaddress, psycopg2
 from urllib.parse import urlparse
@@ -18,11 +23,6 @@ for host in ("pypi.org","github.com"):
     raise RuntimeError("unexpected egress")
 print("R3_BUILD_IDENTITY_AND_EGRESS PASS")
 PY
-cp -r /src /tmp/app
-cd /tmp/app
-python -m venv /tmp/venv
-. /tmp/venv/bin/activate
-pip install --no-index --find-links /w --require-hashes --only-binary=:all: -r requirements-ci.lock -r requirements-file-intake.lock
 python manage.py migrate --database default --noinput
 python manage.py migrate --database ai_ledger ai_ledger 0002 --noinput
 python manage.py makemigrations --check --dry-run
