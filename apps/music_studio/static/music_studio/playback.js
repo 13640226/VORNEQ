@@ -141,7 +141,93 @@
         if (!Audio) { status.textContent = root.dataset.error; return; }
         let ctx = null, master = null, piece = null, timer = null, generation = 0,
             controller = null, state = "ready", pos = 0, origin = 0, next = 0, resumeFrom = 0;
-        const live = new Set();
+        const live = new Set(), buses = new Map(), mix = new Map(), waves = new Map();
+        const mixer = root.querySelector("[data-mixer]");
+        const exportWav = root.querySelector("[data-export-wav]"), exportStatus = root.querySelector("[data-export-status]");
+        let renderWorker = null, renderTimer = null, renderUrl = null, renderUrlTimer = null;
+        function exportUi(message) {
+            if (!exportWav) return;
+            exportWav.disabled = !piece || !!renderWorker || !["playing","paused"].includes(state);
+            if (message !== undefined) exportStatus.textContent = exportStatus.dataset[message];
+        }
+        function cancelRender() {
+            if (renderTimer !== null) clearTimeout(renderTimer); renderTimer=null;
+            if (renderWorker) renderWorker.terminate(); renderWorker=null;
+            if (renderUrlTimer !== null) clearTimeout(renderUrlTimer); renderUrlTimer=null;
+            if (renderUrl) URL.revokeObjectURL(renderUrl); renderUrl=null;
+        }
+        if (exportWav) exportWav.addEventListener("click", () => {
+            if (exportWav.disabled || !piece || renderWorker) return;
+            cancelRender();
+            try {
+                const workerUrl = new URL(exportWav.dataset.worker, location.href);
+                if (workerUrl.origin !== location.origin) throw Error("worker origin");
+                const worker = new Worker(workerUrl);
+                renderWorker = worker; exportUi("rendering");
+                function finish(message) {
+                    if (renderWorker !== worker) return;
+                    clearTimeout(renderTimer); renderTimer=null;
+                    worker.terminate(); renderWorker=null; exportUi(message);
+                }
+                worker.onerror = () => finish("error");
+                worker.onmessage = e => {
+                    if (renderWorker !== worker) return;
+                    const r=e.data;
+                    if (!r || r.ok !== true || !(r.wav instanceof Uint8Array) ||
+                        !Number.isInteger(r.frames) || r.frames < 1 || r.frames > 2880000 ||
+                        r.rate !== 48000 || r.wav.length !== 44+6*r.frames ||
+                        !Number.isFinite(r.peak) || !Number.isFinite(r.attenuation) ||
+                        r.attenuation <= 0 || r.attenuation > 1) { finish("error"); return; }
+                    try {
+                        renderUrl=URL.createObjectURL(new Blob([r.wav],{type:"audio/wav"}));
+                        const a=document.createElement("a"); a.href=renderUrl; a.download="vorneq-preview-48k24.wav";
+                        root.append(a); try { a.click(); } finally {a.remove();}
+                        renderUrlTimer=setTimeout(()=>{if(renderUrl)URL.revokeObjectURL(renderUrl);renderUrl=null;renderUrlTimer=null;},30000);
+                        finish(r.attenuation<1?"attenuated":"done");
+                    } catch (_) { cancelRender(); exportUi("error"); }
+                };
+                renderTimer=setTimeout(()=>finish("error"),30000);
+                worker.postMessage({piece,mix:Object.fromEntries([...mix].map(([ch,m])=>[ch,{...m}]))});
+            } catch (_) { cancelRender(); exportUi("error"); }
+        });
+        function updateMix() {
+            const solo = [...mix.values()].some(m => m.solo);
+            for (const [ch,b] of buses) {
+                const m = mix.get(ch);
+                b.gain.gain.setTargetAtTime(m.mute || (solo && !m.solo) ? 0 : m.gain, ctx.currentTime, .02);
+                b.pan.pan.setTargetAtTime(m.pan, ctx.currentTime, .02);
+            }
+        }
+        function prepareMixer() {
+            for (const n of piece.notes) {
+                if (!mix.has(n.ch)) mix.set(n.ch, {gain:1,pan:0,mute:false,solo:false});
+            }
+            if (!mixer) return;
+            if (!ctx.createStereoPanner) throw Error("stereo mixer unavailable");
+            for (const [ch] of mix) {
+                const gain=ctx.createGain(), pan=ctx.createStereoPanner();
+                gain.gain.value=mix.get(ch).mute || ([...mix.values()].some(m=>m.solo) && !mix.get(ch).solo) ? 0 : mix.get(ch).gain;
+                pan.pan.value=mix.get(ch).pan;
+                gain.connect(pan); pan.connect(master); buses.set(ch,{gain,pan});
+            }
+            if (!mixer.childElementCount) {
+                for (const [ch,m] of mix) {
+                    const row=document.createElement("fieldset"); row.dataset.channel=String(ch);
+                    const legend=document.createElement("legend"); legend.textContent=mixer.dataset.channel+" "+(ch+1); row.append(legend);
+                    for (const key of ["gain","pan","mute","solo"]) {
+                        const label=document.createElement("label"), input=document.createElement("input");
+                        label.textContent=mixer.dataset[key]+" "; input.dataset.mix=key;
+                        if (key==="gain" || key==="pan") {
+                            input.type="range"; input.min=key==="gain"?"0":"-100"; input.max="100"; input.value=String(m[key]*100);
+                        } else {input.type="checkbox";input.checked=m[key];}
+                        input.addEventListener("input",()=>{m[key]=input.type==="checkbox"?input.checked:Number(input.value)/100;if(ctx)updateMix();});
+                        label.append(input);row.append(label);
+                    }
+                    mixer.append(row);
+                }
+            }
+            updateMix();
+        }
         function fmt(v) { const s = Math.floor(v); return Math.floor(s/60) + ":" + String(s%60).padStart(2,"0"); }
         function ui(s) {
             state = s; status.textContent = root.dataset[s];
@@ -150,16 +236,18 @@
             progress.max = piece ? piece.duration : 1;
             progress.value = pos;
             time.textContent = fmt(pos) + " / " + fmt(piece ? piece.duration : 0);
+            exportUi();
         }
         function silence() {
             if (timer !== null) clearInterval(timer); timer = null;
             for (const v of live) { try { v.osc.stop(); } catch (_) {} v.osc.disconnect(); v.gain.disconnect(); }
             live.clear();
+            for (const b of buses.values()) { b.gain.disconnect(); b.pan.disconnect(); } buses.clear(); waves.clear();
             if (ctx) { const c = ctx; ctx = null; master = null; c.close().catch(() => {}); }
         }
         function reset(s) {
             generation++; if (controller) controller.abort(); controller = null;
-            silence(); pos = 0; next = 0; piece = null; ui(s);
+            silence(); pos = 0; next = 0; piece = null; mix.clear(); if(mixer)mixer.replaceChildren(); cancelRender(); exportUi("idle"); ui(s);
         }
         function voice(n, from) {
             if (!ctx || live.size >= MAX_SCHEDULED) throw Error("scheduled voice cap");
@@ -169,14 +257,26 @@
             if (at < ctx.currentTime) throw Error("missed audio deadline");
             const osc = ctx.createOscillator(), gain = ctx.createGain();
             const freq = 440 * Math.pow(2, (n.key-69)/12);
-            osc.type = n.ch === 9 ? "triangle" : n.program < 8 ? "triangle" : n.program < 48 ? "sine" : "triangle";
+            const family = n.ch===9?"drums":n.program<8?"piano":n.program>=24&&n.program<32?"guitar":n.program>=32&&n.program<40?"bass":n.program>=40&&n.program<56?"strings":"other";
+            const coefficients={piano:[0,.7,.2,.1],guitar:[0,.65,.23,0,.12],bass:[0,.85,.15],strings:[0,.65,.2,.15],other:[0,1]};
+            if (n.ch===9) osc.type="triangle";
+            else {
+                const cutoff=Math.min(coefficients[family].length-1,Math.ceil(ctx.sampleRate/(2*freq))-1);
+                if(cutoff<1)throw Error("nyquist");
+                const key=family+":"+cutoff;
+                if(!waves.has(key)) {
+                    const harmonics=Float32Array.from(coefficients[family].slice(0,cutoff+1));
+                    waves.set(key,ctx.createPeriodicWave(new Float32Array(harmonics.length),harmonics,{disableNormalization:true}));
+                }
+                osc.setPeriodicWave(waves.get(key));
+            }
             osc.frequency.value = n.ch === 9 ? Math.max(50, Math.min(800, freq)) : freq;
             const peak = 0.035 * n.vel/127;
-            const attack = Math.min(0.012, length/3);
+            const attack = Math.min(family==="strings"?.09:.012, length/3);
             gain.gain.setValueAtTime(0, at);
             gain.gain.linearRampToValueAtTime(peak, at+attack);
             gain.gain.linearRampToValueAtTime(0, at+length);
-            osc.connect(gain); gain.connect(master);
+            osc.connect(gain); gain.connect(buses.get(n.ch)?.gain || master);
             const v = {osc,gain}; live.add(v);
             osc.onended = () => { live.delete(v); osc.disconnect(); gain.disconnect(); };
             osc.start(at); osc.stop(at+length);
@@ -229,6 +329,7 @@
                     }
                 }
                 if (ctx.state !== "running") throw Error("audio interrupted");
+                prepareMixer();
                 resumeFrom = pos;
                 origin = ctx.currentTime+START_LEAD-resumeFrom; next = 0;
                 ui("playing"); tick();
