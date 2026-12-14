@@ -26,3 +26,46 @@ test("truncated, trailing, unmatched note-off, unsupported division, oversize re
     const badDivision=midi();badDivision[13]=1;
     for(const b of [midi().subarray(0,-1),midi({extra:[0]}),midi({badOff:true}),badDivision,new Uint8Array(262145)]) assert.throws(()=>parseMidi(b));
 });
+
+const {readBoundedMidi}=require("../static/music_studio/playback.js");
+function response(chunks, length, type="audio/midi") {
+    let cancelled=false;
+    const body=new ReadableStream({start(c){for(const chunk of chunks)c.enqueue(chunk);c.close();},cancel(){cancelled=true;}});
+    return {ok:true,headers:new Headers({"Content-Type":type,"Content-Length":String(length)}),body,get cancelled(){return cancelled;}};
+}
+test("bounded MIDI stream accepts exactly declared bytes", async()=>{
+    const b=midi();
+    const result=await readBoundedMidi(response([b.subarray(0,14),b.subarray(14)],b.length));
+    assert.deepEqual(result,new Uint8Array(b));
+    assert.equal(parseMidi(result).duration,1.5);
+});
+test("bounded MIDI stream rejects overflow, truncation and invalid headers", async()=>{
+    const b=midi();
+    for(const r of [response([b],b.length-1),response([b],b.length+1),response([b],262145),response([b],13),response([b],"1e2"),response([b],b.length,"text/html"),{ok:true,headers:new Headers({"Content-Type":"audio/midi","Content-Length":"20"}),body:null}])
+        await assert.rejects(readBoundedMidi(r));
+});
+
+function denseMidi(rounds=64, extraVoice=false) {
+    const channels=extraVoice?[0,1,2,3,4]:[0,1,2,3];
+    const h=Buffer.from([77,84,104,100,0,0,0,6,0,1,0,channels.length+1,1,224]);
+    const conductor=track([0,255,81,3,7,161,32,...vlq(rounds*120),255,47,0]);
+    const tracks=channels.map(ch=>{
+        const events=[0,192+ch,0], count=ch===4?1:16;
+        for(let i=0;i<rounds;i++){
+            for(let k=0;k<count;k++)events.push(...vlq(k?0:i?60:0),144+ch,48+ch*16+k,90);
+            for(let k=0;k<count;k++)events.push(...vlq(k?0:60),128+ch,48+ch*16+k,0);
+        }
+        events.push(...vlq(60),255,47,0);
+        return track(events);
+    });
+    return Buffer.concat([h,conductor,...tracks]);
+}
+test("4096 notes and 64 simultaneous voices are admitted",()=>{
+    const p=parseMidi(denseMidi());
+    assert.equal(p.notes.length,4096);assert.equal(p.duration,8);
+    assert.equal(p.notes.filter(n=>n.start===0).length,64);
+});
+test("reject more than 4096 notes or 64 simultaneous voices",()=>{
+    assert.throws(()=>parseMidi(denseMidi(65)),/note cap/);
+    assert.throws(()=>parseMidi(denseMidi(1,true)),/polyphony/);
+});

@@ -5,6 +5,32 @@
 (function () {
     "use strict";
     const MAX_BYTES = 262144, MAX_NOTES = 4096, MAX_SECONDS = 300, MAX_VOICES = 64;
+    const LOOKAHEAD = 2, MAX_SCHEDULED = 512, START_LEAD = 0.1, FETCH_TIMEOUT_MS = 15000;
+    async function readBoundedMidi(response) {
+        const length = response.headers.get("Content-Length") || "";
+        if (!response.ok || response.headers.get("Content-Type") !== "audio/midi" ||
+            !/^\d+$/.test(length) || !Number.isSafeInteger(Number(length)) ||
+            Number(length) < 14 || Number(length) > MAX_BYTES || !response.body) {
+            if (response.body) await response.body.cancel().catch(() => {});
+            throw Error("response");
+        }
+        const data = new Uint8Array(Number(length));
+        const reader = response.body.getReader();
+        let offset = 0;
+        try {
+            while (true) {
+                const {done, value} = await reader.read();
+                if (done) break;
+                if (!(value instanceof Uint8Array) || value.length > data.length - offset) throw Error("response size");
+                data.set(value, offset); offset += value.length;
+            }
+            if (offset !== data.length) throw Error("response length");
+            return data;
+        } catch (error) {
+            await reader.cancel().catch(() => {});
+            throw error;
+        } finally { reader.releaseLock(); }
+    }
     function parseMidi(buffer) {
         const a = new Uint8Array(buffer);
         if (a.length < 14 || a.length > MAX_BYTES) throw Error("size");
@@ -114,7 +140,7 @@
         const Audio = window.AudioContext || window.webkitAudioContext;
         if (!Audio) { status.textContent = root.dataset.error; return; }
         let ctx = null, master = null, piece = null, timer = null, generation = 0,
-            controller = null, state = "ready", pos = 0, origin = 0, next = 0;
+            controller = null, state = "ready", pos = 0, origin = 0, next = 0, resumeFrom = 0;
         const live = new Set();
         function fmt(v) { const s = Math.floor(v); return Math.floor(s/60) + ":" + String(s%60).padStart(2,"0"); }
         function ui(s) {
@@ -136,10 +162,11 @@
             silence(); pos = 0; next = 0; piece = null; ui(s);
         }
         function voice(n, from) {
-            if (!ctx || live.size >= 128) throw Error("voice cap");
-            const at = Math.max(ctx.currentTime + 0.005, origin + Math.max(n.start, from));
+            if (!ctx || live.size >= MAX_SCHEDULED) throw Error("scheduled voice cap");
+            const at = origin + Math.max(n.start, from);
             const length = Math.min(n.end - Math.max(n.start, from), n.ch === 9 ? 0.12 : Infinity);
             if (length <= 0) return;
+            if (at < ctx.currentTime) throw Error("missed audio deadline");
             const osc = ctx.createOscillator(), gain = ctx.createGain();
             const freq = 440 * Math.pow(2, (n.key-69)/12);
             osc.type = n.ch === 9 ? "triangle" : n.program < 8 ? "triangle" : n.program < 48 ? "sine" : "triangle";
@@ -158,10 +185,19 @@
             if (state !== "playing" || !ctx) return;
             try {
                 pos = Math.min(piece.duration, Math.max(0, ctx.currentTime-origin));
-                if (pos >= piece.duration) { reset("ready"); return; }
-                while (next < piece.notes.length && piece.notes[next].start <= pos+0.12) {
-                    const n = piece.notes[next++];
-                    if (n.end > pos) voice(n,pos);
+                while (next < piece.notes.length && piece.notes[next].start <= pos+LOOKAHEAD) {
+                    const n = piece.notes[next];
+                    if (n.end <= resumeFrom) { next++; continue; }
+                    // Defer future voices when the bounded queue is full.
+                    // Never defer past the actual audio-clock deadline.
+                    if (origin + Math.max(n.start, resumeFrom) < ctx.currentTime)
+                        throw Error("missed audio deadline");
+                    if (live.size >= MAX_SCHEDULED) break;
+                    voice(n,resumeFrom); next++;
+                }
+                if (pos >= piece.duration) {
+                    if (next !== piece.notes.length) throw Error("incomplete schedule");
+                    reset("ready"); return;
                 }
                 progress.value = pos; time.textContent = fmt(pos)+" / "+fmt(piece.duration);
             } catch (_) { reset("error"); }
@@ -173,18 +209,30 @@
                 ctx = new Audio(); master = ctx.createGain();
                 master.gain.value = Math.min(1, Math.max(0, Number(volume.value)/100));
                 const compressor = ctx.createDynamicsCompressor(); master.connect(compressor); compressor.connect(ctx.destination);
-                await ctx.resume(); if (id !== generation) return;
+                const activeCtx = ctx;
+                await activeCtx.resume(); if (id !== generation) return;
+                if (activeCtx.state !== "running") throw Error("audio unavailable");
+                activeCtx.addEventListener("statechange", () => {
+                    if (ctx === activeCtx && state === "playing" && activeCtx.state !== "running") reset("error");
+                });
                 if (!piece) {
-                    controller = new AbortController();
-                    const response = await fetch(root.dataset.src, {credentials:"same-origin", cache:"no-store", redirect:"error", signal:controller.signal});
-                    if (!response.ok || response.headers.get("Content-Type") !== "audio/midi" ||
-                        !/^\d+$/.test(response.headers.get("Content-Length") || "") ||
-                        Number(response.headers.get("Content-Length")) > MAX_BYTES) throw Error("response");
-                    const data = await response.arrayBuffer(); if (id !== generation) return;
-                    piece = parseMidi(data); controller = null;
+                    const request = new AbortController(); controller = request;
+                    const timeout = setTimeout(() => request.abort(), FETCH_TIMEOUT_MS);
+                    try {
+                        const response = await fetch(root.dataset.src, {credentials:"same-origin", cache:"no-store", redirect:"error", signal:request.signal});
+                        const data = await readBoundedMidi(response);
+                        if (id !== generation) return;
+                        piece = parseMidi(data);
+                    } finally {
+                        clearTimeout(timeout);
+                        if (controller === request) controller = null;
+                    }
                 }
-                origin = ctx.currentTime+0.06-pos; next = 0;
-                ui("playing"); tick(); timer = setInterval(tick, 25);
+                if (ctx.state !== "running") throw Error("audio interrupted");
+                resumeFrom = pos;
+                origin = ctx.currentTime+START_LEAD-resumeFrom; next = 0;
+                ui("playing"); tick();
+                if (state === "playing") timer = setInterval(tick, 25);
             } catch (_) { if (id === generation) reset("error"); }
         }
         play.addEventListener("click", begin);
@@ -199,6 +247,6 @@
         document.addEventListener("visibilitychange", () => { if (document.hidden) reset("ready"); });
         ui("ready");
     }
-    if (typeof module !== "undefined" && module.exports) module.exports = {parseMidi};
+    if (typeof module !== "undefined" && module.exports) module.exports = {parseMidi, readBoundedMidi};
     if (typeof document !== "undefined") document.querySelectorAll("[data-ms-player]").forEach(mount);
 })();
