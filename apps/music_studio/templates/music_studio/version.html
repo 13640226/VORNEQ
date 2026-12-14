@@ -44,6 +44,18 @@
             <progress data-progress max="1" value="0" aria-label="{% trans 'Playback progress' %}"></progress>
             <output data-time dir="ltr">0:00 / 0:00</output>
             <p data-status role="status">{% trans "Ready" %}</p>
+            <h3 id="ms-mixer-title">{% trans "Mixer" %}</h3>
+            <div class="ms-mixer" role="group" aria-labelledby="ms-mixer-title" data-mixer data-channel="{% trans 'MIDI channel' %}"
+                 data-gain="{% trans 'Volume' %}" data-pan="{% trans 'Pan' %}"
+                 data-mute="{% trans 'Mute' %}" data-solo="{% trans 'Solo' %}"></div>
+            <div class="ms-exports">
+                <button type="button" class="ms-btn ms-btn--ghost" data-export-wav aria-describedby="ms-wav-help" disabled
+                        data-worker="{% static 'music_studio/pcm_render_worker.js' %}">{% trans "Download WAV preview (48 kHz / 24-bit)" %}</button>
+            </div>
+            <p class="ms-note" id="ms-wav-help">{% trans "Play or pause first. WAV uses current channel settings, not monitor volume. Maximum 60 seconds; complex scores may be refused." %}</p>
+            <p role="status" data-export-status data-idle="" data-rendering="{% trans 'Rendering WAV' %}"
+               data-done="{% trans 'WAV download requested' %}" data-attenuated="{% trans 'WAV download requested with peak attenuation' %}"
+               data-error="{% trans 'WAV preview unavailable for this score or browser.' %}"></p>
             <noscript><p>{% trans "Playback requires JavaScript." %}</p></noscript>
         </section>
         {% endif %}
