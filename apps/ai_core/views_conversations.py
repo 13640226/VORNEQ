@@ -31,7 +31,7 @@ from apps.ai_core import request_recovery, model_selection
 from apps.ai_core.providers.exceptions import ProviderUnavailable
 from apps.ai_core.conversations import context, feedback, repository, service
 from apps.ai_core.conversations.repository import ConversationNotFound
-from apps.ai_core.conversations.service import ConversationLimit, ConversationNotInTrash
+from apps.ai_core.conversations.service import ConversationLimit, ConversationNotInTrash, ExportTooLarge
 from apps.ai_core.error_contracts import input_too_large
 from apps.ai_core.gateway import InputError, InputTooLarge, validate
 from apps.ai_core.chat_input_budget import global_budget
@@ -245,6 +245,8 @@ def conversation_export_view(request, conversation_id):
         return _json({"error": "authentication_required"}, 401)
     try:
         data = service.export(user, conversation_id)
+    except ExportTooLarge:
+        return _json({"error": "export_too_large"}, 413)
     except ConversationNotFound:
         return _json({"error": "not_found"}, 404)
     except DatabaseError:

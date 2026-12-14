@@ -5,9 +5,12 @@ foreign or unknown IDs are indistinguishable (ConversationNotFound -> HTTP 404).
 """
 from __future__ import annotations
 
-from django.db.models import Q
+from django.db import models
+from django.db.models import F, Q, Value
+from django.db.models.functions import Cast
+import uuid
 
-from apps.ai_core.models import AIConversation, AIMessage
+from apps.ai_core.models import AIConversation, AIMessage, AIConversationAttachment
 
 MAX_PAGE = 100
 
@@ -59,3 +62,78 @@ def list_messages(owner, conversation_id, *, after_sequence=0, limit=MAX_PAGE, i
 
 def count_live(owner):
     return _owned(owner).count()
+
+
+def export_rows(owner, conversation_id, *, include_feedback, max_data_rows):
+    """One owner-scoped SQL statement and one MVCC snapshot.
+
+    Return at most the header, max_data_rows and one overflow sentinel row.
+    The caller must refuse rather than emit any partial export.
+
+    The UNION branches are independent (no message x attachment multiplication).
+    Explicitly typed nulls keep PostgreSQL and SQLite union column types aligned.
+    The existing list/detail and intake admission limits remain unchanged.
+    """
+    owned = _owned(owner)
+    try:
+        conversation_id = uuid.UUID(str(conversation_id))
+    except (ValueError, TypeError, AttributeError) as exc:
+        raise ConversationNotFound("conversation not found") from exc
+    owned = owned.filter(pk=conversation_id)
+    fields = {
+        "x_kind": models.IntegerField(),
+        "x_id": models.UUIDField(),
+        "x_created": models.DateTimeField(),
+        "x_title": models.CharField(max_length=120),
+        "x_language": models.CharField(max_length=2),
+        "x_selected_model": models.CharField(max_length=100),
+        "x_sequence": models.IntegerField(),
+        "x_role": models.CharField(max_length=10),
+        "x_content": models.TextField(),
+        "x_status": models.CharField(max_length=24),
+        "x_error_code": models.CharField(max_length=40),
+        "x_payload": models.JSONField(),
+        "x_request_id": models.UUIDField(),
+        "x_model": models.CharField(max_length=100),
+        "x_http_status": models.IntegerField(),
+        "x_finalized_at": models.DateTimeField(),
+        "x_rating": models.CharField(max_length=7),
+        "x_filename": models.CharField(max_length=160),
+        "x_mime_type": models.CharField(max_length=120),
+        "x_byte_size": models.IntegerField(),
+        "x_sha256": models.CharField(max_length=64),
+        "x_extraction_kind": models.CharField(max_length=20),
+    }
+
+    def project(qs, kind, mapping):
+        expressions = {
+            name: (Value(kind, output_field=field) if name == "x_kind"
+                   else F(mapping[name]) if name in mapping
+                   else Cast(Value(None), output_field=field))
+            for name, field in fields.items()
+        }
+        return qs.order_by().annotate(**expressions).values(*fields)
+
+    conversations = project(owned, 0, {
+        "x_id": "id", "x_created": "created_at", "x_title": "title",
+        "x_language": "language", "x_selected_model": "selected_model",
+    })
+    messages = project(AIMessage.objects.filter(conversation_id__in=owned.values("pk")), 1, {
+        "x_id": "id", "x_created": "created_at", "x_sequence": "sequence",
+        "x_role": "role", "x_content": "content", "x_status": "status",
+        "x_error_code": "error_code", "x_payload": "citations",
+        "x_request_id": "request_id", "x_model": "model",
+        "x_http_status": "http_status", "x_finalized_at": "finalized_at",
+        **({"x_rating": "feedback__rating"} if include_feedback else {}),
+    })
+    attachments = project(AIConversationAttachment.objects.filter(
+        conversation_id__in=owned.values("pk")), 2, {
+        "x_id": "id", "x_created": "created_at", "x_filename": "filename",
+        "x_mime_type": "mime_type", "x_byte_size": "byte_size",
+        "x_sha256": "sha256", "x_extraction_kind": "extraction_kind",
+        "x_payload": "sections",
+    })
+    rows = conversations.union(messages, attachments, all=True).order_by(
+        "x_kind", "x_sequence", "x_created", "x_id")
+    # A SQL result bound limits transferred rows, not planner work or sort memory.
+    yield from rows[:max_data_rows + 2].iterator(chunk_size=128)

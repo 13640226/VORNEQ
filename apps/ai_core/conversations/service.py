@@ -1,8 +1,13 @@
 """Conversation rules and transactions (owner-bound via the repository)."""
 from __future__ import annotations
 
+from contextlib import closing
 from datetime import timedelta
+import json
 import re
+from types import SimpleNamespace
+
+from django.core.serializers.json import DjangoJSONEncoder
 
 from django.conf import settings
 from django.db import transaction
@@ -303,26 +308,83 @@ def record_turn(owner, conversation_id, *, question, language, result, http_stat
     return message
 
 
+# Explicit synchronous export resource limits: never return a partial 200.
+MAX_EXPORT_ROWS = 20_000
+MAX_EXPORT_BYTES = 32 * 1024 * 1024
+
+
+class ExportTooLarge(Exception):
+    pass
+
+
 def export(owner, conversation_id):
-    conversation, messages = repository.list_messages(owner, conversation_id, limit=1000, include_deleted=True)
-    serialized = [serialize_message(m) for m in messages]
-    if feedback.enabled():
-        ratings = feedback.ratings(messages)
-        for message, data in zip(messages, serialized):
-            if feedback.eligible(message):
-                data["feedback"] = ratings.get(message.pk)
-    from apps.ai_core.file_intake import list_for as list_attachments
-    attachments = list_attachments(owner, conversation_id, content=True, include_deleted=True)
-    return {
-        **({"attachments": attachments} if attachments else {}),
-        "format": "vorneq.ai.conversation.v1",
-        "id": str(conversation.id),
-        "title": conversation.title,
-        "language": conversation.language,
-        "selected_model": conversation.selected_model,
-        "created_at": conversation.created_at.isoformat(),
-        "messages": serialized,
-    }
+    from apps.ai_core.file_intake import metadata
+    include_feedback = feedback.enabled()
+    result = None
+    # Account for the exact default JsonResponse encoding (ASCII JSON,
+    # default separators). Avoid serializing the entire result a second time.
+    size = 0
+    count = 0
+
+    def wire_size(value):
+        return len(json.dumps(value, cls=DjangoJSONEncoder, ensure_ascii=True))
+
+    def append(key, data):
+        nonlocal size, count
+        count += 1
+        if count > MAX_EXPORT_ROWS:
+            raise ExportTooLarge("synchronous export row limit")
+        if key not in result:
+            # Add the optional empty array field, including its comma and space.
+            size += wire_size({key: []})
+            result[key] = []
+        size += wire_size(data) + (2 if result[key] else 0)
+        if size > MAX_EXPORT_BYTES:
+            raise ExportTooLarge("synchronous export byte limit")
+        result[key].append(data)
+
+    with closing(repository.export_rows(owner, conversation_id,
+                                        include_feedback=include_feedback,
+                                        max_data_rows=MAX_EXPORT_ROWS)) as rows:
+        for row in rows:
+            kind = row["x_kind"]
+            if kind == 0:
+                result = {
+                    "format": "vorneq.ai.conversation.v1",
+                    "id": str(row["x_id"]), "title": row["x_title"],
+                    "language": row["x_language"], "selected_model": row["x_selected_model"],
+                    "created_at": row["x_created"].isoformat(), "messages": [],
+                }
+                size = wire_size(result)
+                if size > MAX_EXPORT_BYTES:
+                    raise ExportTooLarge("synchronous export byte limit")
+            elif kind == 1 and result is not None:
+                message = SimpleNamespace(
+                    id=row["x_id"], sequence=row["x_sequence"], role=row["x_role"],
+                    content=row["x_content"], status=row["x_status"], error_code=row["x_error_code"],
+                    citations=row["x_payload"], request_id=row["x_request_id"], created_at=row["x_created"],
+                )
+                data = serialize_message(message)
+                # Additive export-only fields; no financial reservation identifiers.
+                data.update(model=row["x_model"], http_status=row["x_http_status"],
+                            finalized_at=(row["x_finalized_at"].isoformat()
+                                          if row["x_finalized_at"] else None))
+                if include_feedback and feedback.eligible(message):
+                    data["feedback"] = row["x_rating"]
+                append("messages", data)
+            elif kind == 2 and result is not None:
+                attachment = SimpleNamespace(
+                    pk=row["x_id"], filename=row["x_filename"], mime_type=row["x_mime_type"],
+                    byte_size=row["x_byte_size"], sha256=row["x_sha256"],
+                    extraction_kind=row["x_extraction_kind"], sections=row["x_payload"],
+                    created_at=row["x_created"],
+                )
+                append("attachments", metadata(attachment, content=True))
+            else:
+                raise RuntimeError("invalid export row ordering")
+    if result is None:
+        raise ConversationNotFound("conversation not found")
+    return result
 
 
 def serialize_conversation(conversation):
