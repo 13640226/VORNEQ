@@ -26,6 +26,27 @@
                 <div><dt>{% trans "Length (quarters)" %}</dt><dd><bdi dir="ltr">{{ summary.length_quarters }}</bdi></dd></div>
             </dl>
         </section>
+        {% if playback_enabled %}
+        <section class="ms-card" aria-labelledby="ms-playback-title" data-ms-player
+                 data-src="{% url 'music_studio:playback' version_id=version.pk %}"
+                 data-ready="{% trans 'Ready' %}" data-loading="{% trans 'Loading playback' %}"
+                 data-playing="{% trans 'Playing' %}" data-paused="{% trans 'Paused' %}"
+                 data-error="{% trans 'Playback unavailable for this version or browser.' %}">
+            <h2 id="ms-playback-title">{% trans "Music playback" %}</h2>
+            <p class="ms-note">{% trans "Browser synthesizer preview; instrument sounds are approximate." %}</p>
+            <div class="ms-exports">
+                <button type="button" class="ms-btn" data-play disabled>{% trans "Play" %}</button>
+                <button type="button" class="ms-btn ms-btn--ghost" data-pause disabled>{% trans "Pause" %}</button>
+                <button type="button" class="ms-btn ms-btn--ghost" data-stop disabled>{% trans "Stop" %}</button>
+            </div>
+            <label for="ms-volume">{% trans "Volume" %}</label>
+            <input id="ms-volume" type="range" min="0" max="100" value="35" data-volume>
+            <progress data-progress max="1" value="0" aria-label="{% trans 'Playback progress' %}"></progress>
+            <output data-time dir="ltr">0:00 / 0:00</output>
+            <p data-status role="status">{% trans "Ready" %}</p>
+            <noscript><p>{% trans "Playback requires JavaScript." %}</p></noscript>
+        </section>
+        {% endif %}
         <section class="ms-card" aria-labelledby="ms-tracks">
             <h2 id="ms-tracks">{% trans "Tracks" %}</h2>
             <div class="ms-table-wrap">
@@ -89,3 +110,5 @@
     </div>
 </section>
 {% endblock %}
+
+{% block extra_js %}{% if playback_enabled %}<script src="{% static 'music_studio/playback.js' %}" defer></script>{% endif %}{% endblock %}

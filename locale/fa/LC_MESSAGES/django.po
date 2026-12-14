@@ -3168,3 +3168,55 @@ msgstr "شدت ضربه نت (۱ تا ۱۲۷)"
 
 msgid "No notes in this version."
 msgstr "در این نسخه نتی وجود ندارد."
+
+#: apps/music_studio/templates/music_studio/version.html
+msgid "Ready"
+msgstr "آماده"
+
+#: apps/music_studio/templates/music_studio/version.html
+msgid "Loading playback"
+msgstr "در حال بارگیری پخش"
+
+#: apps/music_studio/templates/music_studio/version.html
+msgid "Playing"
+msgstr "در حال پخش"
+
+#: apps/music_studio/templates/music_studio/version.html
+msgid "Paused"
+msgstr "متوقف موقت"
+
+#: apps/music_studio/templates/music_studio/version.html
+msgid "Playback unavailable for this version or browser."
+msgstr "پخش برای این نسخه یا مرورگر در دسترس نیست."
+
+#: apps/music_studio/templates/music_studio/version.html
+msgid "Music playback"
+msgstr "پخش موسیقی"
+
+#: apps/music_studio/templates/music_studio/version.html
+msgid "Browser synthesizer preview; instrument sounds are approximate."
+msgstr "پیش‌نمایش با سینتی‌سایزر مرورگر؛ صدای سازها تقریبی است."
+
+#: apps/music_studio/templates/music_studio/version.html
+msgid "Play"
+msgstr "پخش"
+
+#: apps/music_studio/templates/music_studio/version.html
+msgid "Pause"
+msgstr "مکث"
+
+#: apps/music_studio/templates/music_studio/version.html
+msgid "Stop"
+msgstr "توقف"
+
+#: apps/music_studio/templates/music_studio/version.html
+msgid "Volume"
+msgstr "بلندی صدا"
+
+#: apps/music_studio/templates/music_studio/version.html
+msgid "Playback progress"
+msgstr "پیشرفت پخش"
+
+#: apps/music_studio/templates/music_studio/version.html
+msgid "Playback requires JavaScript."
+msgstr "پخش به جاوااسکریپت نیاز دارد."

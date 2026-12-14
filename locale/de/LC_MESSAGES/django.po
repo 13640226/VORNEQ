@@ -3467,3 +3467,55 @@ msgstr "Anschlagstärke (1–127)"
 
 msgid "No notes in this version."
 msgstr "Keine Noten in dieser Version."
+
+#: apps/music_studio/templates/music_studio/version.html
+msgid "Ready"
+msgstr "Bereit"
+
+#: apps/music_studio/templates/music_studio/version.html
+msgid "Loading playback"
+msgstr "Wiedergabe wird geladen"
+
+#: apps/music_studio/templates/music_studio/version.html
+msgid "Playing"
+msgstr "Wiedergabe läuft"
+
+#: apps/music_studio/templates/music_studio/version.html
+msgid "Paused"
+msgstr "Pausiert"
+
+#: apps/music_studio/templates/music_studio/version.html
+msgid "Playback unavailable for this version or browser."
+msgstr "Wiedergabe für diese Version oder diesen Browser nicht verfügbar."
+
+#: apps/music_studio/templates/music_studio/version.html
+msgid "Music playback"
+msgstr "Musikwiedergabe"
+
+#: apps/music_studio/templates/music_studio/version.html
+msgid "Browser synthesizer preview; instrument sounds are approximate."
+msgstr "Browser-Synthesizer-Vorschau; Instrumentenklänge sind angenähert."
+
+#: apps/music_studio/templates/music_studio/version.html
+msgid "Play"
+msgstr "Abspielen"
+
+#: apps/music_studio/templates/music_studio/version.html
+msgid "Pause"
+msgstr "Pause"
+
+#: apps/music_studio/templates/music_studio/version.html
+msgid "Stop"
+msgstr "Stopp"
+
+#: apps/music_studio/templates/music_studio/version.html
+msgid "Volume"
+msgstr "Lautstärke"
+
+#: apps/music_studio/templates/music_studio/version.html
+msgid "Playback progress"
+msgstr "Wiedergabefortschritt"
+
+#: apps/music_studio/templates/music_studio/version.html
+msgid "Playback requires JavaScript."
+msgstr "Wiedergabe erfordert JavaScript."

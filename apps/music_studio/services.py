@@ -559,3 +559,32 @@ def export_version(user, version_id, kind):
                 if artifact is None:
                     raise NotFound("version not found") from None
         return _verified_result(version, core, artifact, kind)
+
+
+# MUSIC-PLAYBACK-01: transient, owner-bound MIDI; never prepare an Artifact.
+PLAYBACK_MAX_NOTES = 4096
+PLAYBACK_MAX_BYTES = 256 * 1024
+PLAYBACK_MAX_SECONDS = 300
+
+
+def playback_midi(user, version_id):
+    """Reuse the existing admitted, integrity-checked export path without writes."""
+    with job_slot(user):
+        version, core = _export_row(user, version_id, MusicArtifact.MIDI)
+        if sum(len(t.events) for t in core.score.tracks) > PLAYBACK_MAX_NOTES:
+            raise ResourceLimitExceeded("playback note budget")
+        try:
+            score = to_c01(core.score)
+            duration = sum(
+                ((score.tempos[i + 1].tick if i + 1 < len(score.tempos)
+                  else score.end_tick) - t.tick) * ((60000000 + t.bpm // 2) // t.bpm)
+                for i, t in enumerate(score.tempos)
+            )
+            if duration > PLAYBACK_MAX_SECONDS * score.ppq * 1000000:
+                raise ResourceLimitExceeded("playback duration budget")
+            content = export_midi(score)
+        except (CoreError, ComposerError) as exc:
+            raise ExportUnrepresentable("playback requires MIDI-compatible score") from exc
+        if len(content) > PLAYBACK_MAX_BYTES:
+            raise ResourceLimitExceeded("playback byte budget")
+        return content
