@@ -312,7 +312,7 @@ class AudioLibraryTests(TransactionTestCase):
         finally:
             response.close()
 
-    @override_settings(ROOT_URLCONF=__name__)
+    @override_settings(ROOT_URLCONF=__name__, LOGIN_URL="/lab-login/")
     def test_seek_authentication_and_integrity_before_emission(self):
         row = self.save()
         url = f"/lab-audio/{row.pk}/play/"
