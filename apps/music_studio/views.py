@@ -19,6 +19,7 @@ from django.views.decorators.http import require_GET, require_http_methods, requ
 from apps.ai_core.music_composer.errors import ComposerError
 
 from . import services
+from .note_preview import note_preview
 from .vorneq_app import workspace_enabled
 from .forms import ComposeForm, ProjectForm
 from .models import MusicArtifact
@@ -164,12 +165,15 @@ def project_delete(request, project_id):
 def version_detail(request, version_id):
     row = services.get_version_row(request.user, version_id)
     core = services.read_score_version(request.user, version_id)
+    show_notes = request.GET.getlist("notes") == ["1"]
     stored = {a.kind: a for a in services.version_artifacts(row)}
     exports = [{"kind": k, "label": EXPORT_LABELS[k], "artifact": stored.get(k)} for k in EXPORT_KINDS]
     return render(request, "music_studio/version.html", {
         "project": row.project,
         "version": row,
         "summary": services.score_summary(core),
+        "show_notes": show_notes,
+        "note_preview": note_preview(core) if show_notes else (),
         "exports": exports,
     })
 
