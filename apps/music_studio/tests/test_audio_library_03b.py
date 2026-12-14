@@ -312,7 +312,9 @@ class AudioLibraryTests(TransactionTestCase):
         finally:
             response.close()
 
-    @override_settings(ROOT_URLCONF=__name__, LOGIN_URL="/lab-login/")
+    @override_settings(ROOT_URLCONF=__name__, LOGIN_URL="/lab-login/",
+                       STORAGES={**settings.STORAGES, "staticfiles": {
+                           "BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"}})
     def test_seek_authentication_and_integrity_before_emission(self):
         row = self.save()
         url = f"/lab-audio/{row.pk}/play/"
