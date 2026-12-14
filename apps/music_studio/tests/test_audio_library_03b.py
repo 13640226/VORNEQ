@@ -6,6 +6,7 @@ from threading import Barrier
 from unittest import skipUnless
 from unittest.mock import patch
 
+from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.db import connection, connections, IntegrityError, transaction
 from django.test import TestCase, TransactionTestCase, override_settings, RequestFactory
@@ -49,6 +50,20 @@ class AudioLibraryTests(TestCase):
             self.assertEqual(stream.read(), data)
         self.assertEqual(meta.sha256, hashlib.sha256(data).hexdigest())
         self.assertEqual(lib.list_audio(self.owner, self.project.pk)[0].pk, row.pk)
+
+    def test_three_minute_synthetic_storage_roundtrip(self):
+        from apps.music_studio.tests.test_wav_intake_03a import ZeroStream, header
+        from apps.music_studio.wav_intake import inspect_wav
+        n = 180 * 44100 * 4
+        expected = inspect_wav(ZeroStream(header(n), n))
+        row = lib.import_wav(self.owner, self.project.pk, ZeroStream(header(n), n), expected.size)
+        self.assertEqual(row.sha256, expected.sha256)
+        self.assertEqual(row.chunks.count(), (expected.size + READ_BLOCK - 1) // READ_BLOCK)
+        self.assertEqual(s.stored_bytes(self.owner), expected.size)
+        meta, stream = lib.verified_audio(self.owner, row.pk)
+        with stream:
+            self.assertEqual(inspect_wav(stream), expected)
+        self.assertEqual(meta.frames, 7938000)
 
     def test_invalid_is_atomic(self):
         with self.assertRaises(InvalidWav):
@@ -122,6 +137,7 @@ class AudioLibraryTests(TestCase):
         request.user = self.owner
         if token:
             csrf = get_token(request)
+            request.COOKIES[settings.CSRF_COOKIE_NAME] = request.META["CSRF_COOKIE"]
             request.META["HTTP_X_CSRFTOKEN"] = csrf
         return request
 
