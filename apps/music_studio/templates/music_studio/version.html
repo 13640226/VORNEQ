@@ -45,6 +45,29 @@
                 </table>
             </div>
         </section>
+        <section class="ms-card" aria-labelledby="ms-note-preview">
+            <h2 id="ms-note-preview">{% trans "Note preview" %}</h2>
+            {% if show_notes %}
+            <p class="ms-note">{% trans "First 64 notes in track order (read-only)." %}</p>
+            <a class="ms-btn ms-btn--ghost" href="{% url 'music_studio:version' version_id=version.pk %}#ms-note-preview">{% trans "Hide note preview" %}</a>
+            {% if note_preview %}
+            <div class="ms-table-wrap">
+                <table class="ms-table" aria-labelledby="ms-note-preview">
+                    <thead><tr><th scope="col">{% trans "Track" %}</th><th scope="col">{% trans "Start (quarters)" %}</th><th scope="col">{% trans "Duration (quarters)" %}</th><th scope="col">{% trans "Pitch (semitones above MIDI 0)" %}</th><th scope="col">{% trans "Note velocity (1–127)" %}</th></tr></thead>
+                    <tbody>
+                    {% for n in note_preview %}
+                    <tr data-ms-preview-note><td><bdi>{{ n.track }}</bdi></td><td><bdi dir="ltr">{{ n.start }}</bdi></td><td><bdi dir="ltr">{{ n.duration }}</bdi></td><td><bdi dir="ltr">{{ n.pitch }}</bdi></td><td><bdi dir="ltr">{{ n.velocity }}</bdi></td></tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <p>{% trans "No notes in this version." %}</p>
+            {% endif %}
+            {% else %}
+            <a class="ms-btn ms-btn--ghost" href="{% url 'music_studio:version' version_id=version.pk %}?notes=1#ms-note-preview">{% trans "Show note preview" %}</a>
+            {% endif %}
+        </section>
         <section class="ms-card" aria-labelledby="ms-exports">
             <h2 id="ms-exports">{% trans "Export" %}</h2>
             <div class="ms-exports">
