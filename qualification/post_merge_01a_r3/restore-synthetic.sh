@@ -36,6 +36,9 @@ snapshot() {
   pg_dump -h "$host" -U vorneq -d "$db" --schema-only --no-owner --no-privileges | sed -E '/^\\(un)?restrict /d' > "$out.schema"
   awk -f /src/qualification/post_merge_01a_r3/normalize-check-casts.awk "$out.schema" > "$out.schema_normalized"
   canonical_schema "$out.schema_normalized" "$out.schema_objects"
+  # Diagnostic only: a logical dump does not retain dropped-column slots.
+  # The catalog comparison below preserves the rank of every visible column.
+  sql "$host" "$db" -Atc "SELECT c.relname,a.attname,a.attnum,a.attisdropped FROM pg_attribute a JOIN pg_class c ON c.oid=a.attrelid JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public' AND c.relkind IN ('r','p','v','m','f') AND a.attnum>0 ORDER BY c.relname COLLATE \"C\",a.attnum" > "$out.physical_columns"
   sql "$host" "$db" -At <<'SQL' > "$out.catalog_raw"
 WITH objects AS (
   SELECT 'relation' AS kind, c.relname AS name,
@@ -44,7 +47,7 @@ WITH objects AS (
   WHERE n.nspname='public' AND c.relkind IN ('r','p','v','m','S','f')
   UNION ALL
   SELECT 'column', c.relname||'.'||a.attname,
-    jsonb_build_array(a.attnum,format_type(a.atttypid,a.atttypmod),a.attnotnull,a.attidentity,a.attgenerated,pg_get_expr(d.adbin,d.adrelid),coll.collname)::text
+    jsonb_build_array(row_number() OVER (PARTITION BY a.attrelid ORDER BY a.attnum),format_type(a.atttypid,a.atttypmod),a.attnotnull,a.attidentity,a.attgenerated,pg_get_expr(d.adbin,d.adrelid),coll.collname)::text
   FROM pg_attribute a JOIN pg_class c ON c.oid=a.attrelid JOIN pg_namespace n ON n.oid=c.relnamespace
   LEFT JOIN pg_attrdef d ON d.adrelid=a.attrelid AND d.adnum=a.attnum
   LEFT JOIN pg_collation coll ON coll.oid=a.attcollation
@@ -73,7 +76,11 @@ SELECT format('SELECT %L, count(*), md5(coalesce(string_agg(to_jsonb(t)::text, c
 FROM pg_tables WHERE schemaname='public' ORDER BY tablename COLLATE "C";
 \gexec
 SQL
-  sql "$host" "$db" -Atc "SELECT schemaname,sequencename,last_value FROM pg_sequences WHERE schemaname='public' ORDER BY sequencename COLLATE \"C\"" > "$out.seq"
+  sql "$host" "$db" -At <<'SQL' > "$out.seq"
+SELECT format('SELECT %L,last_value,is_called FROM %I.%I;',schemaname||'.'||sequencename,schemaname,sequencename)
+FROM pg_sequences WHERE schemaname='public' ORDER BY sequencename COLLATE "C";
+\gexec
+SQL
   sql "$host" "$db" -Atc "SELECT app,name FROM django_migrations ORDER BY app COLLATE \"C\",name COLLATE \"C\"" > "$out.migrations"
   sql "$host" "$db" -Atc "SELECT (SELECT count(*) FROM pg_tables WHERE schemaname='public'),(SELECT count(*) FROM information_schema.columns WHERE table_schema='public'),(SELECT count(*) FROM pg_constraint c JOIN pg_namespace n ON n.oid=c.connamespace WHERE n.nspname='public'),(SELECT count(*) FROM pg_indexes WHERE schemaname='public'),(SELECT count(*) FROM pg_trigger t JOIN pg_class c ON c.oid=t.tgrelid JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public' AND NOT t.tgisinternal), (SELECT count(*) FROM django_migrations)" > "$out.counts"
 }
@@ -96,6 +103,10 @@ for role in app ledger; do
     echo "R3_RAW_SCHEMA_DIFFERENCE $role (synthetic only)"
     diff -u "$tmp/$role.before.schema" "$tmp/$role.after.schema" | head -160 || true
   fi
+  if ! cmp -s "$tmp/$role.before.physical_columns" "$tmp/$role.after.physical_columns"; then
+    echo "R3_PHYSICAL_COLUMN_SLOT_DIFFERENCE $role"
+    diff -u "$tmp/$role.before.physical_columns" "$tmp/$role.after.physical_columns" | head -100 || true
+  fi
   for kind in schema_objects catalog data seq migrations counts; do
     if ! cmp "$tmp/$role.before.$kind" "$tmp/$role.after.$kind"; then
       if [ "$kind" != schema_objects ]; then diff -u "$tmp/$role.before.$kind" "$tmp/$role.after.$kind" | head -100 || true; fi
@@ -107,8 +118,10 @@ for role in app ledger; do
   echo "R3_CATALOG_COUNTS $role $(cat "$tmp/$role.after.counts")"
   sql source "$src" -f /src/qualification/post_merge_01a_r3/native-check-probes.sql
   sql dest "$dst" -f /src/qualification/post_merge_01a_r3/native-check-probes.sql
+  snapshot source "$src" "$tmp/$role.source_postprobe"
   snapshot dest "$dst" "$tmp/$role.postprobe"
   for kind in schema_objects catalog data seq migrations counts; do
+    cmp "$tmp/$role.before.$kind" "$tmp/$role.source_postprobe.$kind"
     cmp "$tmp/$role.after.$kind" "$tmp/$role.postprobe.$kind"
   done
   echo "R3_PROBE_ROLLBACK $role PASS"

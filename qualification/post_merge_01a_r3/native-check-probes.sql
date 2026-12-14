@@ -2,6 +2,28 @@
 \set ON_ERROR_STOP on
 BEGIN;
 SET LOCAL statement_timeout = '30s';
+-- Exercise precisely the logical-column identity rule with a dropped slot,
+-- a compact equivalent table, and a genuinely reordered negative control.
+CREATE TEMP TABLE r3_slot_original (a integer, removed text, b varchar(12));
+ALTER TABLE r3_slot_original DROP COLUMN removed;
+CREATE TEMP TABLE r3_slot_compact (a integer,b varchar(12));
+CREATE TEMP TABLE r3_slot_reordered (b varchar(12),a integer);
+DO $column_probe$
+DECLARE original jsonb; compact jsonb; reordered jsonb;
+BEGIN
+  SELECT jsonb_agg(jsonb_build_array(attname,format_type(atttypid,atttypmod)) ORDER BY attnum) INTO original
+  FROM pg_attribute WHERE attrelid='pg_temp.r3_slot_original'::regclass AND attnum>0 AND NOT attisdropped;
+  SELECT jsonb_agg(jsonb_build_array(attname,format_type(atttypid,atttypmod)) ORDER BY attnum) INTO compact
+  FROM pg_attribute WHERE attrelid='pg_temp.r3_slot_compact'::regclass AND attnum>0 AND NOT attisdropped;
+  SELECT jsonb_agg(jsonb_build_array(attname,format_type(atttypid,atttypmod)) ORDER BY attnum) INTO reordered
+  FROM pg_attribute WHERE attrelid='pg_temp.r3_slot_reordered'::regclass AND attnum>0 AND NOT attisdropped;
+  IF original IS DISTINCT FROM compact OR original IS NOT DISTINCT FROM reordered
+     OR (SELECT attnum FROM pg_attribute WHERE attrelid='pg_temp.r3_slot_original'::regclass AND attname='b')
+      = (SELECT attnum FROM pg_attribute WHERE attrelid='pg_temp.r3_slot_compact'::regclass AND attname='b')
+  THEN RAISE EXCEPTION 'logical column identity positive/negative control failed'; END IF;
+  RAISE NOTICE 'R3_LOGICAL_COLUMN_POSITIVE_NEGATIVE % PASS',current_database();
+END
+$column_probe$;
 DO $body$
 DECLARE
   spec record; c record; v text; lease timestamp with time zone; worker text;
@@ -77,7 +99,7 @@ BEGIN
     checked_count:=checked_count+1;
     RAISE NOTICE 'R3_NATIVE_CHECK % % PASS',current_database(),spec.name;
   END LOOP;
-  IF checked_count <> CASE WHEN current_database() IN ('vorneq_ai_ledger','restore_ledger') THEN 3 ELSE 10 END THEN
+  IF checked_count <> (CASE WHEN current_database() IN ('vorneq_ai_ledger','restore_ledger') THEN 3 ELSE 10 END) THEN
     RAISE EXCEPTION 'unexpected probe inventory %',checked_count;
   END IF;
   IF current_database() IN ('vorneq_ai_ledger','restore_ledger') THEN
