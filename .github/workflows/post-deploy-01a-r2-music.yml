@@ -1,0 +1,55 @@
+name: POST-DEPLOY-01A-R2 Music native LAB
+on:
+  push:
+    branches: [test/post-deploy-01a-r2-music-qualification]
+permissions:
+  contents: read
+jobs:
+  music-native:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      PY_IMAGE: python:3.12-bookworm@sha256:a5bab0ff300f91231c2e68bf73a8a8d60762ac39ce1c50eaf6803e4c38a9062b
+      PG_IMAGE: postgres:18.7-bookworm@sha256:e742a2668255221388004f3a42b6150a2103f5054ab3a4a93ae9e4f01e551c35
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: 36f0c35cc90e42c66f9a5f2406cb417fd6cd0953
+          persist-credentials: false
+      - name: Pinned source and hash-pinned wheels
+        run: |
+          set -eu
+          test "$(git rev-parse HEAD)" = "36f0c35cc90e42c66f9a5f2406cb417fd6cd0953"
+          git rev-parse HEAD^{tree}
+          mkdir -p "$RUNNER_TEMP/wheels"
+          chmod 0777 "$RUNNER_TEMP/wheels"
+          docker run --rm --user 1001:1001 -e HOME=/tmp -v "$RUNNER_TEMP/wheels:/w" -v "$GITHUB_WORKSPACE/requirements-ci.lock:/lock:ro" -v "$GITHUB_WORKSPACE/requirements-file-intake.lock:/file-lock:ro" "$PY_IMAGE" python -m pip download --no-cache-dir --only-binary=:all: --require-hashes -r /lock -r /file-lock -d /w
+      - name: Disposable PostgreSQL and native authenticated regression
+        run: |
+          set -eu
+          trap 'docker rm -fv r2-music-pg >/dev/null 2>&1 || true; docker network rm r2-music-net >/dev/null 2>&1 || true' EXIT
+          docker network create --internal r2-music-net
+          test "$(docker network inspect -f '{{.Internal}}' r2-music-net)" = true
+          docker run -d --name r2-music-pg --network r2-music-net --network-alias postgres -e POSTGRES_USER=vorneq -e POSTGRES_PASSWORD=vorneq -e POSTGRES_DB=vorneq "$PG_IMAGE"
+          ready=false
+          for i in $(seq 1 60); do
+            if docker exec r2-music-pg pg_isready -h 127.0.0.1 -U vorneq -d vorneq; then ready=true; break; fi
+            sleep 1
+          done
+          test "$ready" = true
+          test -z "$(docker port r2-music-pg)"
+          test "$(docker exec r2-music-pg psql -U vorneq -d vorneq -Atc "SELECT current_setting('server_version_num'),current_setting('fsync'),current_setting('synchronous_commit'),current_setting('full_page_writes')")" = '180007|on|on|on'
+          docker run --rm --network r2-music-net --user 1001:1001 --cap-drop ALL --security-opt no-new-privileges -e HOME=/tmp -e VORNEQ_ENV=development -e DJANGO_SECRET_KEY=ci-only-secret -e DJANGO_DEBUG=1 -e DJANGO_ALLOWED_HOSTS=localhost,127.0.0.1,testserver -e DJANGO_CSRF_TRUSTED_ORIGINS=http://localhost,http://127.0.0.1 -e DATABASE_URL=postgres://vorneq:vorneq@postgres:5432/vorneq -v "$GITHUB_WORKSPACE:/src:ro" -v "$RUNNER_TEMP/wheels:/w:ro" "$PY_IMAGE" sh -ec '
+            test "$(id -u)" != 0
+            python -c "import socket; s=socket.socket(); s.settimeout(3); assert s.connect_ex((\"1.1.1.1\",443)) != 0; print(\"EGRESS_BLOCKED\")"
+            cp -r /src /tmp/app
+            cd /tmp/app
+            python -m venv /tmp/venv
+            export PATH=/tmp/venv/bin:$PATH
+            pip install --no-index --find-links /w --require-hashes --only-binary=:all: -r requirements-ci.lock -r requirements-file-intake.lock
+            for po in $(find . -path ./node_modules -prune -o -name django.po -print); do pybabel compile -i "$po" -o "${po%.po}.mo"; done
+            python manage.py check
+            python manage.py makemigrations --check --dry-run
+            python manage.py test apps.music_studio.tests --verbosity 2
+          '
+          echo 'R2_NATIVE_MUSIC_LAB_PASS; LIVE_RELEASE_HOLD=PRESERVED'
