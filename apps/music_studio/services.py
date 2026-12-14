@@ -30,7 +30,7 @@ from apps.ai_core.music_core.ownership import OwnerRef, Provenance
 from apps.ai_core.music_core.registry import LicenseRecord, RecordMeta
 
 from .jobs import Busy, JobAborted, job_slot  # noqa: F401  (re-exported for views)
-from .models import MusicArtifact, MusicProject, MusicScoreVersion
+from .models import MusicArtifact, MusicAudioAsset, MusicProject, MusicScoreVersion
 
 EXPORT_CONTRACT_VERSION = "music-export-v2"
 FORMATS = {
@@ -203,8 +203,12 @@ def stored_bytes(user, project_id=None):
     if project_id is not None:
         versions = versions.filter(project_id=project_id)
         artifacts = artifacts.filter(version__project_id=project_id)
+    audio = MusicAudioAsset.objects.filter(project__owner_id=user.pk)
+    if project_id is not None:
+        audio = audio.filter(project_id=project_id)
     score = versions.aggregate(v=Sum(_OctetLength("score_json")))["v"] or 0
-    return int(score) + int(artifacts.aggregate(v=Sum("size"))["v"] or 0)
+    return (int(score) + int(artifacts.aggregate(v=Sum("size"))["v"] or 0)
+            + int(audio.aggregate(v=Sum("size"))["v"] or 0))
 
 
 def _lock_owner(user):

@@ -67,3 +67,44 @@ class MusicArtifact(models.Model):
             models.CheckConstraint(condition=Q(size__gt=0), name="music_artifact_size_positive"),
             models.CheckConstraint(condition=Q(kind__in=["midi", "musicxml", "v2json"]), name="music_artifact_kind_valid"),
         ]
+
+
+class MusicAudioAsset(models.Model):
+    """Private original PCM WAV, not an immutable score version or generated export."""
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    project = models.ForeignKey(MusicProject, on_delete=models.CASCADE, related_name="audio_assets")
+    title = models.CharField(max_length=120)
+    sha256 = models.CharField(max_length=64)
+    size = models.PositiveIntegerField()
+    sample_rate = models.PositiveIntegerField()
+    channels = models.PositiveSmallIntegerField()
+    bits_per_sample = models.PositiveSmallIntegerField()
+    frames = models.PositiveIntegerField()
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["project", "sha256"], name="music_audio_project_digest_uniq"),
+            models.CheckConstraint(condition=Q(size__gte=45, size__lte=67108864,
+                                               frames__gte=1, frames__lte=8640000,
+                                               sample_rate__in=[44100, 48000],
+                                               channels__in=[1, 2], bits_per_sample__in=[16, 24]),
+                                   name="music_audio_metadata_valid"),
+        ]
+
+
+class MusicAudioChunk(models.Model):
+    asset = models.ForeignKey(MusicAudioAsset, on_delete=models.CASCADE, related_name="chunks")
+    number = models.PositiveIntegerField()
+    size = models.PositiveIntegerField()
+    content = models.BinaryField()
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["asset", "number"], name="music_audio_chunk_number_uniq"),
+            models.CheckConstraint(condition=Q(number__lt=1024, size__gte=1, size__lte=65536),
+                                   name="music_audio_chunk_bounds"),
+            models.CheckConstraint(
+                condition=models.lookups.Exact(models.functions.Length("content"), models.F("size")),
+                name="music_audio_chunk_exact_size"),
+        ]
