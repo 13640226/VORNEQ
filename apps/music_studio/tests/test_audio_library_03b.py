@@ -187,7 +187,7 @@ class AudioLibraryTests(TestCase):
         client.force_login(self.owner)
         with patch("django.http.multipartparser.MultiPartParser.parse",
                    side_effect=AssertionError("multipart parsed before rejection")):
-            response = client.post(f"/lab-audio/{self.project.pk}/upload/", {"file":"bad"})
+            response = client.post(f"/lab-audio/{self.project.pk}/upload/", {"file":"bad"}, secure=True)
         self.assertEqual(response.status_code, 415)
         self.assertFalse(MusicAudioAsset.objects.exists())
 
@@ -196,21 +196,22 @@ class AudioLibraryTests(TestCase):
         client = Client(enforce_csrf_checks=True)
         client.force_login(self.owner)
         url = f"/lab-audio/{self.project.pk}/upload/"
-        self.assertEqual(client.post(url, wav(), content_type="application/octet-stream").status_code, 403)
+        self.assertEqual(client.post(url, wav(), content_type="application/octet-stream", secure=True, HTTP_REFERER="https://testserver/").status_code, 403)
         request = self.factory.get("/")
         token = get_token(request)
         client.cookies[settings.CSRF_COOKIE_NAME] = request.META["CSRF_COOKIE"]
-        result = client.post(url, wav(), content_type="application/octet-stream", HTTP_X_CSRFTOKEN=token)
+        result = client.post(url, wav(), content_type="application/octet-stream", secure=True,
+                             HTTP_REFERER="https://testserver/", HTTP_X_CSRFTOKEN=token)
         self.assertEqual(result.status_code, 201)
         pk = result.json()["id"]
-        response = client.get(f"/lab-audio/{pk}/download/")
+        response = client.get(f"/lab-audio/{pk}/download/", secure=True)
         try:
             self.assertEqual(response.status_code, 200)
             self.assertEqual(b"".join(response.streaming_content), wav())
         finally:
             response.close()
         client.force_login(self.other)
-        self.assertEqual(client.get(f"/lab-audio/{pk}/download/").status_code, 404)
+        self.assertEqual(client.get(f"/lab-audio/{pk}/download/", secure=True).status_code, 404)
 
     def test_http_anonymous_redirect(self):
         request = self.factory.get("/audio/")
