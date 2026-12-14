@@ -50,6 +50,7 @@ jobs:
             for po in $(find . -path ./node_modules -prune -o -name django.po -print); do pybabel compile -i "$po" -o "${po%.po}.mo"; done
             python manage.py check
             python manage.py makemigrations --check --dry-run
+            python manage.py collectstatic --noinput
             python manage.py test apps.music_studio.tests --verbosity 2
           '
           echo 'R2_NATIVE_MUSIC_LAB_PASS; LIVE_RELEASE_HOLD=PRESERVED'
