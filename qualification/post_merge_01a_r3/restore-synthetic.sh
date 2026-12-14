@@ -10,9 +10,52 @@ sql() { psql -X -v ON_ERROR_STOP=1 -h "$1" -U vorneq -d "$2" "${@:3}"; }
 identity() {
   test "$(sql "$1" "$2" -Atc "SELECT current_database() || '|' || current_user || '|' || current_setting('server_version_num') || '|' || current_setting('fsync') || '|' || current_setting('synchronous_commit')")" = "$2|vorneq|180007|on|on"
 }
+# Preserve statement order inside each pg_dump object, but canonicalize the
+# order of complete named object blocks. Preamble/footer remain compared too.
+canonical_schema() {
+  awk '
+    function emit() { if (length(buf)) printf "%s%c",buf,0; buf="" }
+    /^-- Name: .*; Type: .*; Schema: .*; Owner: / { emit() }
+    /^-- PostgreSQL database dump complete$/ { emit() }
+    { buf=buf $0 "\n" }
+    END { emit() }
+  ' "$1" | sort -z > "$2"
+}
 snapshot() {
   local host="$1" db="$2" out="$3"
   pg_dump -h "$host" -U vorneq -d "$db" --schema-only --no-owner --no-privileges | sed -E '/^\\(un)?restrict /d' > "$out.schema"
+  canonical_schema "$out.schema" "$out.schema_objects"
+  sql "$host" "$db" -At <<'SQL' > "$out.catalog"
+WITH objects AS (
+  SELECT 'relation' AS kind, c.relname AS name,
+    jsonb_build_array(c.relkind,c.relpersistence,c.relrowsecurity,c.relforcerowsecurity,c.relreplident,c.reloptions)::text AS definition
+  FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
+  WHERE n.nspname='public' AND c.relkind IN ('r','p','v','m','S','f')
+  UNION ALL
+  SELECT 'column', c.relname||'.'||a.attname,
+    jsonb_build_array(a.attnum,format_type(a.atttypid,a.atttypmod),a.attnotnull,a.attidentity,a.attgenerated,pg_get_expr(d.adbin,d.adrelid),coll.collname)::text
+  FROM pg_attribute a JOIN pg_class c ON c.oid=a.attrelid JOIN pg_namespace n ON n.oid=c.relnamespace
+  LEFT JOIN pg_attrdef d ON d.adrelid=a.attrelid AND d.adnum=a.attnum
+  LEFT JOIN pg_collation coll ON coll.oid=a.attcollation
+  WHERE n.nspname='public' AND c.relkind IN ('r','p','v','m','f') AND a.attnum>0 AND NOT a.attisdropped
+  UNION ALL
+  SELECT 'constraint',c.relname||'.'||k.conname,jsonb_build_array(pg_get_constraintdef(k.oid),k.convalidated,k.condeferrable,k.condeferred)::text
+  FROM pg_constraint k JOIN pg_class c ON c.oid=k.conrelid JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public'
+  UNION ALL
+  SELECT 'index',c.relname,jsonb_build_array(pg_get_indexdef(c.oid),i.indisvalid,i.indisready,i.indisunique,i.indisprimary)::text
+  FROM pg_index i JOIN pg_class c ON c.oid=i.indexrelid JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public'
+  UNION ALL
+  SELECT 'trigger',c.relname||'.'||t.tgname,jsonb_build_array(pg_get_triggerdef(t.oid),t.tgenabled)::text
+  FROM pg_trigger t JOIN pg_class c ON c.oid=t.tgrelid JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public' AND NOT t.tgisinternal
+  UNION ALL
+  SELECT 'function',p.proname||'('||pg_get_function_identity_arguments(p.oid)||')',pg_get_functiondef(p.oid)
+  FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname='public' AND p.prokind IN ('f','p')
+  UNION ALL
+  SELECT 'sequence',sequencename,jsonb_build_array(data_type,start_value,min_value,max_value,increment_by,cycle,cache_size)::text
+  FROM pg_sequences WHERE schemaname='public'
+)
+SELECT jsonb_build_array(kind,name,definition)::text FROM objects ORDER BY kind COLLATE "C",name COLLATE "C",definition COLLATE "C";
+SQL
   sql "$host" "$db" -At <<'SQL' > "$out.data"
 SELECT format('SELECT %L, count(*), md5(coalesce(string_agg(to_jsonb(t)::text, chr(10) ORDER BY to_jsonb(t)::text COLLATE "C"), '''')) FROM %I.%I t;', schemaname||'.'||tablename, schemaname, tablename)
 FROM pg_tables WHERE schemaname='public' ORDER BY tablename COLLATE "C";
@@ -37,8 +80,16 @@ for role in app ledger; do
   tar -C "$tmp/$role.readback" -xzf "$tmp/$role.tar.gz"
   pg_restore -h dest -U vorneq -d "$dst" --exit-on-error --single-transaction --no-owner --no-privileges "$tmp/$role.readback/$role.dump"
   snapshot dest "$dst" "$tmp/$role.after"
-  for kind in schema data seq migrations counts; do
-    cmp "$tmp/$role.before.$kind" "$tmp/$role.after.$kind"
+  if ! cmp -s "$tmp/$role.before.schema" "$tmp/$role.after.schema"; then
+    echo "R3_RAW_SCHEMA_DIFFERENCE $role (synthetic only)"
+    diff -u "$tmp/$role.before.schema" "$tmp/$role.after.schema" | head -160 || true
+  fi
+  for kind in schema_objects catalog data seq migrations counts; do
+    if ! cmp "$tmp/$role.before.$kind" "$tmp/$role.after.$kind"; then
+      if [ "$kind" != schema_objects ]; then diff -u "$tmp/$role.before.$kind" "$tmp/$role.after.$kind" | head -100 || true; fi
+      echo "R3_RESTORE_MISMATCH $role $kind"
+      exit 1
+    fi
     echo "R3_RESTORE_MATCH $role $kind PASS"
   done
   echo "R3_CATALOG_COUNTS $role $(cat "$tmp/$role.after.counts")"

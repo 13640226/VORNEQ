@@ -23,7 +23,19 @@ for host in ("pypi.org","github.com"):
     raise RuntimeError("unexpected egress")
 print("R3_BUILD_IDENTITY_AND_EGRESS PASS")
 PY
-python manage.py migrate --database default --noinput
+# Reproduce the observed 92-record application graph without recording
+# router-skipped ledger migrations in the default database.
+python manage.py shell <<'PY'
+from django.db import connections
+from django.db.migrations.executor import MigrationExecutor
+conn=connections["default"]
+executor=MigrationExecutor(conn)
+targets=[key for key in executor.loader.graph.leaf_nodes() if key[0]!="ai_ledger"]
+plan=executor.migration_plan(targets)
+assert plan and all(m.app_label!="ai_ledger" and not backwards for m,backwards in plan)
+executor.migrate(targets, plan=plan)
+print("R3_DEFAULT_TARGETED_GRAPH PASS",len(plan))
+PY
 python manage.py migrate --database ai_ledger ai_ledger 0002 --noinput
 python manage.py makemigrations --check --dry-run
 python manage.py shell <<'PY'
@@ -45,6 +57,7 @@ for alias, db in expected.items():
         assert not loader.detect_conflicts()
         pending=sorted(k for k in loader.graph.nodes if k not in loader.applied_migrations and router.allow_migrate(alias,k[0]))
         assert pending==([] if alias=="default" else [("ai_ledger","0003_provider_bound_ledger")]), (alias,pending)
+        assert len(loader.applied_migrations)==(92 if alias=="default" else 2), (alias,len(loader.applied_migrations))
         print("R3_SYNTHETIC_MIGRATION_BOUNDARY",alias,len(loader.applied_migrations),pending)
 Group.objects.using("default").create(name="R3_SYNTHETIC_RESTORE_PROBE")
 BudgetAccount.objects.using("ai_ledger").create(
