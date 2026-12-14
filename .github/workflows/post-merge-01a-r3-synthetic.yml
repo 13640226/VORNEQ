@@ -1,0 +1,73 @@
+name: POST-MERGE-01A-R3 synthetic dual restore LAB
+on:
+  push:
+    branches: [test/post-merge-01a-r3-hosted-dual-restore]
+permissions:
+  contents: read
+jobs:
+  dual-restore:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      PY_IMAGE: python:3.12-bookworm@sha256:a5bab0ff300f91231c2e68bf73a8a8d60762ac39ce1c50eaf6803e4c38a9062b
+      PG_IMAGE: postgres:18.7-bookworm@sha256:e742a2668255221388004f3a42b6150a2103f5054ab3a4a93ae9e4f01e551c35
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Hash-pinned wheels, no project code
+        run: |
+          mkdir -p "$RUNNER_TEMP/r3-wheels"
+          chmod 0777 "$RUNNER_TEMP/r3-wheels"
+          docker run --rm --user 1001:1001 -e HOME=/tmp \
+            -v "$RUNNER_TEMP/r3-wheels:/w" \
+            -v "$GITHUB_WORKSPACE/requirements-ci.lock:/lock:ro" \
+            -v "$GITHUB_WORKSPACE/requirements-file-intake.lock:/file-lock:ro" \
+            "$PY_IMAGE" python -m pip download --only-binary=:all: --require-hashes -r /lock -r /file-lock -d /w
+      - name: Two disposable clusters, no published ports
+        run: |
+          set -eu
+          docker network create --internal r3-dual-db
+          test "$(docker network inspect -f '{{.Internal}}' r3-dual-db)" = true
+          for role in source dest; do
+            docker run -d --name "r3-$role" --network r3-dual-db --network-alias "$role" \
+              -e POSTGRES_USER=vorneq -e POSTGRES_PASSWORD=synthetic-r3-only -e POSTGRES_DB=vorneq "$PG_IMAGE"
+            ready=false
+            for i in $(seq 1 60); do
+              if docker exec "r3-$role" pg_isready -U vorneq -d vorneq; then ready=true; break; fi
+              sleep 2
+            done
+            test "$ready" = true
+            for setting in server_version_num fsync synchronous_commit full_page_writes; do
+              actual="$(docker exec "r3-$role" psql -U vorneq -d vorneq -Atc "SHOW $setting")"
+              echo "R3_DB_SETTING $role $setting=$actual"
+              if [ "$setting" = server_version_num ]; then test "$actual" = 180007; else test "$actual" = on; fi
+            done
+          done
+          docker exec r3-source createdb -U vorneq vorneq_ai_ledger
+          docker exec r3-dest createdb -U vorneq restore_app
+          docker exec r3-dest createdb -U vorneq restore_ledger
+          a="$(docker exec r3-source psql -U vorneq -d vorneq -Atc 'SELECT system_identifier FROM pg_control_system()')"
+          b="$(docker exec r3-dest psql -U vorneq -d vorneq -Atc 'SELECT system_identifier FROM pg_control_system()')"
+          test -n "$a" && test -n "$b" && test "$a" != "$b"
+          echo "R3_INDEPENDENT_CLUSTERS PASS"
+      - name: Construct candidate schema with historical ledger boundary
+        run: |
+          docker run --rm --network r3-dual-db --user 1001:1001 \
+            --cap-drop ALL --security-opt no-new-privileges \
+            -e HOME=/tmp -e VORNEQ_ENV=development -e DJANGO_SECRET_KEY=synthetic-ci-only \
+            -e DJANGO_DEBUG=1 -e DJANGO_ALLOWED_HOSTS=localhost,testserver \
+            -e DATABASE_URL=postgres://vorneq:synthetic-r3-only@source:5432/vorneq \
+            -v "$GITHUB_WORKSPACE:/src:ro" -v "$RUNNER_TEMP/r3-wheels:/w:ro" \
+            "$PY_IMAGE" sh /src/qualification/post_merge_01a_r3/build-synthetic.sh
+      - name: Directory backup, archive integrity, restore and exact comparison
+        run: |
+          docker run --rm --network r3-dual-db --user 1001:1001 \
+            --cap-drop ALL --security-opt no-new-privileges -e HOME=/tmp \
+            -e PGPASSWORD=synthetic-r3-only -v "$GITHUB_WORKSPACE:/src:ro" \
+            --entrypoint bash "$PG_IMAGE" /src/qualification/post_merge_01a_r3/restore-synthetic.sh
+      - name: Cleanup disposable infrastructure
+        if: always()
+        run: |
+          docker rm -fv r3-source r3-dest || true
+          docker network rm r3-dual-db || true
