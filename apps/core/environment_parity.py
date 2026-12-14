@@ -124,6 +124,7 @@ CATALOG: tuple[Var, ...] = (
     _v("VORNEQ_MUSIC_STUDIO_ENABLED", "flag", parity="staging_first"),
     _v("VORNEQ_MUSIC_STUDIO_WORKSPACE_ENABLED", "flag", parity="staging_first"),
     _v("VORNEQ_MUSIC_PLAYBACK_ENABLED", "flag", parity="staging_first"),
+    _v("VORNEQ_MUSIC_AUDIO_LIBRARY_ENABLED", "flag", parity="staging_first"),
     _v("VORNEQ_MEMORY_RETRIEVAL_ENABLED", "flag", parity="staging_first"),
     _v("VORNEQ_MEMORY_CONTEXT_ENABLED", "flag", parity="staging_first"),
     _v("VORNEQ_MEMORY_EMBEDDING_PROVIDER", "config", parity="must_match"),

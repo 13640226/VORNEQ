@@ -9,7 +9,7 @@ from unittest.mock import patch
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.db import connection, connections, IntegrityError, transaction
-from django.test import Client, TestCase, TransactionTestCase, override_settings, RequestFactory
+from django.test import Client, TransactionTestCase, override_settings, RequestFactory
 from django.urls import path
 from django.middleware.csrf import get_token
 from django.contrib.auth.models import AnonymousUser
@@ -28,6 +28,7 @@ def wav(n=8, byte=0):
 urlpatterns = [
     path("lab-audio/<uuid:project_id>/upload/", views.audio_upload),
     path("lab-audio/<uuid:asset_id>/download/", views.audio_download),
+    path("lab-audio/<uuid:asset_id>/play/", views.audio_play),
 ]
 
 
@@ -36,7 +37,7 @@ FLAGS = dict(VORNEQ_MUSIC_STUDIO_ENABLED=True, VORNEQ_MUSIC_STUDIO_WORKSPACE_ENA
 
 
 @override_settings(**FLAGS)
-class AudioLibraryTests(TestCase):
+class AudioLibraryTests(TransactionTestCase):
     def setUp(self):
         self.owner = get_user_model().objects.create_user("audio-owner")
         self.other = get_user_model().objects.create_user("audio-other")
@@ -212,6 +213,44 @@ class AudioLibraryTests(TestCase):
             response.close()
         client.force_login(self.other)
         self.assertEqual(client.get(f"/lab-audio/{pk}/download/", secure=True).status_code, 404)
+
+    @override_settings(ROOT_URLCONF=__name__)
+    def test_saved_audio_inline_and_owner_boundary(self):
+        row = self.save(wav(44100*4))
+        client = Client()
+        client.force_login(self.owner)
+        url = f"/lab-audio/{row.pk}/play/"
+        response = client.get(url, secure=True)
+        try:
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(response["Content-Type"], "audio/wav")
+            self.assertTrue(response["Content-Disposition"].startswith("inline;"))
+            self.assertEqual(b"".join(response.streaming_content), wav(44100*4))
+            self.assertIn("no-store", response["Cache-Control"])
+        finally:
+            response.close()
+        other = Client()
+        other.force_login(self.other)
+        self.assertEqual(other.get(url, secure=True).status_code, 404)
+        with override_settings(VORNEQ_MUSIC_AUDIO_LIBRARY_ENABLED=False):
+            self.assertEqual(client.get(url, secure=True).status_code, 404)
+
+    @override_settings(ROOT_URLCONF="apps.music_studio.tests.urls")
+    def test_project_library_template_and_flag(self):
+        from django.urls import reverse
+        from django.utils import translation
+        row = self.save()
+        client = Client()
+        client.force_login(self.owner)
+        with translation.override("en"):
+            url = reverse("music_studio:project", kwargs={"project_id": self.project.pk})
+        response = client.get(url, secure=True)
+        self.assertContains(response, "data-audio-library")
+        self.assertContains(response, "data-audio-play")
+        self.assertContains(response, str(row.pk))
+        self.assertContains(response, "audio_library.js")
+        with override_settings(VORNEQ_MUSIC_AUDIO_LIBRARY_ENABLED=False):
+            self.assertNotContains(client.get(url, secure=True), "data-audio-library")
 
     def test_http_anonymous_redirect(self):
         request = self.factory.get("/audio/")

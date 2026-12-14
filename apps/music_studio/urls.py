@@ -9,6 +9,7 @@ urlpatterns = [
     path("projects/<uuid:project_id>/", views.project_detail, name="project"),
     path("projects/<uuid:project_id>/audio/", audio_views.audio_list, name="audio_list"),
     path("projects/<uuid:project_id>/audio/upload/", audio_views.audio_upload, name="audio_upload"),
+    path("audio/<uuid:asset_id>/play/", audio_views.audio_play, name="audio_play"),
     path("audio/<uuid:asset_id>/download/", audio_views.audio_download, name="audio_download"),
     path("audio/<uuid:asset_id>/delete/", audio_views.audio_delete, name="audio_delete"),
     path("projects/<uuid:project_id>/rename/", views.project_rename, name="rename"),

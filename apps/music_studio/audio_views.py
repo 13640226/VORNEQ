@@ -62,9 +62,13 @@ def audio_upload(request, project_id):
 @never_cache
 @require_GET
 def audio_download(request, asset_id):
-    row, stream = lib.verified_audio(request.user, asset_id)
+    return _audio_response(request.user, asset_id, attachment=True)
+
+
+def _audio_response(user, asset_id, *, attachment):
+    row, stream = lib.verified_audio(user, asset_id)
     try:
-        response = FileResponse(stream, as_attachment=True, filename=f"vorneq-{row.pk}.wav",
+        response = FileResponse(stream, as_attachment=attachment, filename=f"vorneq-{row.pk}.wav",
                                 content_type="audio/wav")
         response["Content-Length"] = str(row.size)
         response["X-Content-Type-Options"] = "nosniff"
@@ -74,6 +78,16 @@ def audio_download(request, asset_id):
     except BaseException:
         stream.close()
         raise
+
+
+@studio_view
+@audio_gate
+@login_required
+@never_cache
+@require_GET
+def audio_play(request, asset_id):
+    # Full verified response; no range/seek or cached-public URL contract.
+    return _audio_response(request.user, asset_id, attachment=False)
 
 
 @studio_view

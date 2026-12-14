@@ -19,7 +19,7 @@ from django.views.decorators.http import require_GET, require_http_methods, requ
 
 from apps.ai_core.music_composer.errors import ComposerError
 
-from . import services
+from . import services, audio_library
 from .note_preview import note_preview
 from .vorneq_app import workspace_enabled
 from .forms import ComposeForm, ProjectForm
@@ -69,6 +69,9 @@ def _workspace(request, project, *, project_form=None, compose_form=None, status
         "project_form": project_form or ProjectForm(initial={"title": project.title}),
         "compose_form": compose_form or ComposeForm(),
         "max_versions": services.max_versions(),
+        "audio_library_enabled": audio_library.enabled(),
+        "audio_assets": audio_library.list_audio(request.user, project.pk) if audio_library.enabled() else (),
+        "audio_upload_max": min(audio_library.MAX_BYTES, services.max_artifact_bytes()),
     }, status=status)
 
 
