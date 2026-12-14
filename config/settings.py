@@ -122,6 +122,7 @@ MIDDLEWARE = [
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.locale.LocaleMiddleware",
     "django.middleware.common.CommonMiddleware",
+    "apps.music_studio.audio_ingress.AudioIngressMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "allauth.account.middleware.AccountMiddleware",
@@ -567,6 +568,7 @@ VORNEQ_MEMORY_ENABLED = os.environ.get("VORNEQ_MEMORY_ENABLED", "") == "true"
 VORNEQ_MUSIC_STUDIO_ENABLED = env_bool("VORNEQ_MUSIC_STUDIO_ENABLED", False)
 VORNEQ_MUSIC_STUDIO_WORKSPACE_ENABLED = env_bool("VORNEQ_MUSIC_STUDIO_WORKSPACE_ENABLED", False)
 VORNEQ_MUSIC_PLAYBACK_ENABLED = env_bool("VORNEQ_MUSIC_PLAYBACK_ENABLED", False)
+VORNEQ_MUSIC_AUDIO_LIBRARY_ENABLED = env_bool("VORNEQ_MUSIC_AUDIO_LIBRARY_ENABLED", False)
 VORNEQ_MEMORY_RETRIEVAL_ENABLED = os.environ.get("VORNEQ_MEMORY_RETRIEVAL_ENABLED", "") == "true"
 VORNEQ_MEMORY_CONTEXT_ENABLED = os.environ.get("VORNEQ_MEMORY_CONTEXT_ENABLED", "") == "true"
 VORNEQ_MEMORY_AUTO_CAPTURE_ENABLED = False  # reserved; not implemented

@@ -38,6 +38,39 @@
                 <p class="ms-empty">{% trans "No versions yet. Compose the first one." %}</p>
                 {% endif %}
             </section>
+            {% if audio_library_enabled %}
+            <section class="ms-card" aria-labelledby="ms-audio-title" data-audio-library
+                     data-upload-url="{% url 'music_studio:audio_upload' project_id=project.pk %}"
+                     data-max-bytes="{{ audio_upload_max }}"
+                     data-uploading="{% trans 'Uploading audio…' %}"
+                     data-error="{% trans 'Audio request failed. Check the file, connection and storage limit.' %}"
+                     data-size-error="{% trans 'Select a supported WAV within the size limit.' %}"
+                     data-play-error="{% trans 'Audio playback failed.' %}"
+                     data-delete-confirm="{% trans 'Permanently delete this audio file?' %}">
+                <h2 id="ms-audio-title">{% trans "Private audio library" %}</h2>
+                <p class="ms-help">{% trans "Import PCM WAV up to three minutes. Rights are unverified; private storage only." %}</p>
+                <form data-audio-form class="ms-form">
+                    {% csrf_token %}
+                    <label for="ms-audio-file">{% trans "WAV file" %}</label>
+                    <input type="file" id="ms-audio-file" accept=".wav,audio/wav,audio/x-wav" required>
+                    <button class="ms-btn" type="submit" disabled>{% trans "Upload WAV" %}</button>
+                </form>
+                <p role="status" aria-live="polite" data-audio-status></p>
+                <audio controls preload="none" data-audio-player hidden></audio>
+                <p data-audio-playing aria-live="polite"></p>
+                {% for asset in audio_assets %}
+                <div class="ms-card" data-audio-row>
+                    <p><bdi>{{ asset.title }}</bdi> · {{ asset.size|filesizeformat }} · <bdi>{{ asset.sha256|slice:":12" }}</bdi></p>
+                    <div class="ms-exports">
+                        <button class="ms-btn" type="button" disabled data-audio-play="{% url 'music_studio:audio_play' asset_id=asset.pk %}" data-title="{{ asset.title }}">{% trans "Play saved audio" %}</button>
+                        <a class="ms-btn ms-btn--ghost" href="{% url 'music_studio:audio_download' asset_id=asset.pk %}">{% trans "Download WAV" %}</a>
+                        <button class="ms-btn ms-btn--danger" type="button" disabled data-audio-delete="{% url 'music_studio:audio_delete' asset_id=asset.pk %}">{% trans "Delete audio" %}</button>
+                    </div>
+                </div>
+                {% empty %}<p>{% trans "No saved audio files." %}</p>{% endfor %}
+                <noscript><p>{% trans "Uploading and playback require JavaScript." %}</p></noscript>
+            </section>
+            {% endif %}
         </div>
         <div class="ms-stack">
             <form class="ms-card ms-form" method="post" action="{% url 'music_studio:compose' project_id=project.pk %}" aria-labelledby="ms-compose">
@@ -61,7 +94,7 @@
                 <summary>{% trans "Delete project" %}</summary>
                 <form class="ms-form" method="post" action="{% url 'music_studio:delete' project_id=project.pk %}">
                     {% csrf_token %}
-                    <p class="ms-help">{% trans "This permanently deletes the project, all versions and all exported files. Type the project title to confirm." %}</p>
+                    <p class="ms-help">{% trans "This permanently deletes the project, all versions and all exported files. Type the project title to confirm." %} {% if audio_library_enabled %}{% trans "Saved audio is also deleted." %}{% endif %}</p>
                     <div class="ms-field">
                         <label for="ms-confirm">{% trans "Project title" %}</label>
                         <input id="ms-confirm" name="confirm_title" autocomplete="off" required>
@@ -73,3 +106,5 @@
     </div>
 </section>
 {% endblock %}
+
+{% block extra_js %}{% if audio_library_enabled %}<script src="{% static 'music_studio/audio_library.js' %}" defer></script>{% endif %}{% endblock %}
