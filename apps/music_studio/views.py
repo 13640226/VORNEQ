@@ -9,6 +9,7 @@ import logging
 from functools import wraps
 
 from django.contrib import messages
+from django.conf import settings
 from django.contrib.auth.decorators import login_required
 from django.http import Http404, HttpResponse
 from django.shortcuts import redirect, render
@@ -173,6 +174,7 @@ def version_detail(request, version_id):
         "version": row,
         "summary": services.score_summary(core),
         "show_notes": show_notes,
+        "playback_enabled": getattr(settings, "VORNEQ_MUSIC_PLAYBACK_ENABLED", False) is True,
         "note_preview": note_preview(core) if show_notes else (),
         "exports": exports,
     })
@@ -216,3 +218,30 @@ def version_download(request, version_id, kind):
     response["X-VORNEQ-Export-Contract"] = result.contract
     response["X-VORNEQ-Export-SHA256"] = result.sha256
     return response
+
+
+def playback_view(view):
+    @wraps(view)
+    def wrapper(request, *args, **kwargs):
+        if getattr(settings, "VORNEQ_MUSIC_PLAYBACK_ENABLED", False) is not True:
+            raise Http404()
+        return view(request, *args, **kwargs)
+    return wrapper
+
+
+@studio_view
+@playback_view
+@login_required
+@never_cache
+@require_GET
+def version_playback(request, version_id):
+    """Private, read-only MIDI stream for explicit user-initiated browser playback."""
+    try:
+        data = services.playback_midi(request.user, version_id)
+    except services.ExportUnrepresentable:
+        return HttpResponse(status=422, headers={"Cache-Control": "private, no-store"})
+    return HttpResponse(data, content_type="audio/midi", headers={
+        "Content-Length": str(len(data)),
+        "Cache-Control": "private, no-store",
+        "X-Content-Type-Options": "nosniff",
+    })
