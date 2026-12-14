@@ -42,6 +42,10 @@ class PlaybackTests(TestCase):
         with override_settings(VORNEQ_MUSIC_PLAYBACK_ENABLED=False):
             self.assertEqual(self.client.get(self.target).status_code, 404)
             self.assertNotContains(self.client.get(self.page), "data-ms-player")
+            with self.assertRaises(s.StudioDisabled):
+                s.playback_midi(self.alice, self.version.pk)
+            self.client.logout()
+            self.assertEqual(self.client.get(self.target).status_code, 404)
 
     def test_owner_and_anonymous(self):
         self.client.force_login(self.bob)

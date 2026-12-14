@@ -220,14 +220,22 @@ def version_download(request, version_id, kind):
     return response
 
 
+def playback_view(view):
+    @wraps(view)
+    def wrapper(request, *args, **kwargs):
+        if getattr(settings, "VORNEQ_MUSIC_PLAYBACK_ENABLED", False) is not True:
+            raise Http404()
+        return view(request, *args, **kwargs)
+    return wrapper
+
+
 @studio_view
+@playback_view
 @login_required
 @never_cache
 @require_GET
 def version_playback(request, version_id):
     """Private, read-only MIDI stream for explicit user-initiated browser playback."""
-    if getattr(settings, "VORNEQ_MUSIC_PLAYBACK_ENABLED", False) is not True:
-        raise Http404()
     try:
         data = services.playback_midi(request.user, version_id)
     except services.ExportUnrepresentable:

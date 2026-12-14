@@ -569,6 +569,10 @@ PLAYBACK_MAX_SECONDS = 300
 
 def playback_midi(user, version_id):
     """Reuse the existing admitted, integrity-checked export path without writes."""
+    _require_enabled()
+    _owner(user)
+    if getattr(settings, "VORNEQ_MUSIC_PLAYBACK_ENABLED", False) is not True:
+        raise StudioDisabled()
     with job_slot(user):
         version, core = _export_row(user, version_id, MusicArtifact.MIDI)
         if sum(len(t.events) for t in core.score.tracks) > PLAYBACK_MAX_NOTES:
