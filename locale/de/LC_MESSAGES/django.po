@@ -3440,3 +3440,30 @@ msgstr "Ungeprüfte oder fehlgeschlagene Ergebnisse sind keine freigegebenen For
 #: templates/financial_research/lab_dashboard.html
 msgid "Evidence is displayed for this request only; it is not durably stored."
 msgstr "Nachweise werden nur für diese Anfrage angezeigt; keine dauerhafte Speicherung."
+
+msgid "Note preview"
+msgstr "Notenvorschau"
+
+msgid "First 64 notes in track order (read-only)."
+msgstr "Erste 64 Noten in Spurreihenfolge (schreibgeschützt)."
+
+msgid "Hide note preview"
+msgstr "Notenvorschau ausblenden"
+
+msgid "Show note preview"
+msgstr "Notenvorschau anzeigen"
+
+msgid "Start (quarters)"
+msgstr "Start (Viertelnoten)"
+
+msgid "Duration (quarters)"
+msgstr "Dauer (Viertelnoten)"
+
+msgid "Pitch (semitones above MIDI 0)"
+msgstr "Tonhöhe (Halbtöne über MIDI 0)"
+
+msgid "Note velocity (1–127)"
+msgstr "Anschlagstärke (1–127)"
+
+msgid "No notes in this version."
+msgstr "Keine Noten in dieser Version."
