@@ -1,5 +1,4 @@
 """LAB-only structured unittest identities; no test selection or result overrides."""
-import faulthandler
 import json
 import unittest
 
@@ -79,14 +78,12 @@ class EvidenceRunner(DiscoverRunner):
         self._evidence_identities = dict(zip(map(id, cases), selected))
         for ordinal, identity in enumerate(selected):
             emit("selected", id=identity, ordinal=ordinal)
-        # LAB-only periodic Python stack diagnostics; never terminate or
-        # reinterpret the suite here. The outer supervisor owns the deadline.
-        # faulthandler captures stacks, not locals or database query text.
-        faulthandler.dump_traceback_later(90, repeat=True)
-        try:
-            result = super().run_suite(suite, **kwargs)
-        finally:
-            faulthandler.cancel_dump_traceback_later()
+        # R5: asynchronous in-process stack dumps coincided with SIGSEGV
+        # in several unrelated SQLite and PostgreSQL CI tests. Preserve the
+        # exact callbacks; the independent supervisor retains its deadline,
+        # heartbeat and read-only PostgreSQL wait/lock sampling. No automatic
+        # stack dump until that diagnostic path is independently qualified.
+        result = super().run_suite(suite, **kwargs)
         emit("summary", selected=len(selected), unique_selected=len(set(selected)),
              tests_run=result.testsRun, skips=len(result.skipped),
              failures=len(result.failures), errors=len(result.errors),
