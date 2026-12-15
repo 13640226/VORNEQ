@@ -1,7 +1,7 @@
-name: Music Seek R11 FIX04-R1 Exact Manifest & Native Playback LAB
+name: Music Seek R11 FIX04-R2 Signed Chrome Pin & Native Playback LAB
 on:
   push:
-    branches: ["lab/music-seek-r11-fix04-r1-20261215"]
+    branches: ["lab/music-seek-r11-fix04-r2-pin-20261215"]
     paths: [".github/workflows/music-seek-r11-fix02.yml"]
 permissions: {}
 jobs:
@@ -125,8 +125,8 @@ jobs:
           qemu-img create -f qcow2 -F qcow2 -b "$d/$image" guest.qcow2 24G
           # Verify signed Google repository metadata against the published primary key.
           chrome_key=EB4C1BFD4F042F6DDDCCEC917721F63BD38B4796
-          chrome_version=159.0.8154.58-1
-          chrome_hash=5ab9d93f3a84a2b1d9b5f40ef0561a5f67a242c073988054654f97ba2fa98e9a
+          chrome_version=159.0.8154.107-1
+          chrome_hash=eba0cc859cf5a41516fc74caffcfda5630da3a44cb89742500fd172424685fb2
           chrome_base=https://dl.google.com/linux/chrome/deb
           fetch https://dl.google.com/linux/linux_signing_key.pub google.asc
           gpg --batch --import google.asc
@@ -155,9 +155,10 @@ jobs:
                   entries.append(fields)
           assert len(entries)==1
           e=entries[0]
-          assert e["Version"]=="159.0.8154.58-1"
-          assert e["SHA256"]=="5ab9d93f3a84a2b1d9b5f40ef0561a5f67a242c073988054654f97ba2fa98e9a"
-          assert e["Filename"]=="pool/main/g/google-chrome-stable/google-chrome-stable_159.0.8154.58-1_amd64.deb"
+          print("R11_SIGNED_CHROME_OBSERVED", e["Version"], e["SHA256"], e["Filename"], flush=True)
+          assert e["Version"]=="159.0.8154.107-1"
+          assert e["SHA256"]=="eba0cc859cf5a41516fc74caffcfda5630da3a44cb89742500fd172424685fb2"
+          assert e["Filename"]=="pool/main/g/google-chrome-stable/google-chrome-stable_159.0.8154.107-1_amd64.deb"
           print("R10_GOOGLE_SIGNED_PACKAGE_METADATA_PASS")
           PY
           mkdir -p payload/debs payload/lists
@@ -473,7 +474,7 @@ jobs:
                 echo R10_STAGE_MANIFEST_VERIFICATION
                 printf '%s  %s\n' BUNDLE_HASH_PLACEHOLDER SHA256SUMS | sha256sum --check --strict
                 sha256sum --check --strict SHA256SUMS >/dev/null
-                printf '%s  %s\n' 5ab9d93f3a84a2b1d9b5f40ef0561a5f67a242c073988054654f97ba2fa98e9a chrome.deb | sha256sum --check --strict
+                printf '%s  %s\n' eba0cc859cf5a41516fc74caffcfda5630da3a44cb89742500fd172424685fb2 chrome.deb | sha256sum --check --strict
                 echo R10_OFFLINE_MANIFEST_PASS
                 stage=snapshot_identity
                 test "$(cat snapshot-id)" = 20261215T173000Z
@@ -501,7 +502,7 @@ jobs:
                 test -f "$chrome_deb"
                 test "$(dpkg-deb -f "$chrome_deb" Package)" = google-chrome-stable
                 test "$(dpkg-deb -f "$chrome_deb" Architecture)" = amd64
-                test "$(dpkg-deb -f "$chrome_deb" Version)" = 159.0.8154.58-1
+                test "$(dpkg-deb -f "$chrome_deb" Version)" = 159.0.8154.107-1
                 depends="$(dpkg-deb -f "$chrome_deb" Depends)"
                 predepends="$(dpkg-deb -f "$chrome_deb" Pre-Depends)"
                 test -n "$depends"
@@ -517,7 +518,7 @@ jobs:
                 stage=verified_local_deb_install
                 # dpkg does not fetch packages. Independently recheck the signed,
                 # pinned Chrome package immediately before installing it.
-                printf '%s  %s\n' 5ab9d93f3a84a2b1d9b5f40ef0561a5f67a242c073988054654f97ba2fa98e9a "$chrome_deb" | sha256sum --check --strict
+                printf '%s  %s\n' eba0cc859cf5a41516fc74caffcfda5630da3a44cb89742500fd172424685fb2 "$chrome_deb" | sha256sum --check --strict
                 dpkg --install "$chrome_deb"
                 stage=offline_package_integrity
                 apt-get "${apt_opts[@]}" --no-download check
@@ -525,7 +526,7 @@ jobs:
                 test -z "$audit" || { printf '%s\n' "$audit"; exit 1; }
                 test "$(dpkg-query -W -f='${Status}' google-chrome-stable)" = 'install ok installed'
                 echo R10_FIX03_PACKAGE_INTEGRITY_PASS
-                test "$(dpkg-query -W -f='${Version}' google-chrome-stable)" = 159.0.8154.58-1
+                test "$(dpkg-query -W -f='${Version}' google-chrome-stable)" = 159.0.8154.107-1
                 stage=r11_native_venv_packages
                 apt-get "${apt_opts[@]}" --no-download --no-install-recommends --no-remove -y install python3.12-venv python3-pip-whl
                 apt-get "${apt_opts[@]}" --no-download check
