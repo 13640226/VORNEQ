@@ -1,8 +1,8 @@
-name: Music Seek R12 FIX02 Browser LAB
+name: Music Seek R12 FIX03 Browser LAB
 
 on:
   push:
-    branches: ["test/music-seek-01b-a-r3-r12-fix02"]
+    branches: ["test/music-seek-01b-a-r3-r12-fix03"]
 
 permissions:
   contents: read
@@ -10,8 +10,8 @@ permissions:
 jobs:
   browser:
     name: Browser (${{ matrix.engine }}, host ${{ matrix.mode }})
-    if: github.event_name == 'push' && github.ref == 'refs/heads/test/music-seek-01b-a-r3-r12-fix02'
-    runs-on: ubuntu-latest
+    if: github.event_name == 'push' && github.ref == 'refs/heads/test/music-seek-01b-a-r3-r12-fix03'
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     strategy:
       fail-fast: false
@@ -45,6 +45,34 @@ jobs:
             --disable-pip-version-check --no-cache-dir --only-binary=:all: --require-hashes \
             -r /lock -r /file-lock -r /browser-lock -d /w
           docker image inspect "$BROWSER_IMAGE" --format '{{.Id}} {{.RepoDigests}}'
+      - name: Record unchanged host and container sandbox policy
+        run: |
+          set -eu
+          cat /etc/os-release
+          uname -r
+          docker version --format '{{.Server.Version}}'
+          docker info --format '{{json .SecurityOptions}}'
+          for path in /proc/sys/kernel/unprivileged_userns_clone /proc/sys/kernel/apparmor_restrict_unprivileged_userns /proc/sys/user/max_user_namespaces; do
+            if [ -r "$path" ]; then printf '%s=' "$path"; cat "$path"; fi
+          done
+          docker run --rm --init --platform linux/amd64 --network none \
+            --user 1001:1001 --cap-drop ALL --security-opt no-new-privileges \
+            --shm-size=256m --memory=3g --pids-limit=512 \
+            "$BROWSER_IMAGE" sh -ec '
+              test "$(id -u)" != 0
+              grep -E "^(Uid|Gid|CapEff|CapBnd|NoNewPrivs|Seccomp|Seccomp_filters):" /proc/self/status
+              if [ -r /proc/self/attr/current ]; then cat /proc/self/attr/current; fi
+              if command -v unshare >/dev/null 2>&1; then
+                if unshare --user --map-root-user true; then
+                  echo SEEK_FIX03_USERNS_PROBE=ALLOWED
+                else
+                  echo SEEK_FIX03_USERNS_PROBE=DENIED
+                fi
+              else
+                echo SEEK_FIX03_USERNS_PROBE=UNAVAILABLE
+              fi
+              echo SEEK_FIX03_DIAGNOSTIC_ONLY
+            '
       - name: Install hash-pinned dependencies offline in pinned Python image
         run: |
           set -eu
