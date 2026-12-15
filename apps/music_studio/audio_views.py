@@ -18,6 +18,7 @@ from .views import studio_view
 from .wav_intake import InvalidWav, READ_BLOCK
 from .audio_ingress import upload_envelope
 from .stream_budget import reserve_snapshot, BudgetedSnapshot
+from .range_admission import range_queue
 
 logger = logging.getLogger("vorneq.music_audio")
 
@@ -255,6 +256,25 @@ def _play_with_admission(request, asset_id):
                     or os.environ.get("RENDER") or os.environ.get("RENDER_SERVICE_ID")):
         raise ImproperlyConfigured("range retry prototype is LAB-only")
     retry = enabled and request.headers.get("Range") is not None and not connection.in_atomic_block
+    if not retry:
+        return _retry_admission(request, asset_id, False)
+    # Reject foreign owners and malformed ranges before entering the queue.
+    # The actual response rechecks owner, range and integrity after admission.
+    try:
+        start, _, _ = _range_request(request.user, asset_id, request, False)
+    except _InvalidRange:
+        return _not_satisfiable(lib.owned_audio(request.user, asset_id).size)
+    if start is None:
+        return _retry_admission(request, asset_id, True)
+    try:
+        with range_queue.enter(request.user.pk):
+            return _retry_admission(request, asset_id, True)
+    except s.Busy:
+        logger.info("music_audio_admission_busy stage=range_queue")
+        return _busy()
+
+
+def _retry_admission(request, asset_id, retry):
     # R11-FIX03 LAB bridge: give a paced concurrent reader time to release
     # its snapshot. The existing 31-attempt cap and all resource limits stay.
     # This is not a fairness or production admission qualification.

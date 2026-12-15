@@ -137,11 +137,11 @@ class NativeBrowserLab(LiveServerTestCase):
                             rows = proof.locator("tr").evaluate_all(
                                 "(rs) => rs.map(r => Array.from(r.querySelectorAll('td'), c => c.textContent.trim()))")
                             observed = {}
-                            for row in rows:
-                                if len(row) != 2:
+                            for sandbox_row in rows:
+                                if len(sandbox_row) != 2:
                                     continue
-                                self.assertNotIn(row[0], observed, "duplicate sandbox status row")
-                                observed[row[0]] = row[1]
+                                self.assertNotIn(sandbox_row[0], observed, "duplicate sandbox status row")
+                                observed[sandbox_row[0]] = sandbox_row[1]
                             modern = "Layer 1 Sandbox" in observed
                             legacy = "Namespace Sandbox" in observed
                             self.assertNotEqual(modern, legacy, "missing or ambiguous namespace schema")

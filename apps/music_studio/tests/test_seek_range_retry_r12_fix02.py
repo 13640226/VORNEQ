@@ -1,5 +1,6 @@
 """R12-FIX02: test transient admission retry without weakening hard caps."""
 from unittest.mock import patch
+from concurrent.futures import ThreadPoolExecutor
 
 from django.conf import settings
 from django.core.exceptions import ImproperlyConfigured
@@ -13,6 +14,7 @@ from django.test import TransactionTestCase
 from apps.music_studio import audio_views as av, audio_library as lib, services as s, stream_budget as sb
 from apps.music_studio.tests.test_audio_library_03b import FLAGS, wav
 import io
+from apps.music_studio.range_admission import RangeAdmissionQueue
 
 
 class RangeRetryTests(SimpleTestCase):
@@ -111,3 +113,72 @@ class NativeRangeRetryTests(TransactionTestCase):
         self.assertEqual(read.call_count, 1)
         pause.assert_not_called()
         self.assertEqual(self.budget.usage(), (0, 0))
+
+    def test_range_queue_saturation_does_not_rebuild(self):
+        gate = RangeAdmissionQueue(total=1, per_owner=1, wait=0)
+        with gate.enter(self.owner.pk), patch.object(av, "range_queue", gate), \
+                patch.object(lib, "verified_audio", side_effect=AssertionError("unexpected rebuild")) as read:
+            response = self.client.get(self.url, secure=True, HTTP_RANGE="bytes=0-3")
+            self.assertEqual(response.status_code, 429)
+            self.assertEqual(response.content, b"")
+            self.assertEqual(response["Retry-After"], "2")
+            read.assert_not_called()
+        self.assertEqual(self.budget.usage(), (0, 0))
+
+    def test_foreign_owner_rejected_before_range_queue(self):
+        self.client.force_login(get_user_model().objects.create_user("range-queue-other"))
+        with patch.object(av.range_queue, "enter", side_effect=AssertionError("unexpected admission")) as admit:
+            response = self.client.get(self.url, secure=True, HTTP_RANGE="bytes=0-3")
+        self.assertEqual(response.status_code, 404)
+        admit.assert_not_called()
+        self.assertEqual(self.budget.usage(), (0, 0))
+
+
+class RangeQueueTests(SimpleTestCase):
+    def test_fifo_per_owner_and_independent_owner(self):
+        gate = RangeAdmissionQueue(wait=10)
+        entered = []
+        def read(index):
+            with gate.enter(1):
+                entered.append(index)
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            with gate.enter(1):
+                first = pool.submit(read, 1)
+                with gate._condition:
+                    self.assertTrue(gate._condition.wait_for(
+                        lambda: len(gate._pending[1]) == 2, timeout=5))
+                second = pool.submit(read, 2)
+                with gate._condition:
+                    self.assertTrue(gate._condition.wait_for(
+                        lambda: len(gate._pending[1]) == 3, timeout=5))
+                with gate.enter(2):
+                    self.assertEqual(entered, [])
+            first.result(timeout=5)
+            second.result(timeout=5)
+        self.assertEqual(entered, [1, 2])
+        self.assertEqual(gate._total, 0)
+        self.assertEqual(gate._pending, {})
+
+    def test_global_and_per_owner_caps(self):
+        gate = RangeAdmissionQueue(total=2, per_owner=1, wait=0)
+        with gate.enter(1):
+            with self.assertRaises(s.Busy), gate.enter(1):
+                self.fail("per-owner limit bypassed")
+            with gate.enter(2):
+                with self.assertRaises(s.Busy), gate.enter(3):
+                    self.fail("global limit bypassed")
+        self.assertEqual(gate._total, 0)
+        self.assertEqual(gate._pending, {})
+
+    def test_timeout_and_exception_release(self):
+        gate = RangeAdmissionQueue(total=2, per_owner=2, wait=0)
+        with gate.enter(1):
+            with self.assertRaises(s.Busy), gate.enter(1):
+                self.fail("queued request did not time out")
+            self.assertEqual(gate._total, 1)
+        with self.assertRaises(RuntimeError), gate.enter(1):
+            raise RuntimeError("synthetic response failure")
+        with gate.enter(1):
+            pass
+        self.assertEqual(gate._total, 0)
+        self.assertEqual(gate._pending, {})
