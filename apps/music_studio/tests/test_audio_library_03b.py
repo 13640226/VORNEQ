@@ -399,6 +399,35 @@ class AudioLibraryTests(TransactionTestCase):
                 with self.assertRaises(ImproperlyConfigured):
                     views.max_range_bytes()
 
+    def test_seek_01b_a_read_and_job_key_pools_are_disjoint(self):
+        from apps.music_studio import jobs
+        for pk in (1, 2, 10**12):
+            job_keys = set(sum(jobs.candidate_keys(pk), []))
+            read_keys = set(sum(jobs.read_candidate_keys(pk), []))
+            self.assertEqual(len(read_keys), jobs.read_per_user_slots() + jobs.read_global_slots())
+            self.assertFalse(job_keys & read_keys)
+
+    @override_settings(ROOT_URLCONF=__name__)
+    def test_seek_01b_a_busy_read_is_empty_429(self):
+        row = self.save()
+        client = Client()
+        client.force_login(self.owner)
+        with patch.object(s, "read_slot", side_effect=s.Busy("read pool full")) as admitted:
+            for path in ("play", "download"):
+                with self.subTest(path=path):
+                    response = client.get(f"/lab-audio/{row.pk}/{path}/", secure=True,
+                                          HTTP_RANGE="bytes=0-3")
+                    self.assertEqual(response.status_code, 429)
+                    self.assertEqual(response["Retry-After"], "2")
+                    self.assertEqual(response.content, b"")
+                    self.assertIn("no-store", response["Cache-Control"])
+            self.assertEqual(admitted.call_count, 2)
+
+    # PostgreSQL advisory locks are re-entrant within one session, so slot exhaustion
+    # from the same connection is only observable on the SQLite slot table; the
+    # PostgreSQL equivalent holds the slots from other sessions
+    # (AudioReadSlotConcurrencyTests).
+    @skipUnless(connection.vendor == "sqlite", "process-local slot table (SQLite)")
     @override_settings(ROOT_URLCONF=__name__)
     def test_seek_01b_a_reads_do_not_consume_job_slots(self):
         raw = wav()
@@ -459,3 +488,78 @@ class AudioQuotaConcurrencyTests(TransactionTestCase):
         self.assertCountEqual(result, ["stored", "quota"])
         self.assertEqual(MusicAudioAsset.objects.count(), 1)
         self.assertEqual(s.stored_bytes(owner), 52)
+
+
+@skipUnless(connection.vendor == "postgresql", "native PostgreSQL advisory locks only")
+@override_settings(**FLAGS, ROOT_URLCONF=__name__,
+                   VORNEQ_MUSIC_STUDIO_MAX_CONCURRENT_JOBS=2, VORNEQ_MUSIC_STUDIO_MAX_GLOBAL_JOBS=4,
+                   VORNEQ_MUSIC_AUDIO_MAX_CONCURRENT_READS=2, VORNEQ_MUSIC_AUDIO_MAX_GLOBAL_READS=4)
+class AudioReadSlotConcurrencyTests(TransactionTestCase):
+    """SEEK-01B-A on PostgreSQL: slots are held by other database sessions (threads)."""
+
+    def setUp(self):
+        self.owner = get_user_model().objects.create_user("read-slot-owner")
+        project = s.create_project(self.owner, "Read slots")
+        raw = wav()
+        self.raw = raw
+        self.row = lib.import_wav(self.owner, project.pk, io.BytesIO(raw), len(raw))
+        self.client.force_login(self.owner)
+
+    def hold(self, slot, count):
+        """Hold `count` slots in separate sessions until the returned release() is called."""
+        from threading import Event
+        ready, release = Barrier(count + 1), Event()
+
+        def worker(_):
+            try:
+                user = get_user_model().objects.get(pk=self.owner.pk)
+                with slot(user):
+                    ready.wait(timeout=10)
+                    release.wait(timeout=30)
+            finally:
+                connections.close_all()
+
+        pool = ThreadPoolExecutor(max_workers=count)
+        futures = [pool.submit(worker, i) for i in range(count)]
+        ready.wait(timeout=10)
+
+        def done():
+            release.set()
+            for future in futures:
+                future.result(timeout=30)
+            pool.shutdown()
+        return done
+
+    def test_full_job_pool_does_not_block_playback(self):
+        release = self.hold(s.job_slot, 2)
+        try:
+            response = self.client.get(f"/lab-audio/{self.row.pk}/play/", secure=True,
+                                       HTTP_RANGE="bytes=0-3")
+            try:
+                self.assertEqual(response.status_code, 206)
+                self.assertEqual(b"".join(response.streaming_content), self.raw[:4])
+            finally:
+                response.close()
+        finally:
+            release()
+
+    def test_full_read_pool_returns_429_and_keeps_jobs_admitted(self):
+        release = self.hold(s.read_slot, 2)
+        try:
+            with s.job_slot(self.owner):                     # compose pool still free
+                pass
+            for path in ("play", "download"):
+                with self.subTest(path=path):
+                    response = self.client.get(f"/lab-audio/{self.row.pk}/{path}/", secure=True,
+                                               HTTP_RANGE="bytes=0-3")
+                    self.assertEqual(response.status_code, 429)
+                    self.assertEqual(response["Retry-After"], "2")
+                    self.assertEqual(response.content, b"")
+        finally:
+            release()
+        response = self.client.get(f"/lab-audio/{self.row.pk}/play/", secure=True,
+                                   HTTP_RANGE="bytes=0-3")           # released: admitted again
+        try:
+            self.assertEqual(response.status_code, 206)
+        finally:
+            response.close()
