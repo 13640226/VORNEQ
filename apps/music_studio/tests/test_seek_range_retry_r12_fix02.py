@@ -1,8 +1,10 @@
 """R12-FIX02: test transient admission retry without weakening hard caps."""
 from unittest.mock import patch
 
+from django.conf import settings
 from django.core.exceptions import ImproperlyConfigured
-from django.http import HttpResponse
+from django.urls import reverse
+from django.utils import translation
 from django.test import RequestFactory, SimpleTestCase, override_settings
 from django.db import transaction
 from django.contrib.auth import get_user_model
@@ -88,9 +90,22 @@ class NativeRangeRetryTests(TransactionTestCase):
             self.assertEqual(read.call_count, 2)
         self.assertEqual(self.budget.usage(), (0, 0))
 
+    @override_settings(ROOT_URLCONF="apps.music_studio.tests.urls",
+                       STORAGES={**settings.STORAGES, "staticfiles": {
+                           "BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"}})
     def test_integrity_failure_not_retried(self):
-        with patch.object(lib, "verified_audio", side_effect=s.IntegrityFailure("synthetic")) as read:
-            response = self.client.get(self.url, secure=True, HTTP_RANGE="bytes=0-3")
+        # The integrity template extends the real application shell and reverses
+        # home and studio URLs. Use the existing complete application URLconf.
+        with translation.override("en"):
+            url = reverse("music_studio:audio_play", kwargs={"asset_id": self.row.pk})
+            with patch.object(lib, "verified_audio", side_effect=s.IntegrityFailure("synthetic")) as read, \
+                    patch.object(av.time, "sleep") as pause:
+                response = self.client.get(url, secure=True, HTTP_RANGE="bytes=0-3")
         self.assertEqual(response.status_code, 500)
+        self.assertFalse(response.streaming)
+        self.assertNotIn("Content-Range", response)
+        self.assertNotIn("X-VORNEQ-Export-SHA256", response)
+        self.assertTemplateUsed(response, "music_studio/integrity_error.html")
         self.assertEqual(read.call_count, 1)
+        pause.assert_not_called()
         self.assertEqual(self.budget.usage(), (0, 0))
