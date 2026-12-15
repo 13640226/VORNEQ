@@ -1,7 +1,7 @@
-name: Music Seek R11 FIX03 Native Contention Bridge LAB
+name: Music Seek R11 FIX04 Native FIFO Admission LAB
 on:
   push:
-    branches: ["lab/music-seek-r11-fix03-20261215"]
+    branches: ["lab/music-seek-r11-fix04-20261215"]
     paths: [".github/workflows/music-seek-r11-fix02.yml"]
 permissions: {}
 jobs:
@@ -56,7 +56,7 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          ref: 31fdf1c3dbfa08d85413769b3e1f501384a3e32d
+          ref: 404bdeec2f2a0c5d65a06d1cf8d2e9ac7a1666ec
           persist-credentials: false
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -185,13 +185,13 @@ jobs:
           cp google.InRelease google.Release Packages.gz google.gpg payload/
           # R11: acquire data only on the host. No project execution on the host.
           test "$SEEK_MODE" = on || test "$SEEK_MODE" = off
-          test "$(git -C "$GITHUB_WORKSPACE" rev-parse HEAD)" = 31fdf1c3dbfa08d85413769b3e1f501384a3e32d
-          test "$(git -C "$GITHUB_WORKSPACE" rev-parse HEAD^{tree})" = 6d6058e286401b1e0711ded50493ebdb9561f7b4
+          test "$(git -C "$GITHUB_WORKSPACE" rev-parse HEAD)" = 404bdeec2f2a0c5d65a06d1cf8d2e9ac7a1666ec
+          test "$(git -C "$GITHUB_WORKSPACE" rev-parse HEAD^{tree})" = 125a5c3e78facafceded150226ca5f8cce6ddafe
           git -C "$GITHUB_WORKSPACE" ls-tree -r -z HEAD > payload/source-tree.z
           git -C "$GITHUB_WORKSPACE" archive --format=tar HEAD > payload/source.tar
           printf '%s\n' "$SEEK_MODE" > payload/host-mode
-          printf '%s\n' 31fdf1c3dbfa08d85413769b3e1f501384a3e32d > payload/candidate
-          printf '%s\n' 6d6058e286401b1e0711ded50493ebdb9561f7b4 > payload/candidate-tree
+          printf '%s\n' 404bdeec2f2a0c5d65a06d1cf8d2e9ac7a1666ec > payload/candidate
+          printf '%s\n' 125a5c3e78facafceded150226ca5f8cce6ddafe > payload/candidate-tree
           mkdir -m 700 browser-extract
           dpkg-deb -x payload/chrome.deb browser-extract
           test -f browser-extract/opt/google/chrome/chrome
@@ -346,7 +346,7 @@ jobs:
                 import base64,hashlib,json,pathlib,sys
                 rows=pathlib.Path("/home/seekrunner/r11-test-results.json")
                 log=pathlib.Path("/var/tmp/r11-tests.log")
-                d={"schema":"vorneq.qualification.evidence/1","candidate":"31fdf1c3dbfa08d85413769b3e1f501384a3e32d","tree":"6d6058e286401b1e0711ded50493ebdb9561f7b4","original_rc":int(sys.argv[1]),"cleanup_rc":int(sys.argv[2]),"mode":sys.argv[3],"pg_system_identifier":sys.argv[4],"tests":json.loads(rows.read_text()) if rows.is_file() else [],"log_sha256":hashlib.sha256(log.read_bytes()).hexdigest() if log.is_file() else None}
+                d={"schema":"vorneq.qualification.evidence/1","candidate":"404bdeec2f2a0c5d65a06d1cf8d2e9ac7a1666ec","tree":"125a5c3e78facafceded150226ca5f8cce6ddafe","original_rc":int(sys.argv[1]),"cleanup_rc":int(sys.argv[2]),"mode":sys.argv[3],"pg_system_identifier":sys.argv[4],"tests":json.loads(rows.read_text()) if rows.is_file() else [],"log_sha256":hashlib.sha256(log.read_bytes()).hexdigest() if log.is_file() else None}
                 payload=json.dumps(d,separators=(",",":"),sort_keys=True).encode()
                 print("R11F2_EVIDENCE_NONCE_PLACEHOLDER="+base64.b64encode(payload).decode())
                 PY
@@ -559,8 +559,8 @@ jobs:
                 stage=r11_candidate_verification
                 echo R11_STAGE_CANDIDATE_VERIFICATION
                 cd /var/tmp/r10bundle
-                test "$(cat candidate)" = 31fdf1c3dbfa08d85413769b3e1f501384a3e32d
-                test "$(cat candidate-tree)" = 6d6058e286401b1e0711ded50493ebdb9561f7b4
+                test "$(cat candidate)" = 404bdeec2f2a0c5d65a06d1cf8d2e9ac7a1666ec
+                test "$(cat candidate-tree)" = 125a5c3e78facafceded150226ca5f8cce6ddafe
                 mode="$(cat host-mode)"
                 test "$mode" = on || test "$mode" = off
                 binary_hash="$(cat chrome-binary.sha256)"
@@ -599,7 +599,7 @@ jobs:
                         out.append((sortkey,mode+b" "+bname+b"\0"+bytes.fromhex(oid.decode())))
                     body=b"".join(v for _,v in sorted(out))
                     return hashlib.sha1(b"tree "+str(len(body)).encode()+b"\0"+body).hexdigest().encode()
-                assert tree_hash(entries)==b"6d6058e286401b1e0711ded50493ebdb9561f7b4"
+                assert tree_hash(entries)==b"125a5c3e78facafceded150226ca5f8cce6ddafe"
                 seen=set()
                 with tarfile.open("source.tar") as t:
                     for m in t:
@@ -752,13 +752,13 @@ jobs:
                 import pathlib,re,sys,hashlib
                 data=pathlib.Path("/var/tmp/r11-tests.log").read_bytes()
                 text=data.decode("utf-8",errors="strict")
-                assert re.findall(r"^Ran (\d+) tests? in ",text,re.M)==["33"]
+                assert re.findall(r"^Ran (\d+) tests? in ",text,re.M)==["38"]
                 assert re.search(r"^OK\s*$",text,re.M)
                 assert not re.search(r"^OK \(",text,re.M)
                 for marker in ("SEEK_R7_PREFLIGHT_PASS","SEEK_FIX06_CHROMIUM_SANDBOX_PASS","SEEK_FIX05_R1_PACED_PLAYBACK_PASS",f"SEEK_R11_BROWSER_MODE={sys.argv[1]} RESPONSE_CLEANUP_PASS","SEEK_FIX05_R1_REAL_TCP_ABORT_CLEANUP_PASS"):
                     assert marker in text,marker
                 print("R11_PRODUCT_LOG_SHA256="+hashlib.sha256(data).hexdigest())
-                print("R11_PRODUCT_EXECUTIONS=33")
+                print("R11_PRODUCT_EXECUTIONS=38")
                 print("R11_PRODUCT_TEST_EVIDENCE_PASS")
                 PY
                 stage=r11_product_completed
