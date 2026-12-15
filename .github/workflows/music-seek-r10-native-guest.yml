@@ -217,9 +217,37 @@ jobs:
                 install -d -o _apt -g root -m 0700 lists/partial debs/partial
                 stage=offline_apt_install
                 echo R10_STAGE_OFFLINE_APT_INSTALL
-                # Install authenticated cached dependencies and official Chrome only inside guest.
-                # No guest NIC exists; apt is explicitly forbidden to download.
-                DEBIAN_FRONTEND=noninteractive apt-get -o Dir::Etc::sourcelist=/var/tmp/r10bundle/ubuntu.list -o Dir::Etc::sourceparts=- -o Dir::State::lists=/var/tmp/r10bundle/lists -o Dir::Cache::archives=/var/tmp/r10bundle/debs -o Acquire::AllowInsecureRepositories=false -o APT::Get::AllowUnauthenticated=false --no-download --no-install-recommends -y install /var/tmp/r10bundle/chrome.deb
+                # FIX03: separate APT dependency solving from local DEB installation.
+                # APT 2.7's local-DEB + --no-download path failed before dpkg.
+                # Keep signed archive checks, verified cache and no guest NIC.
+                chrome_deb=/var/tmp/r10bundle/chrome.deb
+                test -f "$chrome_deb"
+                test "$(dpkg-deb -f "$chrome_deb" Package)" = google-chrome-stable
+                test "$(dpkg-deb -f "$chrome_deb" Architecture)" = amd64
+                test "$(dpkg-deb -f "$chrome_deb" Version)" = 159.0.8154.58-1
+                depends="$(dpkg-deb -f "$chrome_deb" Depends)"
+                predepends="$(dpkg-deb -f "$chrome_deb" Pre-Depends)"
+                test -n "$depends"
+                requirements=("$depends")
+                if test -n "$predepends"; then requirements+=("$predepends"); fi
+                apt_opts=(-o Dir::Etc::sourcelist=/var/tmp/r10bundle/ubuntu.list -o Dir::Etc::sourceparts=- -o Dir::State::lists=/var/tmp/r10bundle/lists -o Dir::Cache::archives=/var/tmp/r10bundle/debs -o Acquire::AllowInsecureRepositories=false -o Acquire::AllowDowngradeToInsecureRepositories=false -o APT::Get::AllowUnauthenticated=false)
+                export DEBIAN_FRONTEND=noninteractive
+                stage=offline_dependency_resolution
+                echo R10_FIX03_DEPENDENCY_RESOLUTION_BEGIN
+                apt-get "${apt_opts[@]}" --no-download --no-install-recommends --no-remove -s satisfy "${requirements[@]}"
+                apt-get "${apt_opts[@]}" --no-download --no-install-recommends --no-remove -y satisfy "${requirements[@]}"
+                echo R10_FIX03_DEPENDENCIES_PASS
+                stage=verified_local_deb_install
+                # dpkg does not fetch packages. Independently recheck the signed,
+                # pinned Chrome package immediately before installing it.
+                printf '%s  %s\n' 5ab9d93f3a84a2b1d9b5f40ef0561a5f67a242c073988054654f97ba2fa98e9a "$chrome_deb" | sha256sum --check --strict
+                dpkg --install "$chrome_deb"
+                stage=offline_package_integrity
+                apt-get "${apt_opts[@]}" --no-download check
+                audit="$(dpkg --audit)"
+                test -z "$audit" || { printf '%s\n' "$audit"; exit 1; }
+                test "$(dpkg-query -W -f='${Status}' google-chrome-stable)" = 'install ok installed'
+                echo R10_FIX03_PACKAGE_INTEGRITY_PASS
                 test "$(dpkg-query -W -f='${Version}' google-chrome-stable)" = 159.0.8154.58-1
                 echo R10_OFFLINE_CHROME_INSTALL_PASS
                 sha256sum /opt/google/chrome/chrome
