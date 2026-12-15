@@ -1,0 +1,97 @@
+name: Music Seek R11 Browser LAB
+
+on:
+  push:
+    branches: ["test/music-seek-01b-a-r3-r11"]
+
+permissions:
+  contents: read
+
+jobs:
+  browser:
+    name: Browser (${{ matrix.engine }}, host ${{ matrix.mode }})
+    if: github.event_name == 'push' && github.ref == 'refs/heads/test/music-seek-01b-a-r3-r11'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, firefox]
+        mode: ["off", "on"]
+    env:
+      PY_IMAGE: python:3.12-bookworm@sha256:a5bab0ff300f91231c2e68bf73a8a8d60762ac39ce1c50eaf6803e4c38a9062b
+      PG_IMAGE: postgres:18.7-bookworm@sha256:e742a2668255221388004f3a42b6150a2103f5054ab3a4a93ae9e4f01e551c35
+      BROWSER_IMAGE: mcr.microsoft.com/playwright/python:v1.57.0@sha256:3de745b23fc4b33fccbcb3f592ee52dd5c80ce79f19f839c825ce23364e403c1
+      SEEK_ENGINE: ${{ matrix.engine }}
+      SEEK_MODE: ${{ matrix.mode }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Fetch digest-pinned images and hash-pinned wheels (no project execution)
+        run: |
+          set -eu
+          docker pull --platform linux/amd64 "$PY_IMAGE"
+          docker pull --platform linux/amd64 "$PG_IMAGE"
+          docker pull --platform linux/amd64 "$BROWSER_IMAGE"
+          mkdir -p "$RUNNER_TEMP/seek-wheels"
+          chmod 0777 "$RUNNER_TEMP/seek-wheels"
+          docker run --rm --platform linux/amd64 --user 1001:1001 -e HOME=/tmp \
+            -v "$RUNNER_TEMP/seek-wheels:/w" \
+            -v "$GITHUB_WORKSPACE/requirements-ci.lock:/lock:ro" \
+            -v "$GITHUB_WORKSPACE/requirements-file-intake.lock:/file-lock:ro" \
+            -v "$GITHUB_WORKSPACE/qualification/music_seek_r3_r11/browser.lock:/browser-lock:ro" \
+            "$PY_IMAGE" python -m pip --isolated download --index-url https://pypi.org/simple \
+            --disable-pip-version-check --no-cache-dir --only-binary=:all: --require-hashes \
+            -r /lock -r /file-lock -r /browser-lock -d /w
+          docker image inspect "$BROWSER_IMAGE" --format '{{.Id}} {{.RepoDigests}}'
+      - name: Provision disposable native PostgreSQL (no published port)
+        run: |
+          set -eu
+          docker network create --internal seek-browser-lab
+          test "$(docker network inspect -f '{{.Internal}}' seek-browser-lab)" = true
+          docker run -d --platform linux/amd64 --name seek-browser-pg \
+            --network seek-browser-lab --network-alias postgres \
+            -e POSTGRES_USER=seek_lab -e POSTGRES_PASSWORD=synthetic-seek-lab-only \
+            -e POSTGRES_DB=seek_browser_lab \
+            --health-cmd 'pg_isready -U seek_lab -d seek_browser_lab' \
+            --health-interval 2s --health-retries 30 "$PG_IMAGE"
+          for i in $(seq 1 60); do
+            [ "$(docker inspect -f '{{.State.Health.Status}}' seek-browser-pg)" = healthy ] && break
+            sleep 2
+          done
+          test "$(docker inspect -f '{{.State.Health.Status}}' seek-browser-pg)" = healthy
+          docker exec seek-browser-pg createdb -U seek_lab seek_browser_lab_ai_ledger
+          psql_lab() { docker exec seek-browser-pg psql -X -v ON_ERROR_STOP=1 -U seek_lab -d seek_browser_lab -tAc "$1"; }
+          test "$(psql_lab 'SHOW server_version_num')" = 180007
+          for setting in fsync synchronous_commit full_page_writes; do
+            test "$(psql_lab "SHOW $setting")" = on
+          done
+          sid="$(psql_lab 'SELECT system_identifier FROM pg_control_system()')"
+          case "$sid" in ''|*[!0-9]*) exit 1 ;; esac
+          printf 'SEEK_LAB_PG_SYSTEM_ID=%s\n' "$sid" >> "$GITHUB_ENV"
+      - name: Native browser and authenticated audio qualification (internal network)
+        run: |
+          set -eu
+          docker run --rm --init --platform linux/amd64 --network seek-browser-lab \
+            --user 1001:1001 --cap-drop ALL --security-opt no-new-privileges \
+            --shm-size=256m --memory=3g --pids-limit=512 \
+            -e HOME=/tmp -e VORNEQ_ENV=development \
+            -e DJANGO_SECRET_KEY=synthetic-browser-lab-only \
+            -e DJANGO_DEBUG=1 \
+            -e DJANGO_ALLOWED_HOSTS=localhost,127.0.0.1,testserver \
+            -e DJANGO_CSRF_TRUSTED_ORIGINS=http://localhost,http://127.0.0.1 \
+            -e DATABASE_URL=postgres://seek_lab:synthetic-seek-lab-only@postgres:5432/seek_browser_lab \
+            -e VORNEQ_AI_LEDGER_DATABASE_URL=postgres://seek_lab:synthetic-seek-lab-only@postgres:5432/seek_browser_lab_ai_ledger \
+            -e VORNEQ_SEEK_BROWSER_LAB=DISPOSABLE_SYNTHETIC_ONLY \
+            -e SEEK_LAB_PG_SYSTEM_ID -e SEEK_BROWSER_ENGINE="$SEEK_ENGINE" \
+            -e SEEK_HOST_MODE="$SEEK_MODE" -e SEEK_PLAYWRIGHT_VERSION=1.57.0 \
+            -e PLAYWRIGHT_BROWSERS_PATH=/ms-playwright \
+            -v "$GITHUB_WORKSPACE:/src:ro" \
+            -v "$RUNNER_TEMP/seek-wheels:/w:ro" \
+            "$BROWSER_IMAGE" sh /src/qualification/music_seek_r3_r11/offline.sh
+      - name: Cleanup disposable database and network
+        if: always()
+        run: |
+          docker rm -fv seek-browser-pg || true
+          docker network rm seek-browser-lab || true
