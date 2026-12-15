@@ -1,6 +1,8 @@
 """Default-off raw WAV HTTP boundary. No multipart or external URLs."""
 from functools import wraps
 import re
+from django.conf import settings
+from django.core.exceptions import ImproperlyConfigured
 from django.contrib.auth.decorators import login_required
 from django.http import FileResponse, Http404, HttpResponse, JsonResponse, StreamingHttpResponse
 from django.views.decorators.cache import never_cache
@@ -63,11 +65,33 @@ def audio_upload(request, project_id):
 @never_cache
 @require_GET
 def audio_download(request, asset_id):
-    return _audio_response(request.user, asset_id, attachment=True)
+    try:
+        return _audio_response(request.user, asset_id, attachment=True)
+    except s.Busy:
+        return _busy()
 
 
 class _InvalidRange(ValueError):
     pass
+
+
+def max_range_bytes():
+    """SEEK-01B-A: upper bound of one 206 body. Browsers request the next range
+    themselves, so no single response holds a sync worker for the whole remainder."""
+    value = getattr(settings, "VORNEQ_MUSIC_AUDIO_MAX_RANGE_BYTES", 2 * 1024 * 1024)
+    if type(value) is not int or not READ_BLOCK <= value <= 64 * 1024 * 1024:
+        raise ImproperlyConfigured("VORNEQ_MUSIC_AUDIO_MAX_RANGE_BYTES invalid")
+    return value
+
+
+def _busy():
+    """Media elements cannot render HTML: empty 429 with Retry-After, never cached."""
+    response = HttpResponse(status=429)
+    response["Retry-After"] = "2"
+    response["Content-Length"] = "0"
+    response["Cache-Control"] = "private, no-store"
+    response["X-Content-Type-Options"] = "nosniff"
+    return response
 
 
 def _byte_range(header, size):
@@ -114,29 +138,53 @@ class _BoundedRange:
         self.stream.close()
 
 
+def _range_request(user, asset_id, request, attachment):
+    """Owner check and range validation BEFORE any chunk is read (SEEK-01B-A).
+
+    Returns (start, end, row) for 206, (None, None, row|None) for a full response;
+    raises _InvalidRange for 416. Other owners raise NotFound (404) before parsing."""
+    header = request.headers.get("Range") if request is not None and not attachment else None
+    if header is None:
+        return None, None, None
+    row = lib.owned_audio(user, asset_id)           # NotFound (404) for other owners first
+    etag = '"' + row.sha256 + '"'
+    if request.headers.get("If-Range", etag) != etag:
+        return None, None, row
+    start, end = _byte_range(header, row.size)       # may raise _InvalidRange
+    end = min(end, start + max_range_bytes() - 1)
+    return start, end, row
+
+
+def _not_satisfiable(size):
+    response = HttpResponse(status=416)
+    response["Content-Range"] = f"bytes */{size}"
+    response["Content-Length"] = "0"
+    response["X-Content-Type-Options"] = "nosniff"
+    response["Cache-Control"] = "private, no-store"
+    return response
+
+
 def _audio_response(user, asset_id, *, attachment, request=None):
+    try:
+        start, end, checked = _range_request(user, asset_id, request, attachment)
+    except _InvalidRange:
+        # Size comes from owner-bound metadata; no payload was rebuilt for this answer.
+        return _not_satisfiable(lib.owned_audio(user, asset_id).size)
     row, stream = lib.verified_audio(user, asset_id)
     try:
         # The complete immutable snapshot is checked before any 200/206 bytes.
         # Private ETag is only returned after owner authorization and verification.
+        if checked is not None and (checked.size != row.size or checked.sha256 != row.sha256):
+            raise s.IntegrityFailure("audio identity changed between range check and read")
         etag = '"' + row.sha256 + '"'
-        header = request.headers.get("Range") if request is not None and not attachment else None
-        if header is not None and request.headers.get("If-Range", etag) == etag:
-            try:
-                start, end = _byte_range(header, row.size)
-            except _InvalidRange:
-                stream.close()
-                response = HttpResponse(status=416)
-                response["Content-Range"] = f"bytes */{row.size}"
-                response["Content-Length"] = "0"
-            else:
-                length = end-start+1
-                response = StreamingHttpResponse(
-                    _BoundedRange(stream, start, length), status=206,
-                    content_type="audio/wav")
-                response["Content-Range"] = f"bytes {start}-{end}/{row.size}"
-                response["Content-Length"] = str(length)
-                response["Content-Disposition"] = f'inline; filename="vorneq-{row.pk}.wav"'
+        if start is not None:
+            length = end-start+1
+            response = StreamingHttpResponse(
+                _BoundedRange(stream, start, length), status=206,
+                content_type="audio/wav")
+            response["Content-Range"] = f"bytes {start}-{end}/{row.size}"
+            response["Content-Length"] = str(length)
+            response["Content-Disposition"] = f'inline; filename="vorneq-{row.pk}.wav"'
         else:
             response = FileResponse(stream, as_attachment=attachment, filename=f"vorneq-{row.pk}.wav",
                                     content_type="audio/wav")
@@ -159,7 +207,10 @@ def _audio_response(user, asset_id, *, attachment, request=None):
 @never_cache
 @require_GET
 def audio_play(request, asset_id):
-    return _audio_response(request.user, asset_id, attachment=False, request=request)
+    try:
+        return _audio_response(request.user, asset_id, attachment=False, request=request)
+    except s.Busy:
+        return _busy()
 
 
 @studio_view

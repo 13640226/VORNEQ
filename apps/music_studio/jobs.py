@@ -73,6 +73,21 @@ def candidate_keys(user_pk):
             [lock_key("global", i) for i in range(global_slots())])
 
 
+# SEEK-01B-A: verified audio reads (playback, range, download) use their own slot
+# pool, so repeated seeking cannot exhaust the slots of compose/render jobs.
+def read_per_user_slots():
+    return _setting("VORNEQ_MUSIC_AUDIO_MAX_CONCURRENT_READS", 2, low=1, high=16)
+
+
+def read_global_slots():
+    return _setting("VORNEQ_MUSIC_AUDIO_MAX_GLOBAL_READS", 4, low=1, high=256)
+
+
+def read_candidate_keys(user_pk):
+    return ([lock_key("read-user", user_pk, i) for i in range(read_per_user_slots())],
+            [lock_key("read-global", i) for i in range(read_global_slots())])
+
+
 # ---------------------------------------------------------------- PostgreSQL
 def _pg_try(cursor, keys):
     for key in keys:
@@ -83,8 +98,8 @@ def _pg_try(cursor, keys):
 
 
 @contextmanager
-def _pg_slot(user_pk):
-    user_keys, global_keys = candidate_keys(user_pk)
+def _pg_slot(keys):
+    user_keys, global_keys = keys
     limit = timeout_seconds()
     try:
         with transaction.atomic():
@@ -107,8 +122,8 @@ _local_held = set()
 
 
 @contextmanager
-def _local_slot(user_pk):
-    user_keys, global_keys = candidate_keys(user_pk)
+def _local_slot(keys):
+    user_keys, global_keys = keys
     taken = []
     with _local_lock:
         for keys in (user_keys, global_keys):
@@ -129,15 +144,29 @@ def _local_slot(user_pk):
 
 
 @contextmanager
-def job_slot(user):
-    """Run the block as one admitted job. Raises Busy if no slot is free."""
-    per_user_slots(), global_slots(), timeout_seconds()     # invalid configuration fails closed
+def _slot(keys):
     vendor = connection.vendor
     if vendor == "postgresql":
-        with _pg_slot(user.pk):
+        with _pg_slot(keys):
             yield
     elif vendor == "sqlite":
-        with _local_slot(user.pk):
+        with _local_slot(keys):
             yield
     else:
         raise ImproperlyConfigured(f"music studio job slots unsupported on {vendor}")
+
+
+@contextmanager
+def job_slot(user):
+    """Run the block as one admitted job. Raises Busy if no slot is free."""
+    per_user_slots(), global_slots(), timeout_seconds()     # invalid configuration fails closed
+    with _slot(candidate_keys(user.pk)):
+        yield
+
+
+@contextmanager
+def read_slot(user):
+    """Admit one verified audio read in the separate read pool. Raises Busy if full."""
+    read_per_user_slots(), read_global_slots(), timeout_seconds()
+    with _slot(read_candidate_keys(user.pk)):
+        yield

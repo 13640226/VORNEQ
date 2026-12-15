@@ -347,6 +347,84 @@ class AudioLibraryTests(TransactionTestCase):
             response.close()
             self.assertTrue(stream.closed)
 
+    # ---------------------------------------------------------- SEEK-01B-A controls
+    @override_settings(ROOT_URLCONF=__name__)
+    def test_seek_01b_a_invalid_range_rebuilds_nothing(self):
+        raw = wav()
+        row = self.save(raw)
+        client = Client()
+        url = f"/lab-audio/{row.pk}/play/"
+        with patch.object(lib, "verified_audio", side_effect=AssertionError("payload rebuilt")) as rebuild:
+            client.force_login(self.owner)
+            for header in ("bytes=52-", "bytes=12-4", "bytes=-0", "bytes="+"9"*100+"-"):
+                with self.subTest(header=header):
+                    response = client.get(url, secure=True, HTTP_RANGE=header)
+                    self.assertEqual(response.status_code, 416)
+                    self.assertEqual(response["Content-Range"], "bytes */52")
+                    self.assertIn("no-store", response["Cache-Control"])
+            client.force_login(self.other)
+            response = client.get(url, secure=True, HTTP_RANGE="bytes=52-")
+            self.assertEqual(response.status_code, 404)          # owner check precedes 416
+            self.assertNotIn("Content-Range", response)
+            rebuild.assert_not_called()
+
+    @override_settings(ROOT_URLCONF=__name__, VORNEQ_MUSIC_AUDIO_MAX_RANGE_BYTES=READ_BLOCK)
+    def test_seek_01b_a_range_response_is_capped(self):
+        raw = wav(READ_BLOCK*2+4, byte=7)
+        row = self.save(raw)
+        client = Client()
+        client.force_login(self.owner)
+        url = f"/lab-audio/{row.pk}/play/"
+        for header, start in (("bytes=10-", 10), ("bytes=0-9999999", 0), ("bytes=-99999999", 0)):
+            with self.subTest(header=header):
+                response = client.get(url, secure=True, HTTP_RANGE=header)
+                try:
+                    end = start + READ_BLOCK - 1
+                    self.assertEqual(response.status_code, 206)
+                    self.assertEqual(response["Content-Range"], f"bytes {start}-{end}/{len(raw)}")
+                    self.assertEqual(int(response["Content-Length"]), READ_BLOCK)
+                    self.assertEqual(b"".join(response.streaming_content), raw[start:end+1])
+                finally:
+                    response.close()
+        response = client.get(url, secure=True, HTTP_RANGE="bytes=-16")    # small ranges unchanged
+        try:
+            self.assertEqual(response["Content-Range"], f"bytes {len(raw)-16}-{len(raw)-1}/{len(raw)}")
+        finally:
+            response.close()
+
+    def test_seek_01b_a_invalid_cap_setting_fails_closed(self):
+        from django.core.exceptions import ImproperlyConfigured
+        for value in (0, READ_BLOCK-1, 64*1024*1024+1, "2"):
+            with self.subTest(value=value), override_settings(VORNEQ_MUSIC_AUDIO_MAX_RANGE_BYTES=value):
+                with self.assertRaises(ImproperlyConfigured):
+                    views.max_range_bytes()
+
+    @override_settings(ROOT_URLCONF=__name__)
+    def test_seek_01b_a_reads_do_not_consume_job_slots(self):
+        raw = wav()
+        row = self.save(raw)
+        client = Client()
+        client.force_login(self.owner)
+        url = f"/lab-audio/{row.pk}/play/"
+        with s.job_slot(self.owner), s.job_slot(self.owner):          # all compose slots taken
+            response = client.get(url, secure=True, HTTP_RANGE="bytes=0-3")
+            try:
+                self.assertEqual(response.status_code, 206)
+                self.assertEqual(b"".join(response.streaming_content), raw[:4])
+            finally:
+                response.close()
+        with s.read_slot(self.owner), s.read_slot(self.owner):        # all read slots taken
+            with s.job_slot(self.owner):                              # compose still admitted
+                pass
+            for path in ("play", "download"):
+                with self.subTest(path=path):
+                    response = client.get(f"/lab-audio/{row.pk}/{path}/", secure=True,
+                                          HTTP_RANGE="bytes=0-3")
+                    self.assertEqual(response.status_code, 429)
+                    self.assertEqual(response["Retry-After"], "2")
+                    self.assertEqual(response.content, b"")
+                    self.assertIn("no-store", response["Cache-Control"])
+
     def test_http_anonymous_redirect(self):
         request = self.factory.get("/audio/")
         request.user = AnonymousUser()
