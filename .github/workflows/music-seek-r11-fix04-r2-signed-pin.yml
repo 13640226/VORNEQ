@@ -1,0 +1,57 @@
+name: Music Seek R11 FIX04-R2 Signed Chrome Pin Discovery
+on:
+  push:
+    branches: ["lab/music-seek-r11-fix04-r2-pin-20261215"]
+    paths: [".github/workflows/music-seek-r11-fix04-r2-signed-pin.yml"]
+permissions: {}
+jobs:
+  signed-pin:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Verify publisher signature and print exact signed package identity
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          d="$(mktemp -d)"
+          trap 'rm -rf "$d"' EXIT
+          cd "$d"
+          export GNUPGHOME="$d/gnupg"
+          mkdir -m 700 "$GNUPGHOME"
+          key=EB4C1BFD4F042F6DDDCCEC917721F63BD38B4796
+          base=https://dl.google.com/linux/chrome/deb
+          fetch() { curl --fail --silent --show-error --proto '=https' --proto-redir '=https' --location --connect-timeout 15 --max-time 120 "$1" -o "$2"; }
+          fetch https://dl.google.com/linux/linux_signing_key.pub google.asc
+          gpg --batch --import google.asc
+          gpg --batch --with-colons --fingerprint "$key" | grep -Fx "fpr:::::::::$key:"
+          gpg --batch --export "$key" > google.gpg
+          fetch "$base/dists/stable/InRelease" google.InRelease
+          gpgv --status-fd 1 --keyring "$d/google.gpg" --output google.Release google.InRelease > google.status
+          awk -v key="$key" '$2=="VALIDSIG" && ($3==key || $NF==key) {ok=1} END{exit !ok}' google.status
+          fetch "$base/dists/stable/main/binary-amd64/Packages.gz" Packages.gz
+          python3 - <<'PY'
+          import hashlib,gzip,pathlib,re,json
+          p=pathlib.Path("Packages.gz").read_bytes()
+          r=pathlib.Path("google.Release").read_text().splitlines()
+          rows=[]
+          for line in r[r.index("SHA256:")+1:]:
+              if not line.startswith(" "): break
+              rows.append(line.split())
+          wanted=[row for row in rows if row[2]=="main/binary-amd64/Packages.gz"]
+          assert len(wanted)==1
+          assert wanted[0][:2]==[hashlib.sha256(p).hexdigest(),str(len(p))]
+          entries=[]
+          for block in gzip.decompress(p).decode().split("\n\n"):
+              fields=dict(line.split(": ",1) for line in block.splitlines() if ": " in line and not line.startswith(" "))
+              if fields.get("Package")=="google-chrome-stable" and fields.get("Architecture")=="amd64":
+                  entries.append(fields)
+          assert len(entries)==1
+          e=entries[0]
+          version=e["Version"]
+          digest=e["SHA256"]
+          assert re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+-[0-9]+",version)
+          assert re.fullmatch(r"[0-9a-f]{64}",digest)
+          assert e["Filename"]==f"pool/main/g/google-chrome-stable/google-chrome-stable_{version}_amd64.deb"
+          print("R11_SIGNED_CHROME_PIN="+json.dumps({"version":version,"sha256":digest,"filename":e["Filename"],"inrelease_sha256":hashlib.sha256(pathlib.Path("google.InRelease").read_bytes()).hexdigest(),"packages_sha256":hashlib.sha256(p).hexdigest()},sort_keys=True))
+          PY
