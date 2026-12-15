@@ -93,11 +93,17 @@ jobs:
           test "$(dpkg-deb -f payload/chrome.deb Version)" = "$chrome_version"
           # APT verifies Ubuntu archive metadata and dependency hashes. Resolve a full
           # dependency closure against an empty status file; no guest code runs here.
-          cat > payload/ubuntu.list <<'EOF'
-          deb [signed-by=/usr/share/keyrings/ubuntu-archive-keyring.gpg] https://archive.ubuntu.com/ubuntu noble main restricted universe multiverse
-          deb [signed-by=/usr/share/keyrings/ubuntu-archive-keyring.gpg] https://archive.ubuntu.com/ubuntu noble-updates main restricted universe multiverse
-          deb [signed-by=/usr/share/keyrings/ubuntu-archive-keyring.gpg] https://security.ubuntu.com/ubuntu noble-security main restricted universe multiverse
+          # FIX04: immutable dated archive endpoint, not moving live mirrors.
+          # Keep standard Ubuntu archive signature and expiration checks.
+          snapshot=20261215T173000Z
+          snapshot_base="https://snapshot.ubuntu.com/ubuntu/$snapshot"
+          printf '%s\n' "$snapshot" > payload/snapshot-id
+          cat > payload/ubuntu.list <<EOF
+          deb [signed-by=/usr/share/keyrings/ubuntu-archive-keyring.gpg] $snapshot_base noble main restricted universe multiverse
+          deb [signed-by=/usr/share/keyrings/ubuntu-archive-keyring.gpg] $snapshot_base noble-updates main restricted universe multiverse
+          deb [signed-by=/usr/share/keyrings/ubuntu-archive-keyring.gpg] $snapshot_base noble-security main restricted universe multiverse
           EOF
+          echo "R10_FIX04_SNAPSHOT_ID=$snapshot"
           : > empty-status
           # Let only the dedicated public-package acquisition paths be traversable
           # by APT's existing _apt sandbox user. Private files remain mode 0600.
@@ -108,13 +114,33 @@ jobs:
           sudo -u _apt test -w "$d/payload/lists/partial"
           sudo -u _apt test -w "$d/payload/debs/partial"
           sudo -u _apt test -r "$d/payload/chrome.deb"
-          opts=(-o "Dir::Etc::sourcelist=$d/payload/ubuntu.list" -o Dir::Etc::sourceparts=- -o "Dir::State::lists=$d/payload/lists" -o "Dir::Cache::archives=$d/payload/debs" -o Acquire::AllowInsecureRepositories=false -o APT::Get::AllowUnauthenticated=false)
-          sudo apt-get "${opts[@]}" update
+          opts=(-o "Dir::Etc::sourcelist=$d/payload/ubuntu.list" -o Dir::Etc::sourceparts=- -o "Dir::State::lists=$d/payload/lists" -o "Dir::Cache::archives=$d/payload/debs" -o Acquire::AllowInsecureRepositories=false -o Acquire::AllowDowngradeToInsecureRepositories=false -o Acquire::Check-Valid-Until=true -o APT::Get::AllowUnauthenticated=false -o Acquire::Retries=2)
+          sudo apt-get "${opts[@]}" -o APT::Update::Error-Mode=any update
+          # Recheck all three InRelease signatures and retain their exact hashes.
+          for suite in noble noble-updates noble-security; do
+            release="$d/payload/lists/snapshot.ubuntu.com_ubuntu_${snapshot}_dists_${suite}_InRelease"
+            test -f "$release"
+            gpgv --keyring /usr/share/keyrings/ubuntu-archive-keyring.gpg "$release"
+            sha256sum "$release"
+          done
+          echo R10_FIX04_SIGNED_SNAPSHOT_METADATA_PASS
           sudo apt-get "${opts[@]}" -o "Dir::State::status=$d/empty-status" --download-only --no-install-recommends -y install "$d/payload/chrome.deb"
           sudo chown -R "$(id -u):$(id -g)" payload
           rm -rf payload/lists/partial payload/debs/partial payload/lists/lock payload/debs/lock
           cp google.InRelease google.Release Packages.gz google.gpg payload/
-          (cd payload; find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS)
+          # Record the exact archive closure; no package is accepted solely by name.
+          (
+            cd payload
+            for deb in chrome.deb debs/*.deb; do
+              test -f "$deb"
+              printf '%s\t%s\t%s\t%s\t%s\n' "$(dpkg-deb -f "$deb" Package)" "$(dpkg-deb -f "$deb" Version)" "$(dpkg-deb -f "$deb" Architecture)" "$(sha256sum "$deb" | cut -d ' ' -f1)" "$deb"
+            done | LC_ALL=C sort > package-closure.tsv
+            test "$(wc -l < package-closure.tsv)" -gt 1
+            test -z "$(cut -f1-3 package-closure.tsv | uniq -d)"
+            find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS
+          )
+          echo "R10_FIX04_CLOSURE_SHA256=$(sha256sum payload/package-closure.tsv | cut -d ' ' -f1)"
+          echo "R10_FIX04_CLOSURE_COUNT=$(wc -l < payload/package-closure.tsv)"
           bundle_hash="$(sha256sum payload/SHA256SUMS | cut -d ' ' -f1)"
           echo "R10_OFFLINE_BUNDLE_MANIFEST_SHA256=$bundle_hash"
           echo "R10_OFFLINE_DEB_COUNT=$(find payload/debs -name '*.deb' | wc -l)"
@@ -212,6 +238,20 @@ jobs:
                 sha256sum --check --strict SHA256SUMS >/dev/null
                 printf '%s  %s\n' 5ab9d93f3a84a2b1d9b5f40ef0561a5f67a242c073988054654f97ba2fa98e9a chrome.deb | sha256sum --check --strict
                 echo R10_OFFLINE_MANIFEST_PASS
+                stage=snapshot_identity
+                test "$(cat snapshot-id)" = 20261215T173000Z
+                test "$(grep -c 'https://snapshot.ubuntu.com/ubuntu/20261215T173000Z ' ubuntu.list)" = 3
+                for suite in noble noble-updates noble-security; do
+                  release="lists/snapshot.ubuntu.com_ubuntu_20261215T173000Z_dists_${suite}_InRelease"
+                  test -f "$release"
+                  gpgv --keyring /usr/share/keyrings/ubuntu-archive-keyring.gpg "$release"
+                done
+                for deb in chrome.deb debs/*.deb; do
+                  test -f "$deb"
+                  printf '%s\t%s\t%s\t%s\t%s\n' "$(dpkg-deb -f "$deb" Package)" "$(dpkg-deb -f "$deb" Version)" "$(dpkg-deb -f "$deb" Architecture)" "$(sha256sum "$deb" | cut -d ' ' -f1)" "$deb"
+                done | LC_ALL=C sort > /var/tmp/r10-guest-closure.tsv
+                cmp package-closure.tsv /var/tmp/r10-guest-closure.tsv
+                echo R10_FIX04_GUEST_CLOSURE_PASS
                 chmod -R u+rwX /var/tmp/r10bundle
                 chmod 0755 /var/tmp/r10bundle lists debs
                 install -d -o _apt -g root -m 0700 lists/partial debs/partial
@@ -230,7 +270,7 @@ jobs:
                 test -n "$depends"
                 requirements=("$depends")
                 if test -n "$predepends"; then requirements+=("$predepends"); fi
-                apt_opts=(-o Dir::Etc::sourcelist=/var/tmp/r10bundle/ubuntu.list -o Dir::Etc::sourceparts=- -o Dir::State::lists=/var/tmp/r10bundle/lists -o Dir::Cache::archives=/var/tmp/r10bundle/debs -o Acquire::AllowInsecureRepositories=false -o Acquire::AllowDowngradeToInsecureRepositories=false -o APT::Get::AllowUnauthenticated=false)
+                apt_opts=(-o Dir::Etc::sourcelist=/var/tmp/r10bundle/ubuntu.list -o Dir::Etc::sourceparts=- -o Dir::State::lists=/var/tmp/r10bundle/lists -o Dir::Cache::archives=/var/tmp/r10bundle/debs -o Acquire::AllowInsecureRepositories=false -o Acquire::AllowDowngradeToInsecureRepositories=false -o Acquire::Check-Valid-Until=true -o APT::Get::AllowUnauthenticated=false)
                 export DEBIAN_FRONTEND=noninteractive
                 stage=offline_dependency_resolution
                 echo R10_FIX03_DEPENDENCY_RESOLUTION_BEGIN
