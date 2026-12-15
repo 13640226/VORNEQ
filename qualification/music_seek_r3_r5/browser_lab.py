@@ -129,12 +129,26 @@ class NativeBrowserLab(LiveServerTestCase):
                 try:
                     ctx.add_cookies([{"name": cookie.key, "value": cookie.value,
                                       "url": origin}])
+                    if engine == "chromium":
+                        proof = ctx.new_page()
+                        try:
+                            proof.goto("chrome://sandbox", timeout=15000)
+                            proof.get_by_text("You are adequately sandboxed.", exact=True).wait_for(timeout=10000)
+                            rows = proof.locator("tr").evaluate_all(
+                                "(rs) => rs.map(r => Array.from(r.querySelectorAll('td'), c => c.textContent.trim()))")
+                            observed = {r[0]: r[1] for r in rows if len(r) == 2}
+                            for label in ("Namespace Sandbox", "PID namespaces", "Network namespaces", "Seccomp-BPF sandbox"):
+                                self.assertEqual(observed.get(label), "Yes", f"missing sandbox proof: {label}")
+                            print(f"SEEK_FIX06_CHROMIUM_SANDBOX_PASS {observed}", flush=True)
+                        finally:
+                            proof.close()
                     tab = ctx.new_page()
                     tab.set_default_timeout(30000)
                     tab.on("pageerror", lambda exc: errors.append(str(exc)))
                     tab.on("response", lambda r: responses.append(
                         (r.status, r.headers.get("content-range"), r.headers.get("content-length")))
-                        if r.url == media else None)
+                        if (urlsplit(r.url).netloc == urlsplit(origin).netloc
+                            and urlsplit(r.url).path == urlsplit(media).path) else None)
                     page = tab.goto(origin + "/lab-page/")
                     self.assertIsNotNone(page)
                     self.assertEqual(page.status, 200)

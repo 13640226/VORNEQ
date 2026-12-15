@@ -8,6 +8,74 @@ permissions:
   contents: read
 
 jobs:
+  native-chrome-policy-probe:
+    name: Native Chrome existing-policy diagnostic
+    if: github.event_name == 'push' && github.ref == 'refs/heads/test/music-seek-01b-a-r3-r12-fix05'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Observe existing host policy and installed Chrome only
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(id -u)" != 0
+          cat /etc/os-release
+          uname -r
+          for path in /proc/sys/kernel/unprivileged_userns_clone /proc/sys/kernel/apparmor_restrict_unprivileged_userns /proc/sys/user/max_user_namespaces; do
+            if [ -r "$path" ]; then printf '%s=' "$path"; cat "$path"; fi
+          done
+          if [ -r /proc/self/attr/current ]; then cat /proc/self/attr/current; fi
+          grep -E '^(Uid|CapEff|NoNewPrivs|Seccomp|Seccomp_filters):' /proc/self/status
+          test -x /opt/google/chrome/chrome
+          test "$(stat -c %u /opt/google/chrome/chrome)" = 0
+          sha256sum /opt/google/chrome/chrome
+          /opt/google/chrome/chrome --version
+          if setpriv --no-new-privs --inh-caps=-all --ambient-caps=-all unshare --user true; then
+            echo SEEK_FIX06_NATIVE_USERNS=ALLOWED
+          else
+            echo SEEK_FIX06_NATIVE_USERNS=DENIED
+          fi
+      - name: Native non-root Chrome sandbox readback (no checkout or project data)
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(id -u)" != 0
+          tmp="$(mktemp -d)"
+          trap 'rm -rf -- "$tmp"' EXIT
+          mkdir -m 700 "$tmp/home" "$tmp/profile"
+          # Browser-only diagnostic in an ephemeral hosted VM. No application,
+          # credentials, project checkout, or external page navigation. The dead
+          # local proxy is defense in depth, NOT a proof of network isolation.
+          env -i HOME="$tmp/home" PATH=/usr/bin:/bin LANG=C.UTF-8 \
+            timeout --kill-after=5s 45s setpriv --no-new-privs --inh-caps=-all --ambient-caps=-all \
+            sh -ec 'grep -E "^(Uid|CapEff|NoNewPrivs|Seccomp):" /proc/self/status >&2; exec /opt/google/chrome/chrome "$@"' sh \
+            --headless --no-first-run --no-default-browser-check --disable-background-networking \
+            --disable-sync --proxy-server=http://127.0.0.1:9 --lang=en-US \
+            --user-data-dir="$tmp/profile" --virtual-time-budget=5000 --dump-dom chrome://sandbox \
+            > "$tmp/sandbox.html" 2> "$tmp/chrome.log" || { cat "$tmp/chrome.log"; exit 1; }
+          python3 - "$tmp/sandbox.html" <<'PY'
+          import html
+          import re
+          import sys
+          from pathlib import Path
+          raw = Path(sys.argv[1]).read_text()
+          rows = {}
+          for tr in re.findall(r'<tr\b[^>]*>(.*?)</tr>', raw, re.I | re.S):
+              cells = [html.unescape(re.sub(r'<[^>]+>', '', x)).strip()
+                       for x in re.findall(r'<td\b[^>]*>(.*?)</td>', tr, re.I | re.S)]
+              if len(cells) == 2:
+                  rows[cells[0]] = cells[1]
+          for label, value in rows.items():
+              print(f'SEEK_FIX06_NATIVE_SANDBOX {label}={value}')
+          for label in ('Namespace Sandbox', 'PID namespaces', 'Network namespaces', 'Seccomp-BPF sandbox'):
+              if rows.get(label) != 'Yes':
+                  raise SystemExit(f'Native sandbox readback not proven: {label}')
+          if 'You are adequately sandboxed.' not in raw or 'You are NOT adequately sandboxed.' in raw:
+              raise SystemExit('Native sandbox evaluation not proven')
+          print('SEEK_FIX06_NATIVE_EXISTING_POLICY_SANDBOX_PASS')
+          PY
+
   browser:
     name: Browser (${{ matrix.engine }}, host ${{ matrix.mode }})
     if: github.event_name == 'push' && (github.ref == 'refs/heads/test/music-seek-01b-a-r3-r12-fix04' || github.ref == 'refs/heads/test/music-seek-01b-a-r3-r12-fix05')

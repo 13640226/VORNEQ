@@ -56,7 +56,10 @@ fi
 
 python manage.py makemigrations --check --dry-run
 python manage.py collectstatic --noinput
-VORNEQ_QUARANTINE_CI_DB_TEST_MODE=DISPOSABLE_DJANGO_TEST_ONLY python manage.py test
+# FIX06: only the explicit LAB branch requests full named test and skip evidence.
+verbosity="${VORNEQ_CI_TEST_VERBOSITY:-1}"
+case "$verbosity" in 1|2) ;; *) echo "invalid CI verbosity" >&2; exit 1 ;; esac
+VORNEQ_QUARANTINE_CI_DB_TEST_MODE=DISPOSABLE_DJANGO_TEST_ONLY python manage.py test --verbosity "$verbosity"
 
 if [ -n "${DATABASE_URL:-}" ]; then
   python manage.py test apps.core.tests.test_identity_lifecycle_cil03.ConcurrentVerificationTests apps.core.tests.test_identity_lifecycle.IdentityConcurrencyTests --verbosity 2
