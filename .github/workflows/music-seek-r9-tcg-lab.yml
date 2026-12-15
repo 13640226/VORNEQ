@@ -1,0 +1,140 @@
+name: Music Seek R9 Signed Offline TCG Guest LAB
+on:
+  push:
+    branches: ["lab/music-seek-r9-tcg-20261215"]
+    paths: [".github/workflows/music-seek-r9-tcg-lab.yml"]
+permissions: {}
+jobs:
+  signed-guest-boot:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - name: Acquire authenticated packages on disposable hosted runner
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(id -u)" != 0
+          # Standard Ubuntu archive trust; no insecure repositories or policy changes.
+          sudo apt-get -o Acquire::AllowInsecureRepositories=false -o Acquire::AllowDowngradeToInsecureRepositories=false update
+          sudo apt-get -o APT::Get::AllowUnauthenticated=false install -y --no-install-recommends qemu-system-x86 qemu-utils cloud-image-utils
+          dpkg-query -W -f='${Package} ${Version}\n' qemu-system-x86 qemu-utils cloud-image-utils
+          sha256sum "$(command -v qemu-system-x86_64)" "$(command -v qemu-img)"
+          qemu-system-x86_64 -accel help
+      - name: Verify dated Canonical guest image and boot without virtual NIC
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          d="$(mktemp -d "$RUNNER_TEMP/r9.XXXXXXXX")"
+          trap 'rm -rf -- "$d"' EXIT
+          cd "$d"
+          export GNUPGHOME="$d/gnupg"
+          mkdir -m 700 "$GNUPGHOME"
+          base=https://cloud-images.ubuntu.com/releases/noble/release-20261213
+          image=ubuntu-24.04-server-cloudimg-amd64.img
+          fingerprint=D2EB44626FDDC30B513D5BB71A5D6C4C7DB87C81
+          expected=ce8aacfc51dca2628edf87901336f21d0443bb9961d8523e727f33d76c2c77e2
+          fetch() { curl --fail --silent --show-error --proto '=https' --proto-redir '=https' --location --connect-timeout 15 --max-time 180 "$1" -o "$2"; }
+          fetch "https://keyserver.ubuntu.com/pks/lookup?op=get&search=0x$fingerprint" signer.asc
+          gpg --batch --import signer.asc
+          gpg --batch --with-colons --fingerprint "$fingerprint" | grep -Fx "fpr:::::::::$fingerprint:"
+          gpg --batch --export "$fingerprint" > signer.gpg
+          fetch "$base/SHA256SUMS" SHA256SUMS
+          fetch "$base/SHA256SUMS.gpg" SHA256SUMS.gpg
+          gpgv --status-fd 1 --keyring "$d/signer.gpg" SHA256SUMS.gpg SHA256SUMS > signature.status
+          grep -E "^\\[GNUPG:\\] VALIDSIG $fingerprint " signature.status
+          awk -v file="$image" -v hash="$expected" '$2 == "*"file || $2 == file {n++; if($1 != hash) exit 2} END {if(n != 1) exit 3}' SHA256SUMS
+          fetch "$base/$image" "$image"
+          printf '%s  %s\n' "$expected" "$image" | sha256sum --check --strict
+          qemu-img info --output=json "$image" > image-info.json
+          python3 -c 'import json; d=json.load(open("image-info.json")); assert d["format"]=="qcow2" and not d.get("backing-filename")'
+          chmod 400 "$image"
+          qemu-img create -f qcow2 -F qcow2 -b "$d/$image" guest.qcow2 12G
+          nonce="$(python3 -c 'import secrets; print(secrets.token_hex(16))')"
+          cat > meta-data <<'EOF'
+          instance-id: vorneq-r9-offline-guest
+          local-hostname: vorneq-r9-offline
+          EOF
+          printf 'version: 2\nethernets: {}\n' > network-config
+          cat > user-data <<'EOF'
+          #cloud-config
+          ssh_pwauth: false
+          disable_root: true
+          package_update: false
+          package_upgrade: false
+          write_files:
+            - path: /usr/local/sbin/r9-probe
+              permissions: '0700'
+              content: |
+                #!/bin/bash
+                set -euo pipefail
+                exec >/dev/ttyS0 2>&1
+                echo R9_GUEST_BOOTED
+                uname -srmo
+                grep -E '^(ID|VERSION_ID)=' /etc/os-release
+                test "$(ls /sys/class/net)" = lo
+                test -z "$(ip -4 route show default)"
+                test -z "$(ip -6 route show default)"
+                python3 - <<'PY'
+                import errno, socket
+                listener=socket.socket()
+                listener.bind(("127.0.0.1",0))
+                listener.listen(1)
+                with socket.create_connection(listener.getsockname(),timeout=3):
+                    conn,_=listener.accept()
+                    conn.close()
+                listener.close()
+                for family, address in [(socket.AF_INET,("192.0.2.1",443)),(socket.AF_INET6,("2001:db8::1",443,0,0))]:
+                    with socket.socket(family) as s:
+                        s.settimeout(3)
+                        try:
+                            s.connect(address)
+                        except OSError as exc:
+                            if exc.errno not in (errno.ENETUNREACH,errno.EHOSTUNREACH,errno.EAFNOSUPPORT):
+                                raise
+                        else:
+                            raise RuntimeError("unexpected external route")
+                print("R9_LOOPBACK_AND_NO_EGRESS_PASS")
+                PY
+                if runuser -u ubuntu -- unshare --user --map-root-user true; then
+                  echo R9_GUEST_NONROOT_USERNS=ALLOWED
+                else
+                  echo R9_GUEST_NONROOT_USERNS=DENIED_OR_UNAVAILABLE
+                fi
+                echo R9_GUEST_ISOLATION_PASS_NONCE_PLACEHOLDER
+          runcmd:
+            - [/usr/local/sbin/r9-probe]
+          power_state:
+            mode: poweroff
+            timeout: 30
+            condition: true
+          EOF
+          sed -i "s/NONCE_PLACEHOLDER/$nonce/" user-data
+          cloud-localds --network-config=network-config seed.img user-data meta-data
+          chmod 400 seed.img
+          # No NIC, forwarding, shared host directory, agent socket, or monitor.
+          # Only verified image, disposable overlay, read-only seed, local serial file.
+          mkdir -m 700 guest-home
+          set +e
+          (
+            ulimit -f 16777216
+            env -i HOME="$d/guest-home" PATH=/usr/bin:/bin LANG=C.UTF-8 \
+              timeout --kill-after=15s 600s setpriv --no-new-privs --inh-caps=-all --ambient-caps=-all \
+              qemu-system-x86_64 -accel tcg,thread=multi -cpu max -smp 2 -m 4096 \
+                -nodefaults -no-user-config -display none -monitor none -serial "file:$d/serial.log" \
+                -nic none -no-reboot \
+                -drive "file=$d/guest.qcow2,if=virtio,format=qcow2" \
+                -drive "file=$d/seed.img,if=virtio,format=raw,readonly=on"
+          )
+          rc=$?
+          set -e
+          echo "R9_QEMU_EXIT=$rc"
+          test -f serial.log
+          tr -d '\r' < serial.log | grep -E '^(R9_GUEST_BOOTED|R9_LOOPBACK_AND_NO_EGRESS_PASS|R9_GUEST_NONROOT_USERNS=|R9_GUEST_ISOLATION_PASS_)' || true
+          test "$rc" = 0
+          tr -d '\r' < serial.log | grep -Fx "R9_GUEST_ISOLATION_PASS_$nonce"
+          printf '%s  %s\n' "$expected" "$image" | sha256sum --check --strict
+          echo R9_OFFLINE_TCG_GUEST_BOOT_PASS
+          echo R9_BROWSER_PACKAGE_PROVISIONING=NOT_RUN
+          echo R9_CHROMIUM_PRODUCT_QUALIFICATION=NOT_RUN
+          echo LIVE_RELEASE_HOLD=PRESERVED
