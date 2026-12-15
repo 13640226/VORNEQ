@@ -1,8 +1,8 @@
-name: Music Seek R11 Browser LAB
+name: Music Seek R12 Browser LAB
 
 on:
   push:
-    branches: ["test/music-seek-01b-a-r3-r11"]
+    branches: ["test/music-seek-01b-a-r3-r12"]
 
 permissions:
   contents: read
@@ -10,7 +10,7 @@ permissions:
 jobs:
   browser:
     name: Browser (${{ matrix.engine }}, host ${{ matrix.mode }})
-    if: github.event_name == 'push' && github.ref == 'refs/heads/test/music-seek-01b-a-r3-r11'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/test/music-seek-01b-a-r3-r12'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
@@ -45,6 +45,24 @@ jobs:
             --disable-pip-version-check --no-cache-dir --only-binary=:all: --require-hashes \
             -r /lock -r /file-lock -r /browser-lock -d /w
           docker image inspect "$BROWSER_IMAGE" --format '{{.Id}} {{.RepoDigests}}'
+      - name: Install hash-pinned dependencies offline in pinned Python image
+        run: |
+          set -eu
+          mkdir -p "$RUNNER_TEMP/seek-deps"
+          chmod 0777 "$RUNNER_TEMP/seek-deps"
+          docker run --rm --platform linux/amd64 --network none \
+            --user 1001:1001 --cap-drop ALL --security-opt no-new-privileges -e HOME=/tmp \
+            -v "$RUNNER_TEMP/seek-wheels:/w:ro" \
+            -v "$RUNNER_TEMP/seek-deps:/deps" \
+            -v "$GITHUB_WORKSPACE/requirements-ci.lock:/lock:ro" \
+            -v "$GITHUB_WORKSPACE/requirements-file-intake.lock:/file-lock:ro" \
+            -v "$GITHUB_WORKSPACE/qualification/music_seek_r3_r11/browser.lock:/browser-lock:ro" \
+            "$PY_IMAGE" sh -ec '
+              test "$(id -u)" != 0
+              python -m pip --isolated install --no-index --find-links /w --require-hashes --only-binary=:all: --no-compile --target /deps -r /lock -r /file-lock -r /browser-lock
+              PYTHONNOUSERSITE=1 PYTHONPATH=/deps python -m pip check
+              echo SEEK_R12_OFFLINE_DEPENDENCIES_PASS
+            '
       - name: Provision disposable native PostgreSQL (no published port)
         run: |
           set -eu
@@ -88,8 +106,8 @@ jobs:
             -e SEEK_HOST_MODE="$SEEK_MODE" -e SEEK_PLAYWRIGHT_VERSION=1.57.0 \
             -e PLAYWRIGHT_BROWSERS_PATH=/ms-playwright \
             -v "$GITHUB_WORKSPACE:/src:ro" \
-            -v "$RUNNER_TEMP/seek-wheels:/w:ro" \
-            "$BROWSER_IMAGE" sh /src/qualification/music_seek_r3_r11/offline.sh
+            -v "$RUNNER_TEMP/seek-deps:/deps:ro" \
+            "$BROWSER_IMAGE" sh /src/qualification/music_seek_r3_r12/offline.sh
       - name: Cleanup disposable database and network
         if: always()
         run: |
