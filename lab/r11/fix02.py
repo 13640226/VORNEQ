@@ -15,8 +15,8 @@ import sys
 import time
 import unittest
 
-CANDIDATE = "31fdf1c3dbfa08d85413769b3e1f501384a3e32d"
-TREE = "6d6058e286401b1e0711ded50493ebdb9561f7b4"
+CANDIDATE = "404bdeec2f2a0c5d65a06d1cf8d2e9ac7a1666ec"
+TREE = "125a5c3e78facafceded150226ca5f8cce6ddafe"
 EXPECTED = Path(__file__).with_name("expected-tests.txt")
 LABELS = [
     "qualification.music_seek_r3_r11.browser_lab",
@@ -29,7 +29,7 @@ LABELS = [
 
 def expected_ids():
     ids = EXPECTED.read_text().splitlines()
-    assert len(ids) == len(set(ids)) == 33
+    assert len(ids) == len(set(ids)) == 38
     return set(ids)
 
 def host_matches(text):
@@ -45,7 +45,7 @@ def resolve():
     return {(r[0], r[4][0]) for r in rows}
 
 def validate_ids(rows):
-    assert len(rows) == 33, len(rows)
+    assert len(rows) == 38, len(rows)
     assert collections.Counter(r["id"] for r in rows) == collections.Counter(expected_ids())
     assert all(r["outcome"] == "passed" and r["duration_s"] >= 0 for r in rows)
 
@@ -116,7 +116,7 @@ def preflight():
             if isinstance(item, unittest.TestSuite): yield from flatten(item)
             else: yield item.id()
     observed=list(flatten(DiscoverRunner(verbosity=0).build_suite(LABELS)))
-    assert len(observed)==33 and set(observed)==expected_ids(), observed
+    assert len(observed)==38 and set(observed)==expected_ids(), observed
     print("R11F2_DJANGO_LOADER_IDS_PASS",flush=True)
 
 def smoke():
