@@ -548,15 +548,29 @@ jobs:
                 chown "$pg_uid:$pg_gid" "$pgroot/lab-password"
                 chmod 400 "$pgroot/lab-password"
                 # Use explicit command/arguments; do not concatenate shell commands.
-                pg() { local cmd="$1"; shift; env -i PATH=/usr/bin:/bin LANG=C PGPASSWORD=synthetic-seek-lab-only chroot --userspec="$pg_uid:$pg_gid" "$pgroot" "$pg_bin/$cmd" "$@"; }
+                # R11-FIX01: resolve the trusted system executable before
+                # clearing the environment; keep the chroot PATH restricted.
+                stage=r11_pg_chroot_resolution
+                chroot_bin=/usr/sbin/chroot
+                test -x "$chroot_bin"
+                test "$(stat -Lc %u "$chroot_bin")" = 0
+                sha256sum "$chroot_bin"
+                echo R11_FIX01_CHROOT_PATH_PASS
+                pg() { local cmd="$1"; shift; env -i PATH=/usr/bin:/bin LANG=C PGPASSWORD=synthetic-seek-lab-only "$chroot_bin" --userspec="$pg_uid:$pg_gid" "$pgroot" "$pg_bin/$cmd" "$@"; }
+                stage=r11_pg_binary_version
                 pg postgres --version | grep -F '18.7'
+                stage=r11_pg_initdb
                 pg initdb -D /lab-data --username=seek_lab --pwfile=/lab-password --auth-local=scram-sha-256 --auth-host=scram-sha-256 --locale=C --encoding=UTF8
                 rm -f "$pgroot/lab-password"
+                stage=r11_pg_system_identity
                 sid="$(pg pg_controldata /lab-data | awk -F: '/Database system identifier/{gsub(/[[:space:]]/,"",$2);print $2}')"
                 [[ "$sid" =~ ^[0-9]{1,20}$ ]]
+                stage=r11_pg_start
                 pg pg_ctl -D /lab-data -l /lab-data/postgres.log -w -t 120 -o '-c listen_addresses=127.0.0.1 -c port=5432 -c fsync=on -c synchronous_commit=on -c full_page_writes=on -c unix_socket_directories=/lab-data' start
+                stage=r11_pg_create_databases
                 pg createdb -h 127.0.0.1 -U seek_lab seek_browser_lab
                 pg createdb -h 127.0.0.1 -U seek_lab seek_browser_lab_ai_ledger
+                stage=r11_pg_identity_and_durability
                 for db in seek_browser_lab seek_browser_lab_ai_ledger; do
                   observed="$(pg psql -X -v ON_ERROR_STOP=1 -h 127.0.0.1 -U seek_lab -d "$db" -tAc "SELECT current_database(),current_user,current_setting('server_version_num'),current_setting('fsync'),current_setting('synchronous_commit'),current_setting('full_page_writes'),(SELECT system_identifier::text FROM pg_control_system())")"
                   test "$observed" = "$db|seek_lab|180007|on|on|on|$sid"
