@@ -1,0 +1,50 @@
+name: Music Seek R8 Isolated Runner Discovery LAB
+
+on:
+  push:
+    branches: ["lab/music-seek-r8-runner-probe-20261215"]
+    paths: [".github/workflows/music-seek-r8-runner-probe.yml"]
+
+permissions: {}
+
+jobs:
+  runner-discovery:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Observe existing virtualization and resource capacity only
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(id -u)" != 0
+          uname -srmo
+          grep -E '^(ID|VERSION_ID)=' /etc/os-release
+          printf 'CPU_COUNT='; nproc
+          grep -E '^(MemTotal|MemAvailable):' /proc/meminfo
+          df -Pk "$RUNNER_TEMP"
+          for tool in qemu-system-x86_64 qemu-img cloud-localds gpg gpgv; do
+            if command -v "$tool" >/dev/null 2>&1; then
+              printf 'TOOL_%s=AVAILABLE\n' "$tool"
+            else
+              printf 'TOOL_%s=UNAVAILABLE\n' "$tool"
+            fi
+          done
+          python3 - <<'PY'
+          import os
+          import fcntl
+          try:
+              fd = os.open("/dev/kvm", os.O_RDWR | os.O_CLOEXEC)
+          except OSError as exc:
+              print(f"KVM_OPEN=UNAVAILABLE errno={exc.errno}")
+          else:
+              try:
+                  print(f"KVM_API_VERSION={fcntl.ioctl(fd, 0xAE00, 0)}")
+              except OSError as exc:
+                  print(f"KVM_API_VERSION=UNAVAILABLE errno={exc.errno}")
+              finally:
+                  os.close(fd)
+          PY
+          echo R8_RESULT=DISCOVERY_ONLY
+          echo R8_GUEST_PROVISIONING=NOT_RUN
+          echo R8_CHROMIUM_PRODUCT_QUALIFICATION=NOT_RUN
+          echo LIVE_RELEASE_HOLD=PRESERVED
