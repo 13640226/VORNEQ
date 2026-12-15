@@ -1,0 +1,310 @@
+name: Music Seek R10 Native Guest Chrome and Offline Inputs LAB
+on:
+  push:
+    branches: ["lab/music-seek-r10-native-guest-20261215"]
+    paths: [".github/workflows/music-seek-r10-native-guest.yml"]
+permissions: {}
+jobs:
+  native-guest-diagnostic:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Acquire authenticated packages on disposable hosted runner
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(id -u)" != 0
+          # Standard Ubuntu archive trust; no insecure repositories or policy changes.
+          sudo apt-get -o Acquire::AllowInsecureRepositories=false -o Acquire::AllowDowngradeToInsecureRepositories=false update
+          sudo apt-get -o APT::Get::AllowUnauthenticated=false install -y --no-install-recommends qemu-system-x86=1:8.2.2+ds-0ubuntu1.20 qemu-utils=1:8.2.2+ds-0ubuntu1.20 cloud-image-utils=0.33-1 genisoimage
+          dpkg-query -W -f='${Package} ${Version}\n' qemu-system-x86 qemu-utils cloud-image-utils
+          sha256sum "$(command -v qemu-system-x86_64)" "$(command -v qemu-img)"
+          qemu-system-x86_64 -accel help
+      - name: Verify dated Canonical guest image and boot without virtual NIC
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          d="$(mktemp -d "$RUNNER_TEMP/r9.XXXXXXXX")"
+          trap 'rm -rf -- "$d"' EXIT
+          cd "$d"
+          export GNUPGHOME="$d/gnupg"
+          mkdir -m 700 "$GNUPGHOME"
+          base=https://cloud-images.ubuntu.com/releases/noble/release-20261213
+          image=ubuntu-24.04-server-cloudimg-amd64.img
+          fingerprint=D2EB44626FDDC30B513D5BB71A5D6C4C7DB87C81
+          expected=ce8aacfc51dca2628edf87901336f21d0443bb9961d8523e727f33d76c2c77e2
+          fetch() { curl --fail --silent --show-error --proto '=https' --proto-redir '=https' --location --connect-timeout 15 --max-time 180 "$1" -o "$2"; }
+          fetch "https://keyserver.ubuntu.com/pks/lookup?op=get&search=0x$fingerprint" signer.asc
+          gpg --batch --import signer.asc
+          gpg --batch --with-colons --fingerprint "$fingerprint" | grep -Fx "fpr:::::::::$fingerprint:"
+          gpg --batch --export "$fingerprint" > signer.gpg
+          fetch "$base/SHA256SUMS" SHA256SUMS
+          fetch "$base/SHA256SUMS.gpg" SHA256SUMS.gpg
+          gpgv --status-fd 1 --keyring "$d/signer.gpg" SHA256SUMS.gpg SHA256SUMS > signature.status
+          grep -E "^\\[GNUPG:\\] VALIDSIG $fingerprint " signature.status
+          awk -v file="$image" -v hash="$expected" '$2 == "*"file || $2 == file {n++; if($1 != hash) exit 2} END {if(n != 1) exit 3}' SHA256SUMS
+          fetch "$base/$image" "$image"
+          printf '%s  %s\n' "$expected" "$image" | sha256sum --check --strict
+          qemu-img info --output=json "$image" > image-info.json
+          python3 -c 'import json; d=json.load(open("image-info.json")); assert d["format"]=="qcow2" and not d.get("backing-filename")'
+          chmod 400 "$image"
+          qemu-img create -f qcow2 -F qcow2 -b "$d/$image" guest.qcow2 18G
+          # Verify signed Google repository metadata against the published primary key.
+          chrome_key=4CCA1EAF950CEE4AB83976DCA040830F7FAC5991
+          chrome_version=159.0.8154.58-1
+          chrome_hash=5ab9d93f3a84a2b1d9b5f40ef0561a5f67a242c073988054654f97ba2fa98e9a
+          chrome_base=https://dl.google.com/linux/chrome/deb
+          fetch https://dl.google.com/linux/linux_signing_key.pub google.asc
+          gpg --batch --import google.asc
+          gpg --batch --with-colons --fingerprint "$chrome_key" | grep -Fx "fpr:::::::::$chrome_key:"
+          gpg --batch --export "$chrome_key" > google.gpg
+          fetch "$chrome_base/dists/stable/InRelease" google.InRelease
+          gpgv --status-fd 1 --keyring "$d/google.gpg" --output google.Release google.InRelease > google.status
+          awk -v key="$chrome_key" '$2=="VALIDSIG" && ($3==key || $NF==key) {ok=1} END{exit !ok}' google.status
+          fetch "$chrome_base/dists/stable/main/binary-amd64/Packages.gz" Packages.gz
+          python3 - <<'PY'
+          import hashlib,gzip,pathlib
+          p=pathlib.Path("Packages.gz").read_bytes()
+          r=pathlib.Path("google.Release").read_text().splitlines()
+          i=r.index("SHA256:")
+          rows=[]
+          for line in r[i+1:]:
+              if not line.startswith(" "): break
+              rows.append(line.split())
+          wanted=[row for row in rows if row[2]=="main/binary-amd64/Packages.gz"]
+          assert len(wanted)==1
+          assert wanted[0][:2]==[hashlib.sha256(p).hexdigest(),str(len(p))]
+          entries=[]
+          for block in gzip.decompress(p).decode().split("\n\n"):
+              fields=dict(line.split(": ",1) for line in block.splitlines() if ": " in line and not line.startswith(" "))
+              if fields.get("Package")=="google-chrome-stable" and fields.get("Architecture")=="amd64":
+                  entries.append(fields)
+          assert len(entries)==1
+          e=entries[0]
+          assert e["Version"]=="159.0.8154.58-1"
+          assert e["SHA256"]=="5ab9d93f3a84a2b1d9b5f40ef0561a5f67a242c073988054654f97ba2fa98e9a"
+          assert e["Filename"]=="pool/main/g/google-chrome-stable/google-chrome-stable_159.0.8154.58-1_amd64.deb"
+          print("R10_GOOGLE_SIGNED_PACKAGE_METADATA_PASS")
+          PY
+          mkdir -p payload/debs payload/lists
+          fetch "$chrome_base/pool/main/g/google-chrome-stable/google-chrome-stable_${chrome_version}_amd64.deb" payload/chrome.deb
+          printf '%s  %s\n' "$chrome_hash" payload/chrome.deb | sha256sum --check --strict
+          test "$(dpkg-deb -f payload/chrome.deb Version)" = "$chrome_version"
+          # APT verifies Ubuntu archive metadata and dependency hashes. Resolve a full
+          # dependency closure against an empty status file; no guest code runs here.
+          cat > payload/ubuntu.list <<'EOF'
+          deb [signed-by=/usr/share/keyrings/ubuntu-archive-keyring.gpg] https://archive.ubuntu.com/ubuntu noble main restricted universe multiverse
+          deb [signed-by=/usr/share/keyrings/ubuntu-archive-keyring.gpg] https://archive.ubuntu.com/ubuntu noble-updates main restricted universe multiverse
+          deb [signed-by=/usr/share/keyrings/ubuntu-archive-keyring.gpg] https://security.ubuntu.com/ubuntu noble-security main restricted universe multiverse
+          EOF
+          : > empty-status
+          opts=(-o "Dir::Etc::sourcelist=$d/payload/ubuntu.list" -o Dir::Etc::sourceparts=- -o "Dir::State::lists=$d/payload/lists" -o "Dir::Cache::archives=$d/payload/debs" -o Acquire::AllowInsecureRepositories=false -o APT::Get::AllowUnauthenticated=false)
+          sudo apt-get "${opts[@]}" update
+          sudo apt-get "${opts[@]}" -o "Dir::State::status=$d/empty-status" --download-only --no-install-recommends -y install "$d/payload/chrome.deb"
+          sudo chown -R "$(id -u):$(id -g)" payload
+          rm -rf payload/lists/partial payload/debs/partial payload/lists/lock payload/debs/lock
+          cp google.InRelease google.Release Packages.gz google.gpg payload/
+          (cd payload; find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS)
+          bundle_hash="$(sha256sum payload/SHA256SUMS | cut -d ' ' -f1)"
+          echo "R10_OFFLINE_BUNDLE_MANIFEST_SHA256=$bundle_hash"
+          echo "R10_OFFLINE_DEB_COUNT=$(find payload/debs -name '*.deb' | wc -l)"
+          genisoimage -quiet -R -J -V R10PAYLOAD -o payload.iso payload
+          chmod 400 payload.iso
+          nonce="$(python3 -c 'import secrets; print(secrets.token_hex(16))')"
+          cat > meta-data <<'EOF'
+          instance-id: vorneq-r9-offline-guest
+          local-hostname: vorneq-r9-offline
+          EOF
+          printf 'version: 2\nethernets: {}\n' > network-config
+          cat > user-data <<'EOF'
+          #cloud-config
+          ssh_pwauth: false
+          disable_root: true
+          package_update: false
+          package_upgrade: false
+          write_files:
+            - path: /usr/local/sbin/r9-probe
+              permissions: '0700'
+              content: |
+                #!/bin/bash
+                set -euo pipefail
+                exec >/dev/ttyS0 2>&1
+                echo R9_GUEST_BOOTED
+                uname -srmo
+                grep -E '^(ID|VERSION_ID)=' /etc/os-release
+                test "$(ls /sys/class/net)" = lo
+                test -z "$(ip -4 route show default)"
+                test -z "$(ip -6 route show default)"
+                python3 - <<'PY'
+                import errno, socket
+                listener=socket.socket()
+                listener.bind(("127.0.0.1",0))
+                listener.listen(1)
+                with socket.create_connection(listener.getsockname(),timeout=3):
+                    conn,_=listener.accept()
+                    conn.close()
+                listener.close()
+                for family, address in [(socket.AF_INET,("192.0.2.1",443)),(socket.AF_INET6,("2001:db8::1",443,0,0))]:
+                    with socket.socket(family) as s:
+                        s.settimeout(3)
+                        try:
+                            s.connect(address)
+                        except OSError as exc:
+                            if exc.errno not in (errno.ENETUNREACH,errno.EHOSTUNREACH,errno.EAFNOSUPPORT):
+                                raise
+                        else:
+                            raise RuntimeError("unexpected external route")
+                print("R9_LOOPBACK_AND_NO_EGRESS_PASS")
+                PY
+                echo R10_GUEST_POLICY_BEFORE
+                for p in /proc/sys/kernel/unprivileged_userns_clone /proc/sys/kernel/apparmor_restrict_unprivileged_userns /proc/sys/user/max_user_namespaces; do
+                  if test -r "$p"; then printf '%s=' "$p"; cat "$p"; fi
+                done
+                if test -r /sys/kernel/security/apparmor/profiles; then grep -i chrome /sys/kernel/security/apparmor/profiles || true; fi
+                if test -f /etc/apparmor.d/chrome; then sha256sum /etc/apparmor.d/chrome; cat /etc/apparmor.d/chrome; fi
+                runuser -u ubuntu -- sh -c 'id; cat /proc/self/attr/current; grep -E "^(Uid|CapEff|NoNewPrivs|Seccomp):" /proc/self/status'
+                if runuser -u ubuntu -- unshare --user --map-root-user true; then
+                  echo R10_GENERIC_USERNS=ALLOWED
+                else
+                  echo R10_GENERIC_USERNS=DENIED_OR_UNAVAILABLE
+                fi
+                journalctl -k --no-pager -n 500 | grep -Ei 'apparmor=.*DENIED.*(userns|namespace)|userns_create' | tail -15 || true
+                mkdir -p /mnt/r10 /var/tmp/r10bundle
+                mount -o ro,nosuid,nodev,noexec -L R10PAYLOAD /mnt/r10
+                cp -a /mnt/r10/. /var/tmp/r10bundle/
+                umount /mnt/r10
+                cd /var/tmp/r10bundle
+                printf '%s  %s\n' BUNDLE_HASH_PLACEHOLDER SHA256SUMS | sha256sum --check --strict
+                sha256sum --check --strict SHA256SUMS >/dev/null
+                printf '%s  %s\n' 5ab9d93f3a84a2b1d9b5f40ef0561a5f67a242c073988054654f97ba2fa98e9a chrome.deb | sha256sum --check --strict
+                chmod -R u+rwX /var/tmp/r10bundle
+                mkdir -p lists/partial debs/partial
+                # Install authenticated cached dependencies and official Chrome only inside guest.
+                # No guest NIC exists; apt is explicitly forbidden to download.
+                DEBIAN_FRONTEND=noninteractive apt-get -o Dir::Etc::sourcelist=/var/tmp/r10bundle/ubuntu.list -o Dir::Etc::sourceparts=- -o Dir::State::lists=/var/tmp/r10bundle/lists -o Dir::Cache::archives=/var/tmp/r10bundle/debs -o Acquire::AllowInsecureRepositories=false -o APT::Get::AllowUnauthenticated=false --no-download --no-install-recommends -y install /var/tmp/r10bundle/chrome.deb
+                test "$(dpkg-query -W -f='${Version}' google-chrome-stable)" = 159.0.8154.58-1
+                echo R10_OFFLINE_CHROME_INSTALL_PASS
+                sha256sum /opt/google/chrome/chrome
+                /opt/google/chrome/chrome --version
+                echo R10_GUEST_POLICY_AFTER
+                for p in /proc/sys/kernel/unprivileged_userns_clone /proc/sys/kernel/apparmor_restrict_unprivileged_userns /proc/sys/user/max_user_namespaces; do
+                  if test -r "$p"; then printf '%s=' "$p"; cat "$p"; fi
+                done
+                if test -f /etc/apparmor.d/chrome; then sha256sum /etc/apparmor.d/chrome; fi
+                if test -r /sys/kernel/security/apparmor/profiles; then grep -i chrome /sys/kernel/security/apparmor/profiles || true; fi
+                install -d -m 700 -o ubuntu -g ubuntu /home/ubuntu/r10-profile
+                set +e
+                runuser -u ubuntu -- env -i HOME=/home/ubuntu PATH=/usr/bin:/bin LANG=C.UTF-8 timeout --kill-after=10s 180s setpriv --no-new-privs --inh-caps=-all --ambient-caps=-all /opt/google/chrome/chrome --headless --allow-chrome-scheme-url --no-first-run --no-default-browser-check --disable-background-networking --disable-sync --lang=en-US --user-data-dir=/home/ubuntu/r10-profile --virtual-time-budget=5000 --dump-dom chrome://sandbox > /var/tmp/r10-sandbox.html 2>/var/tmp/r10-chrome.log
+                rc=$?
+                set -e
+                echo R10_NATIVE_CHROME_EXIT=$rc
+                tail -20 /var/tmp/r10-chrome.log
+                test "$rc" = 0
+                python3 - <<'PY'
+                import html, re, hashlib, pathlib
+                data=pathlib.Path("/var/tmp/r10-sandbox.html").read_bytes()
+                assert 0<len(data)<=1048576
+                raw=data.decode("utf-8")
+                raw=re.sub(r'<!--.*?-->|<(script|style|template)\b[^>]*>.*?</\1\s*>','',raw,flags=re.I|re.S)
+                names=("Layer 1 Sandbox","Namespace Sandbox","PID namespaces","Network namespaces","Seccomp-BPF sandbox")
+                rows={}
+                for tr in re.findall(r'<tr\b[^>]*>(.*?)</tr>',raw,re.I|re.S):
+                    cells=[" ".join(html.unescape(re.sub(r'<[^>]+>','',s)).split()) for s in re.findall(r'<td\b[^>]*>(.*?)</td>',tr,re.I|re.S)]
+                    if len(cells)==2 and cells[0] in names:
+                        assert cells[0] not in rows
+                        rows[cells[0]]=cells[1]
+                modern,legacy=(k in rows for k in names[:2])
+                assert modern!=legacy
+                assert rows.get(names[0])=="Namespace" if modern else rows.get(names[1])=="Yes"
+                for k in names[2:]: assert rows.get(k)=="Yes"
+                verdict=re.findall(r'<([a-z][a-z0-9]*)\b[^>]*\bid=["\x27]evaluation["\x27][^>]*>(.*?)</\1\s*>',raw,re.I|re.S)
+                assert len(verdict)==1
+                assert " ".join(html.unescape(re.sub(r'<[^>]+>','',verdict[0][1])).split())=="You are adequately sandboxed."
+                print("R10_SANDBOX_DOM_SHA256="+hashlib.sha256(data).hexdigest())
+                for k,v in rows.items(): print("R10_SANDBOX "+k+"="+v)
+                print("R10_NATIVE_CHROME_SANDBOX_DIAGNOSTIC_PASS")
+                PY
+                echo R10_GUEST_CHROME_DIAGNOSTIC_PASS_NONCE_PLACEHOLDER
+          runcmd:
+            - [/usr/local/sbin/r9-probe]
+          power_state:
+            mode: poweroff
+            timeout: 30
+            condition: true
+          EOF
+          sed -i "s/NONCE_PLACEHOLDER/$nonce/;s/BUNDLE_HASH_PLACEHOLDER/$bundle_hash/" user-data
+          cloud-localds --network-config=network-config seed.img user-data meta-data
+          chmod 400 seed.img
+          # No NIC, forwarding, shared host directory, agent socket, or monitor.
+          # Only verified image, disposable overlay, read-only seed, local serial file.
+          mkdir -m 700 guest-home
+          set +e
+          (
+            ulimit -f 16777216
+            env -i HOME="$d/guest-home" PATH=/usr/bin:/bin LANG=C.UTF-8 \
+              timeout --kill-after=15s 1200s setpriv --no-new-privs --inh-caps=-all --ambient-caps=-all \
+              qemu-system-x86_64 -accel tcg,thread=multi -cpu max -smp 2 -m 4096 \
+                -nodefaults -no-user-config -display none -monitor none -serial "file:$d/serial.log" \
+                -nic none -no-reboot \
+                -drive "file=$d/guest.qcow2,if=virtio,format=qcow2" \
+                -drive "file=$d/seed.img,if=virtio,format=raw,readonly=on" \
+                -drive "file=$d/payload.iso,if=virtio,format=raw,readonly=on"
+          )
+          rc=$?
+          set -e
+          echo "R9_QEMU_EXIT=$rc"
+          test -f serial.log
+          tr -d '\r' < serial.log | grep -E '^(R9_GUEST_BOOTED|R9_LOOPBACK_AND_NO_EGRESS_PASS|R10_|kernel\.|user\.max_user_namespaces|apparmor|.*chrome.*DENIED)' || true
+          test "$rc" = 0
+          tr -d '\r' < serial.log | grep -Fx "R10_GUEST_CHROME_DIAGNOSTIC_PASS_$nonce"
+          printf '%s  %s\n' "$expected" "$image" | sha256sum --check --strict
+          echo R10_NATIVE_GUEST_DIAGNOSTIC_PASS
+          echo R10_CHROMIUM_PRODUCT_QUALIFICATION=NOT_RUN
+          echo LIVE_RELEASE_HOLD=PRESERVED
+
+  offline-application-inputs:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    env:
+      PY_IMAGE: python:3.12-bookworm@sha256:a5bab0ff300f91231c2e68bf73a8a8d60762ac39ce1c50eaf6803e4c38a9062b
+      PG_IMAGE: postgres:18.7-bookworm@sha256:e742a2668255221388004f3a42b6150a2103f5054ab3a4a93ae9e4f01e551c35
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: 872ef5788f246f4cd15d9e3a4db788903a4a1242
+          persist-credentials: false
+      - name: Acquire exact candidate dependencies, never run project on host
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = 872ef5788f246f4cd15d9e3a4db788903a4a1242
+          test "$(git rev-parse HEAD^{tree})" = 277d37e5fc26a04ceac9a3ca7b49874bb14811c2
+          docker pull --platform linux/amd64 "$PY_IMAGE"
+          docker pull --platform linux/amd64 "$PG_IMAGE"
+          docker image inspect "$PG_IMAGE" --format '{{.Id}} {{.RepoDigests}}'
+          docker run --rm --network none --user 1001:1001 --cap-drop ALL --security-opt no-new-privileges "$PG_IMAGE" postgres --version | grep -F '18.7'
+          mkdir -p "$RUNNER_TEMP/r10-wheels" "$RUNNER_TEMP/r10-deps"
+          chmod 0777 "$RUNNER_TEMP/r10-wheels" "$RUNNER_TEMP/r10-deps"
+          docker run --rm --user 1001:1001 --cap-drop ALL --security-opt no-new-privileges -e HOME=/tmp \
+            -v "$RUNNER_TEMP/r10-wheels:/w" \
+            -v "$GITHUB_WORKSPACE/requirements-ci.lock:/lock:ro" \
+            -v "$GITHUB_WORKSPACE/requirements-file-intake.lock:/file-lock:ro" \
+            -v "$GITHUB_WORKSPACE/qualification/music_seek_r3_r11/browser.lock:/browser-lock:ro" \
+            "$PY_IMAGE" python -m pip --isolated download --index-url https://pypi.org/simple --disable-pip-version-check --no-cache-dir --only-binary=:all: --require-hashes -r /lock -r /file-lock -r /browser-lock -d /w
+          docker run --rm --network none --user 1001:1001 --cap-drop ALL --security-opt no-new-privileges -e HOME=/tmp \
+            -v "$RUNNER_TEMP/r10-wheels:/w:ro" -v "$RUNNER_TEMP/r10-deps:/deps" \
+            -v "$GITHUB_WORKSPACE/requirements-ci.lock:/lock:ro" \
+            -v "$GITHUB_WORKSPACE/requirements-file-intake.lock:/file-lock:ro" \
+            -v "$GITHUB_WORKSPACE/qualification/music_seek_r3_r11/browser.lock:/browser-lock:ro" \
+            "$PY_IMAGE" sh -ec 'python -m pip --isolated install --no-index --find-links /w --require-hashes --only-binary=:all: --no-compile --target /deps -r /lock -r /file-lock -r /browser-lock; PYTHONNOUSERSITE=1 PYTHONPATH=/deps python -m pip check'
+          (cd "$RUNNER_TEMP/r10-wheels"; sha256sum *.whl)
+          echo R10_HASH_PINNED_OFFLINE_WHEELS_PASS
+          echo R10_PG_IMAGE_VERIFIED
+          echo R10_GUEST_PG_AND_APP_INSTALL=NOT_RUN
+          echo LIVE_RELEASE_HOLD=PRESERVED
+      - name: Cleanup ephemeral dependency directories
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/r10-wheels" "$RUNNER_TEMP/r10-deps"
