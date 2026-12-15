@@ -1,7 +1,7 @@
-name: Music Seek R11 FIX04 Native FIFO Admission LAB
+name: Music Seek R11 FIX04-R1 Exact Manifest & Native Playback LAB
 on:
   push:
-    branches: ["lab/music-seek-r11-fix04-20261215"]
+    branches: ["lab/music-seek-r11-fix04-r1-20261215"]
     paths: [".github/workflows/music-seek-r11-fix02.yml"]
 permissions: {}
 jobs:
@@ -14,6 +14,25 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: 404bdeec2f2a0c5d65a06d1cf8d2e9ac7a1666ec
+          path: candidate-preflight
+          persist-credentials: false
+      - name: Fail fast on exact candidate source count before VM provisioning
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C candidate-preflight rev-parse HEAD)" = 404bdeec2f2a0c5d65a06d1cf8d2e9ac7a1666ec
+          test "$(git -C candidate-preflight rev-parse HEAD^{tree})" = 125a5c3e78facafceded150226ca5f8cce6ddafe
+          python3 - <<'PY'
+          import subprocess
+          raw=subprocess.check_output(["git","-C","candidate-preflight","ls-tree","-r","-z","HEAD"])
+          entries=[r for r in raw.split(b"\0") if r]
+          assert len(entries)==1885, f"candidate file count: observed={len(entries)} expected=1885"
+          assert all(r.split(b"\t",1)[0].split()[1]==b"blob" for r in entries)
+          print("R11_FIX04_R1_EXACT_SOURCE_COUNT_PASS",len(entries))
+          PY
       - name: Static syntax and isolated negative fixtures
         shell: bash
         run: |
@@ -614,7 +633,7 @@ jobs:
                         assert h.hexdigest().encode()==oid,m.name
                         seen.add(m.name)
                     assert seen==set(entries)
-                assert len(seen)==1884
+                assert len(seen)==1885, f'candidate file count: observed={len(seen)} expected=1885'
                 with tarfile.open("source.tar") as t:
                     actual=[]
                     for m in sorted(t.getmembers(),key=lambda m:m.name):
