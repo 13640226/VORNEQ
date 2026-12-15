@@ -4,6 +4,7 @@ Not a fleet/global limit: every worker process has its own budget. No DB
 transaction or DB connection is held for streaming. A lease is charged before
 reconstruction and retained until the underlying snapshot actually closes.
 """
+import os
 from threading import Lock
 
 from django.conf import settings
@@ -61,7 +62,46 @@ def reserve_snapshot(size):
     count = _integer("VORNEQ_MUSIC_AUDIO_PROCESS_MAX_SNAPSHOTS", 4, 1, 64)
     capacity = _integer("VORNEQ_MUSIC_AUDIO_PROCESS_MAX_SNAPSHOT_BYTES",
                         128 * 1024 * 1024, 45, 4 * 1024 * 1024 * 1024)
-    return _budget.reserve(size, count, capacity)
+    enabled = getattr(settings, "VORNEQ_MUSIC_AUDIO_LAB_HOST_AUTHORITY_ENABLED", False)
+    if type(enabled) is not bool:
+        raise ImproperlyConfigured("invalid lab host authority flag")
+    if not enabled:
+        return _budget.reserve(size, count, capacity)
+    if (getattr(settings, "VORNEQ_ENV", None) != "development"
+            or os.environ.get("RENDER") or os.environ.get("RENDER_SERVICE_ID")):
+        raise ImproperlyConfigured("host authority prototype is LAB-only")
+    from qualification.music_seek_r3_r7 import host_authority
+    local = _budget.reserve(size, count, capacity)
+    try:
+        try:
+            host = host_authority.acquire(
+                getattr(settings, "VORNEQ_MUSIC_AUDIO_LAB_HOST_ROOT", ""),
+                getattr(settings, "VORNEQ_MUSIC_AUDIO_LAB_HOST_SHA256", ""), size)
+        except host_authority.HostBusy:
+            raise Busy("shared host snapshot slots exhausted") from None
+        except (OSError, ValueError, TypeError, RuntimeError) as exc:
+            raise ImproperlyConfigured("invalid LAB host authority") from None
+    except BaseException:
+        local.close()
+        raise
+    try:
+        return _CombinedLease(host, local)
+    except BaseException:
+        host.close()
+        local.close()
+        raise
+
+
+class _CombinedLease:
+    """Hold both charges until the existing BudgetedSnapshot closes its file."""
+    def __init__(self, host, local):
+        self._host, self._local = host, local
+        self._lock = Lock()
+
+    def close(self):
+        with self._lock:
+            self._host.close()
+            self._local.close()
 
 
 class BudgetedSnapshot:
