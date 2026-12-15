@@ -51,7 +51,7 @@ jobs:
           chmod 400 "$image"
           qemu-img create -f qcow2 -F qcow2 -b "$d/$image" guest.qcow2 18G
           # Verify signed Google repository metadata against the published primary key.
-          chrome_key=4CCA1EAF950CEE4AB83976DCA040830F7FAC5991
+          chrome_key=EB4C1BFD4F042F6DDDCCEC917721F63BD38B4796
           chrome_version=159.0.8154.58-1
           chrome_hash=5ab9d93f3a84a2b1d9b5f40ef0561a5f67a242c073988054654f97ba2fa98e9a
           chrome_base=https://dl.google.com/linux/chrome/deb
