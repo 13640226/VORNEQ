@@ -143,6 +143,10 @@ class _BoundedRange:
             self.close()
             raise s.IntegrityFailure("verified audio snapshot truncated")
         self.remaining -= len(data)
+        # The last block is already copied into bounded memory. Release the
+        # snapshot now rather than waiting for another iterator pull or close.
+        if not self.remaining:
+            self.close()
         return data
 
     def close(self):
@@ -251,21 +255,29 @@ def _play_with_admission(request, asset_id):
                     or os.environ.get("RENDER") or os.environ.get("RENDER_SERVICE_ID")):
         raise ImproperlyConfigured("range retry prototype is LAB-only")
     retry = enabled and request.headers.get("Range") is not None and not connection.in_atomic_block
-    deadline = time.monotonic() + 1.5
+    # R11-FIX03 LAB bridge: give a paced concurrent reader time to release
+    # its snapshot. The existing 31-attempt cap and all resource limits stay.
+    # This is not a fairness or production admission qualification.
+    began = time.monotonic()
+    deadline = began + 6.0
     for attempt in range(31):
         try:
             response = _audio_response(request.user, asset_id, attachment=False, request=request)
             if attempt:
-                logger.info("music_audio_admission_recovered retries=%s", attempt)
+                logger.info("music_audio_admission_recovered retries=%s elapsed_ms=%d",
+                            attempt, (time.monotonic() - began) * 1000)
             return response
         except s.Busy:
             if not retry or attempt == 30 or time.monotonic() >= deadline:
+                if retry:
+                    logger.info("music_audio_admission_exhausted retries=%s elapsed_ms=%d",
+                                attempt, (time.monotonic() - began) * 1000)
                 return _busy()
             # _audio_response has already released any reserved snapshot.
             remaining = deadline - time.monotonic()
             if remaining <= 0:
                 return _busy()
-            time.sleep(min(0.05, remaining))
+            time.sleep(min(0.20, remaining))
     raise AssertionError("unreachable admission loop")
 
 

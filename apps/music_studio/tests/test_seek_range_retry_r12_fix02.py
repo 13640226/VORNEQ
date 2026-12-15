@@ -70,13 +70,15 @@ class NativeRangeRetryTests(TransactionTestCase):
         self.assertEqual(self.budget.usage(), (0, 0))
 
     def test_permanent_contention_bounded_429(self):
-        with patch.object(lib, "verified_audio", side_effect=s.Busy("full")) as read, patch.object(av.time, "sleep"):
+        with patch.object(lib, "verified_audio", side_effect=s.Busy("full")) as read, patch.object(av.time, "sleep") as pause:
             response = self.client.get(self.url, secure=True, HTTP_RANGE="bytes=0-3")
         self.assertEqual(response.status_code, 429)
         self.assertEqual(response.content, b"")
         self.assertEqual(response["Retry-After"], "2")
         self.assertGreaterEqual(read.call_count, 1)
         self.assertLessEqual(read.call_count, 31)
+        self.assertLessEqual(pause.call_count, 30)
+        self.assertTrue(all(0 < call.args[0] <= 0.20 for call in pause.call_args_list))
         self.assertEqual(self.budget.usage(), (0, 0))
 
     def test_no_retry_inside_transaction_or_without_range(self):

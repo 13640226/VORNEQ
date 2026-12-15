@@ -104,8 +104,16 @@ class Fix05HttpLifecycleTests(TransactionTestCase):
         response = self.request("bytes=44-65580")
         self.assertEqual(response.status_code, 206)
         self.assertEqual(self.budget.usage(), (1, len(self.raw)))
-        self.assertEqual(b"".join(response.streaming_content), self.raw[44:65581])
+        iterator = iter(response.streaming_content)
+        body = bytearray()
+        while len(body) < 65581 - 44:
+            body.extend(next(iterator))
+        # Check before asking the iterator for StopIteration: last block
+        # already detached, so the verified temporary file must be closed.
+        self.assertEqual(bytes(body), self.raw[44:65581])
         self.assertEqual(self.budget.usage(), (0, 0))
+        with self.assertRaises(StopIteration):
+            next(iterator)
         response.close()
         self.assertEqual(self.budget.usage(), (0, 0))
 
