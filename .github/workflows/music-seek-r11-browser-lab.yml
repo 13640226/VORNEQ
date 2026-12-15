@@ -1,8 +1,8 @@
-name: Music Seek R12 Browser LAB
+name: Music Seek R12 FIX01 Browser LAB
 
 on:
   push:
-    branches: ["test/music-seek-01b-a-r3-r12"]
+    branches: ["test/music-seek-01b-a-r3-r12-fix01"]
 
 permissions:
   contents: read
@@ -10,7 +10,7 @@ permissions:
 jobs:
   browser:
     name: Browser (${{ matrix.engine }}, host ${{ matrix.mode }})
-    if: github.event_name == 'push' && github.ref == 'refs/heads/test/music-seek-01b-a-r3-r12'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/test/music-seek-01b-a-r3-r12-fix01'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:

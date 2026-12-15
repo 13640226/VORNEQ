@@ -8,6 +8,7 @@ import importlib.metadata
 import io
 import os
 import struct
+import time
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -28,6 +29,32 @@ from apps.music_studio import audio_library as lib, audio_views, services as s
 FLAGS = dict(VORNEQ_MUSIC_STUDIO_ENABLED=True,
              VORNEQ_MUSIC_STUDIO_WORKSPACE_ENABLED=True,
              VORNEQ_MUSIC_AUDIO_LIBRARY_ENABLED=True)
+
+
+def wait_media(tab, predicate, label, timeout=30):
+    """Poll direct DOM properties, not Playwright's eval-based wait_for_function.
+
+    Keep page CSP and browser sandbox intact; bound every individual read and
+    the outer deadline. Fail on media error rather than masking it as timeout.
+    """
+    deadline = time.monotonic() + timeout
+    state = None
+    while time.monotonic() < deadline:
+        remaining_ms = max(1, int((deadline - time.monotonic()) * 1000))
+        state = tab.locator("#audio").evaluate(
+            """a => ({ready: a.readyState, time: a.currentTime,
+                       duration: Number.isFinite(a.duration) ? a.duration : null,
+                       seeking: a.seeking, paused: a.paused,
+                       network: a.networkState,
+                       error: a.error ? a.error.code : null})""",
+            timeout=remaining_ms)
+        if state["error"] is not None:
+            raise AssertionError(f"{label}: media error {state}")
+        if predicate(state):
+            print(f"SEEK_R12_FIX01_MEDIA {label}: {state}", flush=True)
+            return state
+        tab.wait_for_timeout(min(100, max(1, (deadline-time.monotonic()) * 1000)))
+    raise AssertionError(f"{label}: media state deadline expired; last={state}")
 
 
 def page_view(request):
@@ -90,7 +117,11 @@ class NativeBrowserLab(LiveServerTestCase):
                     tab.on("response", lambda r: responses.append(
                         (r.status, r.headers.get("content-range"), r.headers.get("content-length")))
                         if r.url == media else None)
-                    tab.goto(origin + "/lab-page/")
+                    page = tab.goto(origin + "/lab-page/")
+                    self.assertIsNotNone(page)
+                    self.assertEqual(page.status, 200)
+                    print(f"SEEK_R12_FIX01_BROWSER_VERSION={browser.version}", flush=True)
+                    self.assertTrue(page.headers.get("content-security-policy"), "CSP header missing")
                     tab.evaluate("""src => {
                         const a = document.querySelector('#audio');
                         a.src = src;
@@ -98,20 +129,20 @@ class NativeBrowserLab(LiveServerTestCase):
                             a.play().catch(e => { window.labError = String(e); });
                         });
                     }""", media)
-                    tab.wait_for_function("document.querySelector('#audio').readyState >= 1")
-                    self.assertAlmostEqual(tab.locator("#audio").evaluate("a => a.duration"), 180, places=1)
+                    metadata = wait_media(tab, lambda v: v["ready"] >= 1, "metadata")
+                    self.assertIsNotNone(metadata["duration"])
+                    self.assertAlmostEqual(metadata["duration"], 180, places=1)
                     tab.click("#play")
                     for target in (145, 15, 175, 60):
                         tab.locator("#audio").evaluate("(a,t) => { a.currentTime=t; }", target)
-                        tab.wait_for_function("""t => {
-                            const a = document.querySelector('#audio');
-                            return !a.seeking && !a.paused && a.currentTime > t + 0.1
-                                && a.currentTime < t + 5 && !a.error;
-                        }""", arg=target)
+                        wait_media(tab, lambda v: not v["seeking"] and not v["paused"]
+                                   and target + 0.1 < v["time"] < target + 5,
+                                   f"seek-{target}")
                     self.assertFalse(tab.evaluate("Boolean(window.labError)"))
                     self.assertEqual(errors, [])
                     tab.locator("#audio").evaluate("a => { a.pause(); a.removeAttribute('src'); a.load(); }")
                 finally:
+                    print(f"SEEK_R12_FIX01_HTTP responses={responses} page_errors={errors}", flush=True)
                     ctx.close()
             finally:
                 browser.close()
