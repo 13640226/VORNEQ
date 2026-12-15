@@ -13,6 +13,7 @@ from . import audio_library as lib, services as s
 from .views import studio_view
 from .wav_intake import InvalidWav, READ_BLOCK
 from .audio_ingress import upload_envelope
+from .stream_budget import reserve_snapshot, BudgetedSnapshot
 
 
 def audio_gate(view):
@@ -127,7 +128,11 @@ class _BoundedRange:
         if not self.remaining:
             self.close()
             raise StopIteration
-        data = self.stream.read(min(READ_BLOCK, self.remaining))
+        try:
+            data = self.stream.read(min(READ_BLOCK, self.remaining))
+        except BaseException:
+            self.close()
+            raise
         if not data:
             self.close()
             raise s.IntegrityFailure("verified audio snapshot truncated")
@@ -170,11 +175,19 @@ def _audio_response(user, asset_id, *, attachment, request=None):
     except _InvalidRange:
         # Size comes from owner-bound metadata; no payload was rebuilt for this answer.
         return _not_satisfiable(lib.owned_audio(user, asset_id).size)
-    row, stream = lib.verified_audio(user, asset_id)
+    # Reserve the whole temporary snapshot, not only the requested range.
+    checked = checked if checked is not None else lib.owned_audio(user, asset_id)
+    lease = reserve_snapshot(checked.size)
+    try:
+        row, raw = lib.verified_audio(user, asset_id)
+    except BaseException:
+        lease.close()
+        raise
+    stream = BudgetedSnapshot(raw, lease)
     try:
         # The complete immutable snapshot is checked before any 200/206 bytes.
         # Private ETag is only returned after owner authorization and verification.
-        if checked is not None and (checked.size != row.size or checked.sha256 != row.sha256):
+        if checked.size != row.size or checked.sha256 != row.sha256:
             raise s.IntegrityFailure("audio identity changed between range check and read")
         etag = '"' + row.sha256 + '"'
         if start is not None:
