@@ -1,0 +1,193 @@
+name: Music Seek FIX06 R2A R2 Runner Parity LAB
+
+on:
+  push:
+    branches: [lab/music-seek-fix06-r2a-r2-20261215]
+    paths: [.github/workflows/music-seek-fix06-r2a-r2-lab.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  runner-parity:
+    name: parity (${{ matrix.runner }}, verbosity ${{ matrix.verbosity }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        runner: [discover, evidence]
+        verbosity: ["1", "2"]
+    env:
+      CANDIDATE: 4bd16fc17e7151c72239651c66f44b376cf823f2
+      MERGE_REF: 296120d6a96f2238a14ec7ba698f38e6c7245b66
+      PY_IMAGE: python:3.12-bookworm@sha256:a5bab0ff300f91231c2e68bf73a8a8d60762ac39ce1c50eaf6803e4c38a9062b
+      PG_IMAGE: postgres:18.7-bookworm@sha256:e742a2668255221388004f3a42b6150a2103f5054ab3a4a93ae9e4f01e551c35
+      LAB_RUNNER: ${{ matrix.runner }}
+      LAB_VERBOSITY: ${{ matrix.verbosity }}
+    steps:
+      - name: Checkout exact candidate, not the LAB workflow commit
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: 4bd16fc17e7151c72239651c66f44b376cf823f2
+          path: candidate
+          persist-credentials: false
+      - name: Checkout exact historical PR synthetic merge
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: 296120d6a96f2238a14ec7ba698f38e6c7245b66
+          path: merge-ref
+          persist-credentials: false
+      - name: Verify source identity and prepare isolated diagnostic harness
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C candidate rev-parse HEAD)" = "$CANDIDATE"
+          test "$(git -C merge-ref rev-parse HEAD)" = "$MERGE_REF"
+          ct=$(git -C candidate rev-parse HEAD^{tree})
+          mt=$(git -C merge-ref rev-parse HEAD^{tree})
+          echo "CANDIDATE_TREE=$ct MERGE_TREE=$mt"
+          test "$ct" = "$mt"
+          mkdir -p "$RUNNER_TEMP/src" "$RUNNER_TEMP/lab" "$RUNNER_TEMP/wheels"
+          git -C candidate archive HEAD | tar -xf - -C "$RUNNER_TEMP/src"
+          chmod 0777 "$RUNNER_TEMP/wheels"
+          sha256sum candidate/scripts/ci_offline_tests.sh candidate/requirements-ci.lock candidate/requirements-file-intake.lock candidate/qualification/music_seek_r3_r12/evidence_runner.py
+          # Preserve the exact preflight/install/migration/static phases. Only
+          # replace the runner selection tail in a separate LAB script.
+          python3 - <<'PY'
+          import os, pathlib
+          root = pathlib.Path(os.environ["RUNNER_TEMP"])
+          source = (root / "src/scripts/ci_offline_tests.sh").read_text()
+          marker = "# FIX06: only the explicit LAB branch requests full named test and skip evidence."
+          assert source.count(marker) == 1
+          prefix, tail = source.split(marker)
+          assert "qualification.music_seek_r3_r12.evidence_runner.EvidenceRunner" in tail
+          assert "python manage.py collectstatic --noinput" in prefix
+          lab = root / "lab"
+          lab.joinpath("ci.sh").write_text(prefix + r'''
+          echo "PHASE=PRECHECK_COMPLETE"
+          case "$LAB_RUNNER" in
+            discover) runner=django.test.runner.DiscoverRunner ;;
+            evidence) runner=qualification.music_seek_r3_r12.evidence_runner.EvidenceRunner ;;
+            *) exit 1 ;;
+          esac
+          case "$LAB_VERBOSITY" in 1|2) ;; *) exit 1 ;; esac
+          export LAB_RUNNER_CLASS="$runner"
+          export VORNEQ_QUARANTINE_CI_DB_TEST_MODE=DISPOSABLE_DJANGO_TEST_ONLY
+          python -c 'import django,sys; print("RUNTIME",sys.version,django.get_version(),flush=True); assert sys.version_info[:2]==(3,12) and django.get_version()=="5.2.20"'
+          echo "PHASE=INVENTORY_START"
+          python /lab/inventory.py
+          echo "PHASE=FULL_REGRESSION_START"
+          python /lab/trace.py test --verbosity "$LAB_VERBOSITY" --testrunner "$runner"
+          echo "PHASE=FULL_REGRESSION_COMPLETE"
+          unset VORNEQ_QUARANTINE_CI_DB_TEST_MODE
+          echo "PHASE=ADDITIONAL_CONCURRENCY_START"
+          python /lab/trace.py test apps.core.tests.test_identity_lifecycle_cil03.ConcurrentVerificationTests apps.core.tests.test_identity_lifecycle.IdentityConcurrencyTests --verbosity "$LAB_VERBOSITY" --testrunner "$runner"
+          echo "PHASE=ADDITIONAL_CONCURRENCY_COMPLETE"
+          ''')
+          lab.joinpath("inventory.py").write_text('''import hashlib, json, os, sys, unittest
+          sys.path.insert(0, os.getcwd())
+          os.environ.setdefault("DJANGO_SETTINGS_MODULE", "config.settings")
+          import django
+          django.setup()
+          from django.utils.module_loading import import_string
+          def leaves(s):
+              if isinstance(s, unittest.TestSuite):
+                  for child in s:
+                      yield from leaves(child)
+              else:
+                  yield s
+          runner = import_string(os.environ["LAB_RUNNER_CLASS"])(verbosity=int(os.environ["LAB_VERBOSITY"]), parallel=0)
+          ids = [t.id() for t in leaves(runner.build_suite())]
+          for ordinal, identity in enumerate(ids):
+              print("LAB_SELECTED", json.dumps({"ordinal": ordinal, "id": identity}), flush=True)
+          print("LAB_INVENTORY", json.dumps({"selected":len(ids),"unique":len(set(ids)),"ordered_sha256":hashlib.sha256(json.dumps(ids,separators=(",",":")).encode()).hexdigest()}),flush=True)
+          ''')
+          lab.joinpath("trace.py").write_text('''import faulthandler, os, runpy, sys
+          sys.path.insert(0, os.getcwd())
+          sys.argv = ["manage.py"] + sys.argv[1:]
+          # Diagnostics only: no locals, no altered test callbacks, no bypass.
+          faulthandler.dump_traceback_later(120, repeat=True)
+          try:
+              runpy.run_path("manage.py", run_name="__main__")
+          finally:
+              faulthandler.cancel_dump_traceback_later()
+          ''')
+          PY
+          sh -n "$RUNNER_TEMP/lab/ci.sh"
+          sha256sum "$RUNNER_TEMP/lab/"*
+      - name: Download hash-pinned wheels, without project execution
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker run --rm --user 1001:1001 -e HOME=/tmp \
+            -v "$RUNNER_TEMP/wheels:/w" \
+            -v "$RUNNER_TEMP/src/requirements-ci.lock:/lock:ro" \
+            -v "$RUNNER_TEMP/src/requirements-file-intake.lock:/file-lock:ro" \
+            "$PY_IMAGE" python -m pip download --no-cache-dir --only-binary=:all --require-hashes -r /lock -r /file-lock -d /w
+      - name: Start exact disposable PG18.7 with durable settings
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker network create --internal ci-db
+          test "$(docker network inspect -f '{{.Internal}}' ci-db)" = true
+          docker run -d --name ci-postgres --network ci-db --network-alias postgres \
+            -e POSTGRES_USER=vorneq -e POSTGRES_PASSWORD=vorneq -e POSTGRES_DB=vorneq \
+            --health-cmd 'pg_isready -U vorneq -d vorneq' --health-interval 2s --health-retries 30 \
+            "$PG_IMAGE" -c fsync=on -c synchronous_commit=on
+          for i in $(seq 1 60); do
+            [ "$(docker inspect -f '{{.State.Health.Status}}' ci-postgres)" = healthy ] && break
+            sleep 2
+          done
+          test "$(docker inspect -f '{{.State.Health.Status}}' ci-postgres)" = healthy
+          ident=$(docker exec ci-postgres psql -X -U vorneq -d vorneq -Atc "SELECT current_setting('server_version_num'),current_setting('fsync'),current_setting('synchronous_commit')")
+          echo "PG_IDENTITY=$ident"
+          test "$ident" = '180007|on|on'
+      - name: Full regression with external bounded supervisor
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker run -d --name ci-r2 --network ci-db --user 1001:1001 \
+            --cap-drop ALL --security-opt no-new-privileges \
+            -e VORNEQ_ENV=development -e DJANGO_SECRET_KEY=ci-only-secret -e DJANGO_DEBUG=1 \
+            -e DJANGO_ALLOWED_HOSTS=localhost,127.0.0.1,testserver \
+            -e DJANGO_CSRF_TRUSTED_ORIGINS=http://localhost,http://127.0.0.1 \
+            -e DATABASE_URL=postgres://vorneq:vorneq@postgres:5432/vorneq \
+            -e LAB_RUNNER -e LAB_VERBOSITY -e PYTHONUNBUFFERED=1 \
+            -v "$RUNNER_TEMP/src:/src:ro" -v "$RUNNER_TEMP/lab:/lab:ro" \
+            -v "$RUNNER_TEMP/wheels:/w:ro" -v "$RUNNER_TEMP/src/requirements-ci.lock:/lock:ro" \
+            "$PY_IMAGE" sh /lab/ci.sh
+          docker logs --follow ci-r2 &
+          logger=$!
+          trap 'kill "$logger" 2>/dev/null || true' EXIT
+          diag() {
+            echo "LAB_DIAGNOSTIC $(date -u +%FT%TZ)"
+            timeout 8s docker stats --no-stream --format '{{.Name}} {{.CPUPerc}} {{.MemUsage}} {{.PIDs}}' ci-r2 ci-postgres || echo "STATS_UNAVAILABLE"
+            timeout 8s docker exec -e 'PGOPTIONS=-c statement_timeout=3000 -c default_transaction_read_only=on' ci-postgres psql -X -v ON_ERROR_STOP=1 -U vorneq -d postgres -Atc "SELECT pid,datname,state,wait_event_type,wait_event,round(extract(epoch from clock_timestamp()-xact_start)::numeric,3),pg_blocking_pids(pid) FROM pg_stat_activity WHERE pid<>pg_backend_pid() AND backend_type='client backend' ORDER BY pid; SELECT pid,locktype,mode,granted FROM pg_locks WHERE NOT granted ORDER BY pid;" || echo "PG_DIAGNOSTICS_UNAVAILABLE"
+          }
+          deadline=$((SECONDS+1800))
+          while [ "$(docker inspect -f '{{.State.Running}}' ci-r2)" = true ]; do
+            diag
+            if (( SECONDS >= deadline )); then
+              echo "LAB_SUPERVISOR_TIMEOUT: incomplete, not pass"
+              timeout 20s docker stop -t 10 ci-r2 || true
+              exit 124
+            fi
+            sleep 30
+          done
+          wait "$logger" || true
+          rc=$(docker inspect -f '{{.State.ExitCode}}' ci-r2)
+          echo "LAB_CONTAINER_EXIT=$rc"
+          test "$rc" = 0
+      - name: Cleanup disposable resources
+        if: always()
+        shell: bash
+        run: |
+          docker rm -f ci-r2 ci-postgres || true
+          docker network rm ci-db || true
+          if docker inspect ci-r2 >/dev/null 2>&1 || docker inspect ci-postgres >/dev/null 2>&1 || docker network inspect ci-db >/dev/null 2>&1; then
+            echo "LAB_CLEANUP_FAILED"
+            exit 1
+          fi
+          echo "LAB_CLEANUP_PASS"
