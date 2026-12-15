@@ -1,0 +1,13 @@
+# FIX06-R1 — native sandbox readback and structured test identity LAB
+
+Parent 44d94a79cce03377afd87104d0ccbb174e733bc9, tree c90af89a50c497007a4aa6031db27a7a64f796da. PR #867 remains draft. LIVE_RELEASE_HOLD = PRESERVED.
+
+## Verified parent evidence
+Browser LAB 49530459901: Firefox host on/off succeeded; Chromium host on/off failed; native Chrome diagnostic failed with missing Namespace Sandbox readback. Container user namespace probe denied; Chromium reported No usable sandbox. Parent regression 49530459771 PG18/Python3.12 job 152493096529: 4134 tests, 25 skips, 4109 successes, 2 additional tests OK. Verbose text cannot establish complete identities because docstrings and interleaved application output obscure records. Merge authorization evaluator log 152493110267 explicitly DENY: PR is draft.
+
+## Changes and evidence boundary
+Chrome's official headless CLI reference (https://developer.chrome.com/docs/automation-and-testing/headless-cli) documents the internal chrome-scheme URL option. The diagnostic now uses it for the fixed chrome://sandbox URL only, with unchanged non-root/no-new-privs and no project checkout, credentials or application execution. No sandbox-disabling flag or host policy change. Record package/version, executable digest and bounded DOM hash, explicit required rows and verdict. Reject duplicate rows, missing or negative status, and absent exact affirmative rendered evaluation. Embedded positive/negative fixtures are diagnostic parser tests, not browser results. Missing readback and actual denied sandbox remain separate hypotheses. Native installation is observed, not pre-pinned; no product qualification or network isolation claim even if diagnostic passes. Existing digest-pinned container matrix unchanged. Do not fetch or install a new native browser or relax kernel, seccomp, AppArmor or capabilities. A trusted pre-pinned, isolated browser provisioning route remains an explicit HOLD.
+
+On the existing LAB-only verbosity branch, collect selected identity/ordinal and unittest lifecycle callbacks independently of human-readable output; record explicit skips, fixture events, subtests and summary. No selection change, no gate change; standard CI unchanged. Serial callback requirement is fail-closed. Reconcile selected IDs and started/terminal outcomes by multiplicity, treating fixture skips and subtests separately; no closure until all nine matrix logs are inspected. No new test count or browser success claimed at commit time.
+
+No merge, deploy, live migration, paid execution, risk acceptance or security policy relaxation. OPERATIONAL_QUALIFICATION = HOLD; MERGE_QUALIFICATION = HOLD.

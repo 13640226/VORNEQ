@@ -31,6 +31,8 @@ jobs:
           test "$(stat -c %u /opt/google/chrome/chrome)" = 0
           sha256sum /opt/google/chrome/chrome
           /opt/google/chrome/chrome --version
+          dpkg-query -W -f='${Package} ${Version} ${Architecture}\n' google-chrome-stable
+          echo SEEK_FIX06_R1_NATIVE_PROVISIONING=OBSERVED_NOT_PREPINNED
           if setpriv --no-new-privs --inh-caps=-all --ambient-caps=-all unshare --user true; then
             echo SEEK_FIX06_NATIVE_USERNS=ALLOWED
           else
@@ -50,30 +52,65 @@ jobs:
           env -i HOME="$tmp/home" PATH=/usr/bin:/bin LANG=C.UTF-8 \
             timeout --kill-after=5s 45s setpriv --no-new-privs --inh-caps=-all --ambient-caps=-all \
             sh -ec 'grep -E "^(Uid|CapEff|NoNewPrivs|Seccomp):" /proc/self/status >&2; exec /opt/google/chrome/chrome "$@"' sh \
-            --headless --no-first-run --no-default-browser-check --disable-background-networking \
+            --headless --allow-chrome-scheme-url --no-first-run --no-default-browser-check --disable-background-networking \
             --disable-sync --proxy-server=http://127.0.0.1:9 --lang=en-US \
             --user-data-dir="$tmp/profile" --virtual-time-budget=5000 --dump-dom chrome://sandbox \
             > "$tmp/sandbox.html" 2> "$tmp/chrome.log" || { cat "$tmp/chrome.log"; exit 1; }
+          # Chrome documents --allow-chrome-scheme-url for internal WebUI reads.
+          # Fixed URL only; it does not disable the process sandbox.
           python3 - "$tmp/sandbox.html" <<'PY'
           import html
           import re
           import sys
           from pathlib import Path
-          raw = Path(sys.argv[1]).read_text()
-          rows = {}
-          for tr in re.findall(r'<tr\b[^>]*>(.*?)</tr>', raw, re.I | re.S):
-              cells = [html.unescape(re.sub(r'<[^>]+>', '', x)).strip()
-                       for x in re.findall(r'<td\b[^>]*>(.*?)</td>', tr, re.I | re.S)]
-              if len(cells) == 2:
-                  rows[cells[0]] = cells[1]
-          for label, value in rows.items():
-              print(f'SEEK_FIX06_NATIVE_SANDBOX {label}={value}')
-          for label in ('Namespace Sandbox', 'PID namespaces', 'Network namespaces', 'Seccomp-BPF sandbox'):
-              if rows.get(label) != 'Yes':
-                  raise SystemExit(f'Native sandbox readback not proven: {label}')
-          if 'You are adequately sandboxed.' not in raw or 'You are NOT adequately sandboxed.' in raw:
-              raise SystemExit('Native sandbox evaluation not proven')
+          import hashlib
+          required = ('Namespace Sandbox', 'PID namespaces', 'Network namespaces', 'Seccomp-BPF sandbox')
+          def readback(raw):
+              # Serialized WebUI can include script/style/template/comment text; it is not status evidence.
+              raw = re.sub(r'<!--.*?-->|<(script|style|template)\b[^>]*>.*?</\1\s*>', '', raw, flags=re.I | re.S)
+              rows = {}
+              for tr in re.findall(r'<tr\b[^>]*>(.*?)</tr>', raw, re.I | re.S):
+                  cells = [' '.join(html.unescape(re.sub(r'<[^>]+>', '', x)).split())
+                           for x in re.findall(r'<td\b[^>]*>(.*?)</td>', tr, re.I | re.S)]
+                  if len(cells) == 2 and cells[0] in required:
+                      if cells[0] in rows:
+                          raise ValueError('duplicate required status row')
+                      rows[cells[0]] = cells[1]
+              # Restrict the verdict to the rendered evaluation element, not scripts.
+              evaluations = re.findall(r'<([a-z][a-z0-9]*)\b[^>]*\bid=["\']evaluation["\'][^>]*>(.*?)</\1\s*>', raw, re.I | re.S)
+              verdict = ' '.join(html.unescape(re.sub(r'<[^>]+>', '', evaluations[0][1])).split()) if len(evaluations) == 1 else ''
+              return rows, verdict
+          def qualified(rows, verdict):
+              return all(rows.get(label) == 'Yes' for label in required) and verdict == 'You are adequately sandboxed.'
+          fixture = '<table>' + ''.join('<tr><td>' + name + '</td><td>Yes</td></tr>' for name in required) + '</table><p id="evaluation">You are adequately sandboxed.</p>'
+          assert qualified(*readback(fixture))
+          assert not qualified(*readback(fixture.replace('>Yes<', '>No<', 1)))
+          assert not qualified(*readback('<script>' + fixture + '</script>'))
+          assert not qualified(*readback('<!--' + fixture + '-->'))
+          assert not qualified(*readback(fixture.replace('You are adequately sandboxed.', 'You are NOT adequately sandboxed.')))
+          assert not qualified(*readback('<html><body></body></html>'))
+          try:
+              readback(fixture + '<tr><td>Namespace Sandbox</td><td>No</td></tr>')
+          except ValueError:
+              pass
+          else:
+              raise SystemExit('duplicate-row negative fixture failed')
+          data = Path(sys.argv[1]).read_bytes()
+          if len(data) > 1024 * 1024:
+              raise SystemExit('sandbox document exceeds bound')
+          print('SEEK_FIX06_R1_DOM_SHA256=' + hashlib.sha256(data).hexdigest())
+          raw = data.decode('utf-8', errors='strict')
+          rows, verdict = readback(raw)
+          print('SEEK_FIX06_R1_DOM_BYTES=' + str(len(data)))
+          print('SEEK_FIX06_R1_REQUIRED_ROWS=' + str(len(rows)))
+          for label in required:
+              value = rows.get(label)
+              print(f'SEEK_FIX06_R1_SANDBOX {label}=' + (value if value in ('Yes', 'No') else 'MISSING_OR_UNKNOWN'))
+          print('SEEK_FIX06_R1_VERDICT=' + ('ADEQUATE' if verdict == 'You are adequately sandboxed.' else 'INADEQUATE_OR_MISSING'))
+          if not qualified(rows, verdict):
+              raise SystemExit('Native sandbox readback not proven; preserve HOLD')
           print('SEEK_FIX06_NATIVE_EXISTING_POLICY_SANDBOX_PASS')
+          print('SEEK_FIX06_R1_NATIVE_PRODUCT_QUALIFICATION=HOLD_UNPINNED_PROVISIONING')
           PY
 
   browser:

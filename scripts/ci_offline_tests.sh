@@ -59,8 +59,16 @@ python manage.py collectstatic --noinput
 # FIX06: only the explicit LAB branch requests full named test and skip evidence.
 verbosity="${VORNEQ_CI_TEST_VERBOSITY:-1}"
 case "$verbosity" in 1|2) ;; *) echo "invalid CI verbosity" >&2; exit 1 ;; esac
-VORNEQ_QUARANTINE_CI_DB_TEST_MODE=DISPOSABLE_DJANGO_TEST_ONLY python manage.py test --verbosity "$verbosity"
+if [ "$verbosity" = 2 ]; then
+  VORNEQ_QUARANTINE_CI_DB_TEST_MODE=DISPOSABLE_DJANGO_TEST_ONLY python manage.py test --verbosity 2 --testrunner qualification.music_seek_r3_r12.evidence_runner.EvidenceRunner
+else
+  VORNEQ_QUARANTINE_CI_DB_TEST_MODE=DISPOSABLE_DJANGO_TEST_ONLY python manage.py test --verbosity "$verbosity"
+fi
 
 if [ -n "${DATABASE_URL:-}" ]; then
-  python manage.py test apps.core.tests.test_identity_lifecycle_cil03.ConcurrentVerificationTests apps.core.tests.test_identity_lifecycle.IdentityConcurrencyTests --verbosity 2
+  if [ "$verbosity" = 2 ]; then
+    python manage.py test apps.core.tests.test_identity_lifecycle_cil03.ConcurrentVerificationTests apps.core.tests.test_identity_lifecycle.IdentityConcurrencyTests --verbosity 2 --testrunner qualification.music_seek_r3_r12.evidence_runner.EvidenceRunner
+  else
+    python manage.py test apps.core.tests.test_identity_lifecycle_cil03.ConcurrentVerificationTests apps.core.tests.test_identity_lifecycle.IdentityConcurrencyTests --verbosity 2
+  fi
 fi
