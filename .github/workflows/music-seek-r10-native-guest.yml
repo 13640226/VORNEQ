@@ -144,8 +144,57 @@ jobs:
           bundle_hash="$(sha256sum payload/SHA256SUMS | cut -d ' ' -f1)"
           echo "R10_OFFLINE_BUNDLE_MANIFEST_SHA256=$bundle_hash"
           echo "R10_OFFLINE_DEB_COUNT=$(find payload/debs -name '*.deb' | wc -l)"
-          genisoimage -quiet -R -J -V R10PAYLOAD -o payload.iso payload
+          # FIX05: Linux-only Rock Ridge transport; Joliet truncates snapshot paths.
+          # Compare the complete Rock Ridge directory tree and every file byte
+          # against the source before attaching the image to the offline guest.
+          python3 - <<'PY'
+          import pathlib, stat
+          root=pathlib.Path("payload")
+          for p in root.rglob("*"):
+              mode=p.lstat().st_mode
+              assert stat.S_ISREG(mode) or stat.S_ISDIR(mode), str(p)
+              assert len(p.name.encode("utf-8"))<=255, str(p)
+              assert "\n" not in p.name and "\r" not in p.name and "\\" not in p.name, str(p)
+          PY
+          genisoimage -quiet -R -V R10PAYLOAD -o payload.iso payload
           chmod 400 payload.iso
+          python3 - <<'PY'
+          import hashlib, pathlib, stat, subprocess, tempfile
+          root=pathlib.Path("payload")
+          expected={"/"+p.relative_to(root).as_posix():p for p in root.rglob("*")}
+          raw=subprocess.check_output(["isoinfo","-R","-i","payload.iso","-f"],timeout=60)
+          paths=[s.rstrip("/") or "/" for s in raw.decode("utf-8",errors="strict").splitlines()]
+          assert len(paths)==len(set(paths)), "duplicate ISO path"
+          actual=set(paths)-{"/"}
+          missing=set(expected)-actual
+          extra=actual-set(expected)
+          assert not missing and not extra, f"ISO path mismatch: missing={sorted(missing)[:10]} extra={sorted(extra)[:10]}"
+          count=0
+          total=0
+          for name,p in sorted(expected.items()):
+              if p.is_dir():
+                  continue
+              assert stat.S_ISREG(p.lstat().st_mode), name
+              size=p.stat().st_size
+              with p.open("rb") as src:
+                  digest=hashlib.file_digest(src,"sha256").hexdigest()
+              # Extract to a temporary file, not RAM; never extract to a path
+              # supplied by the ISO. Bound execution and compare size + digest.
+              with tempfile.TemporaryFile(dir=".") as dst:
+                  subprocess.run(["isoinfo","-R","-i","payload.iso","-x",name],stdout=dst,check=True,timeout=60)
+                  assert dst.tell()==size, f"ISO size mismatch: {name}"
+                  dst.seek(0)
+                  assert hashlib.file_digest(dst,"sha256").hexdigest()==digest, f"ISO content mismatch: {name}"
+              count+=1
+              total+=size
+          assert count>0
+          print(f"R10_FIX05_ISO_PATH_COUNT={len(actual)}")
+          print(f"R10_FIX05_ISO_FILE_COUNT={count}")
+          print(f"R10_FIX05_ISO_VERIFIED_BYTES={total}")
+          print("R10_FIX05_ROCK_RIDGE_READBACK_PASS")
+          PY
+          iso_hash="$(sha256sum payload.iso | cut -d ' ' -f1)"
+          echo "R10_FIX05_ISO_SHA256=$iso_hash"
           nonce="$(python3 -c 'import secrets; print(secrets.token_hex(16))')"
           cat > meta-data <<'EOF'
           instance-id: vorneq-r9-offline-guest
@@ -227,6 +276,32 @@ jobs:
                 mount -t iso9660 -o ro,nosuid,nodev,noexec "$device" /mnt/r10
                 findmnt -no SOURCE,FSTYPE,OPTIONS /mnt/r10
                 test -f /mnt/r10/SHA256SUMS
+                stage=rock_ridge_guest_inventory
+                # Bind the actual guest-visible paths to the authenticated
+                # manifest before copying. No renamed/missing/extra files.
+                printf '%s  %s\n' BUNDLE_HASH_PLACEHOLDER /mnt/r10/SHA256SUMS | sha256sum --check --strict
+                python3 - <<'PY'
+                import pathlib, stat, re
+                root=pathlib.Path("/mnt/r10")
+                declared=set()
+                for line in (root/"SHA256SUMS").read_text(encoding="utf-8").splitlines():
+                    m=re.fullmatch(r"[0-9a-f]{64}  \./(.+)",line)
+                    assert m, "invalid manifest row"
+                    name=m[1]
+                    path=pathlib.PurePosixPath(name)
+                    assert not path.is_absolute() and ".." not in path.parts and path.as_posix()==name
+                    assert name not in declared and name!="SHA256SUMS", name
+                    declared.add(name)
+                actual=set()
+                for p in root.rglob("*"):
+                    mode=p.lstat().st_mode
+                    assert stat.S_ISREG(mode) or stat.S_ISDIR(mode), str(p)
+                    if stat.S_ISREG(mode):
+                        actual.add(p.relative_to(root).as_posix())
+                assert actual==declared|{"SHA256SUMS"}, "guest ISO inventory mismatch"
+                print(f"R10_FIX05_GUEST_ISO_FILE_COUNT={len(actual)}")
+                print("R10_FIX05_GUEST_ISO_PATHS_PASS")
+                PY
                 stage=payload_copy
                 echo R10_STAGE_PAYLOAD_COPY
                 cp -a /mnt/r10/. /var/tmp/r10bundle/
@@ -368,6 +443,8 @@ jobs:
           # Preserve bounded failure details from the synthetic-only guest,
           # even when cloud-init powers off after a failing runcmd.
           printf '%s  %s\n' "$expected" "$image" | sha256sum --check --strict
+          printf '%s  %s\n' "$iso_hash" payload.iso | sha256sum --check --strict
+          echo R10_FIX05_ISO_POST_BOOT_HASH_PASS
           if test "$rc" != 0 || ! tr -d '\r' < serial.log | grep -Fxq "R10_GUEST_CHROME_DIAGNOSTIC_PASS_$nonce"; then
             echo R10_GUEST_DIAGNOSTIC_FAILURE_SERIAL_TAIL_BEGIN
             tail -c 65536 serial.log | tr -d '\r'
