@@ -15,8 +15,8 @@ import sys
 import time
 import unittest
 
-CANDIDATE = "872ef5788f246f4cd15d9e3a4db788903a4a1242"
-TREE = "277d37e5fc26a04ceac9a3ca7b49874bb14811c2"
+CANDIDATE = "31fdf1c3dbfa08d85413769b3e1f501384a3e32d"
+TREE = "6d6058e286401b1e0711ded50493ebdb9561f7b4"
 EXPECTED = Path(__file__).with_name("expected-tests.txt")
 LABELS = [
     "qualification.music_seek_r3_r11.browser_lab",
