@@ -73,6 +73,32 @@ def candidate_keys(user_pk):
             [lock_key("global", i) for i in range(global_slots())])
 
 
+# SEEK-01B-A: verified audio reads (playback, range, download) use their own slot
+# pool, so repeated seeking cannot exhaust the slots of compose/render jobs.
+def read_per_user_slots():
+    return _setting("VORNEQ_MUSIC_AUDIO_MAX_CONCURRENT_READS", 2, low=1, high=16)
+
+
+def read_global_slots():
+    return _setting("VORNEQ_MUSIC_AUDIO_MAX_GLOBAL_READS", 4, low=1, high=256)
+
+
+def read_candidate_keys(user_pk):
+    return ([lock_key("read-user", user_pk, i) for i in range(read_per_user_slots())],
+            [lock_key("read-global", i) for i in range(read_global_slots())])
+
+
+# R3-R2 LAB candidate: a common database-wide admission budget, in addition
+# to independent class/user pools. Default preserves the configured historical
+# global job budget. This is a count, not a physical RAM or streaming lease.
+def aggregate_global_slots():
+    return _setting("VORNEQ_MUSIC_STUDIO_MAX_AGGREGATE_JOBS", global_slots(), low=1, high=256)
+
+
+def aggregate_keys():
+    return [lock_key("aggregate-global", i) for i in range(aggregate_global_slots())]
+
+
 # ---------------------------------------------------------------- PostgreSQL
 def _pg_try(cursor, keys):
     for key in keys:
@@ -83,15 +109,14 @@ def _pg_try(cursor, keys):
 
 
 @contextmanager
-def _pg_slot(user_pk):
-    user_keys, global_keys = candidate_keys(user_pk)
+def _pg_slot(keys):
     limit = timeout_seconds()
     try:
         with transaction.atomic():
             with connection.cursor() as cur:
                 cur.execute("SELECT set_config('idle_in_transaction_session_timeout', %s, true),"
                             " set_config('statement_timeout', %s, true)", [f"{limit}s", f"{limit}s"])
-                if _pg_try(cur, user_keys) is None or _pg_try(cur, global_keys) is None:
+                if not all(_pg_try(cur, group) is not None for group in keys):
                     raise Busy("no free music studio job slot")
             yield
     except (OperationalError, InterfaceError) as exc:
@@ -107,12 +132,11 @@ _local_held = set()
 
 
 @contextmanager
-def _local_slot(user_pk):
-    user_keys, global_keys = candidate_keys(user_pk)
+def _local_slot(keys):
     taken = []
     with _local_lock:
-        for keys in (user_keys, global_keys):
-            free = next((k for k in keys if k not in _local_held), None)
+        for group in keys:
+            free = next((k for k in group if k not in _local_held), None)
             if free is None:
                 for k in taken:
                     _local_held.discard(k)
@@ -129,15 +153,29 @@ def _local_slot(user_pk):
 
 
 @contextmanager
-def job_slot(user):
-    """Run the block as one admitted job. Raises Busy if no slot is free."""
-    per_user_slots(), global_slots(), timeout_seconds()     # invalid configuration fails closed
+def _slot(keys):
     vendor = connection.vendor
     if vendor == "postgresql":
-        with _pg_slot(user.pk):
+        with _pg_slot(keys):
             yield
     elif vendor == "sqlite":
-        with _local_slot(user.pk):
+        with _local_slot(keys):
             yield
     else:
         raise ImproperlyConfigured(f"music studio job slots unsupported on {vendor}")
+
+
+@contextmanager
+def job_slot(user):
+    """Run the block as one admitted job. Raises Busy if no slot is free."""
+    per_user_slots(), global_slots(), timeout_seconds()     # invalid configuration fails closed
+    with _slot((*candidate_keys(user.pk), aggregate_keys())):
+        yield
+
+
+@contextmanager
+def read_slot(user):
+    """Admit one verified audio read in the separate read pool. Raises Busy if full."""
+    read_per_user_slots(), read_global_slots(), timeout_seconds()
+    with _slot((*read_candidate_keys(user.pk), aggregate_keys())):
+        yield

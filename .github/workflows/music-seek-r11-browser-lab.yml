@@ -1,0 +1,259 @@
+name: Music Seek R12 FIX04 Browser LAB
+
+on:
+  push:
+    branches: ["test/music-seek-01b-a-r3-r12-fix04", "test/music-seek-01b-a-r3-r12-fix05"]
+
+permissions:
+  contents: read
+
+jobs:
+  native-chrome-policy-probe:
+    name: Native Chrome existing-policy diagnostic
+    if: github.event_name == 'push' && github.ref == 'refs/heads/test/music-seek-01b-a-r3-r12-fix05'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Observe existing host policy and installed Chrome only
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(id -u)" != 0
+          cat /etc/os-release
+          uname -r
+          for path in /proc/sys/kernel/unprivileged_userns_clone /proc/sys/kernel/apparmor_restrict_unprivileged_userns /proc/sys/user/max_user_namespaces; do
+            if [ -r "$path" ]; then printf '%s=' "$path"; cat "$path"; fi
+          done
+          if [ -r /proc/self/attr/current ]; then cat /proc/self/attr/current; fi
+          grep -E '^(Uid|CapEff|NoNewPrivs|Seccomp|Seccomp_filters):' /proc/self/status
+          test -x /opt/google/chrome/chrome
+          test "$(stat -c %u /opt/google/chrome/chrome)" = 0
+          sha256sum /opt/google/chrome/chrome
+          /opt/google/chrome/chrome --version
+          dpkg-query -W -f='${Package} ${Version} ${Architecture}\n' google-chrome-stable
+          # Observational continuity pin, not authenticated package provenance.
+          printf '%s  %s\n' 4d7a44aee38b1a1aa1f8d52b13b76208c6230098dc9a29b47a65d3f3a9c42998 /opt/google/chrome/chrome | sha256sum --check --strict
+          echo SEEK_FIX06_R1_NATIVE_PROVISIONING=OBSERVED_BINARY_CONTINUITY_ONLY
+          if setpriv --no-new-privs --inh-caps=-all --ambient-caps=-all unshare --user true; then
+            echo SEEK_FIX06_NATIVE_USERNS=ALLOWED
+          else
+            echo SEEK_FIX06_NATIVE_USERNS=DENIED
+          fi
+      - name: Native non-root Chrome sandbox readback (no checkout or project data)
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(id -u)" != 0
+          tmp="$(mktemp -d)"
+          trap 'rm -rf -- "$tmp"' EXIT
+          mkdir -m 700 "$tmp/home" "$tmp/profile"
+          # Browser-only diagnostic in an ephemeral hosted VM. No application,
+          # credentials, project checkout, or external page navigation. The dead
+          # local proxy is defense in depth, NOT a proof of network isolation.
+          env -i HOME="$tmp/home" PATH=/usr/bin:/bin LANG=C.UTF-8 \
+            timeout --kill-after=5s 45s setpriv --no-new-privs --inh-caps=-all --ambient-caps=-all \
+            sh -ec 'grep -E "^(Uid|CapEff|NoNewPrivs|Seccomp):" /proc/self/status >&2; exec /opt/google/chrome/chrome "$@"' sh \
+            --headless --allow-chrome-scheme-url --no-first-run --no-default-browser-check --disable-background-networking \
+            --disable-sync --proxy-server=http://127.0.0.1:9 --lang=en-US \
+            --user-data-dir="$tmp/profile" --virtual-time-budget=5000 --dump-dom chrome://sandbox \
+            > "$tmp/sandbox.html" 2> "$tmp/chrome.log" || { cat "$tmp/chrome.log"; exit 1; }
+          # Chrome documents --allow-chrome-scheme-url for internal WebUI reads.
+          # Fixed URL only; it does not disable the process sandbox.
+          python3 - "$tmp/sandbox.html" <<'PY'
+          import html
+          import re
+          import sys
+          from pathlib import Path
+          import hashlib
+          required = ('PID namespaces', 'Network namespaces', 'Seccomp-BPF sandbox')
+          layer_fields = ('Layer 1 Sandbox', 'Namespace Sandbox')
+          def readback(raw):
+              # Serialized WebUI can include script/style/template/comment text; it is not status evidence.
+              raw = re.sub(r'<!--.*?-->|<(script|style|template)\b[^>]*>.*?</\1\s*>', '', raw, flags=re.I | re.S)
+              rows = {}
+              for tr in re.findall(r'<tr\b[^>]*>(.*?)</tr>', raw, re.I | re.S):
+                  cells = [' '.join(html.unescape(re.sub(r'<[^>]+>', '', x)).split())
+                           for x in re.findall(r'<td\b[^>]*>(.*?)</td>', tr, re.I | re.S)]
+                  if len(cells) == 2 and cells[0] in (*required, *layer_fields):
+                      if cells[0] in rows:
+                          raise ValueError('duplicate required status row')
+                      rows[cells[0]] = cells[1]
+              # Restrict the verdict to the rendered evaluation element, not scripts.
+              evaluations = re.findall(r'<([a-z][a-z0-9]*)\b[^>]*\bid=["\']evaluation["\'][^>]*>(.*?)</\1\s*>', raw, re.I | re.S)
+              verdict = ' '.join(html.unescape(re.sub(r'<[^>]+>', '', evaluations[0][1])).split()) if len(evaluations) == 1 else ''
+              return rows, verdict
+          def qualified(rows, verdict):
+              modern, legacy = (label in rows for label in layer_fields)
+              namespace = modern != legacy and (rows.get('Layer 1 Sandbox') == 'Namespace' if modern else rows.get('Namespace Sandbox') == 'Yes')
+              return namespace and all(rows.get(label) == 'Yes' for label in required) and verdict == 'You are adequately sandboxed.'
+          fixture = '<table>' + ''.join('<tr><td>' + name + '</td><td>Yes</td></tr>' for name in ('Namespace Sandbox', *required)) + '</table><p id="evaluation">You are adequately sandboxed.</p>'
+          modern_fixture = fixture.replace('Namespace Sandbox</td><td>Yes', 'Layer 1 Sandbox</td><td>Namespace')
+          assert qualified(*readback(modern_fixture))
+          assert not qualified(*readback(modern_fixture.replace('>Namespace<', '>SUID<')))
+          assert not qualified(*readback(modern_fixture.replace('>Namespace<', '>None<')))
+          assert not qualified(*readback(modern_fixture.replace('</table>', '<tr><td>Namespace Sandbox</td><td>Yes</td></tr></table>')))
+          assert qualified(*readback(fixture))
+          assert not qualified(*readback(fixture.replace('>Yes<', '>No<', 1)))
+          assert not qualified(*readback('<script>' + fixture + '</script>'))
+          assert not qualified(*readback('<!--' + fixture + '-->'))
+          assert not qualified(*readback(fixture.replace('You are adequately sandboxed.', 'You are NOT adequately sandboxed.')))
+          assert not qualified(*readback('<html><body></body></html>'))
+          try:
+              readback(fixture + '<tr><td>Namespace Sandbox</td><td>No</td></tr>')
+          except ValueError:
+              pass
+          else:
+              raise SystemExit('duplicate-row negative fixture failed')
+          data = Path(sys.argv[1]).read_bytes()
+          if len(data) > 1024 * 1024:
+              raise SystemExit('sandbox document exceeds bound')
+          print('SEEK_FIX06_R1_DOM_SHA256=' + hashlib.sha256(data).hexdigest())
+          raw = data.decode('utf-8', errors='strict')
+          rows, verdict = readback(raw)
+          print('SEEK_FIX06_R1_DOM_BYTES=' + str(len(data)))
+          print('SEEK_FIX06_R1_REQUIRED_ROWS=' + str(len(rows)))
+          for label in (*layer_fields, *required):
+              value = rows.get(label)
+              print(f'SEEK_FIX06_R1_SANDBOX {label}=' + (value if value in ('Yes', 'No', 'Namespace', 'SUID', 'None') else 'MISSING_OR_UNKNOWN'))
+          print('SEEK_FIX06_R1_VERDICT=' + ('ADEQUATE' if verdict == 'You are adequately sandboxed.' else 'INADEQUATE_OR_MISSING'))
+          if not qualified(rows, verdict):
+              raise SystemExit('Native sandbox readback not proven; preserve HOLD')
+          print('SEEK_FIX06_NATIVE_EXISTING_POLICY_SANDBOX_PASS')
+          print('SEEK_FIX06_R1_NATIVE_PRODUCT_QUALIFICATION=HOLD_UNPINNED_PROVISIONING')
+          PY
+
+  browser:
+    name: Browser (${{ matrix.engine }}, host ${{ matrix.mode }})
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/test/music-seek-01b-a-r3-r12-fix04' || github.ref == 'refs/heads/test/music-seek-01b-a-r3-r12-fix05')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, firefox]
+        mode: ["off", "on"]
+    env:
+      PY_IMAGE: python:3.12-bookworm@sha256:a5bab0ff300f91231c2e68bf73a8a8d60762ac39ce1c50eaf6803e4c38a9062b
+      PG_IMAGE: postgres:18.7-bookworm@sha256:e742a2668255221388004f3a42b6150a2103f5054ab3a4a93ae9e4f01e551c35
+      BROWSER_IMAGE: mcr.microsoft.com/playwright/python:v1.57.0@sha256:3de745b23fc4b33fccbcb3f592ee52dd5c80ce79f19f839c825ce23364e403c1
+      SEEK_ENGINE: ${{ matrix.engine }}
+      SEEK_MODE: ${{ matrix.mode }}
+      SEEK_FIX05_R1: ${{ github.ref == 'refs/heads/test/music-seek-01b-a-r3-r12-fix05' && '1' || '0' }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Fetch digest-pinned images and hash-pinned wheels (no project execution)
+        run: |
+          set -eu
+          docker pull --platform linux/amd64 "$PY_IMAGE"
+          docker pull --platform linux/amd64 "$PG_IMAGE"
+          docker pull --platform linux/amd64 "$BROWSER_IMAGE"
+          mkdir -p "$RUNNER_TEMP/seek-wheels"
+          chmod 0777 "$RUNNER_TEMP/seek-wheels"
+          docker run --rm --platform linux/amd64 --user 1001:1001 -e HOME=/tmp \
+            -v "$RUNNER_TEMP/seek-wheels:/w" \
+            -v "$GITHUB_WORKSPACE/requirements-ci.lock:/lock:ro" \
+            -v "$GITHUB_WORKSPACE/requirements-file-intake.lock:/file-lock:ro" \
+            -v "$GITHUB_WORKSPACE/qualification/music_seek_r3_r11/browser.lock:/browser-lock:ro" \
+            "$PY_IMAGE" python -m pip --isolated download --index-url https://pypi.org/simple \
+            --disable-pip-version-check --no-cache-dir --only-binary=:all: --require-hashes \
+            -r /lock -r /file-lock -r /browser-lock -d /w
+          docker image inspect "$BROWSER_IMAGE" --format '{{.Id}} {{.RepoDigests}}'
+      - name: Record unchanged host and container sandbox policy
+        run: |
+          set -eu
+          cat /etc/os-release
+          uname -r
+          docker version --format '{{.Server.Version}}'
+          docker info --format '{{json .SecurityOptions}}'
+          for path in /proc/sys/kernel/unprivileged_userns_clone /proc/sys/kernel/apparmor_restrict_unprivileged_userns /proc/sys/user/max_user_namespaces; do
+            if [ -r "$path" ]; then printf '%s=' "$path"; cat "$path"; fi
+          done
+          docker run --rm --init --platform linux/amd64 --network none \
+            --user 1001:1001 --cap-drop ALL --security-opt no-new-privileges \
+            --shm-size=256m --memory=3g --pids-limit=512 \
+            "$BROWSER_IMAGE" sh -ec '
+              test "$(id -u)" != 0
+              grep -E "^(Uid|Gid|CapEff|CapBnd|NoNewPrivs|Seccomp|Seccomp_filters):" /proc/self/status
+              if [ -r /proc/self/attr/current ]; then cat /proc/self/attr/current; fi
+              if command -v unshare >/dev/null 2>&1; then
+                if unshare --user --map-root-user true; then
+                  echo SEEK_FIX03_USERNS_PROBE=ALLOWED
+                else
+                  echo SEEK_FIX03_USERNS_PROBE=DENIED
+                fi
+              else
+                echo SEEK_FIX03_USERNS_PROBE=UNAVAILABLE
+              fi
+              echo SEEK_FIX03_DIAGNOSTIC_ONLY
+            '
+      - name: Install hash-pinned dependencies offline in pinned Python image
+        run: |
+          set -eu
+          mkdir -p "$RUNNER_TEMP/seek-deps"
+          chmod 0777 "$RUNNER_TEMP/seek-deps"
+          docker run --rm --platform linux/amd64 --network none \
+            --user 1001:1001 --cap-drop ALL --security-opt no-new-privileges -e HOME=/tmp \
+            -v "$RUNNER_TEMP/seek-wheels:/w:ro" \
+            -v "$RUNNER_TEMP/seek-deps:/deps" \
+            -v "$GITHUB_WORKSPACE/requirements-ci.lock:/lock:ro" \
+            -v "$GITHUB_WORKSPACE/requirements-file-intake.lock:/file-lock:ro" \
+            -v "$GITHUB_WORKSPACE/qualification/music_seek_r3_r11/browser.lock:/browser-lock:ro" \
+            "$PY_IMAGE" sh -ec '
+              test "$(id -u)" != 0
+              python -m pip --isolated install --no-index --find-links /w --require-hashes --only-binary=:all: --no-compile --target /deps -r /lock -r /file-lock -r /browser-lock
+              PYTHONNOUSERSITE=1 PYTHONPATH=/deps python -m pip check
+              echo SEEK_R12_OFFLINE_DEPENDENCIES_PASS
+            '
+      - name: Provision disposable native PostgreSQL (no published port)
+        run: |
+          set -eu
+          docker network create --internal seek-browser-lab
+          test "$(docker network inspect -f '{{.Internal}}' seek-browser-lab)" = true
+          docker run -d --platform linux/amd64 --name seek-browser-pg \
+            --network seek-browser-lab --network-alias postgres \
+            -e POSTGRES_USER=seek_lab -e POSTGRES_PASSWORD=synthetic-seek-lab-only \
+            -e POSTGRES_DB=seek_browser_lab \
+            --health-cmd 'pg_isready -U seek_lab -d seek_browser_lab' \
+            --health-interval 2s --health-retries 30 "$PG_IMAGE"
+          for i in $(seq 1 60); do
+            [ "$(docker inspect -f '{{.State.Health.Status}}' seek-browser-pg)" = healthy ] && break
+            sleep 2
+          done
+          test "$(docker inspect -f '{{.State.Health.Status}}' seek-browser-pg)" = healthy
+          docker exec seek-browser-pg createdb -U seek_lab seek_browser_lab_ai_ledger
+          psql_lab() { docker exec seek-browser-pg psql -X -v ON_ERROR_STOP=1 -U seek_lab -d seek_browser_lab -tAc "$1"; }
+          test "$(psql_lab 'SHOW server_version_num')" = 180007
+          for setting in fsync synchronous_commit full_page_writes; do
+            test "$(psql_lab "SHOW $setting")" = on
+          done
+          sid="$(psql_lab 'SELECT system_identifier FROM pg_control_system()')"
+          case "$sid" in ''|*[!0-9]*) exit 1 ;; esac
+          printf 'SEEK_LAB_PG_SYSTEM_ID=%s\n' "$sid" >> "$GITHUB_ENV"
+      - name: Native browser and authenticated audio qualification (internal network)
+        run: |
+          set -eu
+          docker run --rm --init --platform linux/amd64 --network seek-browser-lab \
+            --user 1001:1001 --cap-drop ALL --security-opt no-new-privileges \
+            --shm-size=256m --memory=3g --pids-limit=512 \
+            -e HOME=/tmp -e VORNEQ_ENV=development \
+            -e DJANGO_SECRET_KEY=synthetic-browser-lab-only \
+            -e DJANGO_DEBUG=1 \
+            -e DJANGO_ALLOWED_HOSTS=localhost,127.0.0.1,testserver \
+            -e DJANGO_CSRF_TRUSTED_ORIGINS=http://localhost,http://127.0.0.1 \
+            -e DATABASE_URL=postgres://seek_lab:synthetic-seek-lab-only@postgres:5432/seek_browser_lab \
+            -e VORNEQ_AI_LEDGER_DATABASE_URL=postgres://seek_lab:synthetic-seek-lab-only@postgres:5432/seek_browser_lab_ai_ledger \
+            -e VORNEQ_SEEK_BROWSER_LAB=DISPOSABLE_SYNTHETIC_ONLY \
+            -e SEEK_LAB_PG_SYSTEM_ID -e SEEK_BROWSER_ENGINE="$SEEK_ENGINE" \
+            -e SEEK_HOST_MODE="$SEEK_MODE" -e SEEK_PLAYWRIGHT_VERSION=1.57.0 -e SEEK_FIX05_R1 \
+            -e PLAYWRIGHT_BROWSERS_PATH=/ms-playwright \
+            -v "$GITHUB_WORKSPACE:/src:ro" \
+            -v "$RUNNER_TEMP/seek-deps:/deps:ro" \
+            "$BROWSER_IMAGE" sh /src/qualification/music_seek_r3_r12/offline.sh
+      - name: Cleanup disposable database and network
+        if: always()
+        run: |
+          docker rm -fv seek-browser-pg || true
+          docker network rm seek-browser-lab || true

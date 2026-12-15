@@ -29,7 +29,7 @@ from apps.ai_core.music_core.taxonomy import core_registry
 from apps.ai_core.music_core.ownership import OwnerRef, Provenance
 from apps.ai_core.music_core.registry import LicenseRecord, RecordMeta
 
-from .jobs import Busy, JobAborted, job_slot  # noqa: F401  (re-exported for views)
+from .jobs import Busy, JobAborted, job_slot, read_slot  # noqa: F401  (re-exported for views)
 from .models import MusicArtifact, MusicAudioAsset, MusicProject, MusicScoreVersion
 
 EXPORT_CONTRACT_VERSION = "music-export-v2"

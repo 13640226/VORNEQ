@@ -11,6 +11,7 @@
     const playing = root.querySelector("[data-audio-playing]");
     const limit = Number(root.dataset.maxBytes);
     let busy = false;
+    let playbackGeneration = 0;
     function setBusy(value) {
         busy = value;
         submit.disabled = value;
@@ -23,6 +24,7 @@
         return url.href;
     }
     function stop() {
+        playbackGeneration++;
         player.pause();
         player.removeAttribute("src");
         player.load();
@@ -52,13 +54,21 @@
     root.querySelectorAll("[data-audio-play]").forEach(button => {
         button.disabled = false;
         button.addEventListener("click", async () => {
+            if (busy) return;
+            stop();
+            const generation = playbackGeneration;
+            status.textContent = "";
             try {
-                stop();
                 player.src = endpoint(button.dataset.audioPlay);
                 player.hidden = false;
                 playing.textContent = button.dataset.title;
                 await player.play();
-            } catch (_) { status.textContent = root.dataset.playError; }
+                if (generation === playbackGeneration && !busy) status.textContent = "";
+            } catch (error) {
+                if (generation === playbackGeneration && error.name !== "AbortError" && !busy) {
+                    status.textContent = root.dataset.playError;
+                }
+            }
         });
     });
     root.querySelectorAll("[data-audio-delete]").forEach(button => {
@@ -69,6 +79,13 @@
             catch (_) { status.textContent = root.dataset.error; setBusy(false); }
         });
     });
-    player.addEventListener("error", () => { if (player.hasAttribute("src")) status.textContent = root.dataset.playError; });
+    player.addEventListener("error", () => {
+        if (!busy && player.hasAttribute("src") && player.error) status.textContent = root.dataset.playError;
+    });
+    function clearPlaybackError() {
+        if (!busy && !player.error && status.textContent === root.dataset.playError) status.textContent = "";
+    }
+    player.addEventListener("playing", clearPlaybackError);
+    player.addEventListener("seeked", clearPlaybackError);
     setBusy(false);
 })();

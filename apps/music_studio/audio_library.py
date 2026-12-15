@@ -117,6 +117,13 @@ def list_audio(user, project_id):
     return list(project.audio_assets.order_by("-created_at", "pk")[:MAX_FILES])
 
 
+def owned_audio(user, asset_id):
+    """Owner-bound metadata only (no chunk reads): lets the HTTP layer reject invalid
+    ranges before any payload is rebuilt. Other owners still get NotFound (404)."""
+    require(user)
+    return _asset(user, asset_id)
+
+
 def verified_audio(user, asset_id):
     """Return a verified open temporary file, caller owns closure.
 
@@ -126,7 +133,7 @@ def verified_audio(user, asset_id):
     require(user)
     out = TemporaryFile(mode="w+b")
     try:
-        with s.job_slot(user):
+        with s.read_slot(user):
             row = _asset(user, asset_id)
             _locked_project(user, row.project_id)
             row = _asset(user, asset_id)
