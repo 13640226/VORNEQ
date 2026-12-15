@@ -2,7 +2,7 @@ name: Music Seek R12 FIX04 Browser LAB
 
 on:
   push:
-    branches: ["test/music-seek-01b-a-r3-r12-fix04"]
+    branches: ["test/music-seek-01b-a-r3-r12-fix04", "test/music-seek-01b-a-r3-r12-fix05"]
 
 permissions:
   contents: read
@@ -10,7 +10,7 @@ permissions:
 jobs:
   browser:
     name: Browser (${{ matrix.engine }}, host ${{ matrix.mode }})
-    if: github.event_name == 'push' && github.ref == 'refs/heads/test/music-seek-01b-a-r3-r12-fix04'
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/test/music-seek-01b-a-r3-r12-fix04' || github.ref == 'refs/heads/test/music-seek-01b-a-r3-r12-fix05')
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     strategy:
@@ -24,6 +24,7 @@ jobs:
       BROWSER_IMAGE: mcr.microsoft.com/playwright/python:v1.57.0@sha256:3de745b23fc4b33fccbcb3f592ee52dd5c80ce79f19f839c825ce23364e403c1
       SEEK_ENGINE: ${{ matrix.engine }}
       SEEK_MODE: ${{ matrix.mode }}
+      SEEK_FIX05_R1: ${{ github.ref == 'refs/heads/test/music-seek-01b-a-r3-r12-fix05' && '1' || '0' }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -131,7 +132,7 @@ jobs:
             -e VORNEQ_AI_LEDGER_DATABASE_URL=postgres://seek_lab:synthetic-seek-lab-only@postgres:5432/seek_browser_lab_ai_ledger \
             -e VORNEQ_SEEK_BROWSER_LAB=DISPOSABLE_SYNTHETIC_ONLY \
             -e SEEK_LAB_PG_SYSTEM_ID -e SEEK_BROWSER_ENGINE="$SEEK_ENGINE" \
-            -e SEEK_HOST_MODE="$SEEK_MODE" -e SEEK_PLAYWRIGHT_VERSION=1.57.0 \
+            -e SEEK_HOST_MODE="$SEEK_MODE" -e SEEK_PLAYWRIGHT_VERSION=1.57.0 -e SEEK_FIX05_R1 \
             -e PLAYWRIGHT_BROWSERS_PATH=/ms-playwright \
             -v "$GITHUB_WORKSPACE:/src:ro" \
             -v "$RUNNER_TEMP/seek-deps:/deps:ro" \

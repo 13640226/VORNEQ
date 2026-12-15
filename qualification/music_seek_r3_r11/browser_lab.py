@@ -1,5 +1,12 @@
 """R11 explicit browser qualification, both host authority configurations."""
 import hashlib
+import io
+import socket
+import struct
+from urllib.parse import urlsplit
+from django.conf import settings
+from django.contrib.auth import get_user_model
+from apps.music_studio import audio_library as lib, services as s
 import os
 import tempfile
 import time
@@ -55,3 +62,40 @@ class IntegratedBrowserLab(base.NativeBrowserLab):
             with self.assertRaises(host.HostBusy):
                 host.acquire(str(self.root), self.digest, 52)
         print(f"SEEK_R11_BROWSER_MODE={os.environ['SEEK_HOST_MODE']} RESPONSE_CLEANUP_PASS", flush=True)
+
+
+    def test_tcp_disconnect_releases_actual_snapshot(self):
+        if os.environ.get("SEEK_FIX05_R1") != "1":
+            self.skipTest("R1 explicit browser LAB only")
+        owner = get_user_model().objects.create_user("fix05-r1-tcp-owner")
+        project = s.create_project(owner, "Synthetic TCP disconnect")
+        n = 4 * 1024 * 1024
+        raw = struct.pack("<4sI4s4sIHHIIHH4sI", b"RIFF", n+36, b"WAVE",
+                          b"fmt ", 16, 1, 2, 44100, 176400, 4, 16, b"data", n) + bytes(n)
+        row = lib.import_wav(owner, project.pk, io.BytesIO(raw), len(raw))
+        self.client.force_login(owner)
+        cookie = self.client.cookies[settings.SESSION_COOKIE_NAME]
+        origin = urlsplit(self.live_server_url)
+        self.assertEqual(origin.hostname, "127.0.0.1")
+        with socket.create_connection((origin.hostname, origin.port), timeout=10) as conn:
+            conn.settimeout(10)
+            request = (f"GET /lab-audio/{row.pk}/play/?pace=1 HTTP/1.1\r\n"
+                       f"Host: {origin.netloc}\r\nCookie: {cookie.key}={cookie.value}\r\n"
+                       "Range: bytes=0-2097151\r\nConnection: close\r\n\r\n")
+            conn.sendall(request.encode("ascii"))
+            received = bytearray()
+            while b"\r\n\r\n" not in received or not received.split(b"\r\n\r\n", 1)[1]:
+                part = conn.recv(4096)
+                self.assertTrue(part, "connection closed before response body")
+                received.extend(part)
+                self.assertLess(len(received), 65536)
+            self.assertIn(b" 206 ", received.split(b"\r\n", 1)[0])
+            self.assertEqual(self.budget.usage(), (1, len(raw)))
+            conn.setsockopt(socket.SOL_SOCKET, socket.SO_LINGER, struct.pack("ii", 1, 0))
+        deadline = time.monotonic() + 10
+        while self.budget.usage() != (0, 0) and time.monotonic() < deadline:
+            time.sleep(0.05)
+        self.assertEqual(self.budget.usage(), (0, 0))
+        with host.acquire(str(self.root), self.digest, 52), host.acquire(str(self.root), self.digest, 52):
+            pass
+        print("SEEK_FIX05_R1_REAL_TCP_ABORT_CLEANUP_PASS", flush=True)

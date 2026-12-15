@@ -18,9 +18,16 @@ def main():
                 or db.get("TEST", {}).get("NAME") not in (None, "test_" + name)):
             raise RuntimeError("Django database settings do not match synthetic lab")
     from django.core.management import execute_from_command_line
-    execute_from_command_line(["manage.py", "test",
-                               "qualification.music_seek_r3_r11.browser_lab",
-                               "--verbosity", "2"])
+    labels = ["qualification.music_seek_r3_r11.browser_lab"]
+    if os.environ.get("SEEK_FIX05_R1") == "1":
+        labels += [
+            "apps.music_studio.tests.test_seek_fix05_http_lifecycle",
+            "apps.music_studio.tests.test_seek_range_retry_r12_fix02",
+            "apps.music_studio.tests.test_seek_host_authority_r3_r7",
+            "apps.music_studio.tests.test_seek_host_slots_r3_r5",
+            "apps.music_studio.tests.test_seek_integrated_host_r3_r8",
+        ]
+    execute_from_command_line(["manage.py", "test", *labels, "--verbosity", "2"])
 
 
 if __name__ == "__main__":

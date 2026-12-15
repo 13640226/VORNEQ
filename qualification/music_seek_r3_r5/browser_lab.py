@@ -23,6 +23,7 @@ from django.db import connection
 from django.http import HttpResponse
 from django.test import LiveServerTestCase, override_settings
 from django.urls import path
+from apps.music_studio.wav_intake import READ_BLOCK
 
 from apps.music_studio import audio_library as lib, audio_views, services as s
 
@@ -61,9 +62,26 @@ def page_view(request):
     return HttpResponse('<!doctype html><meta charset="utf-8"><audio id="audio" preload="metadata" muted></audio><button id="play">Play</button>')
 
 
+def lab_audio_view(request, asset_id):
+    response = audio_views.audio_play(request, asset_id)
+    if (os.environ.get("SEEK_FIX05_R1") == "1"
+            and request.GET.get("pace") == "1"
+            and response.streaming):
+        # Server-side pacing, independent of Chromium CDP. Preserve the
+        # original response's registered resource closers.
+        original = response.streaming_content
+        def paced():
+            for block in original:
+                for offset in range(0, len(block), READ_BLOCK):
+                    time.sleep(0.10)
+                    yield block[offset:offset+READ_BLOCK]
+        response.streaming_content = paced()
+    return response
+
+
 urlpatterns = [
     path("lab-page/", page_view),
-    path("lab-audio/<uuid:asset_id>/play/", audio_views.audio_play),
+    path("lab-audio/<uuid:asset_id>/play/", lab_audio_view),
 ]
 
 
@@ -138,6 +156,26 @@ class NativeBrowserLab(LiveServerTestCase):
                         wait_media(tab, lambda v: not v["seeking"] and not v["paused"]
                                    and target + 0.1 < v["time"] < target + 5,
                                    f"seek-{target}")
+                    if os.environ.get("SEEK_FIX05_R1") == "1":
+                        audio = tab.locator("#audio")
+                        audio.evaluate("a => a.pause()")
+                        wait_media(tab, lambda v: v["paused"], "r1-pause")
+                        audio.evaluate("a => { a.currentTime=90; }")
+                        wait_media(tab, lambda v: v["paused"] and not v["seeking"]
+                                   and abs(v["time"]-90) < 0.2, "r1-paused-seek")
+                        tab.click("#play")
+                        wait_media(tab, lambda v: not v["paused"] and not v["seeking"]
+                                   and 90.1 < v["time"] < 95, "r1-resume")
+                        media += "?pace=1"
+                        audio.evaluate("(a,src) => { a.pause(); a.src=src; a.load(); }", media)
+                        wait_media(tab, lambda v: v["ready"] >= 1, "r1-paced-metadata")
+                        tab.click("#play")
+                        for target in (175, 0, 130, 10):
+                            audio.evaluate("(a,t) => { a.currentTime=t; }", target)
+                            wait_media(tab, lambda v: not v["seeking"] and not v["paused"]
+                                       and target+0.1 < v["time"] < target+5,
+                                       f"r1-paced-seek-{target}", timeout=45)
+                        print("SEEK_FIX05_R1_PACED_PLAYBACK_PASS", flush=True)
                     self.assertFalse(tab.evaluate("Boolean(window.labError)"))
                     self.assertEqual(errors, [])
                     tab.locator("#audio").evaluate("a => { a.pause(); a.removeAttribute('src'); a.load(); }")
