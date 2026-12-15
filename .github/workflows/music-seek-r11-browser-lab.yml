@@ -32,7 +32,9 @@ jobs:
           sha256sum /opt/google/chrome/chrome
           /opt/google/chrome/chrome --version
           dpkg-query -W -f='${Package} ${Version} ${Architecture}\n' google-chrome-stable
-          echo SEEK_FIX06_R1_NATIVE_PROVISIONING=OBSERVED_NOT_PREPINNED
+          # Observational continuity pin, not authenticated package provenance.
+          printf '%s  %s\n' 4d7a44aee38b1a1aa1f8d52b13b76208c6230098dc9a29b47a65d3f3a9c42998 /opt/google/chrome/chrome | sha256sum --check --strict
+          echo SEEK_FIX06_R1_NATIVE_PROVISIONING=OBSERVED_BINARY_CONTINUITY_ONLY
           if setpriv --no-new-privs --inh-caps=-all --ambient-caps=-all unshare --user true; then
             echo SEEK_FIX06_NATIVE_USERNS=ALLOWED
           else
@@ -64,7 +66,8 @@ jobs:
           import sys
           from pathlib import Path
           import hashlib
-          required = ('Namespace Sandbox', 'PID namespaces', 'Network namespaces', 'Seccomp-BPF sandbox')
+          required = ('PID namespaces', 'Network namespaces', 'Seccomp-BPF sandbox')
+          layer_fields = ('Layer 1 Sandbox', 'Namespace Sandbox')
           def readback(raw):
               # Serialized WebUI can include script/style/template/comment text; it is not status evidence.
               raw = re.sub(r'<!--.*?-->|<(script|style|template)\b[^>]*>.*?</\1\s*>', '', raw, flags=re.I | re.S)
@@ -72,7 +75,7 @@ jobs:
               for tr in re.findall(r'<tr\b[^>]*>(.*?)</tr>', raw, re.I | re.S):
                   cells = [' '.join(html.unescape(re.sub(r'<[^>]+>', '', x)).split())
                            for x in re.findall(r'<td\b[^>]*>(.*?)</td>', tr, re.I | re.S)]
-                  if len(cells) == 2 and cells[0] in required:
+                  if len(cells) == 2 and cells[0] in (*required, *layer_fields):
                       if cells[0] in rows:
                           raise ValueError('duplicate required status row')
                       rows[cells[0]] = cells[1]
@@ -81,8 +84,15 @@ jobs:
               verdict = ' '.join(html.unescape(re.sub(r'<[^>]+>', '', evaluations[0][1])).split()) if len(evaluations) == 1 else ''
               return rows, verdict
           def qualified(rows, verdict):
-              return all(rows.get(label) == 'Yes' for label in required) and verdict == 'You are adequately sandboxed.'
-          fixture = '<table>' + ''.join('<tr><td>' + name + '</td><td>Yes</td></tr>' for name in required) + '</table><p id="evaluation">You are adequately sandboxed.</p>'
+              modern, legacy = (label in rows for label in layer_fields)
+              namespace = modern != legacy and (rows.get('Layer 1 Sandbox') == 'Namespace' if modern else rows.get('Namespace Sandbox') == 'Yes')
+              return namespace and all(rows.get(label) == 'Yes' for label in required) and verdict == 'You are adequately sandboxed.'
+          fixture = '<table>' + ''.join('<tr><td>' + name + '</td><td>Yes</td></tr>' for name in ('Namespace Sandbox', *required)) + '</table><p id="evaluation">You are adequately sandboxed.</p>'
+          modern_fixture = fixture.replace('Namespace Sandbox</td><td>Yes', 'Layer 1 Sandbox</td><td>Namespace')
+          assert qualified(*readback(modern_fixture))
+          assert not qualified(*readback(modern_fixture.replace('>Namespace<', '>SUID<')))
+          assert not qualified(*readback(modern_fixture.replace('>Namespace<', '>None<')))
+          assert not qualified(*readback(modern_fixture.replace('</table>', '<tr><td>Namespace Sandbox</td><td>Yes</td></tr></table>')))
           assert qualified(*readback(fixture))
           assert not qualified(*readback(fixture.replace('>Yes<', '>No<', 1)))
           assert not qualified(*readback('<script>' + fixture + '</script>'))
@@ -103,9 +113,9 @@ jobs:
           rows, verdict = readback(raw)
           print('SEEK_FIX06_R1_DOM_BYTES=' + str(len(data)))
           print('SEEK_FIX06_R1_REQUIRED_ROWS=' + str(len(rows)))
-          for label in required:
+          for label in (*layer_fields, *required):
               value = rows.get(label)
-              print(f'SEEK_FIX06_R1_SANDBOX {label}=' + (value if value in ('Yes', 'No') else 'MISSING_OR_UNKNOWN'))
+              print(f'SEEK_FIX06_R1_SANDBOX {label}=' + (value if value in ('Yes', 'No', 'Namespace', 'SUID', 'None') else 'MISSING_OR_UNKNOWN'))
           print('SEEK_FIX06_R1_VERDICT=' + ('ADEQUATE' if verdict == 'You are adequately sandboxed.' else 'INADEQUATE_OR_MISSING'))
           if not qualified(rows, verdict):
               raise SystemExit('Native sandbox readback not proven; preserve HOLD')

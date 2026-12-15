@@ -136,8 +136,20 @@ class NativeBrowserLab(LiveServerTestCase):
                             proof.get_by_text("You are adequately sandboxed.", exact=True).wait_for(timeout=10000)
                             rows = proof.locator("tr").evaluate_all(
                                 "(rs) => rs.map(r => Array.from(r.querySelectorAll('td'), c => c.textContent.trim()))")
-                            observed = {r[0]: r[1] for r in rows if len(r) == 2}
-                            for label in ("Namespace Sandbox", "PID namespaces", "Network namespaces", "Seccomp-BPF sandbox"):
+                            observed = {}
+                            for row in rows:
+                                if len(row) != 2:
+                                    continue
+                                self.assertNotIn(row[0], observed, "duplicate sandbox status row")
+                                observed[row[0]] = row[1]
+                            modern = "Layer 1 Sandbox" in observed
+                            legacy = "Namespace Sandbox" in observed
+                            self.assertNotEqual(modern, legacy, "missing or ambiguous namespace schema")
+                            if modern:
+                                self.assertEqual(observed["Layer 1 Sandbox"], "Namespace")
+                            else:
+                                self.assertEqual(observed["Namespace Sandbox"], "Yes")
+                            for label in ("PID namespaces", "Network namespaces", "Seccomp-BPF sandbox"):
                                 self.assertEqual(observed.get(label), "Yes", f"missing sandbox proof: {label}")
                             print(f"SEEK_FIX06_CHROMIUM_SANDBOX_PASS {observed}", flush=True)
                         finally:
