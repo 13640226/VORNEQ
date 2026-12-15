@@ -25,7 +25,7 @@ jobs:
         run: |
           set -euo pipefail
           umask 077
-          d="$(mktemp -d "$RUNNER_TEMP/r9.XXXXXXXX")"
+          d="$(mktemp -d /tmp/vorneq-r10.XXXXXXXX)"
           trap 'rm -rf -- "$d"' EXIT
           cd "$d"
           export GNUPGHOME="$d/gnupg"
@@ -99,6 +99,15 @@ jobs:
           deb [signed-by=/usr/share/keyrings/ubuntu-archive-keyring.gpg] https://security.ubuntu.com/ubuntu noble-security main restricted universe multiverse
           EOF
           : > empty-status
+          # Let only the dedicated public-package acquisition paths be traversable
+          # by APT's existing _apt sandbox user. Private files remain mode 0600.
+          chmod 0711 "$d"
+          chmod 0755 payload payload/lists payload/debs
+          chmod 0644 payload/ubuntu.list payload/chrome.deb empty-status
+          sudo install -d -o _apt -g root -m 0700 payload/lists/partial payload/debs/partial
+          sudo -u _apt test -w "$d/payload/lists/partial"
+          sudo -u _apt test -w "$d/payload/debs/partial"
+          sudo -u _apt test -r "$d/payload/chrome.deb"
           opts=(-o "Dir::Etc::sourcelist=$d/payload/ubuntu.list" -o Dir::Etc::sourceparts=- -o "Dir::State::lists=$d/payload/lists" -o "Dir::Cache::archives=$d/payload/debs" -o Acquire::AllowInsecureRepositories=false -o APT::Get::AllowUnauthenticated=false)
           sudo apt-get "${opts[@]}" update
           sudo apt-get "${opts[@]}" -o "Dir::State::status=$d/empty-status" --download-only --no-install-recommends -y install "$d/payload/chrome.deb"
@@ -128,8 +137,10 @@ jobs:
               permissions: '0700'
               content: |
                 #!/bin/bash
-                set -euo pipefail
+                set -Eeuo pipefail
                 exec >/dev/ttyS0 2>&1
+                stage=boot
+                trap 'rc=$?; printf "R10_GUEST_ERROR stage=%s line=%s rc=%s\n" "$stage" "$LINENO" "$rc"; exit "$rc"' ERR
                 echo R9_GUEST_BOOTED
                 uname -srmo
                 grep -E '^(ID|VERSION_ID)=' /etc/os-release
@@ -157,6 +168,7 @@ jobs:
                             raise RuntimeError("unexpected external route")
                 print("R9_LOOPBACK_AND_NO_EGRESS_PASS")
                 PY
+                stage=policy_readback
                 echo R10_GUEST_POLICY_BEFORE
                 for p in /proc/sys/kernel/unprivileged_userns_clone /proc/sys/kernel/apparmor_restrict_unprivileged_userns /proc/sys/user/max_user_namespaces; do
                   if test -r "$p"; then printf '%s=' "$p"; cat "$p"; fi
@@ -170,16 +182,41 @@ jobs:
                   echo R10_GENERIC_USERNS=DENIED_OR_UNAVAILABLE
                 fi
                 journalctl -k --no-pager -n 500 | grep -Ei 'apparmor=.*DENIED.*(userns|namespace)|userns_create' | tail -15 || true
+                stage=payload_discovery
+                echo R10_STAGE_PAYLOAD_DISCOVERY
                 mkdir -p /mnt/r10 /var/tmp/r10bundle
-                mount -o ro,nosuid,nodev,noexec -L R10PAYLOAD /mnt/r10
+                lsblk -o NAME,TYPE,RO,FSTYPE,LABEL,SIZE
+                for attempt in $(seq 1 15); do
+                  if test -b /dev/disk/by-label/R10PAYLOAD; then break; fi
+                  sleep 1
+                done
+                mapfile -t devices < <(blkid -c /dev/null -t LABEL=R10PAYLOAD -o device)
+                test "${#devices[@]}" = 1
+                device="${devices[0]}"
+                test -b "$device"
+                test "$(blockdev --getro "$device")" = 1
+                test "$(blkid -p -s TYPE -o value "$device")" = iso9660
+                stage=payload_mount
+                echo R10_STAGE_PAYLOAD_MOUNT
+                mount -t iso9660 -o ro,nosuid,nodev,noexec "$device" /mnt/r10
+                findmnt -no SOURCE,FSTYPE,OPTIONS /mnt/r10
+                test -f /mnt/r10/SHA256SUMS
+                stage=payload_copy
+                echo R10_STAGE_PAYLOAD_COPY
                 cp -a /mnt/r10/. /var/tmp/r10bundle/
                 umount /mnt/r10
                 cd /var/tmp/r10bundle
+                stage=manifest_verification
+                echo R10_STAGE_MANIFEST_VERIFICATION
                 printf '%s  %s\n' BUNDLE_HASH_PLACEHOLDER SHA256SUMS | sha256sum --check --strict
                 sha256sum --check --strict SHA256SUMS >/dev/null
                 printf '%s  %s\n' 5ab9d93f3a84a2b1d9b5f40ef0561a5f67a242c073988054654f97ba2fa98e9a chrome.deb | sha256sum --check --strict
+                echo R10_OFFLINE_MANIFEST_PASS
                 chmod -R u+rwX /var/tmp/r10bundle
-                mkdir -p lists/partial debs/partial
+                chmod 0755 /var/tmp/r10bundle lists debs
+                install -d -o _apt -g root -m 0700 lists/partial debs/partial
+                stage=offline_apt_install
+                echo R10_STAGE_OFFLINE_APT_INSTALL
                 # Install authenticated cached dependencies and official Chrome only inside guest.
                 # No guest NIC exists; apt is explicitly forbidden to download.
                 DEBIAN_FRONTEND=noninteractive apt-get -o Dir::Etc::sourcelist=/var/tmp/r10bundle/ubuntu.list -o Dir::Etc::sourceparts=- -o Dir::State::lists=/var/tmp/r10bundle/lists -o Dir::Cache::archives=/var/tmp/r10bundle/debs -o Acquire::AllowInsecureRepositories=false -o APT::Get::AllowUnauthenticated=false --no-download --no-install-recommends -y install /var/tmp/r10bundle/chrome.deb
@@ -193,6 +230,8 @@ jobs:
                 done
                 if test -f /etc/apparmor.d/chrome; then sha256sum /etc/apparmor.d/chrome; fi
                 if test -r /sys/kernel/security/apparmor/profiles; then grep -i chrome /sys/kernel/security/apparmor/profiles || true; fi
+                stage=native_chrome_launch
+                echo R10_STAGE_NATIVE_CHROME_LAUNCH
                 install -d -m 700 -o ubuntu -g ubuntu /home/ubuntu/r10-profile
                 set +e
                 runuser -u ubuntu -- env -i HOME=/home/ubuntu PATH=/usr/bin:/bin LANG=C.UTF-8 timeout --kill-after=10s 180s setpriv --no-new-privs --inh-caps=-all --ambient-caps=-all /opt/google/chrome/chrome --headless --allow-chrome-scheme-url --no-first-run --no-default-browser-check --disable-background-networking --disable-sync --lang=en-US --user-data-dir=/home/ubuntu/r10-profile --virtual-time-budget=5000 --dump-dom chrome://sandbox > /var/tmp/r10-sandbox.html 2>/var/tmp/r10-chrome.log
@@ -201,6 +240,8 @@ jobs:
                 echo R10_NATIVE_CHROME_EXIT=$rc
                 tail -20 /var/tmp/r10-chrome.log
                 test "$rc" = 0
+                stage=sandbox_readback
+                echo R10_STAGE_SANDBOX_READBACK
                 python3 - <<'PY'
                 import html, re, hashlib, pathlib
                 data=pathlib.Path("/var/tmp/r10-sandbox.html").read_bytes()
@@ -256,9 +297,16 @@ jobs:
           echo "R9_QEMU_EXIT=$rc"
           test -f serial.log
           tr -d '\r' < serial.log | grep -E '^(R9_GUEST_BOOTED|R9_LOOPBACK_AND_NO_EGRESS_PASS|R10_|kernel\.|user\.max_user_namespaces|apparmor|.*chrome.*DENIED)' || true
-          test "$rc" = 0
-          tr -d '\r' < serial.log | grep -Fx "R10_GUEST_CHROME_DIAGNOSTIC_PASS_$nonce"
+          # Preserve bounded failure details from the synthetic-only guest,
+          # even when cloud-init powers off after a failing runcmd.
           printf '%s  %s\n' "$expected" "$image" | sha256sum --check --strict
+          if test "$rc" != 0 || ! tr -d '\r' < serial.log | grep -Fxq "R10_GUEST_CHROME_DIAGNOSTIC_PASS_$nonce"; then
+            echo R10_GUEST_DIAGNOSTIC_FAILURE_SERIAL_TAIL_BEGIN
+            tail -c 65536 serial.log | tr -d '\r'
+            echo R10_GUEST_DIAGNOSTIC_FAILURE_SERIAL_TAIL_END
+            exit 1
+          fi
+          tr -d '\r' < serial.log | grep -Fx "R10_GUEST_CHROME_DIAGNOSTIC_PASS_$nonce"
           echo R10_NATIVE_GUEST_DIAGNOSTIC_PASS
           echo R10_CHROMIUM_PRODUCT_QUALIFICATION=NOT_RUN
           echo LIVE_RELEASE_HOLD=PRESERVED
