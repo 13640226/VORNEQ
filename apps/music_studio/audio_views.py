@@ -1,9 +1,13 @@
 """Default-off raw WAV HTTP boundary. No multipart or external URLs."""
 from functools import wraps
+import logging
+import os
 import re
+import time
 from django.conf import settings
 from django.core.exceptions import ImproperlyConfigured
 from django.contrib.auth.decorators import login_required
+from django.db import connection
 from django.http import FileResponse, Http404, HttpResponse, JsonResponse, StreamingHttpResponse
 from django.views.decorators.cache import never_cache
 from django.views.decorators.csrf import csrf_protect
@@ -14,6 +18,8 @@ from .views import studio_view
 from .wav_intake import InvalidWav, READ_BLOCK
 from .audio_ingress import upload_envelope
 from .stream_budget import reserve_snapshot, BudgetedSnapshot
+
+logger = logging.getLogger("vorneq.music_audio")
 
 
 def audio_gate(view):
@@ -177,9 +183,17 @@ def _audio_response(user, asset_id, *, attachment, request=None):
         return _not_satisfiable(lib.owned_audio(user, asset_id).size)
     # Reserve the whole temporary snapshot, not only the requested range.
     checked = checked if checked is not None else lib.owned_audio(user, asset_id)
-    lease = reserve_snapshot(checked.size)
+    try:
+        lease = reserve_snapshot(checked.size)
+    except s.Busy:
+        logger.info("music_audio_admission_busy stage=snapshot")
+        raise
     try:
         row, raw = lib.verified_audio(user, asset_id)
+    except s.Busy:
+        lease.close()
+        logger.info("music_audio_admission_busy stage=verified_read")
+        raise
     except BaseException:
         lease.close()
         raise
@@ -220,10 +234,40 @@ def _audio_response(user, asset_id, *, attachment, request=None):
 @never_cache
 @require_GET
 def audio_play(request, asset_id):
-    try:
-        return _audio_response(request.user, asset_id, attachment=False, request=request)
-    except s.Busy:
-        return _busy()
+    return _play_with_admission(request, asset_id)
+
+
+def _play_with_admission(request, asset_id):
+    """LAB-only bounded retry of transient admission, before any response bytes.
+
+    Never sleep with a snapshot lease or inside an enclosing DB transaction.
+    Permanent contention still returns the historical empty 429. No retries
+    for integrity errors or downloads. Default-off keeps live behavior intact.
+    """
+    enabled = getattr(settings, "VORNEQ_MUSIC_AUDIO_LAB_RANGE_RETRY_ENABLED", False)
+    if type(enabled) is not bool:
+        raise ImproperlyConfigured("invalid LAB range retry flag")
+    if enabled and (getattr(settings, "VORNEQ_ENV", None) != "development"
+                    or os.environ.get("RENDER") or os.environ.get("RENDER_SERVICE_ID")):
+        raise ImproperlyConfigured("range retry prototype is LAB-only")
+    retry = enabled and request.headers.get("Range") is not None and not connection.in_atomic_block
+    deadline = time.monotonic() + 1.5
+    for attempt in range(31):
+        try:
+            response = _audio_response(request.user, asset_id, attachment=False, request=request)
+            if attempt:
+                logger.info("music_audio_admission_recovered retries=%s", attempt)
+            return response
+        except s.Busy:
+            if not retry or attempt == 30 or time.monotonic() >= deadline:
+                return _busy()
+            # _audio_response has already released any reserved snapshot.
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                return _busy()
+            time.sleep(min(0.05, remaining))
+    raise AssertionError("unreachable admission loop")
+
 
 
 @studio_view

@@ -33,6 +33,7 @@ class IntegratedBrowserLab(base.NativeBrowserLab):
             os.close(fd)
         self.enterContext(override_settings(
             VORNEQ_MUSIC_AUDIO_LAB_HOST_AUTHORITY_ENABLED=self.enabled,
+            VORNEQ_MUSIC_AUDIO_LAB_RANGE_RETRY_ENABLED=True,
             VORNEQ_MUSIC_AUDIO_LAB_HOST_ROOT=str(self.root),
             VORNEQ_MUSIC_AUDIO_LAB_HOST_SHA256=self.digest,
         ))
