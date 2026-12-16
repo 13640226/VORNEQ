@@ -86,7 +86,13 @@ class Command(BaseCommand):
             return "CUTOVER_BARRIER"
         allowed = (worker_enabled() or paid_worker_enabled()) if dedicated else (
             enabled() or worker_enabled() or paid_worker_enabled())
-        return None if allowed else "GATE_CLOSED"
+        if not allowed:
+            return "GATE_CLOSED"
+        if dedicated and paid_worker_enabled():
+            from apps.ai_core.image_generation.qualification_scope import COMMENT_KEY
+            if not os.getenv(COMMENT_KEY):
+                return "QUALIFICATION_SCOPE_REQUIRED"
+        return None
 
     def wait(self, dedicated, stopping, seconds):
         if dedicated:
@@ -161,3 +167,4 @@ class Command(BaseCommand):
             worker_heartbeat.beat("stopping", last_job_id=last_job)
             # This is process-loop evidence, NOT proof all jobs/ledger are settled.
             self.stdout.write("IMAGE_WORKER_POLL_LOOP_STOPPED")
+

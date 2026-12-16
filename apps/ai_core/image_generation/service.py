@@ -184,14 +184,27 @@ def _job_actor_allowed(job, *, worker):
 
 def process_next_image_job():
     """Run exactly one job. A claimed/uncertain job is NEVER auto-retried."""
+    # No broad queue fallback on the dedicated paid Worker.
+    from . import worker_preflight, qualification_scope
+    dedicated = worker_preflight.dedicated_service()
+    if dedicated and worker_preflight.release_hold_active():
+        return None
     mock_worker = worker_enabled()
     paid_worker = not mock_worker and paid_worker_enabled()
+    scope = None
+    if dedicated and getattr(settings, "VORNEQ_AI_IMAGE_PROVIDER", "") == "openai":
+        if not paid_worker:
+            return None
+        scope = qualification_scope.load_scope()
+        if scope is None or qualification_scope.consumed(scope):
+            return None
     worker_mode = mock_worker or paid_worker
     feature_on = bool(enabled() or worker_mode)
     if not feature_on:
         return None
     # Recovery never claims expired jobs or writes the Ledger. Respect worker mode.
-    recover_expired(provider="mock" if mock_worker else "openai" if paid_worker else None)
+    if scope is None:
+        recover_expired(provider="mock" if mock_worker else "openai" if paid_worker else None)
     with transaction.atomic():
         qs = AIImageJob.objects.filter(
             status=AIImageJob.STATUS_QUEUED, attempts=0, fencing_token=0,
@@ -204,6 +217,10 @@ def process_next_image_job():
         elif paid_worker:
             # A paid Worker only claims paid jobs; it never processes mock work.
             qs = qs.filter(provider="openai")
+        if scope is not None:
+            qs = qs.filter(pk=scope.job_id, owner_id=scope.actor_id,
+                           prompt_digest=scope.prompt_sha256, model_id=scope.model_id,
+                           image_size=scope.size, provider="openai")
         if connection.features.has_select_for_update_skip_locked:
             qs = qs.select_for_update(skip_locked=True)
         elif connection.features.has_select_for_update:
@@ -217,6 +234,10 @@ def process_next_image_job():
         # run_image_jobs only reports the IDLE reason; this one is binding.
         if AIImageJob.objects.filter(status=AIImageJob.STATUS_RUNNING, fencing_token=0).exists():
             return None
+        if scope is not None and (not scope.matches(job)
+                                  or not _job_actor_allowed(job, worker=True)
+                                  or not qualification_scope.consume(scope)):
+            return None
         if not _job_actor_allowed(job, worker=worker_mode):
             job.status = AIImageJob.STATUS_FAILED
             job.error_code = "authorization_revoked"
@@ -226,6 +247,11 @@ def process_next_image_job():
             return job.pk
         lease = ImageLease.claim(job)
         job_id = job.pk
+    def current_paid_gate():
+        return _paid_gate(paid_worker) and (
+            scope is None or qualification_scope.still_valid(scope, job)
+        )
+
     reservation = None
     reservation_intent = None
     settlement_attempted = False
@@ -240,7 +266,7 @@ def process_next_image_job():
                 if job.provider == "openai":
                     from apps.ai_ledger.service import reserve_with_config, reserve_prepaid_image, settle
                     from .policy import image_ledger_config, max_request_micro, safety_identifier
-                    if (not _paid_gate(paid_worker) or not _job_actor_allowed(job, worker=worker_mode)
+                    if (not current_paid_gate() or not _job_actor_allowed(job, worker=worker_mode)
                             or job.model_id != getattr(settings, "VORNEQ_AI_IMAGE_MODEL", "")):
                         raise ImageQueueError("paid provider disabled")
                     per_request_cap = max_request_micro()
@@ -272,7 +298,7 @@ def process_next_image_job():
                     if reservation.amount_micro > per_request_cap:
                         raise ImageProviderError("request over cost ceiling",
                                                  code="cost_ceiling_exceeded", request_sent=False)
-                    if not _paid_gate(paid_worker) or not _job_actor_allowed(job, worker=worker_mode):
+                    if not current_paid_gate() or not _job_actor_allowed(job, worker=worker_mode):
                         raise ImageProviderError("paid provider gate closed", code="paid_disabled",
                                                  request_sent=False)
                     from apps.ai_ledger.service import reservation_still_open
@@ -293,7 +319,7 @@ def process_next_image_job():
                         # Moderation is a separate blocking request. Recheck just
                         # before the irreversible image request as well.
                         lease.require_current()
-                        if not _paid_gate(paid_worker) or not _job_actor_allowed(job, worker=worker_mode):
+                        if not current_paid_gate() or not _job_actor_allowed(job, worker=worker_mode):
                             raise ImageProviderError("paid provider gate closed", code="paid_disabled",
                                                      request_sent=False)
                         if not reservation_still_open(reservation):
@@ -407,3 +433,4 @@ def _finish_after_provider_error(lease, reservation, exc, *, settlement_attempte
         elif reservation_intent is not None:
             status, state = J.STATUS_UNCERTAIN, J.LEDGER_UNACKNOWLEDGED
         lease.finish(status, ledger_state=state, error_code=code[:40])
+
