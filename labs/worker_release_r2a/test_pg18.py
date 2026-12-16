@@ -275,7 +275,22 @@ def run():
 
     # --- A22/A40 PostgreSQL restart preserves committed state & barrier
     import subprocess
-    subprocess.run(["docker", "exec", "-u", "postgres", "vorneq-r2a-lab", "pg_ctl", "-D", "/var/lib/postgresql/18/docker", "-m", "immediate", "restart", "-w"], check=True)
+    # PostgreSQL is PID 1: stop it immediately, then restart the same container and volume.
+    subprocess.run(["docker", "kill", "--signal=SIGQUIT", "vorneq-r2a-lab"], check=True, timeout=30)
+    subprocess.run(["docker", "wait", "vorneq-r2a-lab"], check=True, timeout=30)
+    subprocess.run(["docker", "start", "vorneq-r2a-lab"], check=True, timeout=30)
+    for attempt in range(60):
+        try:
+            with psycopg2.connect(DSN + " user=postgres connect_timeout=2") as probe:
+                with probe.cursor() as pc:
+                    pc.execute("SELECT current_setting('server_version_num'), current_setting('fsync'), current_setting('synchronous_commit')")
+                    if pc.fetchone() != ("180007", "on", "on"):
+                        raise RuntimeError("Post-restart durability identity mismatch")
+            break
+        except psycopg2.OperationalError:
+            time.sleep(1)
+    else:
+        raise RuntimeError("PostgreSQL recovery readiness timeout")
     time.sleep(2)
     c = conn("vdeploy_reader"); cur = c.cursor()
     cur.execute("SELECT state FROM vdeploy.operation_status WHERE op_id=%s", (op_o,))
