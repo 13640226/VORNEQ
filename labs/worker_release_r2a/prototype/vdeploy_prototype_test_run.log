@@ -1,0 +1,67 @@
+PASS ENV durability settings read back (fsync=on, synchronous_commit=on) -- server_version_num=160015
+PASS ENV server is PG16 prototype, NOT 18.7 qualification -- 160015
+PASS A50 concurrent different-authorization race: exactly one admitted -- errors=['ERROR:  BARRIER_HELD_BY_UNRESOLVED_OPERATION']
+PASS A49 no takeover: loser rejected with BARRIER_HELD
+PASS A02 20 concurrent admissions while barrier held: zero admitted -- admitted=0
+PASS I1 barrier enforced by unique index even for owner-level INSERT
+PASS N1 idempotent replay with same op_id returns existing operation
+PASS A03/A41 same authorization with new op_id rejected -- ERROR:  AUTHORIZATION_ALREADY_CONSUMED
+PASS A53 ADMITTED -> QUALIFIED rejected -- ERROR:  TRANSITION_NOT_PERMITTED ADMITTED -> QUALIFIED for vdeploy_reconcile
+PASS A32 stale generation rejected -- ERROR:  STALE_GENERATION
+PASS L1 wrong claimed from-state rejected -- ERROR:  STATE_MISMATCH current=ADMITTED claimed=SEND_INTENT
+PASS A52 revocation after send intent recorded as STOP_REQUESTED_AFTER_INTENT -- STOP_REQUESTED_AFTER_INTENT
+PASS A64 barrier retained after stop request (new admission rejected) -- ERROR:  BARRIER_HELD_BY_UNRESOLVED_OPERATION
+PASS A65 admit role cannot release unresolved op to terminal -- ERROR:  TRANSITION_NOT_PERMITTED SEND_INTENT -> RECONCILED_FAILED for vdeploy_admit
+PASS R1 terminal release without reconciliation evidence rejected -- ERROR:  RECONCILIATION_EVIDENCE_REQUIRED
+PASS R2 R2-C transition (OBSERVED_LIVE) unavailable in R2-A -- ERROR:  TRANSITION_NOT_AVAILABLE_IN_STAGE R2-A (needs R2-C)
+PASS I2 barrier released only after evidenced terminal state; next admission succeeds
+PASS A31 generation strictly increases -- 1 -> 2
+PASS K1 revocation after consumption but before intent releases barrier -- REVOKED_AFTER_CONSUMPTION_BEFORE_INTENT
+PASS A18 revoked authorization cannot be admitted -- ERROR:  AUTHORIZATION_REVOKED
+PASS A34 revocation/intent race linearisable in 10/10 rounds -- intent-won=3, revoke-won=7
+PASS A19 stale evidence (6 min) rejected -- ERROR:  EVIDENCE_STALE
+PASS A35 evidence from future (+90 s) rejected -- ERROR:  EVIDENCE_FROM_FUTURE
+PASS T1 authorization TTL > 30 min rejected by CHECK -- ERROR:  new row for relation "authorization" violates check constraint "authorization_check"
+PASS T2 expired authorization rejected -- ERROR:  AUTHORIZATION_EXPIRED
+PASS A05 non-canonical SHA (uppercase hex) rejected -- ERROR:  new row for relation "evidence" violates check constraint "evidence_sha_check"
+PASS A61 authorization from previous epoch rejected after restore epoch -- ERROR:  AUTHORIZATION_FROM_PREVIOUS_EPOCH
+PASS A14/A54-57 vdeploy_admit insert-receipt denied -- 42501
+PASS A14/A54-57 vdeploy_admit update-state denied -- 42501
+PASS A14/A54-57 vdeploy_admit delete-revocation denied -- 42501
+PASS A14/A54-57 vdeploy_admit truncate denied -- 42501
+PASS A14/A54-57 vdeploy_admit disable-trigger denied -- 42501
+PASS A14/A54-57 vdeploy_admit create-in-schema denied -- 42501
+PASS A14/A54-57 vdeploy_admit create-in-public denied -- 42501
+PASS A14/A54-57 vdeploy_ingest insert-receipt denied -- 42501
+PASS A14/A54-57 vdeploy_ingest update-state denied -- 42501
+PASS A14/A54-57 vdeploy_ingest delete-revocation denied -- 42501
+PASS A14/A54-57 vdeploy_ingest truncate denied -- 42501
+PASS A14/A54-57 vdeploy_ingest disable-trigger denied -- 42501
+PASS A14/A54-57 vdeploy_ingest create-in-schema denied -- 42501
+PASS A14/A54-57 vdeploy_ingest create-in-public denied -- 42501
+PASS A14/A54-57 vdeploy_reconcile insert-receipt denied -- 42501
+PASS A14/A54-57 vdeploy_reconcile update-state denied -- 42501
+PASS A14/A54-57 vdeploy_reconcile delete-revocation denied -- 42501
+PASS A14/A54-57 vdeploy_reconcile truncate denied -- 42501
+PASS A14/A54-57 vdeploy_reconcile disable-trigger denied -- 42501
+PASS A14/A54-57 vdeploy_reconcile create-in-schema denied -- 42501
+PASS A14/A54-57 vdeploy_reconcile create-in-public denied -- 42501
+PASS A43 ingest role cannot call admit() -- ERROR:  permission denied for function admit
+PASS A43 reader cannot read base tables
+PASS A43 reader can read status view
+PASS A15/A16 owner UPDATE of receipt blocked by trigger -- ERROR:  APPEND_ONLY_VIOLATION on operation_event
+PASS A17 owner DELETE of revocation blocked by trigger -- ERROR:  APPEND_ONLY_VIOLATION on revocation
+PASS A55 owner TRUNCATE of receipts blocked by trigger -- ERROR:  APPEND_ONLY_VIOLATION on operation_event
+PASS P07 direct state UPDATE outside transition() blocked -- ERROR:  OPERATION_UPDATE_OUTSIDE_TRANSITION
+PASS T3 malicious search_path + temp shadow table/function ignored by SECURITY DEFINER admission -- created
+PASS A42 receipt hash chain links every event to its predecessor
+PASS A51 readback while original backend alive reports IN_PROGRESS (never NOT_COMMITTED)
+PASS A51a lost-ack after commit: readback reports COMMITTED -- ('COMMITTED', 14)
+PASS A51b connection lost before COMMIT: readback reports NOT_COMMITTED
+PASS A51c safe retry with the SAME op_id after NOT_COMMITTED succeeds
+PASS N2 admission without application_name bound to op_id rejected -- ERROR:  APPLICATION_NAME_MUST_BIND_OPERATION
+PASS A36 barrier is per service: other service admits independently
+PASS A22/A40 crash restart (immediate) preserves committed ADMITTED state
+PASS A64 barrier survives crash restart (no auto release) -- ERROR:  BARRIER_HELD_BY_UNRESOLVED_OPERATION
+
+SUMMARY 65/65 checks passed

@@ -3,6 +3,7 @@
 No production data, no network. Synthetic records only inside the test DB.
 """
 import re
+from datetime import datetime, timezone as utc_timezone
 from decimal import Decimal
 from pathlib import Path
 
@@ -58,11 +59,23 @@ class IndexV2Tests(TestCase):
 
     def test_price_state_never_invents_currency_or_purchase(self):
         _product(self.seller, title="Free Thing", slug="free-thing", price=Decimal("0"))
-        _product(self.seller, title="Paid Thing", slug="paid-thing", price=Decimal("12.50"))
+        paid = _product(self.seller, title="Paid Thing", slug="paid-thing", price=Decimal("12.50"))
+        # Reproduce the observed timestamp collision deterministically.
+        Product.objects.filter(pk=paid.pk).update(
+            updated_at=datetime(2026, 12, 16, 5, 3, 12, 507276, tzinfo=utc_timezone.utc)
+        )
         for url in (_url("marketplace:index"), _url("marketplace:detail", "en", "paid-thing")):
             with self.subTest(url=url):
                 html = self.client.get(url).content.decode()
-                self.assertNotIn("12.50", html)
+                # Ignore only ISO datetime metadata on time elements, not prices,
+                # other attributes, visible text, currency or purchase controls.
+                price_html = re.sub(
+                    r'(<time\b[^>]*?\sdatetime=")\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})(")',
+                    r'\1\2', html,
+                )
+                self.assertNotIn("12.50", price_html)
+                if url == _url("marketplace:detail", "en", "paid-thing"):
+                    self.assertRegex(html, r'<time\b[^>]*datetime="[^"]*12\.507276')
                 self.assertNotRegex(html, r"(€|\$|USD|EUR|﷼|تومان|ریال)\s*\d")
                 self.assertNotRegex(html, r"(?i)>\s*(buy now|add to cart|checkout|purchase now)\s*<")
         self.assertContains(self.client.get(_url("marketplace:index")), "Free")
