@@ -1,0 +1,202 @@
+name: Image Worker Ledger 0003 synthetic restore LAB
+on:
+  push:
+    branches: [lab/image-worker-ledger0003-restore-20261216]
+permissions:
+  contents: read
+jobs:
+  ledger-restore:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      PY_IMAGE: python:3.14.3-bookworm@sha256:084a6aca614be8c886f856f671010adeb3658b1bf64b76bbcb81eeca28bf46e0
+      PG_IMAGE: postgres:18.7-bookworm@sha256:e742a2668255221388004f3a42b6150a2103f5054ab3a4a93ae9e4f01e551c35
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Verify exact candidate and LAB-only change
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = 579856048e86c8fe462f3fccac185f8c83262309
+          test "$(git diff --name-only HEAD^ HEAD)" = .github/workflows/ledger-0003-restore-lab.yml
+          echo "CANDIDATE_IDENTITY_PASS $(git rev-parse HEAD^)"
+      - name: Download hash-pinned wheels
+        run: |
+          mkdir -p "$RUNNER_TEMP/wheels"
+          chmod 0777 "$RUNNER_TEMP/wheels"
+          docker run --rm --user 1001:1001 -e HOME=/tmp \
+            -v "$RUNNER_TEMP/wheels:/w" \
+            -v "$GITHUB_WORKSPACE/requirements-ci.lock:/lock:ro" \
+            -v "$GITHUB_WORKSPACE/requirements-file-intake.lock:/file-lock:ro" \
+            "$PY_IMAGE" python -m pip --isolated download --no-cache-dir --only-binary=:all: --require-hashes -r /lock -r /file-lock -d /w
+      - name: Start two independent disposable PostgreSQL 18.7 clusters
+        run: |
+          set -euo pipefail
+          docker network create --internal ledger-lab
+          for host in source postgres; do
+            docker run -d --name "lab-$host" --network ledger-lab --network-alias "$host" \
+              -e POSTGRES_USER=vorneq -e POSTGRES_PASSWORD=vorneq -e POSTGRES_DB=vorneq \
+              --health-cmd 'pg_isready -h 127.0.0.1 -U vorneq -d vorneq' --health-interval 2s --health-retries 30 "$PG_IMAGE"
+            for i in $(seq 1 60); do
+              [ "$(docker inspect -f '{{.State.Health.Status}}' "lab-$host")" = healthy ] && break
+              sleep 2
+            done
+            test "$(docker inspect -f '{{.State.Health.Status}}' "lab-$host")" = healthy
+            docker exec "lab-$host" createdb -U vorneq vorneq_ai_ledger
+          done
+      - name: Create isolated Python driver and verify offline execution
+        run: |
+          cat > "$RUNNER_TEMP/ledger-lab.py" <<'PY'
+          import hashlib, json, os, sys, uuid
+          from django.conf import settings
+          import django
+          django.setup()
+          from django.db import connections
+          from django.db.migrations.executor import MigrationExecutor
+          from django.utils import timezone
+          
+          mode = sys.argv[1]
+          host = "source" if mode == "seed" else "postgres"
+          assert settings.VORNEQ_ENV == "development"
+          assert not settings.VORNEQ_AI_LEDGER_ENABLED
+          assert not os.environ.get("VORNEQ_AI_LEDGER_DATABASE_URL")
+          conn = connections["ai_ledger"]
+          assert conn.vendor == "postgresql"
+          assert conn.settings_dict["HOST"] == host
+          assert conn.settings_dict["NAME"] == "vorneq_ai_ledger"
+          old = ("ai_ledger", "0002_productionimageusage")
+          new = ("ai_ledger", "0003_provider_bound_ledger")
+          legacy = ["budgetaccount", "budgetreservation", "externalusagerecord", "productionimageusage"]
+          added = ["providertariff", "providerbudgetaccount", "providerboundreservation"]
+          with conn.cursor() as c:
+              c.execute("SELECT current_database(), current_user, current_setting('server_version_num'), current_setting('fsync'), current_setting('synchronous_commit'), current_setting('full_page_writes')")
+              assert c.fetchone() == ("vorneq_ai_ledger", "vorneq", "180007", "on", "on", "on")
+              c.execute("SELECT system_identifier::text FROM pg_control_system()")
+              print("CLUSTER_ID=" + c.fetchone()[0], flush=True)
+          
+          if mode == "seed":
+              executor = MigrationExecutor(conn)
+              executor.migrate([old])
+              executor = MigrationExecutor(conn)
+              apps = executor.loader.project_state([old]).apps
+              def model(name): return apps.get_model("ai_ledger", name).objects.using("ai_ledger")
+              now = timezone.now()
+              acct = model("BudgetAccount").create(ledger_id=uuid.UUID(int=1), total_allowance_micro=2000000,
+                  reserved_micro=10, finalized_micro=10, uncertain_micro=9, model_id="synthetic",
+                  input_price_micro_per_mtok=1000000, output_price_micro_per_mtok=4000000)
+              for i, state, amount, observed in [(2,"reserved",10,None),(3,"finalized",8,7),(4,"uncertain",9,None)]:
+                  model("BudgetReservation").create(id=uuid.UUID(int=i), account=acct, environment="staging",
+                      service_id="synthetic", git_sha="0"*40, actor_id=1, reserved_micro=amount,
+                      observed_micro=observed, status=state, settled_at=None if state=="reserved" else now)
+              model("ExternalUsageRecord").create(account=acct, amount_micro=5, note="synthetic")
+              model("ProductionImageUsage").create(id=uuid.UUID(int=5), account=acct, actor_id=1,
+                  service_id="synthetic", git_sha="0"*40, model_id="synthetic", estimated_micro=4,
+                  observed_micro=3, status="finalized", settled_at=now)
+          
+          def legacy_digest():
+              data = {}
+              with conn.cursor() as c:
+                  for name in legacy:
+                      table = "ai_ledger_" + name
+                      c.execute("SELECT row_to_json(t)::text FROM (SELECT * FROM " + table + " ORDER BY id) t")
+                      data[name] = [r[0] for r in c.fetchall()]
+              assert [len(data[n]) for n in legacy] == [1,3,1,1]
+              return hashlib.sha256(json.dumps(data, sort_keys=True).encode()).hexdigest()
+          
+          def plan():
+              e = MigrationExecutor(conn)
+              applied = {key[1] for key in e.loader.applied_migrations if key[0] == "ai_ledger"}
+              return e, applied, [(m.app_label, m.name, reverse) for m, reverse in e.migration_plan([new])]
+          
+          e, applied, pending = plan()
+          assert applied == {"0001_initial", "0002_productionimageusage"}, applied
+          assert pending == [("ai_ledger", "0003_provider_bound_ledger", False)], pending
+          with conn.cursor() as c:
+              c.execute("SELECT tablename FROM pg_tables WHERE schemaname='public' AND tablename LIKE 'ai_ledger_%'")
+              assert {x[0] for x in c.fetchall()} == {"ai_ledger_" + x for x in legacy}
+          before = legacy_digest()
+          print("LEGACY_DIGEST=" + before, flush=True)
+          print("PRE_0003_PLAN_PASS", flush=True)
+          
+          if mode == "apply":
+              assert before == sys.argv[2], "restore content mismatch"
+              e.migrate([new])
+              assert legacy_digest() == before, "legacy data changed"
+              e, applied, pending = plan()
+              assert applied == {"0001_initial", "0002_productionimageusage", "0003_provider_bound_ledger"}
+              assert pending == []
+              with conn.cursor() as c:
+                  c.execute("SELECT tablename FROM pg_tables WHERE schemaname='public' AND tablename LIKE 'ai_ledger_%'")
+                  assert {x[0] for x in c.fetchall()} == {"ai_ledger_" + x for x in legacy + added}
+                  c.execute("SELECT tgname FROM pg_trigger WHERE NOT tgisinternal AND tgname LIKE 'ai_bound_%'")
+                  assert {x[0] for x in c.fetchall()} == {"ai_bound_tariff_immutable","ai_bound_account_identity","ai_bound_receipt_guard"}
+                  c.execute("SELECT conname FROM pg_constraint WHERE conname LIKE 'ai_bound_%'")
+                  assert {x[0] for x in c.fetchall()} == {
+                      "ai_bound_tariff_version_unique","ai_bound_tariff_prices","ai_bound_tariff_limits","ai_bound_tariff_verification",
+                      "ai_bound_account_currency_cap","ai_bound_account_nonnegative","ai_bound_account_within_cap",
+                      "ai_bound_res_positive","ai_bound_res_scope","ai_bound_res_state_shape"}
+                  c.execute("SELECT indexname FROM pg_indexes WHERE indexname='ai_bound_res_account_state'")
+                  assert c.fetchone() == ("ai_bound_res_account_state",)
+                  for name in added:
+                      c.execute("SELECT count(*) FROM ai_ledger_" + name)
+                      assert c.fetchone()[0] == 0
+              e.migrate([new])
+              assert plan()[2] == [] and legacy_digest() == before
+              print("RESTORE_CONTENT_MATCH_PASS", flush=True)
+              print("MIGRATION_0003_PASS tables=3 triggers=3 named_constraints=10 index=1", flush=True)
+              print("LEGACY_PRESERVATION_PASS rows=6", flush=True)
+              print("IDEMPOTENT_MIGRATION_PASS", flush=True)
+          PY
+          chmod 644 "$RUNNER_TEMP/ledger-lab.py"
+          docker run -d --name lab-python --network ledger-lab --user 1001:1001 \
+            --cap-drop ALL --security-opt no-new-privileges -e HOME=/tmp \
+            -e VORNEQ_ENV=development -e DJANGO_SETTINGS_MODULE=config.settings \
+            -e DJANGO_SECRET_KEY=ci-only-secret -e DJANGO_DEBUG=1 \
+            -v "$GITHUB_WORKSPACE:/src:ro" -v "$RUNNER_TEMP/wheels:/w:ro" \
+            -v "$RUNNER_TEMP/ledger-lab.py:/lab.py:ro" "$PY_IMAGE" sleep 1200
+          docker exec lab-python sh -ec '
+            test "$(id -u)" != 0
+            cp -r /src /tmp/app
+            python -m venv /tmp/venv
+            /tmp/venv/bin/pip install --no-index --find-links /w --require-hashes --only-binary=:all: -r /src/requirements-ci.lock -r /src/requirements-file-intake.lock
+            /tmp/venv/bin/python -c "import socket; s=socket.socket(); s.settimeout(3); assert s.connect_ex((\"1.1.1.1\",443)) != 0"
+          '
+      - name: Build synthetic 0002 fixture and directory-format backup
+        run: |
+          set -euo pipefail
+          docker exec -w /tmp/app -e PYTHONPATH=/tmp/app -e DATABASE_URL=postgres://vorneq:vorneq@source:5432/vorneq \
+            lab-python /tmp/venv/bin/python /lab.py seed | tee "$RUNNER_TEMP/seed.log"
+          docker exec lab-source pg_dump -U vorneq -d vorneq_ai_ledger -Fd -f /tmp/ledger-export
+          docker exec lab-source tar -C /tmp -czf - ledger-export > "$RUNNER_TEMP/synthetic-ledger.tar.gz"
+          sha256sum "$RUNNER_TEMP/synthetic-ledger.tar.gz"
+          tar -tzf "$RUNNER_TEMP/synthetic-ledger.tar.gz"
+          echo SYNTHETIC_DIRECTORY_BACKUP_PASS
+      - name: Restore into independent cluster and apply 0003
+        run: |
+          set -euo pipefail
+          docker cp "$RUNNER_TEMP/synthetic-ledger.tar.gz" lab-postgres:/tmp/synthetic-ledger.tar.gz
+          docker exec lab-postgres tar -C /tmp -xzf /tmp/synthetic-ledger.tar.gz
+          docker exec lab-postgres pg_restore -l /tmp/ledger-export
+          docker exec lab-postgres pg_restore -U vorneq -d vorneq_ai_ledger --exit-on-error --single-transaction --no-owner --no-privileges /tmp/ledger-export
+          digest="$(sed -n 's/^LEGACY_DIGEST=//p' "$RUNNER_TEMP/seed.log")"
+          test "$(printf '%s' "$digest" | wc -c)" -eq 64
+          docker exec -w /tmp/app -e PYTHONPATH=/tmp/app -e DATABASE_URL=postgres://vorneq:vorneq@postgres:5432/vorneq \
+            lab-python /tmp/venv/bin/python /lab.py apply "$digest" | tee "$RUNNER_TEMP/restore.log"
+          source_id="$(sed -n 's/^CLUSTER_ID=//p' "$RUNNER_TEMP/seed.log")"
+          restore_id="$(sed -n 's/^CLUSTER_ID=//p' "$RUNNER_TEMP/restore.log")"
+          test -n "$source_id" && test -n "$restore_id" && test "$source_id" != "$restore_id"
+          echo INDEPENDENT_RESTORE_CLUSTER_PASS
+      - name: Native PostgreSQL ledger integrity and replay tests
+        run: |
+          set -euo pipefail
+          docker exec -w /tmp/app -e PYTHONPATH=/tmp/app -e DATABASE_URL=postgres://vorneq:vorneq@postgres:5432/vorneq \
+            -e VORNEQ_QUARANTINE_CI_DB_TEST_MODE=DISPOSABLE_DJANGO_TEST_ONLY \
+            lab-python /tmp/venv/bin/python manage.py test apps.ai_ledger.tests.test_ai_10_03c_bound_ledger --verbosity 2 | tee "$RUNNER_TEMP/native.log"
+      - name: Delete all disposable data and containers
+        if: always()
+        run: |
+          docker rm -fv lab-python lab-source lab-postgres || true
+          docker network rm ledger-lab || true
+          rm -f "$RUNNER_TEMP/synthetic-ledger.tar.gz" "$RUNNER_TEMP/ledger-lab.py"
