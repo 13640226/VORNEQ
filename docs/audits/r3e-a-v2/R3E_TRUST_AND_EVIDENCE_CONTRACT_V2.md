@@ -1,6 +1,6 @@
 # R3E TRUST AND EVIDENCE CONTRACT V2
 
-DESIGN DRAFT — normative proposed requirements; no implementation or qualification claim. Both operational holds preserved. All requirements REGISTERED_DESIGN / NOT_RUN.
+DESIGN DRAFT — proposed normative wording. See [R3E_ACCEPTANCE_REGISTER.md](R3E_ACCEPTANCE_REGISTER.md) for the sole current acceptance and execution status. This document grants no authority to operate.
 
 | Requirement | MUST / MUST NOT | Acceptance criterion | Origin |
 |---|---|---|---|
@@ -10,6 +10,8 @@ DESIGN DRAFT — normative proposed requirements; no implementation or qualifica
 | TE-REQ-04 | Separate ordinary rotation, root replacement and compromise recovery; independent recovery policy required. | Historical verification and revoked-key cases distinguished. | CL-05, CT-R3E-R1-05, CT-R3E-R1-06 |
 | TE-REQ-05 | Classify actual administrative and organizational independence separately; no assumption from two stores. | Inventory documents shared failure domains. | OD-R3E-34 |
 | TE-REQ-06 | 300 seconds is provisional LAB parameter only; define measured quantity before use. | No latest-head claim based solely on timestamp. | OD-R3E-22 |
+| TE-REQ-07 | Provider-neutral evidence manifest and independently assessed custody; retention and access policy explicit. | Synthetic missing or altered evidence remains unqualified. | OD-R3E-05/15/29; R1-D residual register (Evidence custody) |
+| TE-REQ-08 | Bind historical policy version and separately evaluate current policy; historical validity does not grant current authority. | Historical valid/current denied case remains denied. | OD-R3E-08; R1-D residual register (Policy versioning) |
+| TE-REQ-09 | Timestamp provider replaceable through versioned verification contract; no unauthorized expenditure or latest-head inference. | Synthetic alternate provider and unavailable timestamp cases classified separately. | OD-R3E-16; R1-D residual register (TSA substitution) |
 
-
-R1-G proposed elaboration and reviewable acceptance-evidence criteria for the relevant PARTIAL requirements are recorded in [the R1-G design addendum](R3E_RESIDUAL_SEMANTIC_ELABORATION_R1G.md). This is a proposal, not accepted implementation or execution evidence; all requirements remain NOT_RUN and both holds preserved as policy.
+Related historical proposal: [R1-G design addendum](R3E_RESIDUAL_SEMANTIC_ELABORATION_R1G.md). The addendum is not an authoritative definition or acceptance decision.

@@ -1,6 +1,6 @@
 # R3E FINANCIAL FINALITY CONTRACT V2
 
-DESIGN DRAFT — normative proposed requirements; no implementation or qualification claim. Both operational holds preserved. All requirements REGISTERED_DESIGN / NOT_RUN.
+DESIGN DRAFT — proposed normative wording. See [R3E_ACCEPTANCE_REGISTER.md](R3E_ACCEPTANCE_REGISTER.md) for the sole current acceptance and execution status. This document grants no authority to operate.
 
 | Requirement | MUST / MUST NOT | Acceptance criterion | Origin |
 |---|---|---|---|
@@ -11,5 +11,4 @@ DESIGN DRAFT — normative proposed requirements; no implementation or qualifica
 | FF-REQ-05 | Preserve reserved, finalized, uncertain and safety reserve semantics; aggregate counter supplementary. | Restore cannot increase available budget without valid reconciliation. | CL-03 |
 | FF-REQ-06 | Record provider reconciliation capability; absent evidence remains unknown. | Missing capability does not imply execution outcome. | CT-08 |
 
-
-R1-G proposed elaboration and reviewable acceptance-evidence criteria for the relevant PARTIAL requirements are recorded in [the R1-G design addendum](R3E_RESIDUAL_SEMANTIC_ELABORATION_R1G.md). This is a proposal, not accepted implementation or execution evidence; all requirements remain NOT_RUN and both holds preserved as policy.
+Related historical proposal: [R1-G design addendum](R3E_RESIDUAL_SEMANTIC_ELABORATION_R1G.md). The addendum is not an authoritative definition or acceptance decision.

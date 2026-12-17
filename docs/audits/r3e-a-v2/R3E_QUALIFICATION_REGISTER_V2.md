@@ -205,13 +205,19 @@ Candidate ed7968b30b9cba8ae319c527a032fbbfcc9e47d4: CI 49961913224, Security Aud
 - RR-14: historical identifier retained; individual source-to-requirement verification PENDING (SOURCE_REQUIRED where original unavailable).
 - RR-15: historical identifier retained; individual source-to-requirement verification PENDING (SOURCE_REQUIRED where original unavailable).
 
-## Qualification requirements
-- QR-REQ-01: Each historical ID MUST map to a source and requirement or explicit SOURCE_REQUIRED. Acceptance: complete individual mapping review.
-- QR-REQ-02: Evidence MUST bind code and harness identity separately. Acceptance: exact SHA and test inventory recorded.
-- QR-REQ-03: No QUALIFIED without execution evidence. Acceptance: all unexecuted requirements remain NOT_RUN.
-- QR-REQ-04: Parent D2-01–14 remain independent gates. Acceptance: native evidence reviewed before dependent stages.
+## Canonical qualification requirements
 
-All QR requirements NOT_RUN. Lab and identity inventories pending. R3-E-B BLOCKED. Both holds preserved; NO_GO.
+DESIGN DRAFT — proposed normative wording. See [R3E_ACCEPTANCE_REGISTER.md](R3E_ACCEPTANCE_REGISTER.md) for the sole current acceptance and execution status. This document grants no authority to operate.
+
+| Requirement | MUST / MUST NOT | Acceptance criterion | Origin |
+|---|---|---|---|
+| QR-REQ-01 | Each historical ID MUST map to a source and requirement or explicit SOURCE_REQUIRED. | complete individual mapping review. | Qualification Register V2 original |
+| QR-REQ-02 | Evidence MUST bind code and harness identity separately. | exact SHA and test inventory recorded. | Qualification Register V2 original |
+| QR-REQ-03 | No QUALIFIED without execution evidence. | all unexecuted requirements remain NOT_RUN. | Qualification Register V2 original |
+| QR-REQ-04 | Parent D2-01–14 remain independent gates. | native evidence reviewed before dependent stages. | Qualification Register V2 original |
+| QR-REQ-05 | Maintain explicit risk owner, evidence, disposition and unresolved status; no silent closure. | Every open risk has disposition and blocks dependent qualification where applicable. | OD-R3E-20; R1-D residual register (Residual risk) |
+| QR-REQ-06 | Require owner authorization bound to exact candidate and repository checks; no bypass. | Changed head or failed required check prevents merge. | OD-R3E-36; R1-D residual register (Expected-head merge) |
+| QR-REQ-07 | Compare independently retrieved candidate and post-merge tree identities; zero file diff is supplementary only. | Missing raw tree evidence explicitly remains unverified. | OD-R3E-36; R1-D residual register (Exact tree readback) |
 
 
 ## R1-F reconciliation addendum (2026-12-17)
@@ -222,3 +228,8 @@ All QR requirements NOT_RUN. Lab and identity inventories pending. R3-E-B BLOCKE
 ## R1-G design-elaboration registration (2026-12-17)
 
 [Residual semantic elaboration R1-G](R3E_RESIDUAL_SEMANTIC_ELABORATION_R1G.md) proposes acceptance-evidence criteria for all 24 R1-F PARTIAL requirements, without modifying the 36 existing IDs or claiming acceptance. [Exact R1-F candidate evidence](evidence/dd5a349d65a734d8af6754d4d0786b95485ced42.md) records 4/4 successful workflows and 14 successful jobs plus one expected skip at that prior SHA; it does not qualify the new head. The 66 SOURCE_REQUIRED entries and 15 open risks remain unresolved. All 36 execution requirements NOT_RUN; R3-D-R2 incomplete; R3-E-B BLOCKED; no merge authorization, no operational qualification, both holds preserved as policy; NO_GO.
+
+
+## Design Acceptance Freeze preparation (2026-12-17)
+
+[Acceptance Register](R3E_ACCEPTANCE_REGISTER.md) is the consolidated draft decision index for all 36 requirements, 43 owner decisions, 141 historical associations and review backlog, and links the evidence and inventory. Earlier rows in this file are historical snapshots, not a second final acceptance source. The draft does not certify individual wording acceptance, exhaustive source/identity mapping, or execution qualification. R3-E-A-FINAL remains incomplete, R3-D-R2 independently blocked pending native qualification, R3-E-B BLOCKED; both holds preserved as policy only; NO_GO.
