@@ -55,3 +55,25 @@ CF-R3D2-01: register decisions; separate approval from merge. 02: distinguish hi
 CT-R3D2-01 registration; 02 financial reconciliation; 03 generation; 04 freshness; 05 finality; 06 XID; 07 version; 08 identity; 09 state machine; 10 test evidence. All are design requirements, not implemented controls.
 ## Evidence gate
 Previous documentation candidate e4d0b111f3086383dd8c25428712c7c0e92c8a43: CI 49959666700, Security Audit 49959666464, Global Quality 49959667042, Backup Restore 49959667564 all observed SUCCESS. These results do not qualify a subsequent candidate. Exact tree, full historical finding reconciliation, individual parent test identity and new candidate CI remain pending. No merge authorization.
+
+## Historical review reconciliation (provisional topic mapping)
+Earlier DeepSeek CF01–15 source numbering must be independently checked; the following is a topic inventory, not certified exact ID mapping:
+- Independence limits → trust
+- Historical TSA versus head continuity → trust
+- Physical PITR → recovery
+- Durable identity instead of XID → recovery
+- Financial finality → financial
+- Offline bootstrap → trust
+- Recovery transitions → recovery
+- Chain continuity → trust
+- Historical/current policy → trust
+- External evidence custody → trust
+- Parent evidence gate → register
+- Tenant isolation → identity
+- Measured RPO/RTO → recovery
+- Recovery substates → recovery
+- Encryption and regression → recovery/register
+Claude reported topics: freshness; reuse; trust-domain independence; backup encryption; PG16/18.7; restored authority; tenant continuity; canonical serialization; offline root; separate evidence storage and freshness. These map to the five contracts; original exact finding IDs remain pending source verification.
+CT-R3E-A-01–10: freshness; trusted current time; finality; budget integrity; recovery LSN binding; root recovery; identity continuity; independent holds; encryption/key availability; native resources/version. Design dispositions are recorded across the contracts; implementation evidence remains pending.
+## Exact candidate evidence and skip reconciliation
+Candidate ed7968b30b9cba8ae319c527a032fbbfcc9e47d4: CI 49961913224, Security Audit 49961913214, Backup Restore 49961912633, Global Quality 49961912742: SUCCESS. CI jobs: 11 success, 1 skipped, 0 failed. The skipped Chat recovery R3D and R3E job is gated in .github/workflows/ci.yml by push event AND refs/heads/test/recovery-27a-r1p-r3. PR #873 is a pull_request event, so the skip is expected by the pinned workflow condition; not a test PASS. No workflow changes. These results apply to the previous candidate only. Exact Git trees, original review IDs and individual parent test evidence remain pending. No merge or deployment authorization.
