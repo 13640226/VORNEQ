@@ -1,0 +1,79 @@
+# R3E Qualification Register
+Status: preliminary design registration; historical source reconciliation pending.
+Parent main: 1f8d277b7e7b1fd5f6740c9dc65f47610f070a19
+PR #872 parent head: ee66faa0a80fc3556bb480171172551e9fd8a687
+Previously verified 9/9 workflows and 8/8 native jobs; not equivalent to individual test qualification. Trees and test identities pending.
+## Owner decision mapping
+- OD-R3E-01: External verifiable anchor — owner-approved design in conversation; repository qualification pending.
+- OD-R3E-02: Versioned canonical serialization — owner-approved design in conversation; repository qualification pending.
+- OD-R3E-03: Financial finality vector — owner-approved design in conversation; repository qualification pending.
+- OD-R3E-04: Native PITR LAB — owner-approved design in conversation; repository qualification pending.
+- OD-R3E-05: Provider-neutral evidence storage — owner-approved design in conversation; repository qualification pending.
+- OD-R3E-06: Durable operation identity and recovery generation — owner-approved design in conversation; repository qualification pending.
+- OD-R3E-07: Linear chain and fork handling — owner-approved design in conversation; repository qualification pending.
+- OD-R3E-08: Historical and current policy — owner-approved design in conversation; repository qualification pending.
+- OD-R3E-09: Backup encryption and key custody — owner-approved design in conversation; repository qualification pending.
+- OD-R3E-10: Measured RPO/RTO — owner-approved design in conversation; repository qualification pending.
+- OD-R3E-11: Historical stage structure — owner-approved design in conversation; repository qualification pending.
+- OD-R3E-12: External anchor terminology — owner-approved design in conversation; repository qualification pending.
+- OD-R3E-13: Actual tenant architecture — owner-approved design in conversation; repository qualification pending.
+- OD-R3E-14: Offline root and recovery policy — owner-approved design in conversation; repository qualification pending.
+- OD-R3E-15: Separate evidence failure domains — owner-approved design in conversation; repository qualification pending.
+- OD-R3E-16: Replaceable TSA without unauthorized expenditure — owner-approved design in conversation; repository qualification pending.
+- OD-R3E-17: Restore preserves holds and invalidates obsolete authority — owner-approved design in conversation; repository qualification pending.
+- OD-R3E-18: Historical serialization and new JCS — owner-approved design in conversation; repository qualification pending.
+- OD-R3E-19: Exact PostgreSQL environment — owner-approved design in conversation; repository qualification pending.
+- OD-R3E-20: Residual risk register — owner-approved design in conversation; repository qualification pending.
+- OD-R3E-21: No automatic retry for unresolved outcomes — owner-approved design in conversation; repository qualification pending.
+- OD-R3E-22: 300s provisional LAB freshness only — owner-approved design in conversation; repository qualification pending.
+- OD-R3E-23: No fixed XID financial threshold — owner-approved design in conversation; repository qualification pending.
+- OD-R3E-24: Operation-level obligation reconciliation — owner-approved design in conversation; repository qualification pending.
+- OD-R3E-25: Externally verifiable recovery continuity — owner-approved design in conversation; repository qualification pending.
+- OD-R3E-26: Hold on identity conflicts — owner-approved design in conversation; repository qualification pending.
+- OD-R3E-27: PG18.7 native LAB; separate production qualification — owner-approved design in conversation; repository qualification pending.
+## Review traceability
+CF-R3D2-01..11 and CT-R3D2-01..10 retained; full individual historical reconciliation remains pending. Earlier CF01..15 and CT-R3E-A-01..10 are not superseded.
+## Native parent matrix
+- D2-01: Exact parent SHA/tree — PARTIAL
+- D2-02: Aged-XID reconciliation — NOT_RUN
+- D2-03: Durable operation identity — NOT_RUN
+- D2-04: Recovery generation — NOT_RUN
+- D2-05: Independent slots — NOT_RUN
+- D2-06: Financial consistency — NOT_RUN
+- D2-07: Revocation persistence — NOT_RUN
+- D2-08: Unknown commit — NOT_RUN
+- D2-09: Residual security matrix — NOT_RUN
+- D2-10: Native regression — NOT_RUN
+- D2-11: Full regression — NOT_RUN
+- D2-12: SHA-bound evidence — PENDING
+- D2-13: Recovery/barrier interaction — NOT_RUN
+- D2-14: Tenant continuity — NOT_RUN
+R3-E-B BLOCKED. No merge, deploy, live migration, restore, paid calls or operational keys. LIVE_RELEASE_HOLD and FINANCIAL_OPERATIONAL_HOLD preserved as policy; runtime readback not verified.
+## DeepSeek finding disposition
+CF-R3D2-01: register decisions; separate approval from merge. 02: distinguish historical time and current time. 03: four finality dimensions plus metadata. 04: operation-level reconciliation, reject aggregate max. 05: externally verifiable recovery continuity. 06: exact native version, separate production. 07: separate head continuity from temporal freshness. 08: no fixed XID financial threshold. 09: identity lifecycle and ownership continuity. 10: preserve explicit incomplete and failed states. 11: workflow/job success is not test identity.
+## ChatGPT correction mapping
+CT-R3D2-01 registration; 02 financial reconciliation; 03 generation; 04 freshness; 05 finality; 06 XID; 07 version; 08 identity; 09 state machine; 10 test evidence. All are design requirements, not implemented controls.
+## Evidence gate
+Previous documentation candidate e4d0b111f3086383dd8c25428712c7c0e92c8a43: CI 49959666700, Security Audit 49959666464, Global Quality 49959667042, Backup Restore 49959667564 all observed SUCCESS. These results do not qualify a subsequent candidate. Exact tree, full historical finding reconciliation, individual parent test identity and new candidate CI remain pending. No merge authorization.
+
+## Historical review reconciliation (provisional topic mapping)
+Earlier DeepSeek CF01–15 source numbering must be independently checked; the following is a topic inventory, not certified exact ID mapping:
+- Independence limits → trust
+- Historical TSA versus head continuity → trust
+- Physical PITR → recovery
+- Durable identity instead of XID → recovery
+- Financial finality → financial
+- Offline bootstrap → trust
+- Recovery transitions → recovery
+- Chain continuity → trust
+- Historical/current policy → trust
+- External evidence custody → trust
+- Parent evidence gate → register
+- Tenant isolation → identity
+- Measured RPO/RTO → recovery
+- Recovery substates → recovery
+- Encryption and regression → recovery/register
+Claude reported topics: freshness; reuse; trust-domain independence; backup encryption; PG16/18.7; restored authority; tenant continuity; canonical serialization; offline root; separate evidence storage and freshness. These map to the five contracts; original exact finding IDs remain pending source verification.
+CT-R3E-A-01–10: freshness; trusted current time; finality; budget integrity; recovery LSN binding; root recovery; identity continuity; independent holds; encryption/key availability; native resources/version. Design dispositions are recorded across the contracts; implementation evidence remains pending.
+## Exact candidate evidence and skip reconciliation
+Candidate ed7968b30b9cba8ae319c527a032fbbfcc9e47d4: CI 49961913224, Security Audit 49961913214, Backup Restore 49961912633, Global Quality 49961912742: SUCCESS. CI jobs: 11 success, 1 skipped, 0 failed. The skipped Chat recovery R3D and R3E job is gated in .github/workflows/ci.yml by push event AND refs/heads/test/recovery-27a-r1p-r3. PR #873 is a pull_request event, so the skip is expected by the pinned workflow condition; not a test PASS. No workflow changes. These results apply to the previous candidate only. Exact Git trees, original review IDs and individual parent test evidence remain pending. No merge or deployment authorization.
