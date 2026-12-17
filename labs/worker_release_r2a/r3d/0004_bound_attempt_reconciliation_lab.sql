@@ -292,7 +292,7 @@ END $$;
 
 REVOKE ALL ON ALL FUNCTIONS IN SCHEMA vdeploy FROM PUBLIC,vdeploy_admit,vdeploy_ingest,vdeploy_reconcile,vdeploy_reader;
 GRANT EXECUTE ON FUNCTION vdeploy.lab_context(),vdeploy.inspect_lab_reservation(text,uuid),
- vdeploy.inspect_lab_receipt(uuid,text,uuid,text,text,text,text,bigint,bigint),
+ vdeploy.inspect_lab_receipt(uuid,text,uuid,text,text,text,text,text,bigint,bigint),
  vdeploy.inspect_attempt_lab(text,uuid,uuid,bigint,xid8,text,text,text,text,text,bigint) TO vdeploy_reader;
 GRANT EXECUTE ON FUNCTION vdeploy.register_reserved_attempt_lab(text,bigint,uuid,uuid,bigint,text,text,text,timestamptz,timestamptz,text,text,xid8),
  vdeploy.record_lab_revocation(text,bigint,timestamptz,timestamptz,text) TO vdeploy_ingest;
