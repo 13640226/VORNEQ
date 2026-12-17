@@ -1,6 +1,6 @@
 # R3E RECOVERY CONTRACT V2
 
-DESIGN DRAFT — normative proposed requirements; no implementation or qualification claim. Both operational holds preserved. All requirements REGISTERED_DESIGN / NOT_RUN.
+DESIGN DRAFT — proposed normative wording. See [R3E_ACCEPTANCE_REGISTER.md](R3E_ACCEPTANCE_REGISTER.md) for the sole current acceptance and execution status. This document grants no authority to operate.
 
 | Requirement | MUST / MUST NOT | Acceptance criterion | Origin |
 |---|---|---|---|
@@ -10,6 +10,6 @@ DESIGN DRAFT — normative proposed requirements; no implementation or qualifica
 | RC-REQ-04 | Backup encryption and recoverable independent key custody require separate evidence. | Missing key fails closed. | CL-07 |
 | RC-REQ-05 | Recovery state transitions MUST preserve incomplete and unknown states. | No admission from incomplete recovery. | GAP-07 |
 | RC-REQ-06 | XID age MUST NOT determine financial validity. | Durable identity remains independent of XID lifetime. | OD-R3E-23 |
+| RC-REQ-07 | Bind recovery target and observed recovery evidence to database identity, timeline and manifest; no LSN-only equivalence. | Synthetic mismatched timeline or manifest cannot qualify restore. | CT-R3E-A-05; R1-D residual register (Recovery LSN) |
 
-
-R1-G proposed elaboration and reviewable acceptance-evidence criteria for the relevant PARTIAL requirements are recorded in [the R1-G design addendum](R3E_RESIDUAL_SEMANTIC_ELABORATION_R1G.md). This is a proposal, not accepted implementation or execution evidence; all requirements remain NOT_RUN and both holds preserved as policy.
+Related historical proposal: [R1-G design addendum](R3E_RESIDUAL_SEMANTIC_ELABORATION_R1G.md). The addendum is not an authoritative definition or acceptance decision.

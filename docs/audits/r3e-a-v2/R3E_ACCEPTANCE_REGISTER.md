@@ -8,7 +8,7 @@ No R1-H. New findings go into the consolidated backlog below, with target stage.
 
 ## 2. Acceptance decision index (36/36)
 
-Definition locations directly read from the merged candidate, including QR-REQ-01–04 (all four have normative text and acceptance criteria in the register). 36 unique existing definitions, scattered across seven files. The R1-G addendum is a proposal, not a second authoritative definition or acceptance. The final consolidation into five canonical tables is outstanding; this index does not claim that relocation or Owner ACCEPT/MODIFY/REJECT for an individual final wording has occurred. The grouping is a planning recommendation, not an implementation authorization.
+36 existing definition texts and acceptance criteria are consolidated into exactly five active tables; the seven displaced residual rows and three session rows retain their historical source in the archived sections, and QR-REQ-01–04 already had texts in the prior register. The R1-G addendum remains a proposal. Consolidation preserves existing wording and does not constitute Owner ACCEPT/MODIFY/REJECT or implementation authorization. Historical snapshots are excluded from active-definition counts.
 
 | Requirement | Current definition file | Review work | Elaboration | Owner final wording decision | Execution |
 |---|---|---|---|---|---|
@@ -22,34 +22,36 @@ Definition locations directly read from the merged candidate, including QR-REQ-0
 | QR-REQ-02 | [R3E_QUALIFICATION_REGISTER_V2.md](R3E_QUALIFICATION_REGISTER_V2.md) | WORDING | PROPOSED_R1G | PENDING | NOT_RUN |
 | QR-REQ-03 | [R3E_QUALIFICATION_REGISTER_V2.md](R3E_QUALIFICATION_REGISTER_V2.md) | WORDING | BASELINE_DESIGN | PENDING | NOT_RUN |
 | QR-REQ-04 | [R3E_QUALIFICATION_REGISTER_V2.md](R3E_QUALIFICATION_REGISTER_V2.md) | WORDING | PROPOSED_R1G | PENDING | NOT_RUN |
-| QR-REQ-05 | [R3E_RESIDUAL_CANONICAL_REQUIREMENTS.md](R3E_RESIDUAL_CANONICAL_REQUIREMENTS.md) | WORDING | BASELINE_DESIGN | PENDING | NOT_RUN |
-| QR-REQ-06 | [R3E_RESIDUAL_CANONICAL_REQUIREMENTS.md](R3E_RESIDUAL_CANONICAL_REQUIREMENTS.md) | EVIDENCE | BASELINE_DESIGN | PENDING | NOT_RUN |
-| QR-REQ-07 | [R3E_RESIDUAL_CANONICAL_REQUIREMENTS.md](R3E_RESIDUAL_CANONICAL_REQUIREMENTS.md) | EVIDENCE | BASELINE_DESIGN | PENDING | NOT_RUN |
+| QR-REQ-05 | [R3E_QUALIFICATION_REGISTER_V2.md](R3E_QUALIFICATION_REGISTER_V2.md) | WORDING | BASELINE_DESIGN | PENDING | NOT_RUN |
+| QR-REQ-06 | [R3E_QUALIFICATION_REGISTER_V2.md](R3E_QUALIFICATION_REGISTER_V2.md) | EVIDENCE | BASELINE_DESIGN | PENDING | NOT_RUN |
+| QR-REQ-07 | [R3E_QUALIFICATION_REGISTER_V2.md](R3E_QUALIFICATION_REGISTER_V2.md) | EVIDENCE | BASELINE_DESIGN | PENDING | NOT_RUN |
 | RC-REQ-01 | [R3E_RECOVERY_CONTRACT_V2.md](R3E_RECOVERY_CONTRACT_V2.md) | IMPLEMENTATION_FUTURE | BASELINE_DESIGN | PENDING | NOT_RUN |
 | RC-REQ-02 | [R3E_RECOVERY_CONTRACT_V2.md](R3E_RECOVERY_CONTRACT_V2.md) | OWNER_DECISION | PROPOSED_R1G | PENDING | NOT_RUN |
 | RC-REQ-03 | [R3E_RECOVERY_CONTRACT_V2.md](R3E_RECOVERY_CONTRACT_V2.md) | EVIDENCE | PROPOSED_R1G | PENDING | NOT_RUN |
 | RC-REQ-04 | [R3E_RECOVERY_CONTRACT_V2.md](R3E_RECOVERY_CONTRACT_V2.md) | IMPLEMENTATION_FUTURE | PROPOSED_R1G | PENDING | NOT_RUN |
 | RC-REQ-05 | [R3E_RECOVERY_CONTRACT_V2.md](R3E_RECOVERY_CONTRACT_V2.md) | WORDING | PROPOSED_R1G | PENDING | NOT_RUN |
 | RC-REQ-06 | [R3E_RECOVERY_CONTRACT_V2.md](R3E_RECOVERY_CONTRACT_V2.md) | WORDING | BASELINE_DESIGN | PENDING | NOT_RUN |
-| RC-REQ-07 | [R3E_RESIDUAL_CANONICAL_REQUIREMENTS.md](R3E_RESIDUAL_CANONICAL_REQUIREMENTS.md) | IMPLEMENTATION_FUTURE | PROPOSED_R1G | PENDING | NOT_RUN |
+| RC-REQ-07 | [R3E_RECOVERY_CONTRACT_V2.md](R3E_RECOVERY_CONTRACT_V2.md) | IMPLEMENTATION_FUTURE | PROPOSED_R1G | PENDING | NOT_RUN |
 | TE-REQ-01 | [R3E_TRUST_AND_EVIDENCE_CONTRACT_V2.md](R3E_TRUST_AND_EVIDENCE_CONTRACT_V2.md) | WORDING | PROPOSED_R1G | PENDING | NOT_RUN |
 | TE-REQ-02 | [R3E_TRUST_AND_EVIDENCE_CONTRACT_V2.md](R3E_TRUST_AND_EVIDENCE_CONTRACT_V2.md) | OWNER_DECISION | PROPOSED_R1G | PENDING | NOT_RUN |
 | TE-REQ-03 | [R3E_TRUST_AND_EVIDENCE_CONTRACT_V2.md](R3E_TRUST_AND_EVIDENCE_CONTRACT_V2.md) | EVIDENCE | PROPOSED_R1G | PENDING | NOT_RUN |
 | TE-REQ-04 | [R3E_TRUST_AND_EVIDENCE_CONTRACT_V2.md](R3E_TRUST_AND_EVIDENCE_CONTRACT_V2.md) | OWNER_DECISION | PROPOSED_R1G | PENDING | NOT_RUN |
 | TE-REQ-05 | [R3E_TRUST_AND_EVIDENCE_CONTRACT_V2.md](R3E_TRUST_AND_EVIDENCE_CONTRACT_V2.md) | EVIDENCE | BASELINE_DESIGN | PENDING | NOT_RUN |
 | TE-REQ-06 | [R3E_TRUST_AND_EVIDENCE_CONTRACT_V2.md](R3E_TRUST_AND_EVIDENCE_CONTRACT_V2.md) | OWNER_DECISION | PROPOSED_R1G | PENDING | NOT_RUN |
-| TE-REQ-07 | [R3E_RESIDUAL_CANONICAL_REQUIREMENTS.md](R3E_RESIDUAL_CANONICAL_REQUIREMENTS.md) | OWNER_DECISION | PROPOSED_R1G | PENDING | NOT_RUN |
-| TE-REQ-08 | [R3E_RESIDUAL_CANONICAL_REQUIREMENTS.md](R3E_RESIDUAL_CANONICAL_REQUIREMENTS.md) | WORDING | BASELINE_DESIGN | PENDING | NOT_RUN |
-| TE-REQ-09 | [R3E_RESIDUAL_CANONICAL_REQUIREMENTS.md](R3E_RESIDUAL_CANONICAL_REQUIREMENTS.md) | OWNER_DECISION | BASELINE_DESIGN | PENDING | NOT_RUN |
+| TE-REQ-07 | [R3E_TRUST_AND_EVIDENCE_CONTRACT_V2.md](R3E_TRUST_AND_EVIDENCE_CONTRACT_V2.md) | OWNER_DECISION | PROPOSED_R1G | PENDING | NOT_RUN |
+| TE-REQ-08 | [R3E_TRUST_AND_EVIDENCE_CONTRACT_V2.md](R3E_TRUST_AND_EVIDENCE_CONTRACT_V2.md) | WORDING | BASELINE_DESIGN | PENDING | NOT_RUN |
+| TE-REQ-09 | [R3E_TRUST_AND_EVIDENCE_CONTRACT_V2.md](R3E_TRUST_AND_EVIDENCE_CONTRACT_V2.md) | OWNER_DECISION | BASELINE_DESIGN | PENDING | NOT_RUN |
 | TI-REQ-01 | [R3E_TENANT_AND_IDENTITY_CONTRACT_V2.md](R3E_TENANT_AND_IDENTITY_CONTRACT_V2.md) | EVIDENCE | PROPOSED_R1G | PENDING | NOT_RUN |
 | TI-REQ-02 | [R3E_TENANT_AND_IDENTITY_CONTRACT_V2.md](R3E_TENANT_AND_IDENTITY_CONTRACT_V2.md) | IMPLEMENTATION_FUTURE | PROPOSED_R1G | PENDING | NOT_RUN |
 | TI-REQ-03 | [R3E_TENANT_AND_IDENTITY_CONTRACT_V2.md](R3E_TENANT_AND_IDENTITY_CONTRACT_V2.md) | IMPLEMENTATION_FUTURE | BASELINE_DESIGN | PENDING | NOT_RUN |
 | TI-REQ-04 | [R3E_TENANT_AND_IDENTITY_CONTRACT_V2.md](R3E_TENANT_AND_IDENTITY_CONTRACT_V2.md) | IMPLEMENTATION_FUTURE | PROPOSED_R1G | PENDING | NOT_RUN |
-| TI-REQ-05 | [R3E_SESSION_LIFECYCLE.md](R3E_SESSION_LIFECYCLE.md) | WORDING | BASELINE_DESIGN | PENDING | NOT_RUN |
-| TI-REQ-06 | [R3E_SESSION_LIFECYCLE.md](R3E_SESSION_LIFECYCLE.md) | WORDING | PROPOSED_R1G | PENDING | NOT_RUN |
-| TI-REQ-07 | [R3E_SESSION_LIFECYCLE.md](R3E_SESSION_LIFECYCLE.md) | EVIDENCE | PROPOSED_R1G | PENDING | NOT_RUN |
+| TI-REQ-05 | [R3E_TENANT_AND_IDENTITY_CONTRACT_V2.md](R3E_TENANT_AND_IDENTITY_CONTRACT_V2.md) | WORDING | BASELINE_DESIGN | PENDING | NOT_RUN |
+| TI-REQ-06 | [R3E_TENANT_AND_IDENTITY_CONTRACT_V2.md](R3E_TENANT_AND_IDENTITY_CONTRACT_V2.md) | WORDING | PROPOSED_R1G | PENDING | NOT_RUN |
+| TI-REQ-07 | [R3E_TENANT_AND_IDENTITY_CONTRACT_V2.md](R3E_TENANT_AND_IDENTITY_CONTRACT_V2.md) | EVIDENCE | PROPOSED_R1G | PENDING | NOT_RUN |
 
 24 R1-G elaborations remain PROPOSED, 12 baseline design rows remain registered, all 36 final normative wording decisions pending. No new ACCEPTED implementation status asserted. Open decisions include time/authority/custody and generation policy; no provider selection, operational keys or paid service authorized.
+
+Owner decision queue (proposals, not granted): TE-REQ-02 — choose head authority and separation model; TE-REQ-04 — approve root custody/recovery policy; TE-REQ-06 — define LAB freshness metric and calibration plan (300s remains provisional); TE-REQ-07 — choose second evidence custody and retention; TE-REQ-09 — choose replaceable timestamp provider only under existing cost restriction; RC-REQ-02 — approve generation interaction and authority boundaries. Other final wording decisions remain individually pending; no blanket acceptance inferred from approval of the review scope.
 
 ## 3. Owner governance decision index (43/43)
 
@@ -275,10 +277,10 @@ All findings retained as source-reported review entries, not execution evidence.
 | CT-R3E-G-08 | Separate time attestation, access rules, and independence |
 | CT-R3E-G-09 | Preserve R3-E-A-FINAL and approved dependencies |
 | CT-R3E-G-10 | Formal merge authorization verified for #874; not transferable |
-| CL-R3E-G-01 | Correct factual premise: QR-REQ-01–04 already have text/criteria; consolidation remains R3-E-A-FINAL |
+| CL-R3E-G-01 | Existing QR-REQ-01–04 text and criteria relocated into the canonical QR table; structural correction complete, owner decision pending |
 | CL-R3E-G-02 | Identity inventory incomplete; partial source correction, exhaustive review remains R3-E-A-FINAL |
-| CL-R3E-G-03 | Canonical definitions distributed; consolidate once in R3-E-A-FINAL |
-| CL-R3E-G-04 | Current decision index draft; remove conflicting live status labels only in final acceptance review |
+| CL-R3E-G-03 | 36 current definitions consolidated in five canonical tables; historical snapshots explicitly non-authoritative |
+| CL-R3E-G-04 | Active contract headers point to this sole current decision index; historical status statements remain snapshots, not current decisions |
 | CL-R3E-G-05 | Provider cost-path coverage needs source evidence and separate qualification; R3-E-D |
 | CL-R3E-G-06 | Separate execution outcome, review and authority; R3-E-C design review |
 | CL-R3E-G-07 | Author-reported missing nuances require explicit source disposition; R3-E-A-FINAL |
@@ -290,16 +292,16 @@ Existing RR-01–15 remain open. New RR-16 (identity inventory completeness) and
 
 ## 6. D2 and runtime evidence gates
 
-PR #872 read-only GitHub observation: parent `ee66faa0a80fc3556bb480171172551e9fd8a687`, tree `091ed11a2be8f12daf685b1dcfdcf7781e975dcf`, open draft. Nine historical successful workflows on that parent are predecessor evidence only, not new native D2 execution. D2-01 parent identity readback VERIFIED, full D2 control qualification pending; D2-02–14 native qualification NOT_RUN as this stage. Harness, run, individual test identity and control evidence must be separately reviewed. OD-40 applies only within its explicit boundary; R3-E-B remains BLOCKED until all required gates qualified. PR #872 base and merge preview metadata require refresh before any later authorized operation. No workflow changed or dispatched here.
+PR #872 read-only GitHub observation: parent `ee66faa0a80fc3556bb480171172551e9fd8a687`, tree `091ed11a2be8f12daf685b1dcfdcf7781e975dcf`, open draft. Nine historical successful workflows on that parent are predecessor evidence only, not new native D2 execution. D2-01 parent identity readback VERIFIED, full D2 control qualification pending; D2-02–14 native qualification NOT_RUN as this stage. Harness, run, individual test identity and control evidence must be separately reviewed. OD-40 applies only within its explicit boundary; R3-E-B remains BLOCKED until all required gates qualified. See [independent parent evidence readback](evidence/r3d2-parent-ee66faa0-readback.md) for verified historical run/job counts, stale preview and outstanding evidence gates. No workflow changed or dispatched here.
 
 Runtime read-only evidence: see [snapshot](evidence/runtime-hold-readback-20261217.md). Control-plane metadata readable; effective hold flag values not exposed. No proof of released or active financial hold. No control changes; report any verified released hold immediately and do not correct it in this stage.
 
 ## 7. Remaining exit criteria (not attained)
 
-- Consolidate canonical definitions once with preserved provenance and obtain explicit acceptance of final wording.
+- Canonical definitions consolidated (36/36); explicit acceptance of final wording remains pending.
 - Complete or disposition sources without fabricated text; final source-unavailability declaration separate.
 - Complete identity inventory; current patch is partial.
-- Final post-merge CI for #874 readback and later evidence if not finished.
+- #874 post-merge push CI readback complete: [completion evidence](evidence/b45498271b1d56d6958331b64b7ec11587c4794d-completed.md). This is documentation-regression evidence, not execution qualification.
 - Review all 17 risk dispositions (15 prior, 2 proposed additions).
 - Separate exact-head owner approval and protected checks for this future documentation PR. No #874 authorization transfer.
 - No execution or operational qualification claim.

@@ -1,5 +1,7 @@
 # Residual canonical requirements — R1-D
 
+**HISTORICAL SNAPSHOT ONLY.** Original registration text below is preserved for traceability, not an active requirement definition or current status source. Current proposed definitions: [Trust](R3E_TRUST_AND_EVIDENCE_CONTRACT_V2.md), [Recovery](R3E_RECOVERY_CONTRACT_V2.md), [Qualification](R3E_QUALIFICATION_REGISTER_V2.md). Current decision and execution status: [Acceptance Register](R3E_ACCEPTANCE_REGISTER.md).
+
 Design draft; all NOT_RUN. Supplements existing contracts without replacing historical records.
 
 | ID | Scope | Requirement | Acceptance | Origin |

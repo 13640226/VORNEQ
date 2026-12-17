@@ -1,5 +1,7 @@
 # Session and ownership lifecycle — R1-B
 
+**HISTORICAL SNAPSHOT ONLY.** Original registration text below is preserved for traceability, not an active requirement definition or current status source. Current proposed definitions: [Tenant and Identity](R3E_TENANT_AND_IDENTITY_CONTRACT_V2.md). Current decision and execution status: [Acceptance Register](R3E_ACCEPTANCE_REGISTER.md).
+
 Pinned parent 0fe59494c29042c4385be85f552ac8d0656ffe5f. Source inventory, not runtime qualification.
 
 - config/settings.py — 1980858244a2aedc7f2cca2bf4db0e45e75bc84c
