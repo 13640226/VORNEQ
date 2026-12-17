@@ -61,9 +61,22 @@ Accepted wording is exactly the five source blobs below; the decision remains ti
 | R3E_TENANT_AND_IDENTITY_CONTRACT_V2.md | `c4fd6dac51ef582f334fa52e1f691dbacedcd861` |
 | R3E_QUALIFICATION_REGISTER_V2.md | `bd9573220d69bd5fde9019dc4184627b5a69ca16` |
 
-24 R1-G elaborations remain PROPOSED / PENDING (12 rows have baseline design only). Six owner decision details remain open. EXECUTION_QUALIFIED = 0/36, all execution dispositions NOT_RUN. No provider selection, operational keys or paid service authorized.
+24 R1-G elaborations remain PROPOSED / PENDING (12 rows have baseline design only). Six design directions now accepted separately; evidence-dependent details and actual TSA selection remain conditional. EXECUTION_QUALIFIED = 0/36, all execution dispositions NOT_RUN. No provider selection, operational keys or paid service authorized.
 
-Owner decision queue (proposals, not granted): TE-REQ-02 — choose head authority and separation model; TE-REQ-04 — approve root custody/recovery policy; TE-REQ-06 — define LAB freshness metric and calibration plan (300s remains provisional); TE-REQ-07 — choose second evidence custody and retention; TE-REQ-09 — choose replaceable timestamp provider only under existing cost restriction; RC-REQ-02 — approve generation interaction and authority boundaries. These six decisions remain PENDING / CONDITIONAL even though their baseline requirement wording is accepted as design. No pending elaboration or choice is deemed accepted by the baseline decision.
+### Owner-approved architectural directions (6/6, design only)
+
+Reviewed candidate `2bf72783ec4ad5ebaa3ca5f3fee84f5978801890`, raw tree `c89c0aeaddeef3f30271c351376b8dc50f96bbf2`; [explicit owner decision recorded](https://github.com/13640226/VORNEQ/pull/875#issuecomment-7798596258). Owner's conversation response: «بله؛ هر شش جهت‌گیری را در سطح طراحی تصویب می‌کنم و جزئیات وابسته به شواهد و انتخاب TSA واقعی همچنان مشروط بمانند». The assistant recorded this response on behalf of the owner; not a cryptographically signed owner declaration. These are approved design directions, not complete implementation specifications, not blanket acceptance of any of the 24 elaboration proposals and not permission to merge or operate.
+
+| Requirement | Owner direction (ACCEPTED_DIRECTION_DESIGN) | Conditional detail / evidence |
+|---|---|---|
+| TE-REQ-02 | Externally governed Head with two separately administered domains; not organizational independence. | Actual authority and custody arrangement require separate evidence and authorization. |
+| TE-REQ-04 | Offline Root custody policy with two locations and independent recovery/revocation policy; no key generation. | Detailed custody controls, recovery evidence and any operational key action remain separate. |
+| TE-REQ-06 | 300 seconds is a provisional LAB hypothesis for age of confirmed Head against authenticated time and documented uncertainty; not a production target. | Calibration, authenticated-time source and acceptable uncertainty remain evidence-dependent; no measurement claimed. |
+| TE-REQ-07 | Second offline evidence custody; preserve evidence pending explicit retention/deletion disposition. | Actual custody location, access and retention/deletion decision require separate review. |
+| TE-REQ-09 | Replaceable no-cost TSA design. | Actual provider selection, availability, use and any spending approval remain separate; no service chosen or invoked. |
+| RC-REQ-02 | Independent Recovery, Barrier and Trust generations; restore changes Recovery and Barrier; Trust Epoch changes only on Root change; obsolete authorization does not regain validity. | Detailed implementation and execution evidence remain pending; no state or control change authorized. |
+
+DIRECTION_DESIGN_ACCEPTED = 6/6; evidence-dependent decisions and real TSA selection are explicitly conditional. 24/24 elaboration proposals remain pending as elaborations. No implementation, deployment, live migration/restore, paid calls, key generation or control change authorized.
 
 ## 3. Owner governance decision index (43/43)
 
@@ -304,16 +317,16 @@ Existing RR-01–15 remain open. New RR-16 (identity inventory completeness) and
 
 ## 6. D2 and runtime evidence gates
 
-PR #872 read-only GitHub observation: parent `ee66faa0a80fc3556bb480171172551e9fd8a687`, tree `091ed11a2be8f12daf685b1dcfdcf7781e975dcf`, open draft. Nine historical successful workflows on that parent are predecessor evidence only, not new native D2 execution. D2-01 parent identity readback VERIFIED, full D2 control qualification pending; D2-02–14 native qualification NOT_RUN as this stage. Harness, run, individual test identity and control evidence must be separately reviewed. OD-40 applies only within its explicit boundary; R3-E-B remains BLOCKED until all required gates qualified. See [independent parent evidence readback](evidence/r3d2-parent-ee66faa0-readback.md) for verified historical run/job counts, stale preview and outstanding evidence gates. Additional [exact parent run/attempt readback](evidence/r3d2-parent-ee66faa0-run-attempt-readback.md) distinguishes historical workflow results, rerun attempts, and authorization-evaluator metadata. No fresh native D2 execution or qualified control. No workflow changed or dispatched here.
+PR #872 read-only GitHub observation: parent `ee66faa0a80fc3556bb480171172551e9fd8a687`, tree `091ed11a2be8f12daf685b1dcfdcf7781e975dcf`, open draft. Nine historical successful workflows on that parent are predecessor evidence only, not new native D2 execution. D2-01 parent identity readback VERIFIED, full D2 control qualification pending; D2-02–14 native qualification NOT_RUN as this stage. Harness, run, individual test identity and control evidence must be separately reviewed. OD-40 applies only within its explicit boundary; R3-E-B remains BLOCKED until all required gates qualified. See [independent parent evidence readback](evidence/r3d2-parent-ee66faa0-readback.md) for verified historical run/job counts, stale preview and outstanding evidence gates. Additional [exact parent run/attempt readback](evidence/r3d2-parent-ee66faa0-run-attempt-readback.md) distinguishes historical workflow results, rerun attempts, and authorization-evaluator metadata. [Static workflow identity reconciliation](evidence/r3d2-parent-ee66faa0-workflow-identity.md) binds historical run-reported workflow paths to the exact parent Git tree. It does not establish executed harness/test identity or independent D2 execution. No fresh native D2 execution or qualified control. No workflow changed or dispatched here.
 
 Runtime read-only evidence: see [snapshot](evidence/runtime-hold-readback-20261217.md). Control-plane metadata readable; effective hold flag values not exposed. No proof of released or active financial hold. No control changes; report any verified released hold immediately and do not correct it in this stage.
 
 ## 7. Remaining exit criteria (not attained)
 
-- Canonical definitions consolidated (36/36); exact baseline wording accepted at the recorded candidate (36/36, design only). Six open choices and 24 proposed elaborations remain pending; R3-E-A-FINAL not closed.
+- Canonical definitions consolidated (36/36); exact baseline wording accepted at the recorded candidate (36/36, design only). Six architectural directions accepted at design level; evidence-dependent detail, actual TSA selection and 24 proposed elaborations remain pending/conditional; R3-E-A-FINAL not closed.
 - Complete or disposition sources without fabricated text; final source-unavailability declaration separate.
 - Complete identity inventory; current patch is partial.
-- PR #875 exact reviewed head CI completed: [candidate evidence](evidence/77c3f0f2dea0e266913b6a4b53ece0dfeff8f59b.md). Evidence is not transferred to the later registration commit; current-head checks require fresh readback.
+- PR #875 prior reviewed head CI completed: [candidate evidence](evidence/77c3f0f2dea0e266913b6a4b53ece0dfeff8f59b.md). Latest reviewed head before this registration also completed: [exact candidate evidence](evidence/2bf72783ec4ad5ebaa3ca5f3fee84f5978801890.md). Neither result transfers to this later commit; current-head checks require fresh readback.
 - #874 post-merge push CI readback complete: [completion evidence](evidence/b45498271b1d56d6958331b64b7ec11587c4794d-completed.md). This is documentation-regression evidence, not execution qualification.
 - Review all 17 risk dispositions (15 prior, 2 proposed additions).
 - Separate exact-head owner approval and protected checks for this future documentation PR. No #874 authorization transfer.
