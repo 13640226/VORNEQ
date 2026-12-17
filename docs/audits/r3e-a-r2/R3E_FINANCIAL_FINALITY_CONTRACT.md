@@ -1,0 +1,5 @@
+# R3E Financial Finality Contract
+Status: DESIGN DRAFT. Retain existing AI Ledger semantics pending full mapping.
+Finality dimensions: committed, protected, external outcome, reconciled. Supporting metadata: temporal, authority, reversibility and evidence. Unknown or absent events must not receive invented timestamps. External outcome distinguishes executed, not executed, unknown and not applicable. Operational authorization is independent.
+Restore reconciliation matches obligations by durable operation identity and budget scope, deduplicates matching evidence, preserves unmatched and uncertain obligations, and prevents unauthorized budget increases. Neither aggregate max(DB, External) nor simple differences are sufficient. Conflicts or incomplete evidence retain financial HOLD. No automatic retry of unknown outcomes. No inferred provider confirmation or automatic refund. Existing reserved, finalized and uncertain amounts retain their actual repository semantics.
+References: OD-R3E-03,06,17,21,24; CT-R3D2-02,05.
