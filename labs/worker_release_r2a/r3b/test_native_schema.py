@@ -9,6 +9,8 @@ import json
 import os
 import socket
 import uuid
+import time
+from queue import Queue
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager, closing
 
@@ -18,7 +20,10 @@ from psycopg2 import errors
 MODE = "R3B_DISPOSABLE_ONLY"
 ROLES = ("vdeploy_admit", "vdeploy_ingest", "vdeploy_reconcile", "vdeploy_reader",
          "vdeploy_public_probe")
-SHA, DIGEST = "b" * 40, "a" * 64
+SHA = "b" * 40
+PAYLOAD = json.dumps({"fixture": "R3B", "sha": SHA}, sort_keys=True, separators=(",", ":"))
+GOV_DIGEST = hashlib.sha256(PAYLOAD.encode("ascii")).hexdigest()
+DIGEST = hashlib.sha256(("vorneq.deploy.evidence.v1|" + PAYLOAD).encode("ascii")).hexdigest()
 AUTH, AUTH2 = "R3b.lab_grant-1", "R3b.lab_grant-2"
 EPOCH, OTHER_EPOCH, OP = (str(uuid.uuid4()) for _ in range(3))
 
@@ -85,9 +90,9 @@ def seed():
         cur.execute("INSERT INTO vdeploy.generation_counter(epoch_id,last_generation) VALUES (%s,1)", (EPOCH,))
         cur.execute("INSERT INTO vdeploy.service VALUES ('image-worker','lab','synthetic-r3b')")
         cur.execute("INSERT INTO vdeploy.evidence(evidence_digest,service_key,environment,sha,"
-                    "observed_at,source,canonical_json,ingested_by) "
-                    "VALUES (%s,'image-worker','lab',%s,clock_timestamp(),'synthetic-lab','{}',session_user)",
-                    (DIGEST, SHA))
+                    "observed_at,source,canonical_json,ingested_by,governance_digest) "
+                    "VALUES (%s,'image-worker','lab',%s,clock_timestamp(),'synthetic-lab',%s,session_user,%s)",
+                    (DIGEST, SHA, PAYLOAD, GOV_DIGEST))
         for auth, comment in ((AUTH, 1), (AUTH2, 2)):
             cur.execute("INSERT INTO vdeploy.authorization(auth_id,owner_comment_id,owner_actor,service_key,"
                         "environment,sha,evidence_digest,issued_at,expires_at,epoch_id) "
@@ -96,9 +101,9 @@ def seed():
         cur.execute("INSERT INTO vdeploy.operation(op_id,epoch_id,generation,auth_id,service_key,"
                     "environment,sha,evidence_digest,state) VALUES (%s,%s,1,%s,"
                     "'image-worker','lab',%s,%s,'ADMITTED')", (OP, EPOCH, AUTH, SHA, DIGEST))
-        for reason in ("fixture first | field", "fixture second"):
-            cur.execute("SELECT vdeploy._append_event(%s,NULL,'ADMITTED','SYNTHETIC_FIXTURE',%s,%s)",
-                        (OP, reason, DIGEST))
+        for previous, reason in ((None,"fixture first | field"), ("ADMITTED","fixture second")):
+            cur.execute("SELECT vdeploy._append_event(%s,%s,'ADMITTED','SYNTHETIC_FIXTURE',%s,%s)",
+                        (OP, previous, reason, DIGEST))
 
 
 def constraint_denied(epoch, state, constraint):
@@ -142,6 +147,7 @@ def check_receipts():
                     and binding["evidence_digest"] == DIGEST and binding["owner_comment_id"] == 1
                     and binding["service_key"] == "image-worker" and binding["environment"] == "lab"
                     and binding["provider_service_id"] == "synthetic-r3b"
+                    and binding["governance_digest"] == GOV_DIGEST
                     and isinstance(binding["db_system_identifier"], int),
                     "EVENT_BINDING")
             previous = digest
@@ -190,7 +196,7 @@ def check_acl():
             require(cur.fetchone() == (False,)*5, "PRIVILEGED_RUNTIME")
     with connection("vdeploy_reader") as cur:
         cur.execute("SELECT * FROM vdeploy.r3b_schema_status")
-        require(cur.fetchone() == ("R3B_SCHEMA_REVISION_1", False, False), "GATE_OPEN")
+        require(cur.fetchone() == ("R3B_SCHEMA_REVISION_2", False, False), "GATE_OPEN")
         cur.execute("SELECT count(*) FROM vdeploy.operation_status")
         require(cur.fetchone() == (1,), "READER_VIEW")
     with connection("postgres") as cur:
@@ -203,6 +209,138 @@ def check_acl():
     ):
         denied("postgres", statement, owner_fixture=True)
     print("R3B_PASS_DENIED_RUNTIME_MUTATORS_ACL_OWNER_GUARDS", flush=True)
+
+
+def check_revision2():
+    with connection("postgres") as cur:
+        cur.execute("SELECT system_identifier FROM pg_control_system()")
+        system_id = cur.fetchone()[0]
+        cur.execute("SELECT event_hash FROM vdeploy.operation_event WHERE op_id=%s ORDER BY seq DESC LIMIT 1", (OP,))
+        expected_head = cur.fetchone()[0]
+        cur.execute("SELECT stage FROM vdeploy.stage")
+        require(cur.fetchone() == ("R3-B",), "STAGE_IDENTITY")
+        cur.execute("SELECT pg_has_role('vdeploy_owner','pg_read_all_stats','MEMBER')")
+        require(cur.fetchone() == (False,), "OWNER_BROAD_STATS_PRIVILEGE")
+        cur.execute("SELECT evidence_digest, governance_digest, canonical_json FROM vdeploy.evidence")
+        require(cur.fetchone() == (DIGEST, GOV_DIGEST, PAYLOAD), "DUAL_DIGEST_READBACK")
+    args = [OP, AUTH, EPOCH, "image-worker", "lab", SHA, DIGEST, GOV_DIGEST, 1, system_id]
+    call = "SELECT * FROM vdeploy.inspect_lab_receipt(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)"
+    with connection("vdeploy_reader") as cur:
+        cur.execute("SET LOCAL search_path=public,pg_temp")
+        cur.execute(call, args)
+        require(cur.fetchone() == ("LAB_SCHEMA_RECEIPT_MATCH", 4, expected_head), "RECEIPT_READBACK")
+        replacements = {
+            0: (str(uuid.uuid4()), "HOLD_UNKNOWN"),
+            1: (AUTH2, "HOLD_BINDING_MISMATCH"),
+            2: (OTHER_EPOCH, "HOLD_AUTHORITY_IDENTITY"),
+            3: ("other-worker", "HOLD_BINDING_MISMATCH"),
+            4: ("production", "HOLD_BINDING_MISMATCH"),
+            5: ("c"*40, "HOLD_BINDING_MISMATCH"),
+            6: ("d"*64, "HOLD_BINDING_MISMATCH"),
+            7: ("e"*64, "HOLD_BINDING_MISMATCH"),
+            8: (2, "HOLD_BINDING_MISMATCH"),
+            9: (system_id-1, "HOLD_DATABASE_IDENTITY"),
+        }
+        for index, (value, status) in replacements.items():
+            changed = list(args)
+            changed[index] = value
+            cur.execute(call, changed)
+            require(cur.fetchone() == (status,None,None), "READBACK_BINDING_" + str(index))
+    for role in ROLES:
+        if role != "vdeploy_reader":
+            denied(role, call, args)
+    for statement in (
+        "UPDATE vdeploy.stage SET stage='R2-E'",
+        "UPDATE vdeploy.authority_epoch SET db_system_identifier=1",
+        "UPDATE vdeploy.service SET provider_service_id='synthetic-replaced'",
+        "TRUNCATE vdeploy.stage",
+    ):
+        denied("postgres", statement, owner_fixture=True)
+    # Even owner-invoked legacy bodies must be fail-closed, independently of ACL.
+    for statement, params in (
+        ("SELECT vdeploy.ingest_evidence('image-worker','lab',%s,clock_timestamp(),'{}')", (SHA,)),
+        ("SELECT vdeploy.admit(%s,%s)", (OP, AUTH)),
+        ("SELECT vdeploy.operation_outcome(%s,%s)", (OP, AUTH)),
+        ("SELECT vdeploy.transition(%s,1,'ADMITTED','SEND_INTENT','denied')", (OP,)),
+        ("SELECT vdeploy.ingest_revocation(%s,9,clock_timestamp())", (AUTH,)),
+        ("SELECT vdeploy.ingest_authorization(%s,9,'13640226','image-worker','lab',%s,%s,clock_timestamp(),clock_timestamp()+interval '10 minutes')", (AUTH, SHA, DIGEST)),
+    ):
+        try:
+            with connection("postgres") as cur:
+                cur.execute("SET LOCAL ROLE vdeploy_owner")
+                cur.execute(statement, params)
+        except psycopg2.Error as exc:
+            require("R3B_LEGACY_DISABLED" in str(exc), "LEGACY_BODY_NOT_HARD_DISABLED")
+        else:
+            raise AssertionError("LEGACY_BODY_ALLOWED")
+    print("R3B_PASS_EXACT_RECEIPT_READBACK_STAGE_DB_IDENTITY_DUAL_DIGEST", flush=True)
+
+
+def check_observed_lock_timeout():
+    pid_queue = Queue()
+
+    def blocked_append():
+        try:
+            with connection("postgres") as cur:
+                cur.execute("SET LOCAL ROLE vdeploy_owner")
+                cur.execute("SET LOCAL lock_timeout='3s'")
+                cur.execute("SELECT pg_backend_pid()")
+                pid_queue.put(cur.fetchone()[0])
+                cur.execute("SELECT vdeploy._append_event(%s,'ADMITTED','ADMITTED','SYNTHETIC_FIXTURE','must timeout',%s)", (OP,DIGEST))
+        except psycopg2.Error as exc:
+            return exc.pgcode
+        raise AssertionError("LOCK_TIMEOUT_NOT_ENFORCED")
+    with connection("postgres") as holder, ThreadPoolExecutor(max_workers=1) as pool:
+        holder.execute("SELECT op_id FROM vdeploy.operation WHERE op_id=%s FOR UPDATE", (OP,))
+        f=pool.submit(blocked_append)
+        pid=pid_queue.get(timeout=5)
+        deadline=time.monotonic()+2
+        observed=False
+        while time.monotonic()<deadline:
+            holder.execute("SELECT pg_backend_pid()=ANY(pg_blocking_pids(%s))",(pid,))
+            if holder.fetchone()==(True,):
+                observed=True
+                break
+            time.sleep(.02)
+        require(observed,"LOCK_WAIT_NOT_OBSERVED")
+        require(f.result(timeout=6)=="55P03","LOCK_TIMEOUT_SQLSTATE")
+        holder.execute("SELECT count(*) FROM vdeploy.operation_event WHERE op_id=%s", (OP,))
+        require(holder.fetchone()==(4,), "TIMED_OUT_APPEND_PERSISTED")
+    print("R3B_PASS_OBSERVED_BOUNDED_LOCK_TIMEOUT_NO_MUTATION", flush=True)
+
+
+def check_digest_constraints():
+    for constraint in ("evidence_governance_digest_binding", "evidence_native_digest_binding"):
+        payload = json.dumps({"negative": constraint}, separators=(",", ":"), sort_keys=True)
+        gov = hashlib.sha256(payload.encode("ascii")).hexdigest()
+        native = hashlib.sha256(("vorneq.deploy.evidence.v1|" + payload).encode("ascii")).hexdigest()
+        if constraint == "evidence_governance_digest_binding":
+            gov = "f"*64
+        else:
+            native = "f"*64
+        try:
+            with connection("postgres") as cur:
+                cur.execute("SET LOCAL ROLE vdeploy_owner")
+                cur.execute("INSERT INTO vdeploy.evidence(evidence_digest,service_key,environment,sha,"
+                            "observed_at,source,canonical_json,ingested_by,governance_digest) "
+                            "VALUES (%s,'image-worker','lab',%s,clock_timestamp(),'synthetic-lab',%s,session_user,%s)",
+                            (native,SHA,payload,gov))
+        except psycopg2.IntegrityError as exc:
+            require(exc.diag.constraint_name == constraint, "WRONG_DIGEST_CONSTRAINT")
+        else:
+            raise AssertionError("DIGEST_CHECK_BYPASSED")
+    try:
+        with connection("postgres") as cur:
+            cur.execute("SET LOCAL ROLE vdeploy_owner")
+            cur.execute("INSERT INTO vdeploy.authorization(auth_id,owner_comment_id,owner_actor,service_key,"
+                        "environment,sha,evidence_digest,issued_at,expires_at,epoch_id) VALUES "
+                        "('R3b.not_owner',99,'impostor','image-worker','lab',%s,%s,clock_timestamp(),"
+                        "clock_timestamp()+interval '10 minutes',%s)", (SHA,DIGEST,EPOCH))
+    except psycopg2.IntegrityError as exc:
+        require(exc.diag.constraint_name == "r3b_owner_actor_exact", "WRONG_OWNER_CONSTRAINT")
+    else:
+        raise AssertionError("OWNER_CONSTRAINT_BYPASSED")
+    print("R3B_PASS_BOTH_DIGESTS_AND_OWNER_NEGATIVE_CONSTRAINTS", flush=True)
 
 
 def main():
@@ -220,6 +358,9 @@ def main():
     print("R3B_PASS_COMPOSITE_EPOCH_FK_AND_EXCLUSIVE_BARRIER", flush=True)
     check_receipts()
     check_acl()
+    check_revision2()
+    check_digest_constraints()
+    check_observed_lock_timeout()
     print("R3B_SCHEMA_ONLY_PASS_LIVE_TRIGGER_DISABLED_ADMISSION_DISABLED", flush=True)
 
 

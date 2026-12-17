@@ -65,6 +65,15 @@ jobs:
           docker exec -i -e PGOPTIONS='-c vdeploy.r3b_lab_mode=R3B_DISPOSABLE_ONLY' \
             ci-r3b-db psql -U postgres -d lab -v ON_ERROR_STOP=1 \
             < labs/worker_release_r2a/r3b/0001_native_schema_lab.sql
+          if docker exec -i ci-r3b-db psql -U postgres -d lab -v ON_ERROR_STOP=1 \
+            < labs/worker_release_r2a/r3b/0002_native_schema_completion.sql > "$RUNNER_TEMP/r3b2-no-mode.log" 2>&1; then
+            echo "Unsafe revision-2 migration gate" >&2
+            exit 1
+          fi
+          grep -q R3B2_DISPOSABLE_DB_REQUIRED "$RUNNER_TEMP/r3b2-no-mode.log"
+          docker exec -i -e PGOPTIONS='-c vdeploy.r3b_lab_mode=R3B_DISPOSABLE_ONLY' \
+            ci-r3b-db psql -U postgres -d lab -v ON_ERROR_STOP=1 \
+            < labs/worker_release_r2a/r3b/0002_native_schema_completion.sql
           docker exec -i ci-r3b-db psql -U postgres -d lab -v ON_ERROR_STOP=1 <<'SQL'
           ALTER ROLE vdeploy_admit PASSWORD 'r3b-disposable-role';
           ALTER ROLE vdeploy_ingest PASSWORD 'r3b-disposable-role';
@@ -98,6 +107,13 @@ jobs:
             exit 1
           fi
           grep -q R3B_REFUSE_NONEMPTY_OR_WRONG_STAGE "$RUNNER_TEMP/r3b-replay.log"
+          if docker exec -i -e PGOPTIONS='-c vdeploy.r3b_lab_mode=R3B_DISPOSABLE_ONLY' \
+            ci-r3b-db psql -U postgres -d lab -v ON_ERROR_STOP=1 \
+            < labs/worker_release_r2a/r3b/0002_native_schema_completion.sql > "$RUNNER_TEMP/r3b2-replay.log" 2>&1; then
+            echo "Unsafe revision-2 migration replay" >&2
+            exit 1
+          fi
+          grep -q R3B2_REFUSE_NONEMPTY_OR_WRONG_STAGE "$RUNNER_TEMP/r3b2-replay.log"
           test "$(docker exec ci-r3b-db psql -U postgres -d lab -tAc 'SELECT count(*) FROM vdeploy.operation_event')" = 4
       - name: Clean disposable resources
         if: always()
