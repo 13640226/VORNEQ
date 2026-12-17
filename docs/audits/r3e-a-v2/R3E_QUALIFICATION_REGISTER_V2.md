@@ -212,3 +212,8 @@ Candidate ed7968b30b9cba8ae319c527a032fbbfcc9e47d4: CI 49961913224, Security Aud
 - QR-REQ-04: Parent D2-01–14 remain independent gates. Acceptance: native evidence reviewed before dependent stages.
 
 All QR requirements NOT_RUN. Lab and identity inventories pending. R3-E-B BLOCKED. Both holds preserved; NO_GO.
+
+
+## R1-F reconciliation addendum (2026-12-17)
+
+[R3E_HISTORICAL_SOURCE_AND_SEMANTIC_AUDIT_R1F.md](R3E_HISTORICAL_SOURCE_AND_SEMANTIC_AUDIT_R1F.md) records the source-disposition and semantic assessment of the prior candidate ce4598ff62eb4cd22d8621c63375d64914728a4d. It enumerates all 141 unique historical IDs, assesses all 36 canonical requirements and records the exact prior candidate tree, merge preview and run/job evidence. Earlier entries above are retained as historical snapshots. Source gaps remain explicitly SOURCE_REQUIRED; semantic closure and new-head CI remain pending. No new merge authorization, no operational qualification. R3-E-B BLOCKED; both holds preserved as policy; NO_GO.
