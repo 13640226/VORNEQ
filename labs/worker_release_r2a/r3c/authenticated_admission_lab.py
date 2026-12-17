@@ -87,7 +87,7 @@ class Bridge:
         issued = gov.timestamp(next(c["created_at"] for c in xb["comments"] if c["id"] == cid))
         return (AUTH, e.sha, 1, proof), cid, body, e, native, issued
 
-    def register(self, envelopes, after_witness=None):
+    def reserve_observation(self, envelopes, after_witness=None):
         binding, cid, body, e, native, issued = self.validate(envelopes)
         if self.external.current()[0] != 0:
             raise gov.Hold("R3C_SLOT_NOT_FRESH")
@@ -98,6 +98,10 @@ class Bridge:
             raise gov.Hold("R3C_RESERVATION_HOLD")
         # Revalidate signed data again after the external write, no new ID.
         require(self.validate(envelopes)[0] == binding, "OBSERVATION_CHANGED")
+        return binding, cid, body, e, native, issued, head
+
+    def register(self, envelopes, after_witness=None):
+        binding, cid, body, e, native, issued, head = self.reserve_observation(envelopes, after_witness)
         result = query("vdeploy_ingest", "SELECT vdeploy.register_reserved_lab("
                        "%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)",
                        (AUTH,cid,self.op,self.epoch,self.system,e.sha,body,e.digest(),
@@ -140,7 +144,7 @@ class Bridge:
         return query("vdeploy_admit", "SELECT vdeploy.record_lab_intent(%s,%s,%s)",
                      (AUTH,self.op,generation))[0]
 
-    def revoke(self, envelope):
+    def validated_revocation(self, envelope):
         ep, system, now = context()
         if (ep,system) != (self.epoch,self.system):
             raise gov.Hold("R3C_REVOCATION_AUTHORITY_HOLD")
@@ -160,8 +164,11 @@ class Bridge:
         if not timedelta(0)<=now-observed<=timedelta(seconds=60) or issued>now:
             raise gov.Hold("R3C_REVOCATION_FRESHNESS")
         digest = hashlib.sha256(envelope.body).hexdigest()
+        return AUTH,c["id"],issued,observed,digest
+
+    def revoke(self, envelope):
         return query("vdeploy_ingest", "SELECT vdeploy.record_lab_revocation(%s,%s,%s,%s,%s)",
-                     (AUTH,c["id"],issued,observed,digest))[0]
+                     self.validated_revocation(envelope))[0]
 
 
 def revocation(bridge, actor=gov.OWNER):

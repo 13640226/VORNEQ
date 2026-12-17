@@ -1,0 +1,143 @@
+name: Worker R3D native transaction reconciliation LAB
+on:
+  pull_request:
+    paths:
+      - 'labs/worker_release_r2a/**'
+      - '.github/workflows/worker-r3d-native-lab.yml'
+      - 'scripts/worker_release_governance.py'
+      - 'scripts/worker_cutover_attestation.py'
+      - 'scripts/worker_external_anchor_lab.py'
+      - 'scripts/worker_recovery_03b_pg_lab.py'
+      - 'config/tests/test_worker_recovery_03a_native_lab.py'
+permissions:
+  contents: read
+jobs:
+  admission-lab:
+    name: R3D ${{ matrix.scenario }} (PG18.7)
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        scenario: [revoke_wins_admit, admit_wins_revoke, revoke_wins_intent, intent_wins_revoke, lost_ack, death_before_commit, death_after_commit, adversarial, lock_timeout, deadlock, disconnect_before_commit]
+    env:
+      PY_IMAGE: python:3.14.3-bookworm@sha256:084a6aca614be8c886f856f671010adeb3658b1bf64b76bbcb81eeca28bf46e0
+      PG_IMAGE: postgres:18.7-bookworm@sha256:e742a2668255221388004f3a42b6150a2103f5054ab3a4a93ae9e4f01e551c35
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Fetch hash-pinned lab wheels before offline execution
+        run: |
+          set -eu
+          mkdir -p "$RUNNER_TEMP/r3b-wheels"
+          chmod 0777 "$RUNNER_TEMP/r3b-wheels"
+          docker pull "$PG_IMAGE"
+          docker run --rm --platform linux/amd64 --user 1001:1001 \
+            --cap-drop ALL --security-opt no-new-privileges -e HOME=/tmp \
+            -v "$GITHUB_WORKSPACE/requirements-ci.lock:/lock:ro" \
+            -v "$RUNNER_TEMP/r3b-wheels:/w" "$PY_IMAGE" \
+            python -m pip --isolated download --index-url https://pypi.org/simple --disable-pip-version-check \
+              --no-cache-dir --only-binary=:all: --require-hashes -r /lock -d /w
+      - name: Fresh isolated PostgreSQL and exact baseline schema
+        run: |
+          set -eu
+          docker network create --internal ci-r3b-native
+          test "$(docker network inspect -f '{{.Internal}}' ci-r3b-native)" = true
+          docker run -d --platform linux/amd64 --name ci-r3b-db \
+            --network ci-r3b-native --network-alias r3b-db \
+            -e POSTGRES_DB=lab -e POSTGRES_PASSWORD=r3b-disposable-admin \
+            "$PG_IMAGE" -c fsync=on -c synchronous_commit=on -c full_page_writes=on -c max_prepared_transactions=0
+          test -z "$(docker port ci-r3b-db)"
+          ready=false
+          for i in $(seq 1 60); do
+            if docker exec ci-r3b-db pg_isready -h 127.0.0.1 -U postgres -d lab; then
+              ready=true
+              break
+            fi
+            sleep 2
+          done
+          test "$ready" = true
+          docker exec ci-r3b-db psql -U postgres -d lab -tAc 'SHOW server_version_num' | grep -x 180007
+          for guc in fsync synchronous_commit full_page_writes; do
+            docker exec ci-r3b-db psql -U postgres -d lab -tAc "SHOW $guc" | grep -x on
+          done
+          docker exec -i ci-r3b-db psql -U postgres -d lab -v ON_ERROR_STOP=1 \
+            < labs/worker_release_r2a/prototype/vdeploy_prototype_schema.sql
+          if docker exec -i ci-r3b-db psql -U postgres -d lab -v ON_ERROR_STOP=1 \
+            < labs/worker_release_r2a/r3b/0001_native_schema_lab.sql > "$RUNNER_TEMP/r3b-no-mode.log" 2>&1; then
+            echo "Unsafe migration gate" >&2
+            exit 1
+          fi
+          grep -q R3B_DISPOSABLE_DB_REQUIRED "$RUNNER_TEMP/r3b-no-mode.log"
+          docker exec -i -e PGOPTIONS='-c vdeploy.r3b_lab_mode=R3B_DISPOSABLE_ONLY' \
+            ci-r3b-db psql -U postgres -d lab -v ON_ERROR_STOP=1 \
+            < labs/worker_release_r2a/r3b/0001_native_schema_lab.sql
+          if docker exec -i ci-r3b-db psql -U postgres -d lab -v ON_ERROR_STOP=1 \
+            < labs/worker_release_r2a/r3b/0002_native_schema_completion.sql > "$RUNNER_TEMP/r3b2-no-mode.log" 2>&1; then
+            echo "Unsafe revision-2 migration gate" >&2
+            exit 1
+          fi
+          grep -q R3B2_DISPOSABLE_DB_REQUIRED "$RUNNER_TEMP/r3b2-no-mode.log"
+          docker exec -i -e PGOPTIONS='-c vdeploy.r3b_lab_mode=R3B_DISPOSABLE_ONLY' \
+            ci-r3b-db psql -U postgres -d lab -v ON_ERROR_STOP=1 \
+            < labs/worker_release_r2a/r3b/0002_native_schema_completion.sql
+          if docker exec -i ci-r3b-db psql -U postgres -d lab -v ON_ERROR_STOP=1 \
+            < labs/worker_release_r2a/r3c/0003_authenticated_admission_lab.sql > "$RUNNER_TEMP/r3c-no-mode.log" 2>&1; then
+            echo "Unsafe R3C migration gate" >&2
+            exit 1
+          fi
+          grep -q R3C_DISPOSABLE_DB_REQUIRED "$RUNNER_TEMP/r3c-no-mode.log"
+          docker exec -i -e PGOPTIONS='-c vdeploy.r3c_lab_mode=R3C_DISPOSABLE_ONLY' \
+            ci-r3b-db psql -U postgres -d lab -v ON_ERROR_STOP=1 \
+            < labs/worker_release_r2a/r3c/0003_authenticated_admission_lab.sql
+          if docker exec -i ci-r3b-db psql -U postgres -d lab -v ON_ERROR_STOP=1 \
+            < labs/worker_release_r2a/r3d/0004_bound_attempt_reconciliation_lab.sql > "$RUNNER_TEMP/r3d-no-mode.log" 2>&1; then
+            echo "Unsafe R3D migration gate" >&2
+            exit 1
+          fi
+          grep -q R3D_DISPOSABLE_DB_REQUIRED "$RUNNER_TEMP/r3d-no-mode.log"
+          docker exec -i -e PGOPTIONS='-c vdeploy.r3d_lab_mode=R3D_DISPOSABLE_ONLY' \
+            ci-r3b-db psql -U postgres -d lab -v ON_ERROR_STOP=1 \
+            < labs/worker_release_r2a/r3d/0004_bound_attempt_reconciliation_lab.sql
+          docker exec -i ci-r3b-db psql -U postgres -d lab -v ON_ERROR_STOP=1 <<'SQL'
+          ALTER ROLE vdeploy_admit PASSWORD 'r3b-disposable-role';
+          ALTER ROLE vdeploy_ingest PASSWORD 'r3b-disposable-role';
+          ALTER ROLE vdeploy_reconcile PASSWORD 'r3b-disposable-role';
+          ALTER ROLE vdeploy_reader PASSWORD 'r3b-disposable-role';
+          CREATE ROLE vdeploy_public_probe LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS PASSWORD 'r3b-disposable-role';
+          GRANT CONNECT ON DATABASE lab TO vdeploy_public_probe;
+          SQL
+      - name: Deterministic native races, exact XID readback and adversarial faults
+        run: |
+          set -eu
+          docker run --rm --platform linux/amd64 --network ci-r3b-native --user 1001:1001 \
+            --cap-drop ALL --security-opt no-new-privileges \
+            -e HOME=/tmp -e PYTHONDONTWRITEBYTECODE=1 -e VORNEQ_R3B_LAB=R3B_DISPOSABLE_ONLY \
+            -e VORNEQ_R3C_LAB=R3C_DISPOSABLE_ONLY -e VORNEQ_C3_ANCHOR_LAB=C3_EXTERNAL_ANCHOR_DISPOSABLE_ONLY \
+            -e VORNEQ_R3D_LAB=R3D_DISPOSABLE_ONLY \
+            -e PYTHONPATH=/src -e SCENARIO=${{ matrix.scenario }} \
+            -v "$GITHUB_WORKSPACE:/src:ro" -v "$RUNNER_TEMP/r3b-wheels:/w:ro" \
+            -v "$GITHUB_WORKSPACE/requirements-ci.lock:/lock:ro" "$PY_IMAGE" \
+            sh -ec '
+              test "$(id -u)" = 1001
+              python -m venv /tmp/r3b
+              /tmp/r3b/bin/python -m pip --isolated install --disable-pip-version-check --no-index --find-links /w --require-hashes --only-binary=:all: -r /lock
+              /tmp/r3b/bin/python -m pip check
+              timeout 180 /tmp/r3b/bin/python -u /src/labs/worker_release_r2a/r3d/bound_attempt_lab.py "$SCENARIO"
+            '
+      - name: Verify R3D migration cannot reset burned authority
+        run: |
+          set -eu
+          if docker exec -i -e PGOPTIONS='-c vdeploy.r3d_lab_mode=R3D_DISPOSABLE_ONLY' \
+            ci-r3b-db psql -U postgres -d lab -v ON_ERROR_STOP=1 \
+            < labs/worker_release_r2a/r3d/0004_bound_attempt_reconciliation_lab.sql > "$RUNNER_TEMP/r3d-replay.log" 2>&1; then
+            echo "Unsafe R3D migration replay" >&2
+            exit 1
+          fi
+          grep -q R3D_REFUSE_NONEMPTY_OR_WRONG_STAGE "$RUNNER_TEMP/r3d-replay.log"
+      - name: Clean disposable resources
+        if: always()
+        run: |
+          docker rm -fv ci-r3b-db || true
+          docker network rm ci-r3b-native || true
