@@ -71,6 +71,10 @@ class Bridge:
     def validate(self, envelopes):
         ep, system, now = context()
         require((ep, system) == (self.epoch, self.system), "AUTHORITY_CHANGED")
+        return self._validate_at(envelopes, now)
+
+    def _validate_at(self, envelopes, now):
+        """Pure proof reconstruction; admission still requires live DB-clock validation."""
         s, x = envelopes
         base, cid = prior.qualify_observers(self.trust, s, x, now, AUTH)
         sb = self.trust.open(s, attest.SUPERVISOR, "cutover")
