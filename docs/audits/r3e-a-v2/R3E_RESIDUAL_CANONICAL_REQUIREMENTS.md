@@ -13,3 +13,6 @@ Design draft; all NOT_RUN. Supplements existing contracts without replacing hist
 | QR-REQ-07 | Exact tree readback | Compare independently retrieved candidate and post-merge tree identities; zero file diff is supplementary only. | Missing raw tree evidence explicitly remains unverified. | OD-R3E-36 |
 
 Historical matrix GAP-storage → TE-REQ-07; GAP-policy → TE-REQ-08; GAP-TSA → TE-REQ-09; GAP-risk → QR-REQ-05; GAP-LSN → RC-REQ-07; GAP-merge → QR-REQ-06/07. Original source verification remains pending. Both holds preserved; NO_GO.
+
+
+R1-G proposed elaboration and reviewable acceptance-evidence criteria for the relevant PARTIAL requirements are recorded in [the R1-G design addendum](R3E_RESIDUAL_SEMANTIC_ELABORATION_R1G.md). This is a proposal, not accepted implementation or execution evidence; all requirements remain NOT_RUN and both holds preserved as policy.

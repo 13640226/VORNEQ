@@ -217,3 +217,8 @@ All QR requirements NOT_RUN. Lab and identity inventories pending. R3-E-B BLOCKE
 ## R1-F reconciliation addendum (2026-12-17)
 
 [R3E_HISTORICAL_SOURCE_AND_SEMANTIC_AUDIT_R1F.md](R3E_HISTORICAL_SOURCE_AND_SEMANTIC_AUDIT_R1F.md) records the source-disposition and semantic assessment of the prior candidate ce4598ff62eb4cd22d8621c63375d64914728a4d. It enumerates all 141 unique historical IDs, assesses all 36 canonical requirements and records the exact prior candidate tree, merge preview and run/job evidence. Earlier entries above are retained as historical snapshots. Source gaps remain explicitly SOURCE_REQUIRED; semantic closure and new-head CI remain pending. No new merge authorization, no operational qualification. R3-E-B BLOCKED; both holds preserved as policy; NO_GO.
+
+
+## R1-G design-elaboration registration (2026-12-17)
+
+[Residual semantic elaboration R1-G](R3E_RESIDUAL_SEMANTIC_ELABORATION_R1G.md) proposes acceptance-evidence criteria for all 24 R1-F PARTIAL requirements, without modifying the 36 existing IDs or claiming acceptance. [Exact R1-F candidate evidence](evidence/dd5a349d65a734d8af6754d4d0786b95485ced42.md) records 4/4 successful workflows and 14 successful jobs plus one expected skip at that prior SHA; it does not qualify the new head. The 66 SOURCE_REQUIRED entries and 15 open risks remain unresolved. All 36 execution requirements NOT_RUN; R3-D-R2 incomplete; R3-E-B BLOCKED; no merge authorization, no operational qualification, both holds preserved as policy; NO_GO.

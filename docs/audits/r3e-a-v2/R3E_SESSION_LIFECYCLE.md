@@ -14,3 +14,6 @@ TI-REQ-06: Account linking, deletion and ownership transitions MUST retain disti
 TI-REQ-07: Inventory session backend, expiry, logout semantics and token classes before implementation; distinguish policy from runtime evidence. Acceptance: complete source-to-lifecycle mapping with explicit unknowns.
 
 All requirements NOT_RUN. Complete token class inventory and native evidence pending. Both holds preserved; NO_GO.
+
+
+R1-G proposed elaboration and reviewable acceptance-evidence criteria for the relevant PARTIAL requirements are recorded in [the R1-G design addendum](R3E_RESIDUAL_SEMANTIC_ELABORATION_R1G.md). This is a proposal, not accepted implementation or execution evidence; all requirements remain NOT_RUN and both holds preserved as policy.

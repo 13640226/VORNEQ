@@ -10,3 +10,6 @@ DESIGN DRAFT — normative proposed requirements; no implementation or qualifica
 | TE-REQ-04 | Separate ordinary rotation, root replacement and compromise recovery; independent recovery policy required. | Historical verification and revoked-key cases distinguished. | CL-05, CT-R3E-R1-05, CT-R3E-R1-06 |
 | TE-REQ-05 | Classify actual administrative and organizational independence separately; no assumption from two stores. | Inventory documents shared failure domains. | OD-R3E-34 |
 | TE-REQ-06 | 300 seconds is provisional LAB parameter only; define measured quantity before use. | No latest-head claim based solely on timestamp. | OD-R3E-22 |
+
+
+R1-G proposed elaboration and reviewable acceptance-evidence criteria for the relevant PARTIAL requirements are recorded in [the R1-G design addendum](R3E_RESIDUAL_SEMANTIC_ELABORATION_R1G.md). This is a proposal, not accepted implementation or execution evidence; all requirements remain NOT_RUN and both holds preserved as policy.
