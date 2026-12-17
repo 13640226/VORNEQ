@@ -185,6 +185,7 @@ jobs:
             -e DJANGO_CSRF_TRUSTED_ORIGINS=http://localhost,http://127.0.0.1 \
             -e DATABASE_URL=postgres://vorneq:vorneq@postgres:5432/vorneq \
             -e VORNEQ_CI_TEST_VERBOSITY="${{ ((github.event_name == 'push' && (github.ref == 'refs/heads/test/music-seek-01b-a-r3-r12-fix05' || github.ref == 'refs/heads/test/production-feature-parity-01a-r3-fix01')) || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && (github.head_ref == 'test/music-seek-01b-a-r3-r12-fix05' || github.head_ref == 'test/production-feature-parity-01a-r3-fix01'))) && '2' || '1' }}" \
+            -e VORNEQ_CI_DEFAULT_RUNNER_VERBOSITY="${{ (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'lab/worker-r3a-exact-evidence-r3b') && '2' || '1' }}" \
             -v "$GITHUB_WORKSPACE:/src:ro" \
             -v "$RUNNER_TEMP/wheels:/w:ro" \
             -v "$GITHUB_WORKSPACE/requirements-ci.lock:/lock:ro" \
