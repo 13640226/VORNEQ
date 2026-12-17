@@ -1,0 +1,4 @@
+# R3E Tenant and Identity Contract
+Status: DESIGN DRAFT; actual identity schema inventory pending.
+Derive tenant identity from actual repository contracts, not assumed owner_id. Preserve account, organization, tenant and ownership boundaries. Validate referential integrity and cross-tenant consistency before and after recovery. Reconcile deleted identities, revoked access, obsolete sessions, tokens and ownership against authoritative continuity evidence. Orphan detection alone is insufficient. Unresolved identity conflicts retain recovery HOLD. Recovery cannot revive revoked authority or create new authority.
+References: OD-R3E-13,17,26; CT-R3D2-08.
