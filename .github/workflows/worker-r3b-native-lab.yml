@@ -1,0 +1,106 @@
+name: Worker R3B native schema LAB
+on:
+  pull_request:
+    paths:
+      - 'labs/worker_release_r2a/**'
+      - '.github/workflows/worker-r3b-native-lab.yml'
+      - 'docs/operations/WORKER_R3A_EXACT_QUALIFICATION.md'
+permissions:
+  contents: read
+jobs:
+  schema-lab:
+    name: R3B native schema ACL and receipt qualification (PG18.7)
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    env:
+      PY_IMAGE: python:3.14.3-bookworm@sha256:084a6aca614be8c886f856f671010adeb3658b1bf64b76bbcb81eeca28bf46e0
+      PG_IMAGE: postgres:18.7-bookworm@sha256:e742a2668255221388004f3a42b6150a2103f5054ab3a4a93ae9e4f01e551c35
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Fetch hash-pinned lab wheels before offline execution
+        run: |
+          set -eu
+          mkdir -p "$RUNNER_TEMP/r3b-wheels"
+          chmod 0777 "$RUNNER_TEMP/r3b-wheels"
+          docker pull "$PG_IMAGE"
+          docker run --rm --platform linux/amd64 --user 1001:1001 \
+            --cap-drop ALL --security-opt no-new-privileges -e HOME=/tmp \
+            -v "$GITHUB_WORKSPACE/requirements-ci.lock:/lock:ro" \
+            -v "$RUNNER_TEMP/r3b-wheels:/w" "$PY_IMAGE" \
+            python -m pip --isolated download --index-url https://pypi.org/simple --disable-pip-version-check \
+              --no-cache-dir --only-binary=:all: --require-hashes -r /lock -d /w
+      - name: Fresh isolated PostgreSQL and exact baseline schema
+        run: |
+          set -eu
+          docker network create --internal ci-r3b-native
+          test "$(docker network inspect -f '{{.Internal}}' ci-r3b-native)" = true
+          docker run -d --platform linux/amd64 --name ci-r3b-db \
+            --network ci-r3b-native --network-alias r3b-db \
+            -e POSTGRES_DB=lab -e POSTGRES_PASSWORD=r3b-disposable-admin \
+            "$PG_IMAGE" -c fsync=on -c synchronous_commit=on -c full_page_writes=on
+          test -z "$(docker port ci-r3b-db)"
+          ready=false
+          for i in $(seq 1 60); do
+            if docker exec ci-r3b-db pg_isready -h 127.0.0.1 -U postgres -d lab; then
+              ready=true
+              break
+            fi
+            sleep 2
+          done
+          test "$ready" = true
+          docker exec ci-r3b-db psql -U postgres -d lab -tAc 'SHOW server_version_num' | grep -x 180007
+          for guc in fsync synchronous_commit full_page_writes; do
+            docker exec ci-r3b-db psql -U postgres -d lab -tAc "SHOW $guc" | grep -x on
+          done
+          docker exec -i ci-r3b-db psql -U postgres -d lab -v ON_ERROR_STOP=1 \
+            < labs/worker_release_r2a/prototype/vdeploy_prototype_schema.sql
+          if docker exec -i ci-r3b-db psql -U postgres -d lab -v ON_ERROR_STOP=1 \
+            < labs/worker_release_r2a/r3b/0001_native_schema_lab.sql > "$RUNNER_TEMP/r3b-no-mode.log" 2>&1; then
+            echo "Unsafe migration gate" >&2
+            exit 1
+          fi
+          grep -q R3B_DISPOSABLE_DB_REQUIRED "$RUNNER_TEMP/r3b-no-mode.log"
+          docker exec -i -e PGOPTIONS='-c vdeploy.r3b_lab_mode=R3B_DISPOSABLE_ONLY' \
+            ci-r3b-db psql -U postgres -d lab -v ON_ERROR_STOP=1 \
+            < labs/worker_release_r2a/r3b/0001_native_schema_lab.sql
+          docker exec -i ci-r3b-db psql -U postgres -d lab -v ON_ERROR_STOP=1 <<'SQL'
+          ALTER ROLE vdeploy_admit PASSWORD 'r3b-disposable-role';
+          ALTER ROLE vdeploy_ingest PASSWORD 'r3b-disposable-role';
+          ALTER ROLE vdeploy_reconcile PASSWORD 'r3b-disposable-role';
+          ALTER ROLE vdeploy_reader PASSWORD 'r3b-disposable-role';
+          CREATE ROLE vdeploy_public_probe LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS PASSWORD 'r3b-disposable-role';
+          GRANT CONNECT ON DATABASE lab TO vdeploy_public_probe;
+          SQL
+      - name: Restricted role, composite FK, sealed receipts and negative egress
+        run: |
+          set -eu
+          docker run --rm --platform linux/amd64 --network ci-r3b-native --user 1001:1001 \
+            --cap-drop ALL --security-opt no-new-privileges \
+            -e HOME=/tmp -e PYTHONDONTWRITEBYTECODE=1 -e VORNEQ_R3B_LAB=R3B_DISPOSABLE_ONLY \
+            -v "$GITHUB_WORKSPACE:/src:ro" -v "$RUNNER_TEMP/r3b-wheels:/w:ro" \
+            -v "$GITHUB_WORKSPACE/requirements-ci.lock:/lock:ro" "$PY_IMAGE" \
+            sh -ec '
+              test "$(id -u)" = 1001
+              python -m venv /tmp/r3b
+              /tmp/r3b/bin/python -m pip --isolated install --disable-pip-version-check --no-index --find-links /w --require-hashes --only-binary=:all: -r /lock
+              /tmp/r3b/bin/python -m pip check
+              timeout 180 /tmp/r3b/bin/python -u /src/labs/worker_release_r2a/r3b/test_native_schema.py
+            '
+      - name: Verify nonempty schema evolution refuses replay
+        run: |
+          set -eu
+          if docker exec -i -e PGOPTIONS='-c vdeploy.r3b_lab_mode=R3B_DISPOSABLE_ONLY' \
+            ci-r3b-db psql -U postgres -d lab -v ON_ERROR_STOP=1 \
+            < labs/worker_release_r2a/r3b/0001_native_schema_lab.sql > "$RUNNER_TEMP/r3b-replay.log" 2>&1; then
+            echo "Unsafe migration replay" >&2
+            exit 1
+          fi
+          grep -q R3B_REFUSE_NONEMPTY_OR_WRONG_STAGE "$RUNNER_TEMP/r3b-replay.log"
+          test "$(docker exec ci-r3b-db psql -U postgres -d lab -tAc 'SELECT count(*) FROM vdeploy.operation_event')" = 4
+      - name: Clean disposable resources
+        if: always()
+        run: |
+          docker rm -fv ci-r3b-db || true
+          docker network rm ci-r3b-native || true
