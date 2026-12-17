@@ -49,3 +49,9 @@ CF-R3D2-01..11 and CT-R3D2-01..10 retained; full individual historical reconcili
 - D2-13: Recovery/barrier interaction — NOT_RUN
 - D2-14: Tenant continuity — NOT_RUN
 R3-E-B BLOCKED. No merge, deploy, live migration, restore, paid calls or operational keys. LIVE_RELEASE_HOLD and FINANCIAL_OPERATIONAL_HOLD preserved as policy; runtime readback not verified.
+## DeepSeek finding disposition
+CF-R3D2-01: register decisions; separate approval from merge. 02: distinguish historical time and current time. 03: four finality dimensions plus metadata. 04: operation-level reconciliation, reject aggregate max. 05: externally verifiable recovery continuity. 06: exact native version, separate production. 07: separate head continuity from temporal freshness. 08: no fixed XID financial threshold. 09: identity lifecycle and ownership continuity. 10: preserve explicit incomplete and failed states. 11: workflow/job success is not test identity.
+## ChatGPT correction mapping
+CT-R3D2-01 registration; 02 financial reconciliation; 03 generation; 04 freshness; 05 finality; 06 XID; 07 version; 08 identity; 09 state machine; 10 test evidence. All are design requirements, not implemented controls.
+## Evidence gate
+Previous documentation candidate e4d0b111f3086383dd8c25428712c7c0e92c8a43: CI 49959666700, Security Audit 49959666464, Global Quality 49959667042, Backup Restore 49959667564 all observed SUCCESS. These results do not qualify a subsequent candidate. Exact tree, full historical finding reconciliation, individual parent test identity and new candidate CI remain pending. No merge authorization.
