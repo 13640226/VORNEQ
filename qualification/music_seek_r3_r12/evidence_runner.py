@@ -1,13 +1,23 @@
 """LAB-only structured unittest identities; no test selection or result overrides."""
 import json
+import os
 import unittest
 
 from django.test.runner import DiscoverRunner
 
 
 def emit(kind, **fields):
+    record = {"kind": kind, **fields}
     print("\nSEEK_FIX06_R1_EVIDENCE " + json.dumps(
-        {"kind": kind, **fields}, ensure_ascii=True, sort_keys=True), flush=True)
+        record, ensure_ascii=True, sort_keys=True), flush=True)
+    path = os.environ.get("VORNEQ_CI_MANIFEST_FILE")
+    if path:
+        # Keep the artifact limited to test identities and dispositions.
+        # Full skip diagnostics remain in the job log.
+        record.pop("reason", None)
+        record["suite"] = os.environ["VORNEQ_CI_MANIFEST_SUITE"]
+        with open(path, "a", encoding="utf-8") as stream:
+            stream.write(json.dumps(record, ensure_ascii=True, sort_keys=True) + "\n")
 
 
 def leaves(suite):
@@ -19,6 +29,15 @@ def leaves(suite):
 
 
 class EvidenceRunner(DiscoverRunner):
+    def build_suite(self, *args, **kwargs):
+        suite = super().build_suite(*args, **kwargs)
+        if os.environ.get("VORNEQ_CI_MANIFEST_FILE"):
+            # Django's built suite is the post-discovery, selected inventory,
+            # before database or class fixtures run. It is not raw loader output.
+            for ordinal, test in enumerate(leaves(suite)):
+                emit("built", id=test.id(), ordinal=ordinal)
+        return suite
+
     def get_resultclass(self):
         base = super().get_resultclass() or unittest.TextTestResult
         identities = self._evidence_identities

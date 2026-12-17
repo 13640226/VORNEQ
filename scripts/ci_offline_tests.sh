@@ -154,14 +154,18 @@ finally:
 PY
 }
 
-if [ "$verbosity" = 2 ]; then
+if [ -n "${VORNEQ_CI_MANIFEST_FILE:-}" ]; then
+  VORNEQ_CI_MANIFEST_SUITE=main VORNEQ_QUARANTINE_CI_DB_TEST_MODE=DISPOSABLE_DJANGO_TEST_ONLY python manage.py test --verbosity 2 --testrunner qualification.music_seek_r3_r12.evidence_runner.EvidenceRunner
+elif [ "$verbosity" = 2 ]; then
   VORNEQ_QUARANTINE_CI_DB_TEST_MODE=DISPOSABLE_DJANGO_TEST_ONLY run_evidence_suite --verbosity 2 --testrunner qualification.music_seek_r3_r12.evidence_runner.EvidenceRunner
 else
   VORNEQ_QUARANTINE_CI_DB_TEST_MODE=DISPOSABLE_DJANGO_TEST_ONLY python manage.py test --verbosity "$verbosity"
 fi
 
 if [ -n "${DATABASE_URL:-}" ]; then
-  if [ "$verbosity" = 2 ]; then
+  if [ -n "${VORNEQ_CI_MANIFEST_FILE:-}" ]; then
+    VORNEQ_CI_MANIFEST_SUITE=auxiliary python manage.py test apps.core.tests.test_identity_lifecycle_cil03.ConcurrentVerificationTests apps.core.tests.test_identity_lifecycle.IdentityConcurrencyTests --verbosity 2 --testrunner qualification.music_seek_r3_r12.evidence_runner.EvidenceRunner
+  elif [ "$verbosity" = 2 ]; then
     run_evidence_suite apps.core.tests.test_identity_lifecycle_cil03.ConcurrentVerificationTests apps.core.tests.test_identity_lifecycle.IdentityConcurrencyTests --verbosity 2 --testrunner qualification.music_seek_r3_r12.evidence_runner.EvidenceRunner
   else
     python manage.py test apps.core.tests.test_identity_lifecycle_cil03.ConcurrentVerificationTests apps.core.tests.test_identity_lifecycle.IdentityConcurrencyTests --verbosity 2
