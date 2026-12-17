@@ -143,6 +143,7 @@ jobs:
       # Official image, multi-arch OCI index digest of tag 18.7-bookworm
       # (PG_VERSION 18.7-1.pgdg12+5, created 2026-11-24; verified with
       # docker buildx imagetools inspect). A wrong digest fails the pull (fail closed).
+      R3_MANIFEST_ENABLED: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'lab/worker-r3a-exact-evidence-r3b' }}
       PG18_IMAGE: postgres:18.7-bookworm@sha256:e742a2668255221388004f3a42b6150a2103f5054ab3a4a93ae9e4f01e551c35
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -176,6 +177,13 @@ jobs:
           test "$((num / 10000))" -eq 18
       - name: Run checks and tests without internet (CI-02)
         run: |
+          manifest_args=()
+          if [ "$R3_MANIFEST_ENABLED" = "true" ]; then
+            manifest_dir="$RUNNER_TEMP/pg18-test-manifest-input"
+            mkdir -p "$manifest_dir"
+            chmod 0777 "$manifest_dir"
+            manifest_args=(-v "$manifest_dir:/evidence" -e VORNEQ_CI_MANIFEST_FILE=/evidence/events.jsonl)
+          fi
           docker run --rm --network ci-db --user 1001:1001 \
             --cap-drop ALL --security-opt no-new-privileges \
             -e VORNEQ_ENV=development \
@@ -186,10 +194,28 @@ jobs:
             -e DATABASE_URL=postgres://vorneq:vorneq@postgres:5432/vorneq \
             -e VORNEQ_CI_TEST_VERBOSITY="${{ ((github.event_name == 'push' && (github.ref == 'refs/heads/test/music-seek-01b-a-r3-r12-fix05' || github.ref == 'refs/heads/test/production-feature-parity-01a-r3-fix01')) || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && (github.head_ref == 'test/music-seek-01b-a-r3-r12-fix05' || github.head_ref == 'test/production-feature-parity-01a-r3-fix01'))) && '2' || '1' }}" \
             -e VORNEQ_CI_DEFAULT_RUNNER_VERBOSITY="${{ (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'lab/worker-r3a-exact-evidence-r3b') && '2' || '1' }}" \
+            "${manifest_args[@]}" \
             -v "$GITHUB_WORKSPACE:/src:ro" \
             -v "$RUNNER_TEMP/wheels:/w:ro" \
             -v "$GITHUB_WORKSPACE/requirements-ci.lock:/lock:ro" \
             "${{ matrix.image }}" sh /src/scripts/ci_offline_tests.sh
+      - name: Validate and hash test manifest
+        if: always() && env.R3_MANIFEST_ENABLED == 'true'
+        env:
+          CANDIDATE_SHA: ${{ github.event.pull_request.head.sha }}
+          MATRIX_PYTHON: ${{ matrix.python-version }}
+        run: |
+          python3 scripts/ci_test_manifest.py "$RUNNER_TEMP/pg18-test-manifest-input/events.jsonl" "$RUNNER_TEMP/pg18-test-manifest"
+      - name: Publish test manifest
+        if: always() && env.R3_MANIFEST_ENABLED == 'true'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: pg18-test-manifest-${{ matrix.python-version }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/pg18-test-manifest/events.jsonl
+            ${{ runner.temp }}/pg18-test-manifest/manifest.json
+            ${{ runner.temp }}/pg18-test-manifest/SHA256SUMS
+          if-no-files-found: error
       - name: Remove disposable PostgreSQL 18
         if: always()
         run: |
