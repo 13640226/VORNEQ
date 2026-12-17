@@ -19,7 +19,7 @@ jobs:
         ports:
           - 5432/tcp
         options: >-
-          --health-cmd 'pg_isready -U lab -d lab'
+          --health-cmd "pg_isready -U lab -d lab"
           --health-interval 5s
           --health-timeout 5s
           --health-retries 12
