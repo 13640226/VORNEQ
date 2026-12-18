@@ -1,0 +1,113 @@
+name: Worker native baseline evidence (LAB only)
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/worker-native-baseline-evidence.yml'
+permissions:
+  contents: read
+jobs:
+  native-baseline-evidence:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'lab/worker-native-baseline-evidence-r1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:18.7-bookworm@sha256:e742a2668255221388004f3a42b6150a2103f5054ab3a4a93ae9e4f01e551c35
+        env:
+          POSTGRES_USER: lab
+          POSTGRES_PASSWORD: synthetic-lab-only
+          POSTGRES_DB: lab
+        ports:
+          - 5432/tcp
+        options: >-
+          --health-cmd "pg_isready -U lab -d lab"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Record synthetic PostgreSQL baseline results
+        env:
+          CANDIDATE_SHA: ${{ github.event.pull_request.head.sha }}
+          PGHOST: 127.0.0.1
+          PGPORT: ${{ job.services.postgres.ports[5432] }}
+          PGUSER: lab
+          PGPASSWORD: synthetic-lab-only
+          PGDATABASE: lab
+          PGCONNECT_TIMEOUT: '5'
+        run: |
+          set -eu
+          python3 - <<'PY'
+          import hashlib
+          import json
+          import os
+          import pathlib
+          import re
+          import subprocess
+
+          out = pathlib.Path("native-baseline-evidence")
+          out.mkdir(exist_ok=True)
+          def git(*args):
+              return subprocess.check_output(["git", *args], text=True, timeout=10).strip()
+          checkout = git("rev-parse", "HEAD")
+          tree = git("rev-parse", "HEAD^{tree}")
+          candidate = os.environ["CANDIDATE_SHA"]
+          valid_identity = (
+              checkout == os.environ["GITHUB_SHA"]
+              and all(re.fullmatch(r"[a-f0-9]{40}", x) for x in (candidate, checkout, tree))
+          )
+          cases = (
+              ("LAB-PG-CONNECTIVITY", "SELECT 1", "1"),
+              ("LAB-PG-VERSION", "SHOW server_version_num", "180007"),
+              ("LAB-PG-FSYNC", "SHOW fsync", "on"),
+              ("LAB-PG-SYNCHRONOUS-COMMIT", "SHOW synchronous_commit", "on"),
+              ("LAB-PG-IDENTITY", "SELECT current_database() = 'lab' AND current_user = 'lab'", "t"),
+          )
+          results = []
+          for test_id, query, expected in cases:
+              try:
+                  p = subprocess.run(
+                      ["psql", "-XAtq", "-v", "ON_ERROR_STOP=1", "-c", query],
+                      capture_output=True, text=True, timeout=20, check=False,
+                  )
+                  ok = p.returncode == 0 and p.stdout.strip() == expected
+                  reason = "expected result" if ok else "query failed or unexpected result"
+              except (OSError, subprocess.TimeoutExpired):
+                  ok, reason = False, "query unavailable or timed out"
+              results.append({"id": test_id, "status": "PASS" if ok else "FAIL", "reason": reason})
+          results.insert(0, {"id": "LAB-CHECKOUT-IDENTITY", "status": "PASS" if valid_identity else "FAIL"})
+          passed = sum(r["status"] == "PASS" for r in results)
+          manifest = {
+              "schema": 1,
+              "scope": "synthetic local PostgreSQL baseline and checkout identity only",
+              "candidate_sha": candidate,
+              "checkout_sha": checkout,
+              "checkout_tree_sha": tree,
+              "run_id": os.environ["GITHUB_RUN_ID"],
+              "run_attempt": os.environ["GITHUB_RUN_ATTEMPT"],
+              "job": os.environ["GITHUB_JOB"],
+              "results": results,
+              "selected": len(results),
+              "passed": passed,
+              "failed": len(results) - passed,
+              "complete": len({r["id"] for r in results}) == len(cases) + 1,
+              "operational_release_qualified": False,
+              "live_release_hold": "PRESERVED",
+          }
+          payload = (json.dumps(manifest, sort_keys=True, indent=2) + "\n").encode()
+          (out / "manifest.json").write_bytes(payload)
+          (out / "SHA256SUMS").write_text(hashlib.sha256(payload).hexdigest() + "  manifest.json\n", encoding="utf-8")
+          print(f"Native baseline evidence: {passed}/{len(results)} PASS")
+          raise SystemExit(0 if manifest["complete"] and passed == len(results) else 1)
+          PY
+      - name: Publish baseline evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: worker-native-baseline-${{ github.run_id }}-${{ github.run_attempt }}
+          path: native-baseline-evidence/
+          if-no-files-found: error
+          retention-days: 7
