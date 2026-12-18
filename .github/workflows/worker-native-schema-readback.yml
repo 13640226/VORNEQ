@@ -1,0 +1,133 @@
+name: Worker native schema readback (positive LAB)
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/worker-native-schema-readback.yml'
+permissions:
+  contents: read
+jobs:
+  schema-readback:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'lab/worker-native-schema-readback-r1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:18.7-bookworm@sha256:e742a2668255221388004f3a42b6150a2103f5054ab3a4a93ae9e4f01e551c35
+        env:
+          POSTGRES_PASSWORD: synthetic-lab-only
+          POSTGRES_DB: lab
+        options: >-
+          --health-cmd "pg_isready -U postgres -d lab"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Record positive schema setup and read-only catalog evidence
+        env:
+          CANDIDATE_SHA: ${{ github.event.pull_request.head.sha }}
+          LAB_CONTAINER_ID: ${{ job.services.postgres.id }}
+        run: |
+          set -eu
+          python3 - <<'PY'
+          import hashlib
+          import json
+          import os
+          import pathlib
+          import re
+          import subprocess
+
+          out = pathlib.Path("native-schema-readback")
+          out.mkdir(exist_ok=True)
+          candidate = os.environ["CANDIDATE_SHA"]
+          container = os.environ["LAB_CONTAINER_ID"]
+          def git(*args):
+              return subprocess.check_output(["git", *args], text=True, timeout=10).strip()
+          checkout, tree = git("rev-parse", "HEAD"), git("rev-parse", "HEAD^{tree}")
+          inputs = {
+              "labs/worker_release_r2a/prototype/vdeploy_prototype_schema.sql": "d0c75b85df6e7adffdc7f35682052cab744d772f",
+              "labs/worker_release_r2a/r3b/0001_native_schema_lab.sql": "9cabe13d26a800ded1007e869a9eaf2f1674d61a",
+              "labs/worker_release_r2a/r3b/0002_native_schema_completion.sql": "822b21b3ced476f6aa3cfec3edcea3c19b8ab346",
+          }
+          paths = list(inputs)
+          results, sources, catalog = [], {}, {}
+          def record(test_id, ok):
+              results.append({"id": test_id, "status": "PASS" if ok else "FAIL"})
+              return ok
+          def attempt(test_id, check):
+              try:
+                  return record(test_id, bool(check()))
+              except (OSError, ValueError, UnicodeError, subprocess.SubprocessError):
+                  return record(test_id, False)
+          def psql(query=None, data=None, mode=False):
+              if not re.fullmatch(r"[a-f0-9]{12,64}", container):
+                  raise ValueError("Invalid disposable service identity")
+              args = ["docker", "exec", "-i"]
+              if mode:
+                  args += ["-e", "PGOPTIONS=-c vdeploy.r3b_lab_mode=R3B_DISPOSABLE_ONLY"]
+              args += [container, "psql", "-XAtq", "-v", "ON_ERROR_STOP=1", "-U", "postgres", "-d", "lab"]
+              if query is not None:
+                  args += ["-c", query]
+              return subprocess.run(args, input=data, capture_output=True, timeout=60, check=True).stdout.decode().strip()
+          identity = record("LAB-SCHEMA-CHECKOUT", checkout == os.environ["GITHUB_SHA"] and all(re.fullmatch(r"[a-f0-9]{40}", x) for x in (candidate, checkout, tree)))
+          def environment():
+              return (psql("SELECT current_database() = 'lab' AND current_user = 'postgres'") == "t"
+                      and psql("SHOW server_version_num") == "180007"
+                      and all(psql("SHOW " + name) == "on" for name in ("fsync", "synchronous_commit", "full_page_writes")))
+          env_ok = attempt("LAB-SCHEMA-ENVIRONMENT", environment)
+          def verify_sources():
+              for path, expected in inputs.items():
+                  data = pathlib.Path(path).read_bytes()
+                  sources[path] = {"git_blob": git("hash-object", path), "sha256": hashlib.sha256(data).hexdigest()}
+              return all(sources[p]["git_blob"] == h for p, h in inputs.items())
+          source_ok = attempt("LAB-SCHEMA-SOURCE-IDENTITY", verify_sources)
+          def apply(path, mode):
+              psql(data=pathlib.Path(path).read_bytes(), mode=mode)
+              return True
+          a = attempt("LAB-SCHEMA-PROTOTYPE-SETUP", lambda: identity and env_ok and source_ok and apply(paths[0], False))
+          b = attempt("LAB-SCHEMA-R3B-SETUP", lambda: a and apply(paths[1], True))
+          c = attempt("LAB-SCHEMA-R3B-COMPLETION", lambda: b and apply(paths[2], True))
+          def readback():
+              if not c:
+                  return False
+              catalog["base_tables"] = int(psql("SELECT count(*) FROM information_schema.tables WHERE table_schema='vdeploy' AND table_type='BASE TABLE'"))
+              catalog["constraints"] = int(psql("SELECT count(*) FROM information_schema.table_constraints WHERE table_schema='vdeploy'"))
+              return catalog["base_tables"] >= 10 and catalog["constraints"] > 0
+          attempt("LAB-SCHEMA-CATALOG-READBACK", readback)
+          passed = sum(r["status"] == "PASS" for r in results)
+          manifest = {
+              "schema": 1,
+              "scope": "positive setup of existing disposable R3B schema and read-only catalog counts",
+              "candidate_sha": candidate,
+              "checkout_sha": checkout,
+              "checkout_tree_sha": tree,
+              "run_id": os.environ["GITHUB_RUN_ID"],
+              "run_attempt": os.environ["GITHUB_RUN_ATTEMPT"],
+              "job": os.environ["GITHUB_JOB"],
+              "sources": sources,
+              "catalog": catalog,
+              "results": results,
+              "selected": 7,
+              "passed": passed,
+              "failed": len(results)-passed,
+              "complete": len({r["id"] for r in results}) == 7,
+              "operational_release_qualified": False,
+              "live_release_hold": "PRESERVED",
+          }
+          payload = (json.dumps(manifest, sort_keys=True, indent=2) + "\n").encode()
+          (out / "manifest.json").write_bytes(payload)
+          (out / "SHA256SUMS").write_text(hashlib.sha256(payload).hexdigest() + "  manifest.json\n", encoding="utf-8")
+          print(f"Native schema evidence: {passed}/{len(results)} PASS")
+          raise SystemExit(0 if manifest["complete"] and passed == 7 else 1)
+          PY
+      - name: Publish positive schema evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: worker-native-schema-readback-${{ github.run_id }}-${{ github.run_attempt }}
+          path: native-schema-readback/
+          if-no-files-found: error
+          retention-days: 7
