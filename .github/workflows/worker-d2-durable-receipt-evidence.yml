@@ -25,6 +25,7 @@ jobs:
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
+          fetch-depth: 0
           ref: ${{ github.event.pull_request.head.sha }}
       - name: Verify pinned parent and exact candidate identity
         id: identity
@@ -35,7 +36,8 @@ jobs:
           set -eu
           test "$BASE_SHA" = "3433d28ee26e28ea5cf47db33df734b616c8d089"
           test "$(git rev-parse HEAD)" = "$CANDIDATE_SHA"
-          test "$(git rev-parse HEAD^)" = "$BASE_SHA"
+          git merge-base --is-ancestor "$BASE_SHA" "$CANDIDATE_SHA"
+          test "$(git diff --name-only "$BASE_SHA" "$CANDIDATE_SHA")" = ".github/workflows/worker-d2-durable-receipt-evidence.yml"
           test "$(git hash-object labs/worker_release_r2a/prototype/vdeploy_prototype_schema.sql)" = "d0c75b85df6e7adffdc7f35682052cab744d772f"
           test "$(git hash-object labs/worker_release_r2a/r3b/0001_native_schema_lab.sql)" = "9cabe13d26a800ded1007e869a9eaf2f1674d61a"
           test "$(git hash-object labs/worker_release_r2a/r3b/0002_native_schema_completion.sql)" = "822b21b3ced476f6aa3cfec3edcea3c19b8ab346"
