@@ -1,0 +1,301 @@
+name: Worker D2 durable barrier and receipt evidence (LAB only)
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/worker-d2-durable-receipt-evidence.yml'
+permissions:
+  contents: read
+jobs:
+  admission-lab:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'lab/worker-d2-durable-receipt-evidence-r1'
+    name: R3DR1 ${{ matrix.scenario }} (PG18.7)
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        scenario: [crash_committed, crash_retained_barrier]
+    env:
+      PY_IMAGE: python:3.14.3-bookworm@sha256:084a6aca614be8c886f856f671010adeb3658b1bf64b76bbcb81eeca28bf46e0
+      PG_IMAGE: postgres:18.7-bookworm@sha256:e742a2668255221388004f3a42b6150a2103f5054ab3a4a93ae9e4f01e551c35
+    steps:
+      - name: Checkout exact candidate
+        id: checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha }}
+      - name: Verify pinned parent and exact candidate identity
+        id: identity
+        env:
+          CANDIDATE_SHA: ${{ github.event.pull_request.head.sha }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -eu
+          test "$BASE_SHA" = "3433d28ee26e28ea5cf47db33df734b616c8d089"
+          test "$(git rev-parse HEAD)" = "$CANDIDATE_SHA"
+          test "$(git rev-parse HEAD^)" = "$BASE_SHA"
+          test "$(git hash-object labs/worker_release_r2a/prototype/vdeploy_prototype_schema.sql)" = "d0c75b85df6e7adffdc7f35682052cab744d772f"
+          test "$(git hash-object labs/worker_release_r2a/r3b/0001_native_schema_lab.sql)" = "9cabe13d26a800ded1007e869a9eaf2f1674d61a"
+          test "$(git hash-object labs/worker_release_r2a/r3b/0002_native_schema_completion.sql)" = "822b21b3ced476f6aa3cfec3edcea3c19b8ab346"
+          test "$(git hash-object labs/worker_release_r2a/r3c/0003_authenticated_admission_lab.sql)" = "1df70bdcc7608af48969afc7f0716745fd11b524"
+          test "$(git hash-object labs/worker_release_r2a/r3d/0004_bound_attempt_reconciliation_lab.sql)" = "91d908791442960dba2e539fa32a300a87d6176a"
+          test "$(git hash-object labs/worker_release_r2a/r3d/durable_reconciliation_lab.py)" = "b37af6baff016aa70ff285c681aa512fcb676e4b"
+          test "$(git hash-object labs/worker_release_r2a/r3d/bound_attempt_lab.py)" = "58dfc0c193c4097ad3f0fb50e488bdf56d5d3320"
+          test "$(git hash-object labs/worker_release_r2a/r3c/authenticated_admission_lab.py)" = "21d5da0b65cb03ac5fbfdfef17649e605c56904e"
+          test "$(git hash-object requirements-ci.lock)" = "792cbf47966d68c762fecbbfee65c6b34071b9ed"
+      - name: Fetch hash-pinned lab wheels before offline execution
+        id: deps
+        run: |
+          set -eu
+          mkdir -p "$RUNNER_TEMP/r3b-wheels"
+          chmod 0777 "$RUNNER_TEMP/r3b-wheels"
+          docker pull "$PG_IMAGE"
+          docker run --rm --platform linux/amd64 --user 1001:1001 \
+            --cap-drop ALL --security-opt no-new-privileges -e HOME=/tmp \
+            -v "$GITHUB_WORKSPACE/requirements-ci.lock:/lock:ro" \
+            -v "$RUNNER_TEMP/r3b-wheels:/w" "$PY_IMAGE" \
+            python -m pip --isolated download --index-url https://pypi.org/simple --disable-pip-version-check \
+              --no-cache-dir --only-binary=:all: --require-hashes -r /lock -d /w
+      - name: Fresh isolated PostgreSQL and exact baseline schema
+        id: schema
+        run: |
+          set -eu
+          docker network create --internal ci-r3b-native
+          test "$(docker network inspect -f '{{.Internal}}' ci-r3b-native)" = true
+          docker run -d --platform linux/amd64 --name ci-r3b-db \
+            --network ci-r3b-native --network-alias r3b-db \
+            -e POSTGRES_DB=lab -e POSTGRES_PASSWORD=r3b-disposable-admin \
+            "$PG_IMAGE" -c fsync=on -c synchronous_commit=on -c full_page_writes=on -c max_prepared_transactions=0
+          test -z "$(docker port ci-r3b-db)"
+          ready=false
+          for i in $(seq 1 60); do
+            if docker exec ci-r3b-db pg_isready -h 127.0.0.1 -U postgres -d lab; then
+              ready=true
+              break
+            fi
+            sleep 2
+          done
+          test "$ready" = true
+          docker exec ci-r3b-db psql -U postgres -d lab -tAc 'SHOW server_version_num' | grep -x 180007
+          for guc in fsync synchronous_commit full_page_writes; do
+            docker exec ci-r3b-db psql -U postgres -d lab -tAc "SHOW $guc" | grep -x on
+          done
+          docker exec -i ci-r3b-db psql -U postgres -d lab -v ON_ERROR_STOP=1 \
+            < labs/worker_release_r2a/prototype/vdeploy_prototype_schema.sql
+          if docker exec -i ci-r3b-db psql -U postgres -d lab -v ON_ERROR_STOP=1 \
+            < labs/worker_release_r2a/r3b/0001_native_schema_lab.sql > "$RUNNER_TEMP/r3b-no-mode.log" 2>&1; then
+            echo "Unsafe migration gate" >&2
+            exit 1
+          fi
+          grep -q R3B_DISPOSABLE_DB_REQUIRED "$RUNNER_TEMP/r3b-no-mode.log"
+          docker exec -i -e PGOPTIONS='-c vdeploy.r3b_lab_mode=R3B_DISPOSABLE_ONLY' \
+            ci-r3b-db psql -U postgres -d lab -v ON_ERROR_STOP=1 \
+            < labs/worker_release_r2a/r3b/0001_native_schema_lab.sql
+          if docker exec -i ci-r3b-db psql -U postgres -d lab -v ON_ERROR_STOP=1 \
+            < labs/worker_release_r2a/r3b/0002_native_schema_completion.sql > "$RUNNER_TEMP/r3b2-no-mode.log" 2>&1; then
+            echo "Unsafe revision-2 migration gate" >&2
+            exit 1
+          fi
+          grep -q R3B2_DISPOSABLE_DB_REQUIRED "$RUNNER_TEMP/r3b2-no-mode.log"
+          docker exec -i -e PGOPTIONS='-c vdeploy.r3b_lab_mode=R3B_DISPOSABLE_ONLY' \
+            ci-r3b-db psql -U postgres -d lab -v ON_ERROR_STOP=1 \
+            < labs/worker_release_r2a/r3b/0002_native_schema_completion.sql
+          if docker exec -i ci-r3b-db psql -U postgres -d lab -v ON_ERROR_STOP=1 \
+            < labs/worker_release_r2a/r3c/0003_authenticated_admission_lab.sql > "$RUNNER_TEMP/r3c-no-mode.log" 2>&1; then
+            echo "Unsafe R3C migration gate" >&2
+            exit 1
+          fi
+          grep -q R3C_DISPOSABLE_DB_REQUIRED "$RUNNER_TEMP/r3c-no-mode.log"
+          docker exec -i -e PGOPTIONS='-c vdeploy.r3c_lab_mode=R3C_DISPOSABLE_ONLY' \
+            ci-r3b-db psql -U postgres -d lab -v ON_ERROR_STOP=1 \
+            < labs/worker_release_r2a/r3c/0003_authenticated_admission_lab.sql
+          if docker exec -i ci-r3b-db psql -U postgres -d lab -v ON_ERROR_STOP=1 \
+            < labs/worker_release_r2a/r3d/0004_bound_attempt_reconciliation_lab.sql > "$RUNNER_TEMP/r3d-no-mode.log" 2>&1; then
+            echo "Unsafe R3D migration gate" >&2
+            exit 1
+          fi
+          grep -q R3D_DISPOSABLE_DB_REQUIRED "$RUNNER_TEMP/r3d-no-mode.log"
+          docker exec -i -e PGOPTIONS='-c vdeploy.r3d_lab_mode=R3D_DISPOSABLE_ONLY' \
+            ci-r3b-db psql -U postgres -d lab -v ON_ERROR_STOP=1 \
+            < labs/worker_release_r2a/r3d/0004_bound_attempt_reconciliation_lab.sql
+          docker exec -i ci-r3b-db psql -U postgres -d lab -v ON_ERROR_STOP=1 <<'SQL'
+          ALTER ROLE vdeploy_admit PASSWORD 'r3b-disposable-role';
+          ALTER ROLE vdeploy_ingest PASSWORD 'r3b-disposable-role';
+          ALTER ROLE vdeploy_reconcile PASSWORD 'r3b-disposable-role';
+          ALTER ROLE vdeploy_reader PASSWORD 'r3b-disposable-role';
+          CREATE ROLE vdeploy_public_probe LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS PASSWORD 'r3b-disposable-role';
+          GRANT CONNECT ON DATABASE lab TO vdeploy_public_probe;
+          SQL
+      - name: Existing durable recovery scenario on private disposable network
+        id: native
+        env:
+          SCENARIO: ${{ matrix.scenario }}
+        run: |
+          set -eu
+          state="$RUNNER_TEMP/r3dr1-state"
+          mkdir -m 0700 "$state"
+          sudo chown 1001:1001 "$state"
+          runner() {
+            docker run "$@" --platform linux/amd64 --network ci-r3b-native --user 1001:1001 \
+              --cap-drop ALL --security-opt no-new-privileges \
+              -e HOME=/tmp -e PYTHONDONTWRITEBYTECODE=1 -e VORNEQ_R3B_LAB=R3B_DISPOSABLE_ONLY \
+              -e VORNEQ_R3C_LAB=R3C_DISPOSABLE_ONLY -e VORNEQ_C3_ANCHOR_LAB=C3_EXTERNAL_ANCHOR_DISPOSABLE_ONLY \
+              -e VORNEQ_R3D_LAB=R3D_DISPOSABLE_ONLY -e VORNEQ_R3DR1_LAB=R3DR1_DISPOSABLE_ONLY \
+              -e PYTHONPATH=/src -e SCENARIO -e ACTION \
+              -v "$GITHUB_WORKSPACE:/src:ro" -v "$RUNNER_TEMP/r3b-wheels:/w:ro" \
+              -v "$GITHUB_WORKSPACE/requirements-ci.lock:/lock:ro" -v "$state:/state" "$PY_IMAGE" \
+              sh -ec '
+                test "$(id -u)" = 1001
+                python -m venv /tmp/r3b
+                /tmp/r3b/bin/python -m pip --isolated install --disable-pip-version-check --no-index --find-links /w --require-hashes --only-binary=:all: -r /lock
+                /tmp/r3b/bin/python -m pip check
+                exec timeout 180 /tmp/r3b/bin/python -u /src/labs/worker_release_r2a/r3d/durable_reconciliation_lab.py "$ACTION" "$SCENARIO" /state
+              '
+          }
+          case "$SCENARIO" in
+            crash_committed|crash_retained_barrier)
+              before="$(docker exec ci-r3b-db psql -U postgres -d lab -tAc 'SELECT system_identifier FROM pg_control_system()')"
+              container="$(docker inspect -f '{{.Id}}' ci-r3b-db)"
+              export ACTION=prepare
+              runner -d --name ci-r3dr1-coordinator
+              ready=false
+              for i in $(seq 1 600); do
+                if docker logs ci-r3dr1-coordinator 2>&1 | grep -q "R3DR1_READY=$SCENARIO "; then
+                  ready=true
+                  break
+                fi
+                if test "$(docker inspect -f '{{.State.Running}}' ci-r3dr1-coordinator)" != true; then
+                  break
+                fi
+                sleep 0.25
+              done
+              docker logs ci-r3dr1-coordinator
+              test "$ready" = true
+              # Hard-kill database PID1 first, without a clean shutdown.
+              docker kill --signal=KILL ci-r3b-db
+              test "$(docker inspect -f '{{.State.ExitCode}}' ci-r3b-db)" = 137
+              docker kill --signal=KILL ci-r3dr1-coordinator
+              test "$(docker inspect -f '{{.State.ExitCode}}' ci-r3dr1-coordinator)" = 137
+              docker start ci-r3b-db
+              test "$(docker inspect -f '{{.Id}}' ci-r3b-db)" = "$container"
+              ready=false
+              for i in $(seq 1 60); do
+                if docker exec ci-r3b-db pg_isready -h 127.0.0.1 -U postgres -d lab; then
+                  ready=true
+                  break
+                fi
+                sleep 2
+              done
+              test "$ready" = true
+              docker logs ci-r3b-db > "$RUNNER_TEMP/r3dr1-pg.log" 2>&1
+              grep -E 'database system was interrupted|database system was not properly shut down' "$RUNNER_TEMP/r3dr1-pg.log"
+              grep -E 'automatic recovery in progress|redo starts at' "$RUNNER_TEMP/r3dr1-pg.log"
+              grep -E 'redo done at|redo is not required' "$RUNNER_TEMP/r3dr1-pg.log"
+              test "$(docker exec ci-r3b-db psql -U postgres -d lab -tAc 'SELECT system_identifier FROM pg_control_system()')" = "$before"
+              docker exec ci-r3b-db psql -U postgres -d lab -tAc 'SHOW server_version_num' | grep -x 180007
+              for guc in fsync synchronous_commit full_page_writes; do
+                docker exec ci-r3b-db psql -U postgres -d lab -tAc "SHOW $guc" | grep -x on
+              done
+              echo "R3DR1_REAL_CRASH_RECOVERY_VERIFIED system_identifier=$before"
+              export ACTION=recover
+              runner --rm
+              ;;
+            *)
+              echo 'Unlisted LAB scenario' >&2
+              exit 2
+              ;;
+          esac
+      - name: Verify existing LAB migration guard remains intact
+        id: guard
+        run: |
+          set -eu
+          if docker exec -i -e PGOPTIONS='-c vdeploy.r3d_lab_mode=R3D_DISPOSABLE_ONLY' \
+            ci-r3b-db psql -U postgres -d lab -v ON_ERROR_STOP=1 \
+            < labs/worker_release_r2a/r3d/0004_bound_attempt_reconciliation_lab.sql > "$RUNNER_TEMP/r3d-replay.log" 2>&1; then
+            echo "Unsafe R3D migration replay" >&2
+            exit 1
+          fi
+          grep -q R3D_REFUSE_NONEMPTY_OR_WRONG_STAGE "$RUNNER_TEMP/r3d-replay.log"
+      - name: Register scenario-level evidence and SHA-256 digest
+        if: always()
+        env:
+          CANDIDATE_SHA: ${{ github.event.pull_request.head.sha }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          SCENARIO: ${{ matrix.scenario }}
+          CHECKOUT_RESULT: ${{ steps.checkout.outcome }}
+          IDENTITY_RESULT: ${{ steps.identity.outcome }}
+          DEPS_RESULT: ${{ steps.deps.outcome }}
+          SCHEMA_RESULT: ${{ steps.schema.outcome }}
+          NATIVE_RESULT: ${{ steps.native.outcome }}
+          GUARD_RESULT: ${{ steps.guard.outcome }}
+        run: |
+          set -eu
+          python3 - <<'PY'
+          import hashlib, json, os, pathlib, subprocess
+          e = os.environ
+          out = pathlib.Path("durability-evidence")
+          out.mkdir(exist_ok=True)
+          def git(*args):
+              return subprocess.check_output(["git", *args], text=True, timeout=10).strip()
+          versions = {
+              "labs/worker_release_r2a/prototype/vdeploy_prototype_schema.sql": "d0c75b85df6e7adffdc7f35682052cab744d772f",
+              "labs/worker_release_r2a/r3b/0001_native_schema_lab.sql": "9cabe13d26a800ded1007e869a9eaf2f1674d61a",
+              "labs/worker_release_r2a/r3b/0002_native_schema_completion.sql": "822b21b3ced476f6aa3cfec3edcea3c19b8ab346",
+              "labs/worker_release_r2a/r3c/0003_authenticated_admission_lab.sql": "1df70bdcc7608af48969afc7f0716745fd11b524",
+              "labs/worker_release_r2a/r3d/0004_bound_attempt_reconciliation_lab.sql": "91d908791442960dba2e539fa32a300a87d6176a",
+              "labs/worker_release_r2a/r3d/durable_reconciliation_lab.py": "b37af6baff016aa70ff285c681aa512fcb676e4b",
+              "labs/worker_release_r2a/r3d/bound_attempt_lab.py": "58dfc0c193c4097ad3f0fb50e488bdf56d5d3320",
+              "labs/worker_release_r2a/r3c/authenticated_admission_lab.py": "21d5da0b65cb03ac5fbfdfef17649e605c56904e",
+              "requirements-ci.lock": "792cbf47966d68c762fecbbfee65c6b34071b9ed",
+          }
+          sources = {}
+          head = tree = None
+          matched = False
+          try:
+              head, tree = git("rev-parse", "HEAD"), git("rev-parse", "HEAD^{tree}")
+              for path, expected in versions.items():
+                  data = pathlib.Path(path).read_bytes()
+                  sources[path] = {"expected_blob": expected, "observed_blob": git("hash-object", path),
+                                   "sha256": hashlib.sha256(data).hexdigest()}
+              matched = all(s["expected_blob"] == s["observed_blob"] for s in sources.values())
+          except (OSError, ValueError, subprocess.SubprocessError):
+              matched = False
+          prior = {k: e[k] for k in ("CHECKOUT_RESULT", "IDENTITY_RESULT", "DEPS_RESULT", "SCHEMA_RESULT", "NATIVE_RESULT", "GUARD_RESULT")}
+          allowed = {"crash_committed": "LAB-DURABLE-COMMITTED-RECEIPT-RECOVERY",
+                     "crash_retained_barrier": "LAB-DURABLE-RETAINED-BARRIER-RECOVERY"}
+          selected = allowed.get(e["SCENARIO"])
+          qualified = (selected is not None and head == e["CANDIDATE_SHA"] and matched
+                       and e["BASE_SHA"] == "3433d28ee26e28ea5cf47db33df734b616c8d089" and all(v == "success" for v in prior.values()))
+          manifest = {
+              "schema": 1, "scope": "existing synthetic native scenario only; not full D2 control qualification",
+              "candidate_sha": e["CANDIDATE_SHA"], "base_sha": e["BASE_SHA"], "checkout_sha": head,
+              "checkout_tree_sha": tree, "scenario": e["SCENARIO"], "run_id": e["GITHUB_RUN_ID"],
+              "run_attempt": e["GITHUB_RUN_ATTEMPT"], "job": e["GITHUB_JOB"], "source_identity_match": matched,
+              "sources": sources, "step_outcomes": prior,
+              "results": [{"id": selected, "status": "PASS" if qualified else "INCOMPLETE_OR_FAIL"}],
+              "selected": 1, "passed": int(qualified), "complete": qualified,
+              "operational_release_qualified": False, "full_d2_qualified": False,
+              "live_release_hold": "PRESERVED", "provider_requests": "NONE_BY_WORKFLOW_DESIGN",
+          }
+          payload = (json.dumps(manifest, sort_keys=True, indent=2) + "\n").encode()
+          (out / "manifest.json").write_bytes(payload)
+          (out / "SHA256SUMS").write_text(hashlib.sha256(payload).hexdigest() + "  manifest.json\n", encoding="utf-8")
+          print("Scenario evidence:", selected, "PASS" if qualified else "INCOMPLETE_OR_FAIL")
+          raise SystemExit(0 if qualified else 1)
+          PY
+      - name: Publish scenario evidence only
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: worker-d2-durability-${{ matrix.scenario }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: durability-evidence/
+          if-no-files-found: error
+          retention-days: 7
+      - name: Clean disposable resources
+        if: always()
+        run: |
+          docker rm -fv ci-r3dr1-coordinator || true
+          docker rm -fv ci-r3b-db || true
+          docker network rm ci-r3b-native || true
