@@ -159,7 +159,7 @@ if [ -n "${VORNEQ_CI_MANIFEST_FILE:-}" ]; then
 elif [ "$verbosity" = 2 ]; then
   VORNEQ_QUARANTINE_CI_DB_TEST_MODE=DISPOSABLE_DJANGO_TEST_ONLY run_evidence_suite --verbosity 2 --testrunner qualification.music_seek_r3_r12.evidence_runner.EvidenceRunner
 else
-  VORNEQ_QUARANTINE_CI_DB_TEST_MODE=DISPOSABLE_DJANGO_TEST_ONLY python manage.py test --verbosity "$verbosity"
+  VORNEQ_QUARANTINE_CI_DB_TEST_MODE=DISPOSABLE_DJANGO_TEST_ONLY python manage.py test --verbosity "${VORNEQ_CI_DEFAULT_RUNNER_VERBOSITY:-$verbosity}"
 fi
 
 if [ -n "${DATABASE_URL:-}" ]; then

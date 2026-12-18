@@ -1,0 +1,46 @@
+name: Worker R3D2 hosted PostgreSQL baseline
+on:
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  baseline:
+    if: github.head_ref == 'lab/worker-r3a-exact-evidence-r3b'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:18.7-bookworm
+        env:
+          POSTGRES_USER: lab
+          POSTGRES_PASSWORD: synthetic-lab-only
+          POSTGRES_DB: lab
+        ports:
+          - 5432/tcp
+        options: >-
+          --health-cmd "pg_isready -U lab -d lab"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    steps:
+      - name: Record execution identity and resources
+        run: |
+          echo 'Head: ${{ github.event.pull_request.head.sha }}'
+          echo 'Execution SHA: ${{ github.sha }}'
+          free -m
+          df -h .
+      - name: Verify isolated database baseline
+        env:
+          PGHOST: 127.0.0.1
+          PGPORT: ${{ job.services.postgres.ports[5432] }}
+          PGUSER: lab
+          PGPASSWORD: synthetic-lab-only
+          PGDATABASE: lab
+        run: |
+          set -eu
+          psql -X -v ON_ERROR_STOP=1 -c 'SELECT version();'
+          test "$(psql -XAt -c 'SHOW server_version_num')" = 180007
+          test "$(psql -XAt -c 'SHOW fsync')" = on
+          test "$(psql -XAt -c 'SHOW synchronous_commit')" = on
+          psql -X -v ON_ERROR_STOP=1 -c 'SELECT 1;'
