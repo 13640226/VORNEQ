@@ -1,0 +1,167 @@
+name: M05-A-R5-A Hosted LAB Readiness
+on:
+  push:
+    branches:
+      - lab/m05-a-r5-a-hosted-evidence
+    paths:
+      - .github/workflows/m05-a-r5-a-hosted-evidence.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: m05-a-r5-a-hosted-evidence
+  cancel-in-progress: false
+
+jobs:
+  readiness:
+    name: Pinned candidate identity and isolated synthetic PostgreSQL baseline
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      AUDITED_CANDIDATE: "6f8c668c9b4100ef36e784e4e4aeb66e42d2b6fd"
+      CANONICAL_BLOB: "66af4772b6be60c32d34953005d5f3583bc56d65"
+      CANONICAL_SHA256: "43dd9870a100ed9e3a2cd5de5bee967fc78226006fa6a3158b99f9a2948b9351"
+      POSTGRES_IMAGE: "postgres:18.7-bookworm@sha256:e742a2668255221388004f3a42b6150a2103f5054ab3a4a93ae9e4f01e551c35"
+    steps:
+      - name: Gate exact LAB ref and trigger
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = refs/heads/lab/m05-a-r5-a-hosted-evidence
+          test "$GITHUB_EVENT_NAME" = push
+          mkdir -p "$RUNNER_TEMP/m05-r5a-evidence"
+
+      - name: Read audited candidate only
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: "6f8c668c9b4100ef36e784e4e4aeb66e42d2b6fd"
+          fetch-depth: 1
+          persist-credentials: false
+          submodules: false
+
+      - name: Verify candidate and canonical byte identity
+        shell: bash
+        run: |
+          set -euo pipefail
+          actual="$(git rev-parse HEAD)"
+          tree="$(git rev-parse 'HEAD^{tree}')"
+          canonical="docs/operations/WORKER_R3A_EXACT_QUALIFICATION.md"
+          blob="$(git hash-object "$canonical")"
+          canonical_hash="$(sha256sum "$canonical" | cut -d' ' -f1)"
+          test "$actual" = "$AUDITED_CANDIDATE"
+          test "$blob" = "$CANONICAL_BLOB"
+          test "$canonical_hash" = "$CANONICAL_SHA256"
+          test -z "$(git status --porcelain --untracked-files=no)"
+          export actual tree blob canonical_hash
+          python3 - <<'PY'
+          import json, os, pathlib
+          dest = pathlib.Path(os.environ["RUNNER_TEMP"]) / "m05-r5a-evidence"
+          record = {
+              "scope": "identity-only; candidate code is not executed",
+              "candidate_sha": os.environ["actual"],
+              "candidate_tree": os.environ["tree"],
+              "canonical_blob": os.environ["blob"],
+              "canonical_sha256": os.environ["canonical_hash"],
+              "workflow_commit_sha": os.environ["GITHUB_SHA"],
+              "workflow_ref": os.environ["GITHUB_REF"],
+              "run_id": os.environ["GITHUB_RUN_ID"],
+              "run_attempt": os.environ["GITHUB_RUN_ATTEMPT"],
+              "result": "PASS"
+          }
+          (dest / "identity.json").write_text(json.dumps(record, indent=2, sort_keys=True) + "\n")
+          PY
+          printf 'M05_R5A_CANDIDATE_IDENTITY=PASS\n'
+
+      - name: Run positive synthetic database readiness checks
+        shell: bash
+        run: |
+          set -euo pipefail
+          cid=""
+          cleanup() {
+            if [[ -n "$cid" ]]; then docker rm -f "$cid" >/dev/null 2>&1 || true; fi
+          }
+          trap cleanup EXIT
+          docker pull "$POSTGRES_IMAGE"
+          image_id="$(docker image inspect --format '{{.Id}}' "$POSTGRES_IMAGE")"
+          # Synthetic throwaway database. No published ports, host mounts or repository secrets.
+          password="$(openssl rand -hex 24)"
+          cid="$(docker run --detach --rm --network none --memory 1536m \
+            -e POSTGRES_USER=lab_user -e POSTGRES_DB=lab_readiness \
+            -e POSTGRES_PASSWORD="$password" "$POSTGRES_IMAGE")"
+          unset password
+          network_mode="$(docker inspect --format '{{.HostConfig.NetworkMode}}' "$cid")"
+          port_bindings="$(docker inspect --format '{{json .HostConfig.PortBindings}}' "$cid")"
+          test "$network_mode" = none
+          test "$port_bindings" = '{}' || test "$port_bindings" = null
+          ready=0
+          for i in $(seq 1 60); do
+            if docker logs "$cid" 2>&1 | grep -F "PostgreSQL init process complete; ready for start up." >/dev/null && docker exec "$cid" pg_isready -q -U lab_user -d lab_readiness; then
+              ready=1
+              break
+            fi
+            sleep 1
+          done
+          test "$ready" = 1
+          sql() {
+            docker exec "$cid" psql -X -v ON_ERROR_STOP=1 -At -U lab_user -d lab_readiness -c "$1"
+          }
+          pg_version_num="$(sql 'SHOW server_version_num')"
+          fsync="$(sql 'SHOW fsync')"
+          synchronous_commit="$(sql 'SHOW synchronous_commit')"
+          full_page_writes="$(sql 'SHOW full_page_writes')"
+          test "$pg_version_num" = 180007
+          test "$fsync" = on
+          test "$synchronous_commit" = on
+          test "$full_page_writes" = on
+          sql "CREATE TABLE lab_probe (id integer PRIMARY KEY, label text NOT NULL);" >/dev/null
+          sql "BEGIN; INSERT INTO lab_probe VALUES (1, 'synthetic'); COMMIT;" >/dev/null
+          committed="$(sql "SELECT count(*) FROM lab_probe WHERE id = 1 AND label = 'synthetic';")"
+          test "$committed" = 1
+          sql "BEGIN; INSERT INTO lab_probe VALUES (2, 'synthetic'); ROLLBACK;" >/dev/null
+          rolled_back="$(sql "SELECT count(*) FROM lab_probe WHERE id = 2;")"
+          test "$rolled_back" = 0
+          export image_id network_mode port_bindings pg_version_num fsync synchronous_commit full_page_writes committed rolled_back
+          python3 - <<'PY'
+          import json, os, pathlib
+          dest = pathlib.Path(os.environ["RUNNER_TEMP"]) / "m05-r5a-evidence"
+          record = {
+              "scope": "positive synthetic PostgreSQL readiness; not candidate semantic qualification",
+              "run_id": os.environ["GITHUB_RUN_ID"],
+              "run_attempt": os.environ["GITHUB_RUN_ATTEMPT"],
+              "image_reference": os.environ["POSTGRES_IMAGE"],
+              "image_id": os.environ["image_id"],
+              "network_mode": os.environ["network_mode"],
+              "port_bindings": json.loads(os.environ["port_bindings"]),
+              "server_version_num": int(os.environ["pg_version_num"]),
+              "fsync": os.environ["fsync"],
+              "synchronous_commit": os.environ["synchronous_commit"],
+              "full_page_writes": os.environ["full_page_writes"],
+              "committed_synthetic_rows": int(os.environ["committed"]),
+              "rolled_back_synthetic_rows": int(os.environ["rolled_back"]),
+              "candidate_r3_qualified": 0,
+              "candidate_p0_qualified": 0,
+              "runtime_hold_readback": "NOT_RUN",
+              "result": "PASS",
+              "release": "NO_GO"
+          }
+          (dest / "baseline.json").write_text(json.dumps(record, indent=2, sort_keys=True) + "\n")
+          PY
+          printf 'M05_R5A_SYNTHETIC_BASELINE=PASS\n'
+
+      - name: Write local evidence digests
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/m05-r5a-evidence"
+          sha256sum identity.json baseline.json > SHA256SUMS
+          sha256sum -c SHA256SUMS
+
+      - name: Preserve readiness evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: m05-r5a-hosted-readiness-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/m05-r5a-evidence/
+          if-no-files-found: warn
+          retention-days: 7
