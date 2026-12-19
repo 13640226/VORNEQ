@@ -144,7 +144,7 @@ jobs:
       # Official image, multi-arch OCI index digest of tag 18.7-bookworm
       # (PG_VERSION 18.7-1.pgdg12+5, created 2026-11-24; verified with
       # docker buildx imagetools inspect). A wrong digest fails the pull (fail closed).
-      R3_MANIFEST_ENABLED: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && (github.head_ref == 'test/pg18-manifest-evidence' || github.head_ref == 'lab/worker-r3a-exact-evidence-r3b') }}
+      R3_MANIFEST_ENABLED: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && (github.head_ref == 'test/pg18-manifest-evidence' || github.head_ref == 'lab/worker-r3a-exact-evidence-r3b' || github.head_ref == 'lab/financial-authority-fix03') }}
       PG18_IMAGE: postgres:18.7-bookworm@sha256:e742a2668255221388004f3a42b6150a2103f5054ab3a4a93ae9e4f01e551c35
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
