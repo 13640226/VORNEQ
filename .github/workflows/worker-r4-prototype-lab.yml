@@ -1,0 +1,50 @@
+name: R4 prototype qualification (not operational authority)
+on:
+  push:
+    branches: [lab/m05-r4-native-qualification]
+permissions:
+  contents: read
+jobs:
+  prototype:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    env:
+      PY_IMAGE: python:3.14.3-bookworm@sha256:084a6aca614be8c886f856f671010adeb3658b1bf64b76bbcb81eeca28bf46e0
+      PG_IMAGE: postgres:18.7-bookworm@sha256:e742a2668255221388004f3a42b6150a2103f5054ab3a4a93ae9e4f01e551c35
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Fetch pinned dependencies
+        run: |
+          set -eu
+          mkdir -p "$RUNNER_TEMP/wheels"
+          chmod 0777 "$RUNNER_TEMP/wheels"
+          docker pull "$PG_IMAGE"
+          docker run --rm --user 1001:1001 --cap-drop ALL --security-opt no-new-privileges -e HOME=/tmp -v "$GITHUB_WORKSPACE/requirements-ci.lock:/lock:ro" -v "$RUNNER_TEMP/wheels:/w" "$PY_IMAGE" python -m pip --isolated download --only-binary=:all: --require-hashes -r /lock -d /w
+      - name: Execute V2 unit tests offline
+        run: |
+          docker run --rm --network none --user 1001:1001 --cap-drop ALL --security-opt no-new-privileges -e HOME=/tmp -e PYTHONDONTWRITEBYTECODE=1 -v "$GITHUB_WORKSPACE:/src:ro" -v "$RUNNER_TEMP/wheels:/w:ro" "$PY_IMAGE" sh -ec 'python -m venv /tmp/v; /tmp/v/bin/pip install --no-index --find-links /w --require-hashes -r /src/requirements-ci.lock; cd /src/labs/worker_release_r2a/r4; /tmp/v/bin/python -m unittest -v test_signed_registration_v2'
+      - name: Native schema and disabled grants
+        run: |
+          set -eu
+          docker network create --internal r4-native
+          docker run -d --name r4-db --network r4-native -e POSTGRES_DB=lab -e POSTGRES_PASSWORD=r4-disposable-only "$PG_IMAGE" -c fsync=on -c synchronous_commit=on -c full_page_writes=on
+          for i in $(seq 1 60); do docker exec r4-db pg_isready -h 127.0.0.1 -U postgres -d lab && break; sleep 2; done
+          test -z "$(docker port r4-db)"
+          docker exec r4-db psql -U postgres -d lab -tAc 'SHOW server_version_num' | grep -x 180007
+          for f in labs/worker_release_r2a/r4/000*.sql; do
+            docker exec -i -e PGOPTIONS='-c vorneq.r4_disposable=yes' r4-db psql -U postgres -d lab -v ON_ERROR_STOP=1 < "$f"
+          done
+          docker exec -i r4-db psql -U postgres -d lab -v ON_ERROR_STOP=1 <<'SQL'
+          DO $$ BEGIN
+          IF has_function_privilege('r4_lab_admitter','r4_lab.admit(text,uuid,uuid,text,text)','EXECUTE') OR has_function_privilege('r4_lab_registrar','r4_lab.register_verified(r4_lab.authorization)','EXECUTE') THEN RAISE EXCEPTION 'UNSAFE_GRANT'; END IF;
+          IF has_table_privilege('r4_lab_admitter','r4_lab.receipt','INSERT') THEN RAISE EXCEPTION 'UNSAFE_DML'; END IF;
+          END $$;
+          SELECT 'R4_NATIVE_DISABLED_GRANTS_PASS';
+          SQL
+      - name: Cleanup
+        if: always()
+        run: |
+          docker rm -fv r4-db || true
+          docker network rm r4-native || true
