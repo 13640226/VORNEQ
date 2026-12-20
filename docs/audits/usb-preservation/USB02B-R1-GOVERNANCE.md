@@ -1,0 +1,3 @@
+# USB02B-R1 preservation evidence
+
+2026-12-20. Post-detachment recovery readback: 362/362 unique inventory files, 640807717 bytes, zero mismatches. Process 3220 exit 0. Root manifest SHA256: 9784441208ae6f00d053d54a7548ff050e24a503555c460fde633a56b34434db. Recovery report SHA256: 21258e9f2ac115875df01a518ae2a0e83126fe92539a302d21c6b8faf8114801. Local external anchor SHA256: 93368578821f093530b3840d4abb21d56ebe7d7ac37e7c422934160a275a2441. Confidentiality partial: 55 quarantined; independent device recovery not tested; cloud verification and final offline detachment pending. No secrets or raw evidence published. LIVE_RELEASE_HOLD and FINANCIAL_RELEASE_HOLD preserved. Documentation only; no merge or deployment authorized.
