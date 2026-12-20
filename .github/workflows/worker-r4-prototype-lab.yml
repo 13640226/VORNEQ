@@ -56,6 +56,9 @@ jobs:
         run: docker exec -i r4-db psql -X -U postgres -d lab -v ON_ERROR_STOP=1 < labs/worker_release_r2a/r4/residual_acl_lab.sql
       - name: Restricted bridge login and migration ACL probe
         run: bash labs/worker_release_r2a/r4/bridge_acl_lab.sh
+      - name: Native signed bridge integration (synthetic only)
+        run: |
+          docker run --rm --network r4-native --user 1001:1001 --cap-drop ALL --security-opt no-new-privileges -e HOME=/tmp -e PYTHONDONTWRITEBYTECODE=1 -v "$GITHUB_WORKSPACE:/src:ro" -v "$RUNNER_TEMP/wheels:/w:ro" "$PY_IMAGE" sh -ec 'python -m venv /tmp/v; /tmp/v/bin/pip install --no-index --find-links /w --require-hashes -r /src/requirements-ci.lock; cd /src/labs/worker_release_r2a/r4; /tmp/v/bin/python native_bridge_integration.py'
       - name: Cleanup
         if: always()
         run: |
