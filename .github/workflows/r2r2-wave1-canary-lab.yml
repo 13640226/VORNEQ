@@ -1,0 +1,45 @@
+name: R2-R2 Wave 1 isolated inert ACL canary (not authority qualification)
+on:
+  push:
+    branches: [lab/m05-r4-native-qualification-r2r2-wave1]
+    paths:
+      - 'labs/r2r2_wave1/**'
+      - '.github/workflows/r2r2-wave1-canary-lab.yml'
+permissions:
+  contents: read
+jobs:
+  inert-canary:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      PY_IMAGE: python:3.14.3-bookworm@sha256:084a6aca614be8c886f856f671010adeb3658b1bf64b76bbcb81eeca28bf46e0
+      PG_IMAGE: postgres:18.7-bookworm@sha256:e742a2668255221388004f3a42b6150a2103f5054ab3a4a93ae9e4f01e551c35
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Fetch pinned LAB dependencies
+        run: |
+          set -eu
+          mkdir -p "$RUNNER_TEMP/w1-wheels"
+          chmod 0777 "$RUNNER_TEMP/w1-wheels"
+          docker pull "$PG_IMAGE"
+          docker run --rm --user 1001:1001 --cap-drop ALL --security-opt no-new-privileges -e HOME=/tmp -v "$GITHUB_WORKSPACE/requirements-ci.lock:/lock:ro" -v "$RUNNER_TEMP/w1-wheels:/w:rw" "$PY_IMAGE" python -m pip --isolated download --only-binary=:all: --require-hashes -r /lock -d /w
+      - name: Start fresh unexposed disposable database
+        run: |
+          set -eu
+          docker network create --internal w1-canary-net
+          docker run -d --name w1-db --network w1-canary-net -e POSTGRES_DB=w1_canary -e POSTGRES_PASSWORD=w1-disposable-synthetic-only "$PG_IMAGE" -c fsync=on -c synchronous_commit=on -c full_page_writes=on -c password_encryption=scram-sha-256
+          for i in $(seq 1 60); do docker exec w1-db pg_isready -h 127.0.0.1 -U postgres -d w1_canary && break; sleep 2; done
+          docker exec w1-db pg_isready -h 127.0.0.1 -U postgres -d w1_canary
+          test -z "$(docker port w1-db)"
+          test "$(docker network inspect w1-canary-net --format '{{.Internal}}')" = true
+      - name: Execute only five inert canary checks (META first)
+        run: |
+          set -eu
+          docker run --rm --network w1-canary-net --user 1001:1001 --cap-drop ALL --security-opt no-new-privileges -e HOME=/tmp -e PYTHONDONTWRITEBYTECODE=1 -e W1_DISPOSABLE_CANARY=yes -e W1_SYNTHETIC_BOOTSTRAP_PASSWORD=w1-disposable-synthetic-only -e GITHUB_SHA -e GITHUB_RUN_ID -e GITHUB_RUN_ATTEMPT -v "$GITHUB_WORKSPACE:/src:ro" -v "$RUNNER_TEMP/w1-wheels:/w:ro" "$PY_IMAGE" sh -ec 'python -m venv /tmp/v; /tmp/v/bin/pip install --no-index --find-links /w --require-hashes -r /src/requirements-ci.lock; /tmp/v/bin/python /src/labs/r2r2_wave1/check_canary.py'
+      - name: Remove disposable database and network
+        if: always()
+        run: |
+          docker rm -fv w1-db || true
+          docker network rm w1-canary-net || true
