@@ -1,14 +1,8 @@
-name: Worker R3D native transaction reconciliation LAB
+name: R4 historical native baseline LAB (not full P0 qualification)
 on:
-  pull_request:
-    paths:
-      - 'labs/worker_release_r2a/**'
-      - '.github/workflows/worker-r3d-native-lab.yml'
-      - 'scripts/worker_release_governance.py'
-      - 'scripts/worker_cutover_attestation.py'
-      - 'scripts/worker_external_anchor_lab.py'
-      - 'scripts/worker_recovery_03b_pg_lab.py'
-      - 'config/tests/test_worker_recovery_03a_native_lab.py'
+  push:
+    branches:
+      - lab/m05-r4-native-qualification
 permissions:
   contents: read
 jobs:
