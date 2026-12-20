@@ -43,6 +43,9 @@ jobs:
           END $$;
           SELECT 'R4_NATIVE_DISABLED_GRANTS_PASS';
           SQL
+      - name: NF-23 and NF-24 native catalog assertions
+        run: |
+          docker exec -i r4-db psql -U postgres -d lab -v ON_ERROR_STOP=1 < labs/worker_release_r2a/r4/acl_catalog_lab.sql
       - name: Cleanup
         if: always()
         run: |
