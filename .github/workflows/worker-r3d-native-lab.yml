@@ -13,7 +13,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        scenario: [revoke_wins_admit, admit_wins_revoke, revoke_wins_intent, intent_wins_revoke, lost_ack, death_before_commit, death_after_commit, adversarial, lock_timeout, deadlock, disconnect_before_commit]
+        scenario: [revoke_wins_admit, admit_wins_revoke, revoke_wins_intent, intent_wins_revoke, lost_ack, death_before_commit, death_after_commit, adversarial, lock_timeout, deadlock, disconnect_before_commit, p0_a01_positive, p0_a01_barrier]
     env:
       PY_IMAGE: python:3.14.3-bookworm@sha256:084a6aca614be8c886f856f671010adeb3658b1bf64b76bbcb81eeca28bf46e0
       PG_IMAGE: postgres:18.7-bookworm@sha256:e742a2668255221388004f3a42b6150a2103f5054ab3a4a93ae9e4f01e551c35
