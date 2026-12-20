@@ -1,0 +1,89 @@
+name: R4-C Native Catalog Readback (synthetic LAB only)
+on:
+  push:
+    branches: [lab/r2-r2-wave01-20261220]
+    paths: ['.github/workflows/r2-r2-wave01-catalog.yml']
+permissions:
+  contents: read
+jobs:
+  catalog:
+    if: github.ref == 'refs/heads/lab/r2-r2-wave01-20261220'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      PG_IMAGE: postgres:18.7-bookworm@sha256:e742a2668255221388004f3a42b6150a2103f5054ab3a4a93ae9e4f01e551c35
+      BASELINE: 76a5050b2964882e1dfedb1f5f08f15c4681cfff
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: 76a5050b2964882e1dfedb1f5f08f15c4681cfff
+          persist-credentials: false
+      - name: Bootstrap disposable baseline
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$BASELINE"
+          mkdir -p "$RUNNER_TEMP/catalog"
+          printf '%s\n' "$GITHUB_SHA" "$BASELINE" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" "$PG_IMAGE" > "$RUNNER_TEMP/catalog/identity.txt"
+          docker pull "$PG_IMAGE"
+          docker network create --internal r4-catalog
+          docker run -d --name r4-catalog-db --network r4-catalog -e POSTGRES_DB=lab -e POSTGRES_PASSWORD=synthetic-catalog-only "$PG_IMAGE" -c fsync=on -c synchronous_commit=on -c full_page_writes=on
+          for i in $(seq 1 60); do docker exec r4-catalog-db pg_isready -U postgres -d lab && break; sleep 2; done
+          test "$(docker network inspect -f '{{.Internal}}' r4-catalog)" = true
+          test -z "$(docker port r4-catalog-db)"
+          docker exec r4-catalog-db psql -X -U postgres -d lab -Atc 'SHOW server_version_num' | grep -x 180007
+          files=(labs/worker_release_r2a/r4/000*.sql)
+          test "${#files[@]}" = 7
+          sha256sum "${files[@]}" > "$RUNNER_TEMP/catalog/migrations.sha256"
+          for f in "${files[@]}"; do
+            docker exec -i -e PGOPTIONS='-c vorneq.r4_disposable=yes' r4-catalog-db psql -X -U postgres -d lab -v ON_ERROR_STOP=1 < "$f"
+          done
+      - name: Read-only catalog and effective privilege evidence
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker exec -i r4-catalog-db psql -X -U postgres -d lab -v ON_ERROR_STOP=1 > "$RUNNER_TEMP/catalog/catalog.txt" <<'SQL'
+          BEGIN READ ONLY;
+          SHOW server_version_num;
+          SHOW fsync;
+          SHOW synchronous_commit;
+          SHOW full_page_writes;
+          SELECT datname,datdba,datacl FROM pg_database ORDER BY datname;
+          SELECT nspname,nspowner,nspacl FROM pg_namespace ORDER BY nspname;
+          SELECT c.oid::regclass,c.relkind,c.relowner,c.relacl FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='r4_lab' ORDER BY 1;
+          SELECT a.attrelid::regclass,a.attname,a.attacl FROM pg_attribute a JOIN pg_class c ON c.oid=a.attrelid JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='r4_lab' AND a.attnum>0 AND NOT a.attisdropped ORDER BY 1,2;
+          SELECT p.oid::regprocedure,p.proowner,p.proacl,p.prosecdef,p.proconfig FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname='r4_lab' ORDER BY 1;
+          SELECT rolname,rolsuper,rolinherit,rolcreaterole,rolcreatedb,rolcanlogin,rolreplication,rolbypassrls FROM pg_roles ORDER BY rolname;
+          SELECT roleid::regrole,member::regrole,grantor::regrole,admin_option,inherit_option,set_option FROM pg_auth_members ORDER BY 1,2,3;
+          SELECT defaclrole::regrole,defaclnamespace,defaclobjtype,defaclacl FROM pg_default_acl ORDER BY 1,2,3;
+          SELECT r.rolname,d.datname,v.priv,has_database_privilege(r.oid,d.oid,v.priv) FROM pg_roles r CROSS JOIN pg_database d CROSS JOIN (VALUES ('CONNECT'),('CREATE'),('TEMP')) v(priv) WHERE r.rolname LIKE 'r4_lab_%' AND d.datname=current_database() ORDER BY 1,2,3;
+          SELECT r.rolname,n.nspname,v.priv,has_schema_privilege(r.oid,n.oid,v.priv) FROM pg_roles r CROSS JOIN pg_namespace n CROSS JOIN (VALUES ('USAGE'),('CREATE')) v(priv) WHERE r.rolname LIKE 'r4_lab_%' AND n.nspname='r4_lab' ORDER BY 1,2,3;
+          SELECT r.rolname,c.oid::regclass,v.priv,has_table_privilege(r.oid,c.oid,v.priv) FROM pg_roles r CROSS JOIN pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace CROSS JOIN (VALUES ('SELECT'),('INSERT'),('UPDATE'),('DELETE'),('TRUNCATE'),('REFERENCES'),('TRIGGER'),('MAINTAIN')) v(priv) WHERE r.rolname LIKE 'r4_lab_%' AND n.nspname='r4_lab' AND c.relkind IN ('r','p') ORDER BY 1,2,3;
+          SELECT r.rolname,c.oid::regclass,a.attname,v.priv,has_column_privilege(r.oid,c.oid,a.attnum,v.priv) FROM pg_roles r CROSS JOIN pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace JOIN pg_attribute a ON a.attrelid=c.oid CROSS JOIN (VALUES ('SELECT'),('INSERT'),('UPDATE'),('REFERENCES')) v(priv) WHERE r.rolname LIKE 'r4_lab_%' AND n.nspname='r4_lab' AND c.relkind IN ('r','p') AND a.attnum>0 AND NOT a.attisdropped ORDER BY 1,2,3,4;
+          SELECT r.rolname,c.oid::regclass,v.priv,has_sequence_privilege(r.oid,c.oid,v.priv) FROM pg_roles r CROSS JOIN pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace CROSS JOIN (VALUES ('USAGE'),('SELECT'),('UPDATE')) v(priv) WHERE r.rolname LIKE 'r4_lab_%' AND n.nspname='r4_lab' AND c.relkind='S' ORDER BY 1,2,3;
+          SELECT r.rolname,p.oid::regprocedure,has_function_privilege(r.oid,p.oid,'EXECUTE') FROM pg_roles r CROSS JOIN pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE r.rolname LIKE 'r4_lab_%' AND n.nspname='r4_lab' ORDER BY 1,2;
+          SELECT a.rolname,b.rolname,v.priv,pg_has_role(a.oid,b.oid,v.priv) FROM pg_roles a CROSS JOIN pg_roles b CROSS JOIN (VALUES ('MEMBER'),('SET'),('USAGE')) v(priv) WHERE a.rolname LIKE 'r4_lab_%' ORDER BY 1,2,3;
+          DO $$ BEGIN
+          IF has_function_privilege('r4_lab_admitter','r4_lab.admit(text,uuid,uuid,text,text)','EXECUTE') OR has_function_privilege('r4_lab_registrar','r4_lab.register_verified(r4_lab.authorization)','EXECUTE') OR has_table_privilege('r4_lab_admitter','r4_lab.receipt','INSERT') THEN RAISE EXCEPTION 'UNSAFE_GRANT'; END IF;
+          END $$;
+          COMMIT;
+          SQL
+          printf '%s\n' 'CATALOG_READBACK_ONLY_NOT_WAVE_QUALIFICATION' >> "$RUNNER_TEMP/catalog/identity.txt"
+      - name: Hash evidence
+        if: always()
+        run: |
+          set -eu
+          cd "$RUNNER_TEMP/catalog"
+          find . -maxdepth 1 -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS
+          sha256sum -c SHA256SUMS
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: r4-catalog-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/catalog/
+          if-no-files-found: error
+      - name: Cleanup
+        if: always()
+        run: |
+          docker rm -fv r4-catalog-db || true
+          docker network rm r4-catalog || true
