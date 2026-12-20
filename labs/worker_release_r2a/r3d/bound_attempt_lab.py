@@ -486,6 +486,44 @@ def disconnect_before_commit(external):
     marker("REAL_BACKEND_DISCONNECT_BEFORE_COMMIT_PROVEN_ABORT")
 
 
+
+def p0_a01(external, positive):
+    # Separate hosted jobs provide fresh databases for each control.
+    second_auth = "C3-LAB-002"
+    require(counts()==(0,0,0,0,0),"P0_FRESH_DB")
+    if positive:
+        with connection("vdeploy_admit") as cur:
+            _,_,b=register(external,xid(cur),auth=second_auth)
+            require(execute(cur,ADMIT,b.admit_args())==1,"P0_POSITIVE_ADMISSION")
+        require(reconcile(external,b)[:3]==("COMMITTED",1,1),"P0_POSITIVE_RECEIPT")
+        require(counts()==(1,1,0,1,1),"P0_POSITIVE_COUNTS")
+        marker("P0_A01_POSITIVE_CONTROL")
+        return
+    with connection("vdeploy_admit") as cur:
+        _,_,a=register(external,xid(cur))
+        require(execute(cur,ADMIT,a.admit_args())==1,"P0_FIRST_ADMISSION")
+    before=reconcile(external,a)
+    require(before[:3]==("COMMITTED",1,1) and before[4:]==("ADMITTED",False),"P0_FIRST_RECEIPT")
+    with tempfile.TemporaryDirectory() as root:
+        second=anchor.LabAnchor.bootstrap(Path(root))
+        with connection("vdeploy_admit") as cur:
+            _,_,b=register(second,xid(cur),auth=second_auth)
+            require(a.auth!=b.auth and a.op!=b.op and a.xid!=b.xid and a.comment!=b.comment,
+                    "P0_DISTINCT_IDENTITIES")
+            require(counts()==(2,1,0,1,1),"P0_SECOND_REGISTERED")
+            try:
+                execute(cur,ADMIT,b.admit_args())
+            except psycopg2.Error as exc:
+                require(exc.pgcode=="P0001" and "R3C_ADMISSION_HOLD" in str(exc),"P0_WRONG_DENIAL")
+                cur.connection.rollback()
+            else:
+                raise AssertionError("P0_BARRIER_TAKEOVER")
+        require(counts()==(2,1,0,1,1),"P0_GENERATION_OR_EVENT_MUTATION")
+        require(reconcile(external,a)==before,"P0_FIRST_RECEIPT_CHANGED")
+        require(checkpoint(second,b)[0]==1,"P0_SECOND_WITNESS_CHANGED")
+        marker("P0_A01_UNRESOLVED_BARRIER_DENIAL")
+
+
 def main():
     guard()
     scenario=sys.argv[1]
@@ -500,6 +538,8 @@ def main():
         external=anchor.LabAnchor.bootstrap(Path(root))
         if scenario in ("revoke_wins_admit","admit_wins_revoke","revoke_wins_intent","intent_wins_revoke"):
             race(scenario,external)
+        elif scenario in ("p0_a01_positive","p0_a01_barrier"):
+            p0_a01(external,scenario=="p0_a01_positive")
         elif scenario=="lost_ack":
             lost_ack(external)
         elif scenario=="death_before_commit":
