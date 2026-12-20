@@ -46,6 +46,8 @@ jobs:
       - name: NF-23 and NF-24 native catalog assertions
         run: |
           docker exec -i r4-db psql -U postgres -d lab -v ON_ERROR_STOP=1 < labs/worker_release_r2a/r4/acl_catalog_lab.sql
+      - name: Native ACL real-login and mutation controls
+        run: bash labs/worker_release_r2a/r4/native_acl_harness.sh
       - name: Cleanup
         if: always()
         run: |
