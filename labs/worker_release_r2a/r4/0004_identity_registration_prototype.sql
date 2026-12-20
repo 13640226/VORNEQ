@@ -31,6 +31,10 @@ BEGIN
  PERFORM 1 FROM r4_lab.barrier
  WHERE epoch=p.epoch AND service=p.service AND environment=p.environment FOR UPDATE;
  IF NOT FOUND THEN RAISE EXCEPTION 'R4_UNKNOWN_BARRIER'; END IF;
+ -- Revalidate after the potentially blocking barrier lock.
+ IF p.issued_at > clock_timestamp() OR p.expires_at <= clock_timestamp()
+ OR pg_xact_status(p.attempt_xid) IS DISTINCT FROM 'in progress'
+ THEN RAISE EXCEPTION 'R4_REGISTRATION_HOLD'; END IF;
  -- Unique auth/comment/operation/XID constraints reject replay atomically.
  INSERT INTO r4_lab.authorization SELECT (p).*;
 END $$;
