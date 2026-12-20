@@ -102,9 +102,9 @@ class AttemptBridge(Bridge):
                        binding[3],e.sha,native,e.digest(),cid)
 
 
-def register(external,attempt_xid,auth=AUTH):
+def register(external,attempt_xid,auth=AUTH,*,comment_id=None):
     bridge=AttemptBridge(external,str(uuid.uuid4()),attempt_xid,auth=auth)
-    pair=observation.pair(context()[2],bridge.state,auth)
+    pair=observation.pair(context()[2],bridge.state,auth,comment_id=comment_id)
     return bridge,pair,bridge.register_attempt(pair)
 
 
@@ -493,21 +493,21 @@ def p0_a01(external, positive):
     require(counts()==(0,0,0,0,0),"P0_FRESH_DB")
     if positive:
         with connection("vdeploy_admit") as cur:
-            _,_,b=register(external,xid(cur),auth=second_auth)
+            _,_,b=register(external,xid(cur),auth=second_auth,comment_id=102)
             require(execute(cur,ADMIT,b.admit_args())==1,"P0_POSITIVE_ADMISSION")
         require(reconcile(external,b)[:3]==("COMMITTED",1,1),"P0_POSITIVE_RECEIPT")
         require(counts()==(1,1,0,1,1),"P0_POSITIVE_COUNTS")
         marker("P0_A01_POSITIVE_CONTROL")
         return
     with connection("vdeploy_admit") as cur:
-        _,_,a=register(external,xid(cur))
+        _,_,a=register(external,xid(cur),comment_id=101)
         require(execute(cur,ADMIT,a.admit_args())==1,"P0_FIRST_ADMISSION")
     before=reconcile(external,a)
     require(before[:3]==("COMMITTED",1,1) and before[4:]==("ADMITTED",False),"P0_FIRST_RECEIPT")
     with tempfile.TemporaryDirectory() as root:
         second=anchor.LabAnchor.bootstrap(Path(root))
         with connection("vdeploy_admit") as cur:
-            _,_,b=register(second,xid(cur),auth=second_auth)
+            _,_,b=register(second,xid(cur),auth=second_auth,comment_id=102)
             require(a.auth!=b.auth and a.op!=b.op and a.xid!=b.xid and a.comment!=b.comment,
                     "P0_DISTINCT_IDENTITIES")
             require(counts()==(2,1,0,1,1),"P0_SECOND_REGISTERED")
