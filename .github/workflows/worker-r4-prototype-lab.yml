@@ -48,6 +48,8 @@ jobs:
           docker exec -i r4-db psql -U postgres -d lab -v ON_ERROR_STOP=1 < labs/worker_release_r2a/r4/acl_catalog_lab.sql
       - name: Native ACL real-login and mutation controls
         run: bash labs/worker_release_r2a/r4/native_acl_harness.sh
+      - name: Native ownership and predefined roles
+        run: docker exec -i r4-db psql -X -U postgres -d lab -v ON_ERROR_STOP=1 < labs/worker_release_r2a/r4/ownership_acl_lab.sql
       - name: Cleanup
         if: always()
         run: |
