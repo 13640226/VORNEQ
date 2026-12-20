@@ -47,7 +47,7 @@ def read_disposable_state():
     return max(times), state
 
 
-def pair(now, state, auth=pg.AUTH, *, e_change=None, r_change=None, x_change=None):
+def pair(now, state, auth=pg.AUTH, *, e_change=None, r_change=None, x_change=None, comment_id=None):
     e = replace(fixtures.evidence(), observed_at=fixtures.iso(now),
                 barrier_id="barrier-"+state, **(e_change or {}))
     r = hosted.RuntimeObservation(
@@ -62,7 +62,7 @@ def pair(now, state, auth=pg.AUTH, *, e_change=None, r_change=None, x_change=Non
         independent_witness_verified=True)
     r = replace(r, **(r_change or {}))
     s = dict(epoch=1, nonce="sup-"+state, evidence=asdict(e), runtime=asdict(r))
-    c = fixtures.comment(e, auth, 1 if auth == pg.AUTH else 2)
+    c = fixtures.comment(e, auth, (1 if auth == pg.AUTH else 2) if comment_id is None else comment_id)
     c.update(created_at=fixtures.iso(now), updated_at=fixtures.iso(now))
     x = dict(epoch=1, nonce="gh-"+state, observed_at=fixtures.iso(now),
              evidence_digest=e.digest(), runtime_digest=prior.digest(s["runtime"]),
