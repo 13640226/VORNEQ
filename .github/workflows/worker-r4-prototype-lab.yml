@@ -54,6 +54,8 @@ jobs:
         run: docker exec -i r4-db psql -X -U postgres -d lab -v ON_ERROR_STOP=1 < labs/worker_release_r2a/r4/identity_mutation_lab.sql
       - name: Residual ACL and post-rollback readback
         run: docker exec -i r4-db psql -X -U postgres -d lab -v ON_ERROR_STOP=1 < labs/worker_release_r2a/r4/residual_acl_lab.sql
+      - name: Restricted bridge login and migration ACL probe
+        run: bash labs/worker_release_r2a/r4/bridge_acl_lab.sh
       - name: Cleanup
         if: always()
         run: |
