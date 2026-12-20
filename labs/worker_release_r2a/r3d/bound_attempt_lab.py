@@ -85,26 +85,26 @@ class Attempt:
 
 
 class AttemptBridge(Bridge):
-    def __init__(self,external,op,attempt_xid):
+    def __init__(self,external,op,attempt_xid,auth=AUTH):
         guard()
-        super().__init__(external,op)
+        super().__init__(external,op,auth=auth)
         self.attempt_xid=attempt_xid
         self.state=prior.digest({"domain":"R3D-NATIVE-XID8","r3c_context":self.state,
                                  "attempt_xid":attempt_xid})
 
     def register_attempt(self,envelopes):
         binding,cid,body,e,native,issued,head=self.reserve_observation(envelopes)
-        result=query("vdeploy_ingest",REGISTER,(AUTH,cid,self.op,self.epoch,self.system,
+        result=query("vdeploy_ingest",REGISTER,(self.auth,cid,self.op,self.epoch,self.system,
                      e.sha,body,e.digest(),gov.timestamp(e.observed_at),issued,
                      head,binding[3],self.attempt_xid))
         require(result==(native,),"ATTEMPT_REGISTRATION_DIGEST")
-        return Attempt(AUTH,self.op,self.epoch,self.system,self.attempt_xid,head,
+        return Attempt(self.auth,self.op,self.epoch,self.system,self.attempt_xid,head,
                        binding[3],e.sha,native,e.digest(),cid)
 
 
-def register(external,attempt_xid):
-    bridge=AttemptBridge(external,str(uuid.uuid4()),attempt_xid)
-    pair=observation.pair(context()[2],bridge.state,AUTH)
+def register(external,attempt_xid,auth=AUTH):
+    bridge=AttemptBridge(external,str(uuid.uuid4()),attempt_xid,auth=auth)
+    pair=observation.pair(context()[2],bridge.state,auth)
     return bridge,pair,bridge.register_attempt(pair)
 
 

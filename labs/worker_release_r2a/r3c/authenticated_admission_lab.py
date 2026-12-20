@@ -58,8 +58,9 @@ def reject(call, exc_type, marker=None):
 
 
 class Bridge:
-    def __init__(self, external, op):
+    def __init__(self, external, op, auth=AUTH):
         guard()
+        self.auth = auth
         self.external = external
         self.op = op
         self.epoch, self.system, _ = context()
@@ -76,7 +77,7 @@ class Bridge:
     def _validate_at(self, envelopes, now):
         """Pure proof reconstruction; admission still requires live DB-clock validation."""
         s, x = envelopes
-        base, cid = prior.qualify_observers(self.trust, s, x, now, AUTH)
+        base, cid = prior.qualify_observers(self.trust, s, x, now, self.auth)
         sb = self.trust.open(s, attest.SUPERVISOR, "cutover")
         xb = self.trust.open(x, attest.GITHUB, "github")
         if (sb["evidence"]["barrier_id"] != "barrier-" + self.state or
@@ -89,7 +90,7 @@ class Bridge:
                               "native_context": self.state, "comment_id": cid,
                               "native_digest": native, "governance_digest": e.digest()})
         issued = gov.timestamp(next(c["created_at"] for c in xb["comments"] if c["id"] == cid))
-        return (AUTH, e.sha, 1, proof), cid, body, e, native, issued
+        return (self.auth, e.sha, 1, proof), cid, body, e, native, issued
 
     def reserve_observation(self, envelopes, after_witness=None):
         binding, cid, body, e, native, issued = self.validate(envelopes)
@@ -108,7 +109,7 @@ class Bridge:
         binding, cid, body, e, native, issued, head = self.reserve_observation(envelopes, after_witness)
         result = query("vdeploy_ingest", "SELECT vdeploy.register_reserved_lab("
                        "%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)",
-                       (AUTH,cid,self.op,self.epoch,self.system,e.sha,body,e.digest(),
+                       (self.auth,cid,self.op,self.epoch,self.system,e.sha,body,e.digest(),
                         gov.timestamp(e.observed_at),issued,head,binding[3]))
         require(result == (native,), "NATIVE_DIGEST_MISMATCH")
         return binding, head
@@ -116,11 +117,11 @@ class Bridge:
     def readback(self, envelopes, generation, events, reservation_head):
         binding, cid, _, e, native, _ = self.validate(envelopes)
         reservation = query("vdeploy_reader", "SELECT * FROM vdeploy.inspect_lab_reservation(%s,%s)",
-                            (AUTH,self.op))
+                            (self.auth,self.op))
         require(reservation == (reservation_head,binding[3],cid), "RESERVATION_READBACK")
         result = query("vdeploy_reader", "SELECT * FROM vdeploy.inspect_lab_receipt("
                        "%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)",
-                       (self.op,AUTH,self.epoch,"image-worker","lab",e.sha,native,
+                       (self.op,self.auth,self.epoch,"image-worker","lab",e.sha,native,
                         e.digest(),generation,self.system))
         require(result[0:2] == ("LAB_SCHEMA_RECEIPT_MATCH",events)
                 and gov.DIGEST.fullmatch(result[2]), "NATIVE_RECEIPT_HOLD")
@@ -133,7 +134,7 @@ class Bridge:
             raise gov.Hold("R3C_NO_CURRENT_RESERVATION")
         # No retry on loss of commit acknowledgement. R3-D owns reconciliation.
         generation, = query("vdeploy_admit", "SELECT vdeploy.admit_reserved_lab(%s,%s,%s,%s)",
-                             (AUTH,self.op,head,binding[3]))
+                             (self.auth,self.op,head,binding[3]))
         self.readback(envelopes,generation,1,head)
         self.external.complete(binding)
         seq, _, actual = self.external.current()
@@ -146,7 +147,7 @@ class Bridge:
         if seq != 2 or actual != binding:
             raise gov.Hold("R3C_INTENT_CHECKPOINT_HOLD")
         return query("vdeploy_admit", "SELECT vdeploy.record_lab_intent(%s,%s,%s)",
-                     (AUTH,self.op,generation))[0]
+                     (self.auth,self.op,generation))[0]
 
     def validated_revocation(self, envelope):
         ep, system, now = context()
@@ -154,7 +155,7 @@ class Bridge:
             raise gov.Hold("R3C_REVOCATION_AUTHORITY_HOLD")
         x = self.trust.open(envelope,attest.GITHUB,"github")
         if set(x) != {"domain","state","auth_id","observed_at","comment"} or (
-                x["domain"],x["state"],x["auth_id"]) != ("R3C-REVOCATION",self.state,AUTH):
+                x["domain"],x["state"],x["auth_id"]) != ("R3C-REVOCATION",self.state,self.auth):
             raise gov.Hold("R3C_REVOCATION_BINDING")
         c = x["comment"]
         if not isinstance(c,dict) or not isinstance(c.get("user"),dict):
@@ -162,13 +163,13 @@ class Bridge:
         match = gov.REVOKE.fullmatch(c.get("body","")) if isinstance(c.get("body"),str) else None
         if (c["user"].get("login") != gov.OWNER or c["user"].get("type") != "User"
                 or c.get("author_association") != "OWNER" or type(c.get("id")) is not int
-                or c["id"]<=0 or not match or match["auth"]!=AUTH):
+                or c["id"]<=0 or not match or match["auth"]!=self.auth):
             raise gov.Hold("R3C_REVOCATION_IDENTITY")
         observed, issued = gov.timestamp(x["observed_at"]),gov.timestamp(c.get("created_at"))
         if not timedelta(0)<=now-observed<=timedelta(seconds=60) or issued>now:
             raise gov.Hold("R3C_REVOCATION_FRESHNESS")
         digest = hashlib.sha256(envelope.body).hexdigest()
-        return AUTH,c["id"],issued,observed,digest
+        return self.auth,c["id"],issued,observed,digest
 
     def revoke(self, envelope):
         return query("vdeploy_ingest", "SELECT vdeploy.record_lab_revocation(%s,%s,%s,%s,%s)",
@@ -178,10 +179,10 @@ class Bridge:
 def revocation(bridge, actor=gov.OWNER):
     now = fixtures.iso(context()[2])
     return attest.seal_lab(prior.KEY_GH,attest.GITHUB,"github",
-                           {"domain":"R3C-REVOCATION","state":bridge.state,"auth_id":AUTH,
+                           {"domain":"R3C-REVOCATION","state":bridge.state,"auth_id":bridge.auth,
                             "observed_at":now,"comment":{"id":99,"user":{"login":actor,"type":"User"},
                             "author_association":"OWNER","created_at":now,
-                            "body":"OWNER-AUTH-WORKER-REVOKE "+AUTH}})
+                            "body":"OWNER-AUTH-WORKER-REVOKE "+bridge.auth}})
 
 
 def counts():
