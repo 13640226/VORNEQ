@@ -1,0 +1,52 @@
+{
+  "attempt": "1",
+  "candidate": "454b06c11c17943087f13762f9d7ca5b318eb0af",
+  "canonical_sha256": "cb6f0d57bf2d8b40e69de2a4aa8f37a690ad51cadab1df37a23b222f206ff45b",
+  "limitations": [
+    "120 raw observations absent; no reconstruction claimed",
+    "Semantic reconciliation incomplete",
+    "No independent publisher or immutability qualification",
+    "No operational authority qualification"
+  ],
+  "publication": "PENDING_OWNER_REVIEW",
+  "release": "NO_GO",
+  "results": [
+    {
+      "id": "VQ-AUTH-011",
+      "missing_raw_observations": 0,
+      "oracle": "META-01",
+      "reported_pass": 12,
+      "total": 12
+    },
+    {
+      "id": "VQ-AUTH-001",
+      "missing_raw_observations": 24,
+      "oracle": "AC-01",
+      "reported_pass": 127,
+      "total": 127
+    },
+    {
+      "id": "VQ-AUTH-002",
+      "missing_raw_observations": 10,
+      "oracle": "AC-02",
+      "reported_pass": 15,
+      "total": 15
+    },
+    {
+      "id": "VQ-AUTH-003",
+      "missing_raw_observations": 86,
+      "oracle": "AC-03",
+      "reported_pass": 99,
+      "total": 99
+    },
+    {
+      "id": "VQ-AUTH-004",
+      "missing_raw_observations": 0,
+      "oracle": "AC-04",
+      "reported_pass": 4,
+      "total": 4
+    }
+  ],
+  "run": "50729519533",
+  "stage": "W1-FIX01-R2-C05-05-R2"
+}

@@ -1,0 +1,51 @@
+
+{
+  "accepted_inventory_v2_sha256": "9734ddcc4440ee0e11d9bb724e05d77e8433055a437cfc0e061ceb78fa6bcc8c",
+  "accepted_scope_v2_sha256": "3d872aaf276a4bf36a6cf99dd5a9efcc9482ff0ff6ed86a6235212968a23e40a",
+  "registration_documentation_head": "bec10790b0204ced294c852a3ec15162cf437f93",
+  "legacy_constraint": "UNCHANGED",
+  "scope": "SYNTHETIC_ISOLATED_CANARY_ONLY",
+  "owner_authorization": "بله، فقط موج اول LAB با حفظ کنترل‌ها و HOLDها",
+  "not_covered": "Actual VORNEQ ACL and authority, signature verification, admission, barriers, real keys, external effects, production, merge or deploy",
+  "rows": [
+    {
+      "id": "VQ-AUTH-011",
+      "alias": "META-01",
+      "execution_order": 1,
+      "accepted_design_row_sha256": "bde8cddb57ff50304c16ee8fa94ff89506f2b01c0b245330652dc630791d347a",
+      "accepted_design_oracle": "Actor real-login and effective role matrix confirms no owner/superuser acts; fixture setup separate. Runs first; if it fails, every other result of the same run is invalid."
+    },
+    {
+      "id": "VQ-AUTH-001",
+      "alias": "AC-01",
+      "execution_order": 2,
+      "accepted_design_row_sha256": "bfd20cfdc07a972bd7804fc16c2fab5a3974d2ebc124d0ecb2513647e1e5cc07",
+      "accepted_design_oracle": "effective allow فقط مورد مصوب، deny 42501 در grants مناسب"
+    },
+    {
+      "id": "VQ-AUTH-002",
+      "alias": "AC-02",
+      "execution_order": 3,
+      "accepted_design_row_sha256": "6a8b490ad0e713b0056b3bacb1e7b0aa42668d12959ae169e4b084be9b9a75f9",
+      "accepted_design_oracle": "بدون exposure PUBLIC یا role غیرمجاز"
+    },
+    {
+      "id": "VQ-AUTH-003",
+      "alias": "AC-03",
+      "execution_order": 4,
+      "accepted_design_row_sha256": "e560e72aa73b8abb7cf101d8f91eb5cb2149b9cc3d97425798f9e86c8c7ade07",
+      "accepted_design_oracle": "هیچ authority خارج از قرارداد؛ ناظر مستقل"
+    },
+    {
+      "id": "VQ-AUTH-004",
+      "alias": "AC-04",
+      "execution_order": 5,
+      "accepted_design_row_sha256": "d1ee1c8afe992418ac7b92c2e49333747c251bab3069ff4d4b4d0d2113c09d3c",
+      "accepted_design_oracle": "حدود trust و detection ثبت؛ ادعای local superuser resistance ممنوع"
+    }
+  ],
+  "release_gate": "NO_GO",
+  "legacy_security_constraints": "UNCHANGED",
+  "live_release_hold": "PRESERVED_POLICY",
+  "financial_operational_hold": "PRESERVED_POLICY"
+}
