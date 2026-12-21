@@ -2,7 +2,7 @@
 name: R2-R2 Wave 1 isolated inert ACL canary (not authority qualification)
 on:
   push:
-    branches: [lab/m05-r4-native-qualification-r2r2-wave1]
+    branches: [lab/m05-r4-wave1-fix01]
     paths:
       - 'labs/r2r2_wave1/**'
       - '.github/workflows/r2r2-wave1-canary-lab.yml'
