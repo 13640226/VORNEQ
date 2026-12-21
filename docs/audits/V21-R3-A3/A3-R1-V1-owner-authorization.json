@@ -1,0 +1,19 @@
+{
+  "authorization_id": "OWNER-AUTH-V21-R3-A3-R1-20261221-01",
+  "repository": "13640226/VORNEQ",
+  "date": "2026-12-21",
+  "decision_version": "A3-R1-V1",
+  "decision_sha256": "5335ce32988824202ec37789e9caf0c221766575292ac9cd1c946c29eaed6b8f",
+  "approval_quote": "به‌عنوان مالک VORNEQ، متن دقیق تصمیم‌های OD-A3-01، OD-A3-02، OD-A3-03، OD-A3-04، OD-A3-05، OD-A3-06، OD-A3-07، OD-A3-08، OD-A3-09، OD-A3-10 در نسخه A3-R1-V1 را صرفاً در سطح طراحی تصویب می‌کنم. مجوز خرید، پیاده‌سازی، Merge یا Deploy صادر نمی‌شود. تمام HOLDها محفوظ باشند.",
+  "binding_method": "Retrospective record of chat approval; not a cryptographic owner signature",
+  "scope": "DESIGN_ONLY",
+  "purchase": false,
+  "implementation": false,
+  "merge": false,
+  "deploy": false,
+  "live_release_hold": "PRESERVED_BY_POLICY",
+  "financial_hold": "PRESERVED_BY_POLICY",
+  "production": "NO_GO",
+  "wip": 1,
+  "new_workstream": false
+}
