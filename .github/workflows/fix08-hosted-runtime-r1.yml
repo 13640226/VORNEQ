@@ -1,0 +1,35 @@
+name: FIX08 Hosted Runtime Discovery
+on:
+  push:
+    branches: [lab/fix08-hosted-runtime-r1]
+    paths: ['.github/workflows/fix08-hosted-runtime-r1.yml']
+permissions:
+  contents: read
+jobs:
+  discovery:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Discover runtime under hard memory cap
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          (
+            ulimit -v 262144
+            python3 -I -S - <<'PY'
+          import sys, resource, hashlib, platform, json, os
+          cap = 256 * 1024**2
+          resource.setrlimit(resource.RLIMIT_AS, (cap, cap))
+          assert resource.getrlimit(resource.RLIMIT_AS) == (cap, cap)
+          with open(sys.executable, 'rb') as f:
+              digest = hashlib.file_digest(f, 'sha256').hexdigest()
+          print(json.dumps(dict(python=sys.version, executable_sha256=digest, platform=platform.platform(), machine=platform.machine(), limits=resource.getrlimit(resource.RLIMIT_AS), run_id=os.environ.get('GITHUB_RUN_ID'), candidate=os.environ.get('GITHUB_SHA'), status='DISCOVERY_ONLY'), sort_keys=True))
+          PY
+          ) | tee evidence/runtime.json
+          (cd evidence && sha256sum runtime.json > SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fix08-hosted-runtime-discovery
+          path: evidence/
+          if-no-files-found: error
