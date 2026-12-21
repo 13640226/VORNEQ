@@ -5,6 +5,8 @@ on:
     paths:
       - 'labs/deploy_drift_544_r3_p/pg_authority.sql'
       - 'labs/deploy_drift_544_r3_p/test_pg.py'
+      - 'labs/deploy_drift_544_r3_p/pg_login.sql'
+      - 'labs/deploy_drift_544_r3_p/test_login.py'
       - '.github/workflows/deploy-drift-544-native-pg.yml'
 permissions:
   contents: read
@@ -37,10 +39,10 @@ jobs:
           LAB_DSN: postgresql://postgres:synthetic-lab-only@127.0.0.1:${{ job.services.postgres.ports[5432] }}/lab
         run: |
           set -o pipefail
-          python -c 'import os,psycopg; c=psycopg.connect(os.environ["LAB_DSN"],autocommit=True); v=c.info.server_version; print(v); assert v==180007; c.execute(open("pg_authority.sql").read()); c.close()' | tee version.log
-          python -m unittest -v test_pg 2>&1 | tee native.log
-          grep -Eq '^Ran 10 tests in ' native.log
-          sha256sum pg_authority.sql test_pg.py version.log native.log > NATIVE_SHA256SUMS
+          python -c 'import os,psycopg; c=psycopg.connect(os.environ["LAB_DSN"],autocommit=True); v=c.info.server_version; print(v); assert v==180007; c.execute(open("pg_authority.sql").read()); c.execute(open("pg_login.sql").read()); c.close()' | tee version.log
+          python -m unittest -v test_pg test_login 2>&1 | tee native.log
+          grep -Eq '^Ran 22 tests in ' native.log
+          sha256sum pg_authority.sql test_pg.py pg_login.sql test_login.py version.log native.log > NATIVE_SHA256SUMS
       - uses: actions/upload-artifact@v4
         if: always()
         with:
