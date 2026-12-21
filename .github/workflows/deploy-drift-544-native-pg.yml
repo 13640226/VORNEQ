@@ -10,6 +10,8 @@ on:
       - 'labs/deploy_drift_544_r3_p/pg_gateway.py'
       - 'labs/deploy_drift_544_r3_p/test_gateway.py'
       - 'labs/deploy_drift_544_r3_p/authority.py'
+      - 'labs/deploy_drift_544_r3_p/pg_verifier.sql'
+      - 'labs/deploy_drift_544_r3_p/test_verifier.py'
       - '.github/workflows/deploy-drift-544-native-pg.yml'
 permissions:
   contents: read
@@ -45,7 +47,10 @@ jobs:
           python -c 'import os,psycopg; c=psycopg.connect(os.environ["LAB_DSN"],autocommit=True); v=c.info.server_version; print(v); assert v==180007; c.execute(open("pg_authority.sql").read()); c.execute(open("pg_login.sql").read()); c.close()' | tee version.log
           python -m unittest -v test_pg test_login test_gateway 2>&1 | tee native.log
           grep -Eq '^Ran 34 tests in ' native.log
-          sha256sum pg_authority.sql test_pg.py pg_login.sql test_login.py authority.py pg_gateway.py test_gateway.py version.log native.log > NATIVE_SHA256SUMS
+          python -c 'import os,psycopg; c=psycopg.connect(os.environ["LAB_DSN"],autocommit=True); c.execute(open("pg_verifier.sql").read()); c.close()'
+          python -m unittest -v test_verifier 2>&1 | tee verifier.log
+          grep -Eq '^Ran 12 tests in ' verifier.log
+          sha256sum pg_verifier.sql test_verifier.py verifier.log pg_authority.sql test_pg.py pg_login.sql test_login.py authority.py pg_gateway.py test_gateway.py version.log native.log > NATIVE_SHA256SUMS
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -53,4 +58,5 @@ jobs:
           path: |
             labs/deploy_drift_544_r3_p/version.log
             labs/deploy_drift_544_r3_p/native.log
+            labs/deploy_drift_544_r3_p/verifier.log
             labs/deploy_drift_544_r3_p/NATIVE_SHA256SUMS
