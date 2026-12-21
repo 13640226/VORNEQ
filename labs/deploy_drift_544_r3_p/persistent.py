@@ -12,6 +12,8 @@ class Store:
             c.execute("CREATE TABLE consumed(nonce TEXT PRIMARY KEY)")
             c.commit()
     def consume(self,epoch,generation,nonce):
+        raise PermissionError('Use Admission.execute')
+    def _consume_verified(self,epoch,generation,nonce):
         with closing(sqlite3.connect(self.path)) as c:
             c.execute("PRAGMA synchronous=FULL")
             c.execute("BEGIN IMMEDIATE")
