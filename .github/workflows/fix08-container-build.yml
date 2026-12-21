@@ -1,0 +1,41 @@
+name: FIX08 Hash Locked Container Candidate
+on:
+  push:
+    branches: [lab/fix08-hosted-runtime-r1]
+    paths: ['.github/workflows/fix08-container-build.yml']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Construct candidate under memory limit
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir evidence
+          base=python@sha256:608ead88b4be5e5f73e861b3fc7cc07076c9565a907051140a252e4d7be36534
+          docker pull "$base"
+          cat > requirements.lock <<'EOF'
+          cryptography==46.0.4 --hash=sha256:3d425eacbc9aceafd2cb429e42f4e5d5633c6f873f5e567077043ef1b9bbf616
+          cffi==2.0.0 --hash=sha256:c8d3b5532fc71b7a77c09192b4a5a200ea992702734a2e9279a37f2478236f26
+          pycparser==3.0 --hash=sha256:b727414169a36b7d524c1c3e31839a521725078d7b2ff038656844266160a992
+          EOF
+          docker create --name fix08-build --memory=256m --memory-swap=256m "$base" python -m pip install --no-cache-dir --require-hashes --only-binary=:all: -r /requirements.lock
+          trap 'docker rm -f fix08-build >/dev/null 2>&1 || true' EXIT
+          docker cp requirements.lock fix08-build:/requirements.lock
+          docker start -a fix08-build
+          test "$(docker inspect -f '{{.State.ExitCode}}' fix08-build)" = 0
+          docker commit fix08-build fix08-candidate:lab > evidence/image-id.txt
+          docker run --rm --network=none --memory=256m --memory-swap=256m fix08-candidate:lab python -m pip check | tee evidence/pip-check.txt
+          docker run --rm --network=none --memory=256m --memory-swap=256m fix08-candidate:lab python -I -c 'import sys,importlib.metadata as m; print(sys.version); print([(n,m.version(n)) for n in ("cryptography","cffi","pycparser")])' > evidence/runtime.txt
+          printf '%s\n' "$base" > evidence/base.txt
+          cp requirements.lock evidence/
+          echo CANDIDATE_ONLY_NO_TRUST_PROMOTION > evidence/status.txt
+          (cd evidence && sha256sum *.txt requirements.lock > SHA256SUMS)
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: fix08-hash-locked-container
+          path: evidence/
+          if-no-files-found: error
