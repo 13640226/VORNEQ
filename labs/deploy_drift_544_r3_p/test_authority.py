@@ -36,18 +36,18 @@ class StoreTests(unittest.TestCase):
         self.addCleanup(self.tmp.cleanup)
         self.s=Store(str(Path(self.tmp.name)/"lab.db"))
         self.s.initialize("A",2)
-    def test_consume(self): self.assertTrue(self.s.consume("A",2,"N"))
+    def test_consume(self): self.assertTrue(self.s._consume_verified("A",2,"N"))
     def test_replay(self):
-        self.assertTrue(self.s.consume("A",2,"N"))
-        self.assertFalse(self.s.consume("A",2,"N"))
-    def test_old(self): self.assertFalse(self.s.consume("A",1,"N"))
-    def test_epoch(self): self.assertFalse(self.s.consume("B",2,"N"))
+        self.assertTrue(self.s._consume_verified("A",2,"N"))
+        self.assertFalse(self.s._consume_verified("A",2,"N"))
+    def test_old(self): self.assertFalse(self.s._consume_verified("A",1,"N"))
+    def test_epoch(self): self.assertFalse(self.s._consume_verified("B",2,"N"))
     def test_advance(self):
         self.assertTrue(self.s.advance("A",2))
         self.assertFalse(self.s.advance("A",2))
-        self.assertTrue(self.s.consume("A",3,"N"))
+        self.assertTrue(self.s._consume_verified("A",3,"N"))
     def test_reopen(self):
-        self.assertTrue(self.s.consume("A",2,"N"))
-        self.assertFalse(Store(self.s.path).consume("A",2,"N"))
+        self.assertTrue(self.s._consume_verified("A",2,"N"))
+        self.assertFalse(Store(self.s.path)._consume_verified("A",2,"N"))
 
 if __name__=="__main__": unittest.main()
