@@ -2,12 +2,12 @@ import unittest
 import os
 import psycopg
 from psycopg.conninfo import conninfo_to_dict, make_conninfo
-from test_gateway import GatewayTests
+import test_gateway
 from pg_gateway import Gateway
 
 class VerifierTests(unittest.TestCase):
     def setUp(self):
-        self.fixture=GatewayTests()
+        self.fixture=test_gateway.GatewayTests()
         self.fixture.setUp()
         self.addCleanup(self.fixture.doCleanups)
         self.admin=self.fixture.admin
