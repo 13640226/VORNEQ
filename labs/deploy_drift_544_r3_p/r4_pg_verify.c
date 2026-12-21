@@ -1,5 +1,6 @@
 #include "postgres.h"
 #include "fmgr.h"
+#include "varatt.h"
 #include "utils/builtins.h"
 #include <openssl/evp.h>
 #include <openssl/x509.h>
