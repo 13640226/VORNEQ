@@ -1,0 +1,35 @@
+name: R4 PostgreSQL crypto feasibility LAB
+on:
+  push:
+    branches: [lab/deploy-drift-544-r3-p]
+    paths:
+      - '.github/workflows/deploy-drift-544-r4-feasibility.yml'
+permissions:
+  contents: read
+jobs:
+  catalog:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - run: |
+          set -euo pipefail
+          docker run -d --name r4pg -e POSTGRES_PASSWORD=synthetic-only postgres:18.7
+          trap 'docker rm -f r4pg >/dev/null' EXIT
+          for i in $(seq 1 60); do
+            if docker exec r4pg pg_isready -U postgres; then break; fi
+            sleep 1
+          done
+          docker exec r4pg psql -U postgres -v ON_ERROR_STOP=1 -Atc 'SHOW server_version_num' | tee version.log
+          grep -x 180007 version.log
+          docker exec r4pg psql -U postgres -v ON_ERROR_STOP=1 -c 'CREATE EXTENSION pgcrypto'
+          docker exec r4pg psql -U postgres -v ON_ERROR_STOP=1 -c "SELECT p.oid::regprocedure FROM pg_proc p JOIN pg_depend d ON d.objid=p.oid AND d.classid='pg_proc'::regclass JOIN pg_extension e ON e.oid=d.refobjid AND d.refclassid='pg_extension'::regclass WHERE e.extname='pgcrypto' AND d.deptype='e' ORDER BY 1" | tee crypto-catalog.log
+          docker exec r4pg psql -U postgres -v ON_ERROR_STOP=1 -c "SELECT name,default_version,installed_version FROM pg_available_extensions ORDER BY name" | tee extensions.log
+          sha256sum version.log crypto-catalog.log extensions.log > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: r4-crypto-catalog
+          path: |
+            version.log
+            crypto-catalog.log
+            extensions.log
+            SHA256SUMS
