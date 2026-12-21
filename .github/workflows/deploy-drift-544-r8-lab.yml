@@ -1,0 +1,36 @@
+name: Deploy drift 544 R8 synthetic LAB
+on:
+  push:
+    branches: [lab/deploy-drift-544-r3-p]
+    paths:
+      - 'labs/deploy_drift_544_r3_p/**'
+      - '.github/workflows/deploy-drift-544-r8-lab.yml'
+permissions:
+  contents: read
+jobs:
+  synthetic:
+    if: github.ref == 'refs/heads/lab/deploy-drift-544-r3-p'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: labs/deploy_drift_544_r3_p
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install cryptography==46.0.5
+      - run: |
+          set -o pipefail
+          python -m unittest -v test_authority 2>&1 | tee tests.log
+          sha256sum authority.py persistent.py test_authority.py tests.log > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r8-synthetic-evidence
+          path: |
+            labs/deploy_drift_544_r3_p/tests.log
+            labs/deploy_drift_544_r3_p/SHA256SUMS
