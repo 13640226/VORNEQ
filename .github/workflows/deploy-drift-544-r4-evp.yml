@@ -23,7 +23,7 @@ jobs:
           docker run -d --name r4pg -e POSTGRES_PASSWORD=synthetic-only postgres:18.7
           trap 'docker rm -f r4pg >/dev/null' EXIT
           docker cp r4_pg_verify.c r4pg:/tmp/r4_pg_verify.c
-          docker exec -u root r4pg sh -ec 'apt-get update && apt-get install -y --no-install-recommends gcc libc6-dev libssl-dev postgresql-server-dev-18 openssl; cc -fPIC -shared -I"$(pg_config --includedir-server)" /tmp/r4_pg_verify.c -lcrypto -o /tmp/r4_pg_verify.so'
+          docker exec -u root r4pg sh -ec 'apt-get update && apt-get install -y --no-install-recommends gcc libc6-dev libssl-dev postgresql-server-dev-18 openssl; cc -Werror=implicit-function-declaration -fPIC -shared -I"$(pg_config --includedir-server)" /tmp/r4_pg_verify.c -lcrypto -o /tmp/r4_pg_verify.so'
           docker exec r4pg sh -ec 'until pg_isready -U postgres; do sleep 1; done; test "$(psql -U postgres -Atc "SHOW server_version_num")" = 180007'
           docker exec r4pg psql -U postgres -v ON_ERROR_STOP=1 -c "CREATE FUNCTION lab_p256_verify(bytea,bytea,bytea) RETURNS boolean AS '/tmp/r4_pg_verify.so','lab_p256_verify' LANGUAGE C STRICT; REVOKE ALL ON FUNCTION lab_p256_verify(bytea,bytea,bytea) FROM PUBLIC;"
           docker exec r4pg sh -ec 'openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:prime256v1 -out /tmp/key.pem; openssl pkey -in /tmp/key.pem -pubout -outform DER -out /tmp/pub.der; printf synthetic > /tmp/msg; openssl dgst -sha256 -sign /tmp/key.pem -out /tmp/sig /tmp/msg'
@@ -31,6 +31,7 @@ jobs:
           grep -x 't|f|f' pg.log
           sha256sum r4_ecdsa_probe.c r4_pg_verify.c evp.log pg.log > SHA256SUMS
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: r4-evp-prototype
           path: |
