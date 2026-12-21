@@ -1,0 +1,51 @@
+name: Deploy drift 544 native PostgreSQL LAB
+on:
+  push:
+    branches: [lab/deploy-drift-544-r3-p]
+    paths:
+      - 'labs/deploy_drift_544_r3_p/pg_authority.sql'
+      - 'labs/deploy_drift_544_r3_p/test_pg.py'
+      - '.github/workflows/deploy-drift-544-native-pg.yml'
+permissions:
+  contents: read
+jobs:
+  native:
+    if: github.ref == 'refs/heads/lab/deploy-drift-544-r3-p'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:18.7
+        env:
+          POSTGRES_PASSWORD: synthetic-lab-only
+          POSTGRES_DB: lab
+        ports:
+          - 5432/tcp
+        options: --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 12
+    defaults:
+      run:
+        working-directory: labs/deploy_drift_544_r3_p
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install 'psycopg[binary]==3.2.13'
+      - env:
+          LAB_DSN: postgresql://postgres:synthetic-lab-only@127.0.0.1:${{ job.services.postgres.ports[5432] }}/lab
+        run: |
+          set -o pipefail
+          python -c 'import os,psycopg; c=psycopg.connect(os.environ["LAB_DSN"],autocommit=True); v=c.info.server_version; print(v); assert v==180007; c.execute(open("pg_authority.sql").read()); c.close()' | tee version.log
+          python -m unittest -v test_pg 2>&1 | tee native.log
+          grep -Eq '^Ran 10 tests in ' native.log
+          sha256sum pg_authority.sql test_pg.py version.log native.log > NATIVE_SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-pg-evidence
+          path: |
+            labs/deploy_drift_544_r3_p/version.log
+            labs/deploy_drift_544_r3_p/native.log
+            labs/deploy_drift_544_r3_p/NATIVE_SHA256SUMS
