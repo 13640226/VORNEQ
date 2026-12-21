@@ -7,6 +7,9 @@ on:
       - 'labs/deploy_drift_544_r3_p/test_pg.py'
       - 'labs/deploy_drift_544_r3_p/pg_login.sql'
       - 'labs/deploy_drift_544_r3_p/test_login.py'
+      - 'labs/deploy_drift_544_r3_p/pg_gateway.py'
+      - 'labs/deploy_drift_544_r3_p/test_gateway.py'
+      - 'labs/deploy_drift_544_r3_p/authority.py'
       - '.github/workflows/deploy-drift-544-native-pg.yml'
 permissions:
   contents: read
@@ -34,15 +37,15 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: pip install 'psycopg[binary]==3.2.13'
+      - run: pip install 'psycopg[binary]==3.2.13' cryptography==46.0.5
       - env:
           LAB_DSN: postgresql://postgres:synthetic-lab-only@127.0.0.1:${{ job.services.postgres.ports[5432] }}/lab
         run: |
           set -o pipefail
           python -c 'import os,psycopg; c=psycopg.connect(os.environ["LAB_DSN"],autocommit=True); v=c.info.server_version; print(v); assert v==180007; c.execute(open("pg_authority.sql").read()); c.execute(open("pg_login.sql").read()); c.close()' | tee version.log
-          python -m unittest -v test_pg test_login 2>&1 | tee native.log
-          grep -Eq '^Ran 22 tests in ' native.log
-          sha256sum pg_authority.sql test_pg.py pg_login.sql test_login.py version.log native.log > NATIVE_SHA256SUMS
+          python -m unittest -v test_pg test_login test_gateway 2>&1 | tee native.log
+          grep -Eq '^Ran 34 tests in ' native.log
+          sha256sum pg_authority.sql test_pg.py pg_login.sql test_login.py authority.py pg_gateway.py test_gateway.py version.log native.log > NATIVE_SHA256SUMS
       - uses: actions/upload-artifact@v4
         if: always()
         with:
