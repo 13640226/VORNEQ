@@ -25,9 +25,9 @@ jobs:
       - run: python -m pip install cryptography==46.0.5
       - run: |
           set -o pipefail
-          python -m unittest -v test_authority test_residual 2>&1 | tee tests.log
-          grep -Eq '^Ran 48 tests in ' tests.log
-          sha256sum authority.py persistent.py test_authority.py test_residual.py tests.log > SHA256SUMS
+          python -m unittest -v test_authority test_residual test_admission 2>&1 | tee tests.log
+          grep -Eq '^Ran 53 tests in ' tests.log
+          sha256sum authority.py persistent.py test_authority.py test_residual.py admission.py test_admission.py tests.log > SHA256SUMS
       - uses: actions/upload-artifact@v4
         if: always()
         with:
