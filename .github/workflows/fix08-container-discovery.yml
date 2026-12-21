@@ -1,0 +1,29 @@
+name: FIX08 Container Candidate Discovery
+on:
+  push:
+    branches: [lab/fix08-hosted-runtime-r1]
+    paths: ['.github/workflows/fix08-container-discovery.yml']
+permissions:
+  contents: read
+jobs:
+  discover:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Resolve image and download candidate wheels
+        run: |
+          set -euo pipefail
+          mkdir evidence
+          docker pull python:3.13-slim
+          image=$(docker image inspect python:3.13-slim --format '{{index .RepoDigests 0}}')
+          printf '%s\n' "$image" > evidence/image-digest.txt
+          docker run --rm --memory=256m --memory-swap=256m -v "$PWD/evidence:/evidence" "$image" python -m pip download --only-binary=:all: --no-deps --dest /evidence cryptography==46.0.4 cffi==2.0.0 pycparser==3.0
+          (cd evidence && sha256sum *.whl > wheel-candidate.sha256 && rm -- *.whl)
+          docker run --rm --network=none --memory=256m --memory-swap=256m "$image" python -I -S -c 'import sys,platform; print(sys.version); print(platform.platform())' > evidence/runtime.txt
+          echo DISCOVERY_ONLY > evidence/status.txt
+          (cd evidence && sha256sum *.txt wheel-candidate.sha256 > SHA256SUMS)
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: fix08-container-candidate-discovery
+          path: evidence/
+          if-no-files-found: error
