@@ -1,0 +1,19 @@
+{
+  "repository": "13640226/VORNEQ",
+  "version": "A3-R1-V1",
+  "date": "2026-12-21",
+  "scope": "DESIGN_ONLY",
+  "decisions": {
+    "OD-A3-01": "حفظ PostgreSQL 18 مدیریت‌شده به‌عنوان مبنای طراحی فعلی",
+    "OD-A3-02": "انتخاب Option D به‌عنوان معماری اولویت‌دار",
+    "OD-A3-03": "بررسی Option E فقط با قابلیت‌های رسمی پشتیبانی‌شده",
+    "OD-A3-04": "نگهداری Option A به‌عنوان گزینه مشروط",
+    "OD-A3-05": "رد پیاده‌سازی اختصاصی ECDSA در PL/pgSQL",
+    "OD-A3-06": "محدودسازی Native EVP و Option C به پژوهش",
+    "OD-A3-07": "پذیرش محدودیت اجرایی Provider به‌عنوان لایه دفاعی مکمل، نه سقف مطلق",
+    "OD-A3-08": "الزام بازخوانی تنظیمات واقعی Provider پیش از هر مجوز عملیاتی",
+    "OD-A3-09": "اولویت استفاده مجدد از منابع موجود؛ ممنوعیت خرید بدون مجوز مستقل",
+    "OD-A3-10": "حفظ HOLDها، WIP=1 و ممنوعیت پیاده‌سازی بدون مجوز جدید"
+  },
+  "limitations": ["Provider account settings not verified", "Absolute hard cap not established", "Independent security review pending", "No operational authorization"]
+}
