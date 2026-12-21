@@ -1,0 +1,12 @@
+{
+  "archive_sha256": "06d708e50690258ab5e78b85bb5cf0827fa4d3f867d2117c1222e500b8d2b451",
+  "archive_entries": 37,
+  "source_registration": "PENDING_CONFIDENTIALITY_REVIEW",
+  "regression_expected": 33,
+  "cli_expected": 5,
+  "memory_limit_bytes": 268435456,
+  "trust_promotion": false,
+  "synthetic_only": true,
+  "merge": false,
+  "deploy": false
+}
