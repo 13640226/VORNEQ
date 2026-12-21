@@ -14,6 +14,6 @@ class Admission:
                          self._epoch,expected_generation,expected_nonce):
                 return False
             # Store rechecks epoch and generation under its write transaction.
-            return self._store.consume(self._epoch,expected_generation,expected_nonce)
+            return self._store._consume_verified(self._epoch,expected_generation,expected_nonce)
         except (sqlite3.Error,TypeError,ValueError,AttributeError):
             return False
