@@ -1,0 +1,20 @@
+{
+  "status": "DISCOVERY_ONLY",
+  "run_id": 50711273711,
+  "artifact_id": 17399688870,
+  "candidate": "41fa25bfe9be41494eb5952bb551a06f390412e8",
+  "artifact_sha256": "fd938e9968c7f0aa649560921570920f837eb44278ede653393cfc123906e505",
+  "runtime_json_sha256": "11932be9acdcc5e7d047d1266ec541d658e458af59b8645b640b7ec4b783f868",
+  "fix08_archive_sha256": "06d708e50690258ab5e78b85bb5cf0827fa4d3f867d2117c1222e500b8d2b451",
+  "python": "3.12.3 (main, Aug 31 2026, 10:18:26) [GCC 13.3.0]",
+  "executable_sha256": "e50d468e8b0adfb05733f5b87b3cff34829c4a8c1aea50c865aa8bdfe4bb150f",
+  "platform": "Linux-7.0.0-1018-aws-x86_64-with-glibc2.39",
+  "machine": "x86_64",
+  "limits": [
+    268435456,
+    268435456
+  ],
+  "dependency_integrity": "PENDING",
+  "mandatory_gate": "NOT_TESTED",
+  "external_trust_root": "NOT_ESTABLISHED"
+}
