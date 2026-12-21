@@ -1,0 +1,34 @@
+name: FIX08 Hosted Dependency Inventory
+on:
+  push:
+    branches: [lab/fix08-hosted-runtime-r1]
+    paths: ['.github/workflows/fix08-hosted-dependencies.yml']
+permissions:
+  contents: read
+jobs:
+  inventory:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Record installed dependency identities
+        run: |
+          set -euo pipefail
+          mkdir evidence
+          (
+          ulimit -v 262144
+          python3 -I - <<'PY'
+          import sys, resource, hashlib, platform, json, importlib.metadata as m
+          cap=256*1024**2
+          resource.setrlimit(resource.RLIMIT_AS,(cap,cap))
+          with open(sys.executable,'rb') as f:
+              digest=hashlib.file_digest(f,'sha256').hexdigest()
+          assert digest == 'e50d468e8b0adfb05733f5b87b3cff34829c4a8c1aea50c865aa8bdfe4bb150f', 'Runtime drift'
+          print(json.dumps({'status':'DISCOVERY_ONLY','python':sys.version,'platform':platform.platform(),'executable_sha256':digest,'limits':resource.getrlimit(resource.RLIMIT_AS),'dependencies':sorted([{'name':d.metadata['Name'],'version':d.version,'record_sha256':hashlib.sha256(d.read_text('RECORD').encode()).hexdigest() if d.read_text('RECORD') else None} for d in m.distributions()],key=lambda d:d['name'])},sort_keys=True))
+          PY
+          ) | tee evidence/dependencies.json
+          (cd evidence && sha256sum dependencies.json > SHA256SUMS)
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: fix08-hosted-dependencies
+          path: evidence/
+          if-no-files-found: error
