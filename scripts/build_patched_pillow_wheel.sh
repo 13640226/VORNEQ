@@ -16,9 +16,6 @@ readonly BUILD_SOURCE="/tmp/pillow-source"
 
 test "$(python -c 'import sys; print(".".join(map(str, sys.version_info[:3])))')" = "3.14.3"
 test "$(uname -m)" = "x86_64"
-test "$(git -c safe.directory="$SOURCE_DIR" -C "$SOURCE_DIR" rev-parse HEAD)" = "$UPSTREAM_SHA"
-test -f "$SOURCE_DIR/src/_imagingmath.c"
-test -f "$SOURCE_DIR/Tests/test_imagemath.py"
 
 export DEBIAN_FRONTEND=noninteractive
 apt-get update
@@ -29,6 +26,10 @@ apt-get install -y --no-install-recommends \
   libharfbuzz-dev libfribidi-dev libraqm-dev libxcb1-dev \
   libavif-dev libjxl-dev libimagequant-dev
 rm -rf /var/lib/apt/lists/*
+
+test "$(git -c safe.directory="$SOURCE_DIR" -C "$SOURCE_DIR" rev-parse HEAD)" = "$UPSTREAM_SHA"
+test -f "$SOURCE_DIR/src/_imagingmath.c"
+test -f "$SOURCE_DIR/Tests/test_imagemath.py"
 
 mkdir -p "$OUT_DIR" "$BUILD_WHEELS"
 python -m pip download --disable-pip-version-check --no-cache-dir \
