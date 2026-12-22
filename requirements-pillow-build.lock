@@ -1,0 +1,6 @@
+# Build-only dependencies for the isolated Pillow security wheel job.
+# SHA-256 values are from the corresponding PyPI release files.
+pybind11==3.0.1 \
+    --hash=sha256:aa8f0aa6e0a94d3b64adfc38f560f33f15e589be2175e103c0a33c6bce55ee89
+setuptools==80.9.0 \
+    --hash=sha256:062d34222ad13e0cc312a4c02d73f059e86a4acbfbdea8f8f76b28c99f306922
