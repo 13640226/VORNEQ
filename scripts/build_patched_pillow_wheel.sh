@@ -1,11 +1,19 @@
 #!/usr/bin/env bash
-# Build a downstream, provenance-labelled Pillow wheel from the exact upstream
-# security-fix commit. This script runs inside an ephemeral Python 3.14.3
-# Bookworm container. It does NOT modify VORNEQ runtime dependency locks.
+# Build a downstream, provenance-labelled Pillow wheel: the official Pillow
+# 13.0.0 release source plus ONLY the upstream CVE-2026-137940 fix
+# (upstream commit f1d7ae17507a9131ee5f7599dd045a6ef4d40e08, PR #10641),
+# applied as a checked-in, SHA-256-verified patch. This script runs inside an
+# ephemeral Python 3.14.3 Bookworm container. It does NOT modify VORNEQ
+# runtime dependency locks.
 set -euo pipefail
 
-readonly UPSTREAM_SHA="f1d7ae17507a9131ee5f7599dd045a6ef4d40e08"
-readonly WHEEL_VERSION="13.1.0+vorneq.1"
+# Commit behind the official upstream tag 13.0.0.
+readonly UPSTREAM_SHA="293218ad059d994baf1777d882911bed6a49704a"
+readonly UPSTREAM_TAG="13.0.0"
+readonly FIX_COMMIT="f1d7ae17507a9131ee5f7599dd045a6ef4d40e08"
+readonly PATCH_FILE="patches/pillow/CVE-2026-137940.patch"
+readonly PATCH_SHA256="f40f1604899f597df9ecaf5ade2b03b85eda5883f18040fe61bc38dff1010060"
+readonly WHEEL_VERSION="13.0.0+vorneq.cve2026137940.1"
 readonly SOURCE_DIR="/pillow-src"
 readonly REPO_DIR="/repo"
 readonly OUT_DIR="/out"
@@ -30,6 +38,7 @@ rm -rf /var/lib/apt/lists/*
 test "$(git -c safe.directory="$SOURCE_DIR" -C "$SOURCE_DIR" rev-parse HEAD)" = "$UPSTREAM_SHA"
 test -f "$SOURCE_DIR/src/_imagingmath.c"
 test -f "$SOURCE_DIR/Tests/test_imagemath_lambda_eval.py"
+test "$(sha256sum "$REPO_DIR/$PATCH_FILE" | awk '{print $1}')" = "$PATCH_SHA256"
 
 mkdir -p "$OUT_DIR" "$BUILD_WHEELS"
 python -m pip download --disable-pip-version-check --no-cache-dir \
@@ -42,13 +51,16 @@ python -m venv "$BUILD_VENV"
   --require-hashes -r "$REPO_DIR/requirements-pillow-build.lock"
 
 cp -a "$SOURCE_DIR" "$BUILD_SOURCE"
+git -c safe.directory="$BUILD_SOURCE" -C "$BUILD_SOURCE" apply --check "$REPO_DIR/$PATCH_FILE"
+git -c safe.directory="$BUILD_SOURCE" -C "$BUILD_SOURCE" apply "$REPO_DIR/$PATCH_FILE"
+grep -q '(v2) == -1 && (v1) == INT32_MIN' "$BUILD_SOURCE/src/_imagingmath.c"
 python - "$BUILD_SOURCE/src/PIL/_version.py" "$WHEEL_VERSION" <<'PY'
 from pathlib import Path
 import sys
 
 path = Path(sys.argv[1])
 text = path.read_text(encoding="utf-8")
-old = '__version__ = "13.1.0.dev0"'
+old = '__version__ = "13.0.0"'
 new = f'__version__ = "{sys.argv[2]}"'
 if text.count(old) != 1:
     raise SystemExit("UPSTREAM_VERSION_ANCHOR_MISMATCH")
@@ -65,7 +77,7 @@ su -s /bin/bash nobody -c "
     --no-deps --no-build-isolation --no-index --wheel-dir '$OUT_DIR' .
 "
 
-wheel="$(find "$OUT_DIR" -maxdepth 1 -type f -name 'pillow-13.1.0+vorneq.1-*.whl' -print -quit)"
+wheel="$(find "$OUT_DIR" -maxdepth 1 -type f -name 'pillow-13.0.0+vorneq.cve2026137940.1-*.whl' -print -quit)"
 test -n "$wheel"
 
 python -m venv "$TEST_VENV"
@@ -78,7 +90,7 @@ su -s /bin/bash nobody -c "
   '$TEST_VENV/bin/python' - <<'PY'
 from PIL import Image, ImageMath, __version__, features
 
-assert __version__ == '13.1.0+vorneq.1', __version__
+assert __version__ == '13.0.0+vorneq.cve2026137940.1', __version__
 minimum = Image.new('I', (1, 1), -(2**31))
 minus_one = Image.new('I', (1, 1), -1)
 quotient = ImageMath.lambda_eval(
@@ -107,9 +119,22 @@ PY
   cd "$OUT_DIR"
   sha256sum "$(basename "$wheel")" > SHA256SUMS
   {
+    echo "schema_version=2"
+    echo "repository=${VORNEQ_REPOSITORY:-N/A}"
+    echo "repository_commit=${VORNEQ_COMMIT:-N/A}"
+    echo "workflow_run_id=${VORNEQ_RUN_ID:-N/A}"
+    echo "workflow_run_attempt=${VORNEQ_RUN_ATTEMPT:-N/A}"
     echo "upstream_repository=https://github.com/python-pillow/Pillow"
+    echo "upstream_tag=$UPSTREAM_TAG"
     echo "upstream_commit=$UPSTREAM_SHA"
+    echo "security_fix_commit=$FIX_COMMIT"
+    echo "patch_file=$PATCH_FILE"
+    echo "patch_sha256=$PATCH_SHA256"
     echo "downstream_distribution_version=$WHEEL_VERSION"
+    echo "wheel_filename=$(basename "$wheel")"
+    echo "wheel_sha256=$(sha256sum "$(basename "$wheel")" | awk '{print $1}')"
+    echo "platform_tag=linux_x86_64 (not manylinux; links Debian bookworm system libraries)"
+    echo "timestamp_utc=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
     echo "python=$(python --version 2>&1)"
     echo "architecture=$(uname -m)"
     echo "compiler=$(cc --version | head -n 1)"
