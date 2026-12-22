@@ -29,7 +29,7 @@ rm -rf /var/lib/apt/lists/*
 
 test "$(git -c safe.directory="$SOURCE_DIR" -C "$SOURCE_DIR" rev-parse HEAD)" = "$UPSTREAM_SHA"
 test -f "$SOURCE_DIR/src/_imagingmath.c"
-test -f "$SOURCE_DIR/Tests/test_imagemath.py"
+test -f "$SOURCE_DIR/Tests/test_imagemath_lambda_eval.py"
 
 mkdir -p "$OUT_DIR" "$BUILD_WHEELS"
 python -m pip download --disable-pip-version-check --no-cache-dir \
