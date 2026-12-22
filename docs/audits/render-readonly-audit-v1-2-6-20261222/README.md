@@ -49,3 +49,9 @@ Ein 404 beweist nicht, dass die Variable fehlt. Er ergibt `UNKNOWN_404` und dami
 - Schutz vor Windows-Systemprotokollen, Speicherabbildern oder anderer Software auf dem Rechner ist nicht zugesichert.
 
 Diese Dateien erteilen keine Freigabe für Deployment, Migration oder Release. `RELEASE_GATE = NO_GO` bleibt bestehen.
+
+## Sitzungszustand
+
+- Das Skript stellt am Ende die Fehlereintraege des Aufrufers wieder her und entfernt nur die eigenen (Test G7b).
+- `Set-PSDebug -Off` ist noetig, damit Tracing den Schluessel nicht ausgibt. Der vorherige Zustand ist nicht auslesbar. Deshalb das Skript nur als eigenen Prozess starten (`powershell -NoProfile -File ...`), nie mit `&` oder Dot-Sourcing in einer bestehenden Sitzung.
+- Die Ergebnistabelle oben (127 Tests) stammt vom Autor vor dieser Korrektur; nach der Korrektur gibt es 128 Tests.

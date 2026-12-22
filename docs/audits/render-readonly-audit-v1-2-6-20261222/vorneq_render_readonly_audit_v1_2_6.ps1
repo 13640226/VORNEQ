@@ -5,7 +5,9 @@
 # mandatory item is enough to prevent COMPLETE.
 # Exit codes: 0 COMPLETE, 1 FAILED or ABORTED, 2 INCOMPLETE.
 # Ctrl+C can take up to 30 seconds while a request is waiting for its answer.
-Set-PSDebug -Off   # tracing would print the key when it is assigned; it stays off afterwards
+$PreAuditErrors = @($global:Error)   # the caller's own error records; restored at the end
+Set-PSDebug -Off   # tracing would print the key when it is assigned. It is global and cannot be read back,
+                   # so run this file only as its own process (powershell -NoProfile -File), never with & or dot-sourcing
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 $DebugPreference = 'SilentlyContinue'
@@ -246,7 +248,8 @@ try {
     $Secure = $null
     $ApiKey = $null
     $AuthHeader = $null
-    $global:Error.Clear()   # error records can quote a response
+    $global:Error.Clear()   # records added here can quote a response; only the caller's own records come back
+    foreach ($record in $PreAuditErrors) { [void]$global:Error.Add($record) }
     $unresolved = 0
     foreach ($item in $Evidence.Keys) {
         if ($Evidence[$item].State -cne 'VERIFIED') { $unresolved++ }
