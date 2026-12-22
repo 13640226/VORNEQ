@@ -1,0 +1,37 @@
+[
+  {
+    "id": "RL-01",
+    "description": "120 raw observations absent",
+    "status": "OPEN"
+  },
+  {
+    "id": "RL-02",
+    "description": "Semantic reconciliation incomplete",
+    "status": "PARTIAL"
+  },
+  {
+    "id": "RL-03",
+    "description": "Independent publisher",
+    "status": "NOT_QUALIFIED"
+  },
+  {
+    "id": "RL-04",
+    "description": "Immutable preservation",
+    "status": "NOT_QUALIFIED"
+  },
+  {
+    "id": "RL-05",
+    "description": "Operational authority",
+    "status": "NOT_QUALIFIED"
+  },
+  {
+    "id": "RL-06",
+    "description": "Canary on merge SHA",
+    "status": "NOT_EXECUTED"
+  },
+  {
+    "id": "RL-07",
+    "description": "Runtime hold readback",
+    "status": "NOT_VERIFIED"
+  }
+]

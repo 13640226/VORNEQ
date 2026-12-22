@@ -1,0 +1,19 @@
+{
+  "files": [
+    {
+      "name": "residual-evidence.json",
+      "sha256": "f2c7746265b3f6897947b71b4444d50e589e65de13a8f6a918418bf139e52f65",
+      "bytes": 1287
+    }
+  ],
+  "scan": "LIMITED_PATTERN_SCAN",
+  "pattern_hits": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+  ],
+  "publication": "PENDING_OWNER_REVIEW"
+}
