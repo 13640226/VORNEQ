@@ -16,7 +16,7 @@ readonly BUILD_SOURCE="/tmp/pillow-source"
 
 test "$(python -c 'import sys; print(".".join(map(str, sys.version_info[:3])))')" = "3.14.3"
 test "$(uname -m)" = "x86_64"
-test "$(git -C "$SOURCE_DIR" rev-parse HEAD)" = "$UPSTREAM_SHA"
+test "$(git -c safe.directory="$SOURCE_DIR" -C "$SOURCE_DIR" rev-parse HEAD)" = "$UPSTREAM_SHA"
 test -f "$SOURCE_DIR/src/_imagingmath.c"
 test -f "$SOURCE_DIR/Tests/test_imagemath.py"
 
