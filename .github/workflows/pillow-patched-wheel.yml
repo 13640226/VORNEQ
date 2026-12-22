@@ -1,0 +1,57 @@
+name: Pillow patched wheel (CVE-2026-137940)
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - ".github/workflows/pillow-patched-wheel.yml"
+      - "scripts/build_patched_pillow_wheel.sh"
+      - "requirements-pillow-build.lock"
+      - "docs/security/PILLOW-CVE-2026-137940.md"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-linux-cp314:
+    name: Build and test patched Pillow wheel (Linux x86_64 / CPython 3.14.3)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Checkout VORNEQ
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Checkout exact upstream Pillow security-fix commit
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          repository: python-pillow/Pillow
+          ref: f1d7ae17507a9131ee5f7599dd045a6ef4d40e08
+          path: _pillow-src
+          persist-credentials: false
+
+      - name: Verify source and build isolated wheel
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/pillow-wheel"
+          chmod 0777 "$RUNNER_TEMP/pillow-wheel"
+          docker run --rm --network bridge --user 0:0 \
+            --mount "type=bind,src=$GITHUB_WORKSPACE,dst=/repo,readonly" \
+            --mount "type=bind,src=$GITHUB_WORKSPACE/_pillow-src,dst=/pillow-src,readonly" \
+            --mount "type=bind,src=$RUNNER_TEMP/pillow-wheel,dst=/out" \
+            python:3.14.3-bookworm@sha256:084a6aca614be8c886f856f671010adeb3658b1bf64b76bbcb81eeca28bf46e0 \
+            bash /repo/scripts/build_patched_pillow_wheel.sh
+
+      - name: Upload wheel, SHA-256 and build provenance
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: vorneq-pillow-13.1.0-cve-2026-137940-linux-cp314
+          path: |
+            ${{ runner.temp }}/pillow-wheel/*.whl
+            ${{ runner.temp }}/pillow-wheel/SHA256SUMS
+            ${{ runner.temp }}/pillow-wheel/BUILD-PROVENANCE.txt
+          if-no-files-found: error
+          retention-days: 7
