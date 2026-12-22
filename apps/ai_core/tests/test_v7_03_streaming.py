@@ -636,6 +636,7 @@ class ProviderStreamingAdapterTests(SimpleTestCase):
         self.assertEqual(items[-1], ("final", StreamOutcome("completed", None, (5, 7))))
         self.assertTrue(created[0]["stream"])
         self.assertEqual(created[0]["max_output_tokens"], 2048)
+        self.assertEqual(created[0]["reasoning"], {"effort": "low"})
         self.assertNotIn("text_format", created[0])
         self.assertTrue(stream.closed)
         self.assertTrue(provider.request_sent)
