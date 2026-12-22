@@ -19,6 +19,12 @@ _SAFE_ERROR_TOKEN = re.compile(r"[a-z][a-z0-9_.-]{0,63}\Z")
 _SAFE_REQUEST_ID = re.compile(r"req_[A-Za-z0-9_-]{1,128}\Z")
 
 
+# Sent with every text request. Reasoning tokens count against max_output_tokens and
+# are billed as output. Without an explicit value the provider default ("medium" for
+# current models) can use up the small output cap and return a paid, empty answer.
+REASONING_EFFORT = "low"
+
+
 def _safe_error_token(value):
     return value if isinstance(value, str) and _SAFE_ERROR_TOKEN.fullmatch(value) else "unavailable"
 
@@ -51,6 +57,32 @@ def _log_safe_api_status(exc):
         "ai_provider_http_error http_status=%s error_code=%s error_type=%s openai_request_id=%s",
         status, _safe_error_token(code), _safe_error_token(kind), _safe_request_id(request_id),
     )
+
+
+def _token_count(usage, *path):
+    """Bounded integer from the SDK usage object, else None; never raises."""
+    value = usage
+    for name in path:
+        value = getattr(value, name, None)
+    return value if type(value) is int and 0 <= value <= 10_000_000 else None
+
+
+def _log_usage_details(usage):
+    """Log token counts only, for reconciliation with the provider invoice.
+
+    The ledger still settles from input_tokens and output_tokens. Cached, cache-write
+    and reasoning tokens are subsets of those two and must never be added on top.
+    """
+    counts = {
+        "input": _token_count(usage, "input_tokens"),
+        "cached": _token_count(usage, "input_tokens_details", "cached_tokens"),
+        "cache_write": _token_count(usage, "input_tokens_details", "cache_write_tokens"),
+        "output": _token_count(usage, "output_tokens"),
+        "reasoning": _token_count(usage, "output_tokens_details", "reasoning_tokens"),
+    }
+    if any(value is not None for value in counts.values()):
+        _logger.info("ai_provider_usage input=%s cached=%s cache_write=%s output=%s reasoning=%s",
+                     *("unavailable" if value is None else value for value in counts.values()))
 
 
 def build_request_payload(question, language, sources, *, compact_sources=False, prior_turns=()):
@@ -257,6 +289,7 @@ class OpenAIResponsesProvider:
                 input=[{"role": "user", "content": payload}],
                 text_format=KnowledgeAnswerSchema, tools=[], store=False,
                 max_output_tokens=self.max_output_tokens,
+                reasoning={"effort": REASONING_EFFORT},
             )
         except APITimeoutError as exc:
             raise ProviderTimeout("provider timed out") from exc
@@ -270,6 +303,7 @@ class OpenAIResponsesProvider:
         usage = getattr(response, "usage", None)
         tokens = (getattr(usage, "input_tokens", None), getattr(usage, "output_tokens", None))
         self.last_usage = tokens if all(type(t) is int and t >= 0 for t in tokens) else None
+        _log_usage_details(usage)
         status = getattr(response, "status", None)
         if status != "completed":
             details = getattr(response, "incomplete_details", None)
@@ -326,6 +360,7 @@ class OpenAIResponsesProvider:
                 input=[{"role": "user", "content": payload}],
                 tools=[], store=False, stream=True,
                 max_output_tokens=self.max_output_tokens,
+                reasoning={"effort": REASONING_EFFORT},
             )
             outcome = None
             for event in stream:
@@ -339,6 +374,7 @@ class OpenAIResponsesProvider:
                     usage = getattr(response, "usage", None)
                     tokens = (getattr(usage, "input_tokens", None), getattr(usage, "output_tokens", None))
                     self.last_usage = tokens if all(type(t) is int and t >= 0 for t in tokens) else None
+                    _log_usage_details(usage)
                     reason = getattr(getattr(response, "incomplete_details", None), "reason", None)
                     outcome = StreamOutcome(kind.split(".", 1)[1], reason if isinstance(reason, str) else None,
                                             self.last_usage)
@@ -409,6 +445,7 @@ class OpenAIResponsesProvider:
                 text_format=schema,
                 tools=[], store=False,
                 max_output_tokens=self.max_output_tokens,
+                reasoning={"effort": REASONING_EFFORT},
             )
         except APITimeoutError as exc:
             raise ProviderTimeout("provider timed out") from exc
@@ -429,6 +466,7 @@ class OpenAIResponsesProvider:
         tokens = (getattr(usage, "input_tokens", None), getattr(usage, "output_tokens", None))
         # Authoritative provider token counts for the shared ledger (None if absent).
         self.last_usage = tokens if all(type(t) is int and t >= 0 for t in tokens) else None
+        _log_usage_details(usage)
         status = getattr(response, "status", None)
         if status != "completed":
             # Do not log raw provider bodies, prompts, credentials or arbitrary
