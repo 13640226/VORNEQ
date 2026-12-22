@@ -44,6 +44,7 @@ class KnowledgeProviderIncompleteTests(SimpleTestCase):
                 self.provider.generate_knowledge(question="What is AI?", language="en")
             finally:
                 client.responses.parse.assert_called_once()
+                self.assertEqual(client.responses.parse.call_args.kwargs["reasoning"], {"effort": "low"})
 
     def test_token_exhaustion_has_distinct_error_and_usage(self):
         with self.assertLogs("apps.ai_core.providers.openai_responses", level="WARNING") as logs:

@@ -1,0 +1,44 @@
+{
+  "stage": "W1-FIX01-R2-C06-R1",
+  "repository": "13640226/VORNEQ",
+  "pr": 891,
+  "candidate": "4eaedba7f4abdbabd8a29ee57dc0b1d7e9916a0e",
+  "merge": "fb408682c5dedd63ad345f7350a6ea0c9c47dee2",
+  "authorization": "OWNER-AUTH-W1-C05-08-R3-20261221-01",
+  "authorization_comment": 7904007147,
+  "source_archive_sha256": "7476f031e20e3b4c363b956a8494a394f7eb850892b88b39e59f575a3e847670",
+  "files": [
+    {
+      "name": "residual-evidence.json",
+      "bytes": 1287,
+      "sha256": "f2c7746265b3f6897947b71b4444d50e589e65de13a8f6a918418bf139e52f65",
+      "git_blob": "90c1cfbc4c8f345ac00910af4bc5781a68a8b7d5",
+      "match": true
+    },
+    {
+      "name": "sanitized-manifest.json",
+      "bytes": 318,
+      "sha256": "2f511a23767053c12ed42969dcc684c4088b0bbbf7a8c547d5c889b7c7921280",
+      "git_blob": "ebb33cae69b298002759e175dfb7f203579973b7",
+      "match": true
+    },
+    {
+      "name": "SHA256SUMS",
+      "bytes": 179,
+      "sha256": "4f9913451bc59e62601f55440b1a9369af53008705385de7d0e9f566c593a596",
+      "git_blob": "7d9398d968b42e6f5cbeeb30b76dff508b2f9351",
+      "match": true
+    }
+  ],
+  "post_merge": {
+    "ci_run": 50745096718,
+    "security_run": 50745096679,
+    "success": 12,
+    "skipped": 1,
+    "source": "prior connector readback"
+  },
+  "risk_register": "PROPOSED_LOCAL",
+  "release": "NO_GO",
+  "holds": "PRESERVED_POLICY_RUNTIME_NOT_VERIFIED",
+  "registration": "PENDING_SEPARATE_AUTHORIZATION"
+}
