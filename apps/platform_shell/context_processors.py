@@ -8,7 +8,10 @@ from .registry import registry
 def platform_shell(request):
     """Expose installable app navigation to every template."""
     from apps.ai_core.presentation import navigation_context
+    from apps.memory import flags as memory_flags
     return {
+        # MEMORY-02: settings-only gate (no query); the page itself checks it again.
+        "vorneq_memory_page_enabled": memory_flags.enabled(),
         "platform_apps": registry.all(),
         "platform_navigation": SimpleLazyObject(lambda: manifest_navigation(request)),
         # V11.1F-B1: request-scoped, evaluated only if a template reads it.

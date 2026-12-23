@@ -13,6 +13,7 @@ from django.views.generic import RedirectView, TemplateView
 
 from apps.platform_shell.diagnostics import diagnostics_urlpatterns
 from apps.platform_shell.registry import registry as platform_registry
+from apps.memory.page import memory_page
 from config.account_views import AccountEmailView
 from config.health import health_check, liveness
 from config.language_views import set_language
@@ -89,6 +90,7 @@ urlpatterns += i18n_patterns(
         name="public_graph_presentation",
     ),
     path("profile/", profile, name="profile"),
+    path("memory/", memory_page, name="memory_page"),
     path("shell-test/", shell_test_view, name="shell_test"),
     path("", include("apps.profiles.urls")),
     path("accounts/email/", AccountEmailView.as_view(), name="account_email"),

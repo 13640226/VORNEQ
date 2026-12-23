@@ -260,6 +260,31 @@ def delete_memory(actor, memory_id, *, permanent=False):
     _retrying(work)
 
 
+def restore_memory(actor, memory_id):
+    """Take a record out of the trash. Like every management action it needs no consent;
+    without consent the restored record is still not used in search or chat."""
+    owner_pk = _pk(actor)
+
+    def work():
+        with transaction.atomic():
+            _lock_consent(owner_pk)
+            now = timezone.now()
+            try:
+                record = (_owned(owner_pk).filter(deleted_at__isnull=False)
+                          .filter(Q(expires_at__isnull=True) | Q(expires_at__gt=now))
+                          .select_for_update().get(pk=memory_id))
+            except (MemoryRecord.DoesNotExist, ValueError, TypeError) as exc:
+                raise MemoryNotFound() from exc
+            if _duplicate(owner_pk, record.scope, record.conversation_id, record.content_hash, exclude=record.pk):
+                raise DuplicateMemory()
+            record.deleted_at = None
+            _save_guarded(record, owner_pk, update_fields=["deleted_at", "updated_at"])
+            audit.record("memory.record.changed", actor=audit.user_ref(owner_pk), target=audit.memory_ref(record.pk),
+                         reason="USER_RESTORED", content_changed=False)
+            return record
+    return _retrying(work)
+
+
 def delete_all(actor):
     owner_pk = _pk(actor)
 
