@@ -102,7 +102,12 @@ function setup({ readyState = 'complete', withRoot = true, requestSubmit = true,
   assert.equal(x.input.emit('keydown', event('Enter', { ctrlKey: true })).defaultPrevented, true);
   assert.equal(x.input.emit('keydown', event('Enter', { metaKey: true })).defaultPrevented, true);
   assert.equal(x.form.submissions, 2);
-  assert.equal(x.input.emit('keydown', event('Enter')).defaultPrevented, false);
+  // INDEX-13: Enter searches; Shift + Enter adds a line; Enter that confirms an IME composition does neither.
+  assert.equal(x.input.emit('keydown', event('Enter', { shiftKey: true })).defaultPrevented, false);
+  assert.equal(x.input.emit('keydown', event('Enter', { isComposing: true })).defaultPrevented, false);
+  assert.equal(x.form.submissions, 2);
+  assert.equal(x.input.emit('keydown', event('Enter')).defaultPrevented, true);
+  assert.equal(x.form.submissions, 3);
 }
 {
   const x = setup({ requestSubmit: false });
