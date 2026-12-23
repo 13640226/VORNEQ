@@ -381,7 +381,7 @@ def run_claimed(lease, *, provider_factory=None, clock=None):
         budget.screen_question(question)
     except UnsafePrompt:
         return _finish(lease, job, J.FAILED, {"error": "UNSUPPORTED_QUESTION"}, 422)
-    turns = context.prior_turns(job.conversation, question=question)
+    turns = context.request_turns(job.owner, job.conversation, question)
     try:
         provider = (provider_factory or _default_provider)(job, turns)
     except BudgetExceeded as exc:

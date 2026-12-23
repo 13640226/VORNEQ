@@ -16,6 +16,7 @@ from django.views.decorators.http import require_GET, require_POST
 
 from apps.ai_core.engine.budget import BudgetExceeded
 from apps.ai_core.error_contracts import CONTEXT_LIMIT_EXCEEDED, budget_reason, input_too_large
+from apps.ai_core.memory_payload import has_history
 from apps.ai_core.model_limits import ANSWER_CHARS_PER_TOKEN, MAX_VALIDATED_ANSWER_CHARS, policy_output_tokens
 from apps.ai_core.engine.citation import (
     EvidenceRejected, GeneratedAnswerRejected, CitationIdentityRejected,
@@ -247,7 +248,7 @@ def prepare_paid_text_for_actor(actor, prior_turns=(), *, expected_model=""):
         max_output_tokens=(output_budget.output_tokens if output_budget else
                            response_engine_v3.output_tokens(settings) if stage2
                            else policy_output or _output_cap_for_environment(settings.VORNEQ_ENV)),
-        extra_instructions=_instructions_for(settings.VORNEQ_ENV, bool(prior_turns)),
+        extra_instructions=_instructions_for(settings.VORNEQ_ENV, has_history(prior_turns)),
         compact_sources=_compact_sources_for_environment(settings.VORNEQ_ENV),
         response_v3_enabled=response_engine_v3.enabled(settings),
         response_stage2_enabled=stage2,

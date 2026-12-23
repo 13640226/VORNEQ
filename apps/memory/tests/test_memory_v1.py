@@ -366,6 +366,56 @@ class ContextTests(Base):
         small = context.memory_context(self.alice, a, "tea", max_chars=20)
         self.assertLessEqual(sum(len(i["content"]) for i in small), 20)
 
+    @override_settings(**ON)
+    def test_important_notes_come_first_without_a_match_and_are_bounded(self):
+        self.grant(self.alice)
+        a = self.conv(self.alice)
+        for level in (8, 9, 10):
+            services.create_memory(self.alice, content=f"preference {level}", importance=level)
+        services.create_memory(self.alice, content="unused preference", importance=8)
+        services.create_memory(self.alice, content="not important", importance=7)
+        services.create_memory(self.alice, content="jasmine tea", importance=1)
+        contents = [i["content"] for i in context.memory_context(self.alice, a, "tea")]
+        self.assertEqual(contents[:2], ["preference 10", "preference 9"])
+        self.assertEqual(len(contents), context.PINNED_ITEMS + 1)      # three important notes and the match
+        self.assertEqual(contents[-1], "jasmine tea")
+        self.assertNotIn("not important", contents)
+
+    @override_settings(**ON)
+    def test_a_note_that_does_not_fit_does_not_hide_the_next_one(self):
+        self.grant(self.alice)
+        a = self.conv(self.alice)
+        services.create_memory(self.alice, content="a" * 900, importance=10)
+        services.create_memory(self.alice, content="b" * 900, importance=9)
+        services.create_memory(self.alice, content="short", importance=8)
+        contents = [i["content"][:5] for i in context.memory_context(self.alice, a, "tea")]
+        self.assertEqual(contents, ["aaaaa", "short"])
+
+    @override_settings(**ON)
+    def test_important_and_matching_note_is_sent_once(self):
+        self.grant(self.alice)
+        services.create_memory(self.alice, content="likes tea", importance=9)
+        self.assertEqual(len(context.memory_context(self.alice, self.conv(self.alice), "tea")), 1)
+
+    @override_settings(**ON)
+    def test_expired_and_foreign_important_notes_are_ignored(self):
+        self.grant(self.alice)
+        self.grant(self.bob)
+        old = services.create_memory(self.alice, content="expired", importance=9, retention_days=1)
+        MemoryRecord.objects.filter(pk=old.pk).update(expires_at=timezone.now() - timedelta(seconds=1))
+        services.create_memory(self.bob, content="from bob", importance=9)
+        self.assertEqual(context.memory_context(self.alice, self.conv(self.alice), "tea"), ())
+
+    @override_settings(**ON)
+    def test_long_note_is_screened_before_it_is_cut(self):
+        self.grant(self.alice)
+        # The limit falls inside the address: cutting first would leave "someone@exam" unfiltered.
+        services.create_memory(self.alice, content="x" * (context.ITEM_LIMIT - 13) + " someone@example.invalid",
+                               importance=9)
+        (item,) = context.memory_context(self.alice, self.conv(self.alice), "tea")
+        self.assertLessEqual(len(item["content"]), context.ITEM_LIMIT)
+        self.assertNotIn("someone", item["content"])
+
 
 @override_settings(**ON)
 class ApiTests(Base):
