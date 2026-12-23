@@ -30,7 +30,9 @@ TIMEOUT_S = 5.0
 MAX_RESPONSE_BYTES = 262_144
 MAX_TITLE = 140
 MAX_EXCERPT = 500
-USER_AGENT = "VORNEQ-GlobalAI/1.0 (grounded citations; contact via repository 13640226/VORNEQ)"
+# Wikimedia identifies clients by a contact URL or address in the User-Agent. Without one
+# the 2026 limits allow only 10 requests per minute (measured on staging), with one 200.
+USER_AGENT = "VORNEQ-GlobalAI/1.1 (https://github.com/13640226/VORNEQ; grounded citations)"
 
 # Invisible bidi/format controls common in Persian web text. ZWNJ (U+200C) is
 # a legitimate Persian character and is kept.
@@ -43,6 +45,10 @@ class RetrievalError(RuntimeError):
 
 class RetrievalTimeout(RetrievalError):
     pass
+
+
+class RetrievalRateLimited(RetrievalError):
+    """HTTP 429 from the public source; never retried within the same request."""
 
 
 @dataclass(frozen=True)
@@ -120,6 +126,8 @@ def safe_get_json(host: str, path: str, params: dict, *, allowed_hosts: frozense
         response = connection.getresponse()
         if 300 <= response.status < 400:
             raise RetrievalError("redirect refused")
+        if response.status == 429:
+            raise RetrievalRateLimited("rate limited")
         if response.status != 200:
             raise RetrievalError("unexpected status")
         content_type = (response.getheader("Content-Type") or "").lower()

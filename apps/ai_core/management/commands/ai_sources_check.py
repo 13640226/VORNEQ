@@ -38,5 +38,5 @@ class Command(BaseCommand):
             outcome, found = sources_first.lookup(text, language, retriever_factory=lambda: request_retriever(False))
             with_sources += found is not None
             titles = "; ".join(source["title"] for source in found.sources) if found else ""
-            self.stdout.write(f"{outcome:<11} {language}  {text}" + (f"  ->  {titles}" if titles else ""))
+            self.stdout.write(f"{outcome:<12} {language}  {text}" + (f"  ->  {titles}" if titles else ""))
         self.stdout.write(f"WITH_SOURCES={with_sources}/{len(questions)} FLAG_ON={sources_first.enabled()} MODEL_CALLS=0")

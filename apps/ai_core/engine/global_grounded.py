@@ -121,8 +121,11 @@ def search_text(query, language):
     return query
 
 
-def collect_sources(query, language, retriever, *, stage2=False, min_relevance=0.0):
-    """Retrieve, rank and authorize public sources: ``(sources, assessments)``."""
+def collect_sources(query, language, retriever, *, stage2=False, select=None):
+    """Retrieve, rank and authorize public sources: ``(sources, assessments)``.
+
+    ``select`` may only narrow the ranked ``(evidence, assessment)`` pairs.
+    """
     result_limit, excerpt_limit = (5, 1500) if stage2 else (MAX_RESULTS, MAX_EXCERPT)
     source_types = _source_types(retriever)
 
@@ -130,7 +133,9 @@ def collect_sources(query, language, retriever, *, stage2=False, min_relevance=0
         evidence = retriever.search(text, language, limit=result_limit)
         ranked, assessments = rank_evidence(query, language, evidence, source_types=source_types,
                                             max_selected=result_limit)
-        kept = [(item, info) for item, info in zip(ranked, assessments) if info["relevance"] >= min_relevance]
+        kept = list(zip(ranked, assessments))
+        if select is not None:
+            kept = select(kept)
         return (authorized_web_context(tuple(item for item, _ in kept), allowed_hosts=retriever.allowed_hosts,
                                        max_results=result_limit, max_excerpt=excerpt_limit),
                 [info for _, info in kept])
