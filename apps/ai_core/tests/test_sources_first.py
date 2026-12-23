@@ -11,7 +11,8 @@ from apps.ai_core import sources_first
 from apps.ai_core.models import AIMessage
 from apps.ai_core.tests.test_global_ai_api import FakeRetriever, good_output
 from apps.ai_core.tests import test_v7_03_streaming as v7
-from apps.ai_core.web_retrieval import RetrievalTimeout, WebEvidence
+from apps.ai_core.web_retrieval import (USER_AGENT, RetrievalError, RetrievalRateLimited, RetrievalTimeout,
+                                        WebEvidence, safe_get_json)
 
 ON = dict(VORNEQ_AI_GENERAL_KNOWLEDGE_ENABLED=True, VORNEQ_AI_CHAT_SOURCES_FIRST_ENABLED=True)
 RETRIEVER = "apps.ai_core.views_global.default_retriever"
@@ -83,7 +84,11 @@ class FlagTests(SimpleTestCase):
     def test_personal_data_is_never_sent_to_the_search(self):
         from apps.ai_core.web_retrieval import WikipediaRetriever
         wiki = WikipediaRetriever(fetch=lambda *a, **k: self.fail("network"))
-        outcome, _found = sources_first.lookup("Who is max@example.com?", "en", retriever_factory=lambda: wiki)
+        for text in ("Who is max@example.com?", "Who called me from +49 151 23456789?"):
+            with self.subTest(text=text):
+                self.assertEqual(sources_first.lookup(text, "en", retriever_factory=lambda: wiki), ("unavailable", None))
+        outcome, _found = sources_first.lookup(QUESTION, "en", search_question="max@example.com computing",
+                                               has_history=True, retriever_factory=lambda: wiki)
         self.assertEqual(outcome, "unavailable")
 
     def test_log_has_only_a_fixed_outcome(self):
@@ -97,9 +102,85 @@ class FlagTests(SimpleTestCase):
                 patch("apps.ai_core.views_global.paid_text_provider", side_effect=AssertionError("paid")):
             call_command("ai_sources_check", question=QUESTION, language="en", stdout=out)
             call_command("ai_sources_check", sample=True, stdout=out)
-        self.assertIn("found       en  " + QUESTION + "  ->  Quantum computing", out.getvalue())
+        self.assertIn("found        en  " + QUESTION + "  ->  Quantum computing", out.getvalue())
         self.assertIn("/20 ", out.getvalue())
         self.assertIn("MODEL_CALLS=0", out.getvalue())
+
+
+# Titles and order as returned by the public search on 2026-12-23; the texts are synthetic.
+RECORDED = (
+    ("de", "Wie funktioniert eine Solarzelle?", "solarzelle",
+     ["Solarzelle", "Organische Solarzelle", "Maximum Power Point Tracking"], ["Solarzelle"]),
+    ("de", "Wer war Johannes Gutenberg?", "johannes gutenberg",
+     ["Johannes Gutenberg", "Johannes Gutenberg-Universität Mainz", "Gutenberg-Bibel"], ["Johannes Gutenberg"]),
+    ("de", "Wie entsteht ein Regenbogen?", "regenbogen",
+     ["Regenbogen", "Radio Regenbogen", "Regenbogen (Begriffsklärung)"], ["Regenbogen"]),
+    ("en", "Who was Ada Lovelace?", "ada lovelace",
+     ["Ada Lovelace", "Ada Lovelace (microarchitecture)", "Ada Lovelace Day"], ["Ada Lovelace"]),
+    ("en", "How do vaccines work?", "vaccines", ["Vaccine", "The Vaccines", "COVID-19 vaccine"], ["Vaccine"]),
+    ("en", "What causes tides?", "tides", ["Tide", "Tides Foundation", "The Prince of Tides"], ["Tide"]),
+    ("en", "How many moons does Jupiter have?", "moons jupiter",
+     ["Moons of Jupiter", "Galilean moons", "Jupiter"], ["Moons of Jupiter"]),
+    ("fa", "حافظ در چه قرنی زندگی می\u200cکرد؟", "حافظ",
+     ["حافظ", "وحشی (مجموعه نمایش خانگی)"], ["حافظ"]),
+    ("fa", "ابن\u200cسینا که بود؟", "ابن\u200cسینا", ["ابن سینا", "فهرست آثار ابن سینا"], ["ابن سینا"]),
+)
+
+
+class SubjectTests(SimpleTestCase):
+    def found(self, language, question, items):
+        items = tuple(WebEvidence(f"web:wikipedia:{language}:{n}", title, f"https://{language}.wikipedia.org/wiki/P{n}",
+                                  "Wikipedia", text, "2026-12-23T12:00:00+00:00")
+                      for n, (title, text) in enumerate(items, 1))
+        retriever = FakeRetriever(items)
+        outcome, found = sources_first.lookup(question, language, retriever_factory=lambda: retriever)
+        return retriever.calls[0][0], outcome, [s["title"] for s in found.sources] if found else []
+
+    def test_recorded_searches_keep_only_the_article_about_the_subject(self):
+        for language, question, query, titles, expected in RECORDED:
+            with self.subTest(question=question):
+                filler = "[SYNTHETIC] " + "x" * 130 + " " + query + " "
+                self.assertEqual(self.found(language, question, [(t, filler + t) for t in titles]),
+                                 (query, "found", expected))
+
+    def test_article_that_only_mentions_the_subject_is_not_a_source(self):
+        text = "[SYNTHETIC] Eine Armbanduhr mit Lichtantrieb. " + "Uhren und Werke. " * 8 + "Sie nutzt eine Solarzelle."
+        self.assertEqual(self.found("de", "Wie funktioniert eine Solarzelle?", [("Citizen Eco-Drive", text)])[1:],
+                         ("none", []))
+
+    def test_every_keyword_of_a_short_question_must_occur(self):
+        text = "[SYNTHETIC] Als Himmel wird die Ansicht bezeichnet, die sich einem Betrachter beim Blick nach oben bietet."
+        self.assertEqual(self.found("de", "Warum ist der Himmel blau?", [("Himmel (planetar)", text)])[1:], ("none", []))
+
+    def test_synonym_in_the_first_words_counts(self):
+        text = "[SYNTHETIC] زمین\u200cلرزه یا زلزله لرزش ناگهانی سطح زمین است که با آزاد شدن انرژی رخ می\u200cدهد."
+        self.assertEqual(self.found("fa", "زلزله چگونه رخ می\u200cدهد؟", [("زمین\u200cلرزه", text)]),
+                         ("زلزله", "found", ["زمین\u200cلرزه"]))
+
+    def test_rate_limit_is_reported_and_user_agent_has_a_contact_url(self):
+        limited = FakeRetriever(error=RetrievalRateLimited("rate limited"))
+        self.assertEqual(sources_first.lookup(QUESTION, "en", retriever_factory=lambda: limited), ("rate_limited", None))
+        self.assertRegex(USER_AGENT, r"^VORNEQ-GlobalAI/[0-9.]+ \(https://github\.com/13640226/VORNEQ;")
+
+        class Connection:
+            status = 429
+
+            def __init__(self, *args):
+                pass
+
+            def request(self, *args, **kwargs):
+                pass
+
+            def getresponse(self):
+                return self
+
+            def close(self):
+                pass
+        for status, error in ((429, RetrievalRateLimited), (503, RetrievalError)):
+            Connection.status = status
+            with self.assertRaises(error):
+                safe_get_json("en.wikipedia.org", "/w/api.php", {}, allowed_hosts=frozenset({"en.wikipedia.org"}),
+                              resolver=lambda *a, **k: [(0, 0, 0, "", ("208.80.154.224", 443))], connection_class=Connection)
 
 
 @override_settings(**{**v7.BASE, **ON})

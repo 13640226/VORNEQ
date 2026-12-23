@@ -19,14 +19,18 @@ from dataclasses import dataclass
 
 from django.conf import settings
 
-from apps.ai_core.engine.evidence_ranking import _FOLLOWUP_PRONOUNS, normalize_text, search_keywords, terms
-from apps.ai_core.web_retrieval import RetrievalError
+from apps.ai_core.engine.evidence_ranking import (_FOLLOWUP_PRONOUNS, _fa_evidence_forms, _matches, normalize_text,
+                                                  search_keywords, terms)
+from apps.ai_core.web_retrieval import RetrievalError, RetrievalRateLimited
 
 _log = logging.getLogger(__name__)
 
 # Stricter than the 0.25 of the pure grounded route: there a weak match beats no answer,
 # here a weak match would replace a useful answer with one about the wrong subject.
-MIN_RELEVANCE = 0.5
+# With two keywords both must occur: "Himmel (planetar)" never mentions blue.
+MIN_RELEVANCE = 0.6
+MIN_TITLE_SHARE = 0.7           # share of the title's words that the question asks about
+LEAD_CHARS = 120                # an article names its subject and synonyms at the very start
 MAX_QUESTION_CHARS = 200        # longer texts are tasks or pasted material, not a lookup
 
 # Tasks the public encyclopedia cannot answer: writing, translating, coding, editing.
@@ -46,6 +50,19 @@ _ABOUT_PREVIOUS = re.compile(
     r"(?i)(\b(simpler|simply|shorter|longer|example|short version|summary|more detail|continue|go on|your answer)\b|"
     r"\b(einfacher|kürzer|ausführlicher|beispiel|kurzfassung|weiter|mehr dazu|genauer|ihre antwort|deine antwort)\b|"
     r"(ساده‌?\s?تر|کوتاه‌?\s?تر|بیشتر\s*توضیح|مثال|خلاصه|ادامه|جواب\s*قبلی|پاسخ\s*قبلی))")
+# Words that ask for something about the subject but are not the subject. The public search
+# requires every word, so "funktioniert Solarzelle" finds a watch instead of the article.
+_NOT_SUBJECT = {
+    "en": set("work works working cause causes caused happen happens occur occurs mean means have has had "
+              "make makes made get gets call called tell me give name define definition meaning describe "
+              "please someone people live lived".split()),
+    "de": set("funktioniert funktionieren entsteht entstehen macht machen bedeutet bedeuten passiert geschieht "
+              "heißt nennt man bitte erkläre erklären erklär beschreibe definition bedeutung lebte lebt gab "
+              "viele viel hatte hatten war waren wurde wurden sein bin".split()),
+    "fa": set("قرن قرنی زندگی میکرد میکرده میزیست سال سالی زمانی معنی معنای تعریف نام اسم کار".split()),
+}
+_DISAMBIGUATION = re.compile(r"(?i)\((begriffsklärung|disambiguation|ابهام[\u200c\s]?زدایی)\)")
+_QUALIFIER = re.compile(r"\s*\([^)]*\)\s*$")
 _WEAK_PRONOUNS = {"it", "es"}   # mostly grammatical ("gibt es"), no reference to earlier turns
 
 
@@ -78,21 +95,70 @@ def is_lookup(question: str, language: str, *, has_history=False, search_questio
     return bool(keywords)
 
 
+def subject(question: str, language: str) -> str:
+    """The search text: only the words that name the subject (all words if none is left)."""
+    words = search_keywords(question, "fa").split() if language == "fa" else terms(question, language)
+    drop = _NOT_SUBJECT.get(language, set())
+    return " ".join([w for w in words if w.replace("\u200c", "") not in drop] or words) or question
+
+
+def _selector(query: str, language: str):
+    """Keep sources ABOUT the subject; an article that merely mentions it is not enough."""
+    asked = terms(query, language)
+
+    def words(text):
+        if language == "fa":
+            return _fa_evidence_forms(text)
+        return {w.replace("\u200c", "") for w in re.findall(r"[\w\u200c]+", normalize_text(text))}
+
+    def title_share(title):
+        parts = terms(title, language)
+        hits = [p for p in parts if _matches(p, set(asked))
+                or (language == "fa" and any(len(p) >= 2 and p in term for term in asked))]
+        return len(hits) / len(parts) if parts else 0.0
+
+    def select(pairs):
+        about, exact = [], []
+        for item, info in pairs:
+            if info["relevance"] < MIN_RELEVANCE or _DISAMBIGUATION.search(item.title):
+                continue
+            title = _QUALIFIER.sub("", item.title)
+            named = all(_matches(term, words(title)) for term in asked)
+            share = title_share(title)
+            if named and share == 1.0 and title == item.title:
+                exact.append((item, info))
+            lead = words(item.excerpt[:LEAD_CHARS])
+            if share >= MIN_TITLE_SHARE or all(_matches(term, lead) for term in asked):
+                about.append((item, info))
+        # The article itself beats its namesakes, films, lists and special cases.
+        # Fewest words first: "Vaccine" before the band "The Vaccines".
+        return sorted(exact, key=lambda pair: len(pair[0].title.split()))[:1] or about
+
+    return select
+
+
 def lookup(question: str, language: str, *, retriever_factory, stage2=False, has_history=False,
            search_question=None):
     """``(outcome, FoundSources | None)``; never raises for a search problem."""
     if not is_lookup(question, language, has_history=has_history, search_question=search_question):
         return "skipped", None
     from apps.ai_core.engine.global_grounded import collect_sources, search_text
-    from apps.ai_core.sanitization import UnsafePrompt
+    from apps.ai_core.sanitization import UnsafePrompt, screen_and_redact
     try:
-        query = search_text(search_question or question, language)
+        text = search_text(search_question or question, language)
+        # Before the keywords are cut out: without its "@" an address would pass the
+        # retriever's own check. The whole question must be free of personal data.
+        if any("[REDACTED_" in screen_and_redact(part, limit=1000) for part in (question, text)):
+            return "unavailable", None
+        query = subject(text, language)
         sources, assessments = collect_sources(query, language, retriever_factory(), stage2=stage2,
-                                               min_relevance=MIN_RELEVANCE)
+                                               select=_selector(query, language))
         if sources and stage2:
             from apps.ai_core.engine.passages import split
             if not split(sources):
                 sources = []
+    except RetrievalRateLimited:
+        return "rate_limited", None
     except (RetrievalError, UnsafePrompt, ValueError):
         # Personal data in the query, timeout, refused host, malformed evidence.
         return "unavailable", None
@@ -107,5 +173,5 @@ def find(question: str, language: str, **options) -> FoundSources | None:
     if not enabled():
         return None
     outcome, found = lookup(question, language, **options)
-    _log.log(logging.WARNING if outcome == "unavailable" else logging.INFO, "ai_sources_first outcome=%s", outcome)
+    _log.log(logging.WARNING if outcome in ("unavailable", "rate_limited") else logging.INFO, "ai_sources_first outcome=%s", outcome)
     return found

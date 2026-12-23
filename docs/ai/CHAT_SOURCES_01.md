@@ -12,7 +12,7 @@ Standard: aus. Wirkt nur zusammen mit `VORNEQ_AI_GENERAL_KNOWLEDGE_ENABLED=true`
 
 | Fall | Ergebnis | Modellaufrufe |
 | --- | --- | --- |
-| Klar passende Quelle (Relevanz ab 0,5) | geprüfte Antwort mit Quellen, als ein Ereignis | 1 |
+| Artikel über genau das gefragte Thema | geprüfte Antwort mit Quellen, als ein Ereignis | 1 |
 | Keine passende Quelle, Suche gestört oder zu langsam | Antwort aus Modellwissen, Etikett „Ohne Quellen“, gestreamt | 1 |
 | Schreiben, Übersetzen, Programmieren, lange Texte | keine Suche, wie bisher | 1 |
 | Rückfragen („einfacher“, „ein Beispiel“, „er/sie“) ohne eigenen Suchtext | keine Suche, wie bisher | 1 |
@@ -35,6 +35,20 @@ Der Befehl sucht nur (kein Modell, kein Ledger, keine Datenbank) und funktionier
 
 Mit dem Schalter gehen Suchbegriffe an Wikipedia. Fragen mit erkannten personenbezogenen Daten werden nicht
 gesucht. Protokolliert wird nur `ai_sources_first outcome=found|none|skipped|unavailable`, nie die Frage.
+
+## Auswahl der Quelle (CHAT-SOURCES-02)
+
+Der erste kostenlose Lauf in Staging (23.12.2026) fand 9 von 20 Quellen, einige davon zum falschen Thema
+(Solarzelle: eine Armbanduhr, Gutenberg: eine Universität). Zehn Anfragen wurden abgewiesen, weil dem
+User-Agent eine Kontaktadresse fehlte und Wikimedia solchen Programmen nur 10 Anfragen pro Minute erlaubt.
+
+Seitdem gilt:
+
+- Gesucht wird nur mit den Wörtern, die das Thema benennen („Solarzelle“ statt „Wie funktioniert eine Solarzelle?“).
+- Eine Quelle zählt nur, wenn ihr Titel oder ihre ersten Wörter das Thema nennen. Eine Erwähnung reicht nicht.
+- Gibt es den Artikel zum Thema selbst, wird nur er verwendet, nicht Namensvettern, Filme oder Listen.
+- Bei zwei Themenwörtern müssen beide vorkommen. Sonst antwortet das Modell mit „Ohne Quellen“.
+- Der User-Agent nennt die Projektadresse. Eine Abweisung heißt jetzt `rate_limited`.
 
 ## Grenzen
 
