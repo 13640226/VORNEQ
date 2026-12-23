@@ -12,8 +12,8 @@ Keine Migration auf Staging/Production, kein Deploy, keine bezahlten Aufrufe.
 | Service-Schicht (Create/Get/List/Update/Soft-Delete/Permanent-Delete/Delete-All/Export/Purge) | umgesetzt |
 | Lexikalische Suche FA/DE/EN (portabel SQLite/PostgreSQL) | umgesetzt |
 | JSON-API `/api/memory/v1/` | umgesetzt |
-| Kontext-Adapter `apps/memory/context.py` | umgesetzt, **noch nicht im Chat verdrahtet** |
-| Verdrahtung in den Chat-Pfad inkl. Input-Token-Reservierung | separater PR (MEMORY-01B) |
+| Kontext-Adapter `apps/memory/context.py` | umgesetzt |
+| Verdrahtung in den Chat-Pfad inkl. Input-Token-Reservierung | umgesetzt (MEMORY-01B, siehe unten), Flag AUS |
 | UI Settings -> Memory (FA/DE/EN, RTL) | separater PR (MEMORY-02) |
 | Mock-Embedding-Schnittstelle (nicht semantisch) | umgesetzt |
 
@@ -70,6 +70,32 @@ Datenobjekte (`type: untrusted_user_memory`), keine System-/Developer-Anweisunge
 filtert ueber `ai_core.sanitization.screen_and_redact` und ist budgetiert. Keine Entscheidung
 ueber Tools, Netzwerk, Provider, Budget oder Berechtigungen liest Gedaechtnisinhalt.
 Ein absoluter Schutz gegen Prompt-Injection auf Modellebene wird nicht behauptet.
+
+## Chat-Kontext (MEMORY-01B)
+
+Einziger Einstieg ist `apps/ai_core/conversations/context.py::request_turns`. Alle drei
+Antwortwege nutzen ihn: normale Nachricht, Streaming und Chat-Job (dort zaehlt der
+Eigentuemer des Jobs).
+
+* **Auswahl** (hoechstens 5 Notizen, zusammen 1500 Zeichen): zuerst bis zu 3 Notizen mit
+  Wichtigkeit ab 8, auch ohne Worttreffer, danach lexikalische Treffer. Grund: Eine
+  Vorliebe wie "kurz antworten" teilt kein Wort mit der Frage und wuerde sonst nie gefunden.
+* **Transport**: Die Notizen laufen im vorhandenen Argument `prior_turns` mit der
+  reservierten Rolle `user_memory` und werden beim Aufbau der Anfrage ein eigenes Feld
+  (`apps/ai_core/memory_payload.py`). Ledger-Reservierung und gesendete Anfrage nutzen
+  dieselben Funktionen; Notizen werden also immer mit reserviert.
+* **Rang**: Die Notizen stehen in der Benutzernachricht, nie in den festen Anweisungen. Sie
+  sind keine Belege: Zitate und Zahlen werden weiter nur gegen die aktuellen Quellen geprueft.
+  In die Websuche und in den belegten Weg fuer offizielle VORNEQ-Inhalte gehen sie nicht ein.
+* **Kontextbudget**: Mit konfigurierter Modell-Policy wird die Groesse der Notizen vom
+  Verlaufsbudget abgezogen. Passen sie nicht, laeuft der Chat ohne sie weiter.
+* **Fehler**: Ist das Gedaechtnis nicht lesbar, laeuft der Chat ohne Notizen weiter. Protokolliert
+  werden nur Anzahl oder Fehlerart, nie Inhalte.
+* **Production-Pilot**: Er verlangt einen leeren Verlauf und lehnt auch Anfragen mit Notizen ab.
+
+Offen: Ob ein Modell die Vorlieben gut befolgt, ist nicht gemessen. Das braucht einen getrennt
+freigegebenen Staging-Test. Der Client erfaehrt noch nicht, welche Notizen genutzt wurden
+(MEMORY-02).
 
 ## Migration
 

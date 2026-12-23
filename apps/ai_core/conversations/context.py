@@ -6,16 +6,21 @@ are still validated only against the current retrieved sources.
 """
 from __future__ import annotations
 
-from django.conf import settings
+import logging
 
+from django.conf import settings
+from django.db import DatabaseError
+
+from apps.ai_core import memory_payload
 from apps.ai_core.models import AIMessage
 from apps.ai_core.response_engine_v3 import answer_limit
 from apps.ai_core.sanitization import UnsafePrompt, screen_and_redact
 
 PER_MESSAGE_LIMIT = 1000
+_log = logging.getLogger(__name__)
 
 
-def prior_turns(conversation, *, turns=None, max_chars=None, limits=None, question=""):
+def prior_turns(conversation, *, turns=None, max_chars=None, limits=None, question="", reserved_tokens=0):
     """Return oldest->newest [{"role", "content"}] of the last completed pairs.
 
     V7-02: Mit vollständiger Modell-Policy (``model_limits``) entscheidet das
@@ -31,7 +36,8 @@ def prior_turns(conversation, *, turns=None, max_chars=None, limits=None, questi
         return ()
     # V7-02.1: dynamisches Budget (tatsächliche Größe der aktuellen Frage statt
     # voller Eingabereserve); nie kleiner als das statische Budget.
-    dynamic_budget = history_budget(policy, question) if budgeted else 0
+    # MEMORY-01B: ``reserved_tokens`` gehört bereits den gespeicherten Notizen.
+    dynamic_budget = max(0, history_budget(policy, question) - reserved_tokens) if budgeted else 0
     if budgeted and not dynamic_budget:
         return ()
     cap = getattr(settings, "VORNEQ_AI_CONVERSATION_MAX_MESSAGES", 500) if budgeted else turns * 2 + 8
@@ -67,6 +73,34 @@ def prior_turns(conversation, *, turns=None, max_chars=None, limits=None, questi
         selected.append(({"role": "user", "content": question}, {"role": "assistant", "content": answer}))
         used += size
     return tuple(turn for pair in reversed(selected) for turn in pair)
+
+
+def request_turns(actor, conversation, question):
+    """Saved user notes (MEMORY-01B) followed by ``prior_turns`` for ONE chat turn.
+
+    Memory context flag OFF (default): exactly ``prior_turns``, no memory query.
+    Notes are optional: if they cannot be read or do not fit the context budget,
+    the chat continues without them.
+    """
+    notes = _memory_notes(actor, conversation, question)
+    if notes:
+        from apps.ai_core.model_limits import chat_limits, history_budget
+        policy = chat_limits()
+        size = memory_payload.cost_bytes(notes)
+        if not policy.extended or size <= history_budget(policy, question):
+            _log.info("ai_memory_context_used notes=%s", len(notes))
+            return notes + prior_turns(conversation, question=question, limits=policy, reserved_tokens=size)
+        _log.info("ai_memory_context_skipped reason=budget")
+    return prior_turns(conversation, question=question)
+
+
+def _memory_notes(actor, conversation, question):
+    from apps.memory import context as memory_context
+    try:
+        return memory_payload.as_turns(memory_context.memory_context(actor, conversation, question))
+    except DatabaseError as exc:  # never log content
+        _log.warning("ai_memory_context_unavailable kind=%s", type(exc).__name__)
+        return ()
 
 
 def search_question(conversation, question, language, *, exclude_message_id=None):

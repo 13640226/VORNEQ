@@ -8,6 +8,8 @@ import os
 import re
 from dataclasses import dataclass
 
+from apps.ai_core.memory_payload import add_context
+
 from .exceptions import (ProviderContextLimited, ProviderInvalidResponse,
                          ProviderOutputLimited, ProviderTimeout, ProviderUnavailable)
 
@@ -90,7 +92,8 @@ def build_request_payload(question, language, sources, *, compact_sources=False,
 
     ``prior_turns`` (persistent conversations) is conversation context, not
     evidence; the key is omitted when empty so single-question payloads stay
-    byte-identical to the pre-conversation format.
+    byte-identical to the pre-conversation format. Saved user notes arrive in the
+    same argument and become the separate ``user_memory`` field (memory_payload).
 
     Staging omits source metadata the model does not need. The full trusted
     source objects remain available separately to local citation validation.
@@ -108,8 +111,7 @@ def build_request_payload(question, language, sources, *, compact_sources=False,
             for source in sources
         ]
         body = {"question": question, "language": language, "sources": sources}
-        if prior_turns:
-            body["prior_turns"] = list(prior_turns)
+        add_context(body, prior_turns)
         return json.dumps(body, ensure_ascii=False, separators=(",", ":"))
     # Development receives the same exact quote hint; only nonessential
     # source metadata differ between full and compact payload modes.
@@ -119,14 +121,12 @@ def build_request_payload(question, language, sources, *, compact_sources=False,
         for source in sources
     ]
     body = {"question": question, "language": language, "sources": sources}
-    if prior_turns:
-        body["prior_turns"] = list(prior_turns)
+    add_context(body, prior_turns)
     return json.dumps(body, ensure_ascii=False)
 
 def build_knowledge_payload(question, language, *, prior_turns=()):
     body = {"question": question, "language": language}
-    if prior_turns:
-        body["prior_turns"] = list(prior_turns)
+    add_context(body, prior_turns)
     return json.dumps(body, ensure_ascii=False, separators=(",", ":"))
 
 
@@ -514,8 +514,7 @@ def build_request_payload_v2(question, language, sources, *, compact_sources=Fal
         for s in sources
     ]
     body = {"question": question, "language": language, "sources": compact}
-    if prior_turns:
-        body["prior_turns"] = list(prior_turns)
+    add_context(body, prior_turns)
     return json.dumps(body, ensure_ascii=False, separators=(",", ":")) if compact_sources else (
         json.dumps(body, ensure_ascii=False)
     )

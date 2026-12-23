@@ -70,7 +70,7 @@ def conversation_message_stream_view(request, conversation_id):
     if refusal is not None:
         return refusal                          # JSON: Ablehnung oder Replay (kein neuer Aufruf)
     user, conversation, question, language, request_id = prepared
-    turns = context.prior_turns(conversation, question=question)
+    turns = context.request_turns(user, conversation, question)
     try:
         _question, pending = service.begin_turn(user, conversation.id, question=question, request_id=request_id)
     except (DatabaseError, ConversationNotFound, ConversationLimit) as exc:

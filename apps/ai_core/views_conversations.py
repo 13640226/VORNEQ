@@ -348,7 +348,7 @@ def conversation_message_view(request, conversation_id):
     if refusal is not None:
         return refusal
     user, conversation, question, language, request_id = prepared
-    turns = context.prior_turns(conversation, question=question)
+    turns = context.request_turns(user, conversation, question)
     # 1) Durable request state BEFORE any quota, retrieval, ledger or provider work.
     try:
         _question_message, pending = service.begin_turn(user, conversation.id, question=question,
