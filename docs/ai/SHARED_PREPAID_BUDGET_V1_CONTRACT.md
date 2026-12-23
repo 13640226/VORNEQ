@@ -126,8 +126,24 @@ Bei deaktivierter oder falscher Konfiguration, falscher DB-Identität, DB-Ausfal
 | `provision` | einmalig; bestätigte `--confirm-ledger-id`; Beträge in USD |
 | `stop` / `resume` | Not-Aus im Ledger |
 | `record-external --usd --note` | trägt in der Billing-Konsole beobachteten Verbrauch nach; erhöht `consumed_before` und kann niemals erstatten |
+| `change-model` | ersetzt Modell und Preise des bestehenden Kontos; ohne `--apply` nur Prüfung und Plan (siehe 7.1) |
 
 Empfohlener Ablauf: täglich Usage und Billing im Provider-Projekt ablesen und mit `finalized + uncertain` vergleichen. Fehlt etwas, Differenz mit `record-external` nachtragen. Lässt sich ein Abgleich nicht herstellen: `stop`.
+
+### 7.1 Modell- oder Preiswechsel (`change-model`)
+
+Reihenfolge, jeder schreibende Schritt mit eigener Owner-Freigabe:
+
+1. `ai_ledger stop`, danach `ai_ledger status`: `reserved_micro` muss 0 sein. Offene Reservierungen erst abgleichen.
+2. Preise am selben Tag beim Provider prüfen (Service-Tier, Region, Zuschlag für lange Kontexte).
+3. `change-model` mit den aktuellen Werten (`--expect-*`), den neuen Werten und `--note` **ohne** `--apply` ausführen und den Plan prüfen.
+4. Denselben Befehl mit `--apply` ausführen und die Zeile `model_change=` im Freigabe-Issue ablegen. Das Ledger-Schema hat kein eigenes Journal für Modellwechsel.
+5. Modell-Variablen der betroffenen Dienste auf dieselbe Modell-ID setzen.
+6. Erst danach `ai_ledger resume`. Der Befehl selbst hebt den Not-Aus nie auf.
+
+Der Befehl ändert weder Guthaben, Verbrauch noch Reservierungen. `uncertain_micro` bleibt voll belastet. Das Konto gilt für Staging **und** Production gemeinsam: Nach dem Wechsel lehnt das Ledger jeden Dienst ab, der noch das alte Modell anfragt.
+
+Rückweg: derselbe Befehl mit vertauschten alten und neuen Werten.
 
 ## 8. Aktivierungs-Runbook (jeder Schritt braucht eine eigene Owner-Autorisierung)
 
@@ -142,7 +158,7 @@ Empfohlener Ablauf: täglich Usage und Billing im Provider-Projekt ablesen und m
 ## 9. Restrisiken
 
 - Kein garantierter Schutz vor Überzug (siehe Abschnitt 1).
-- Preisänderungen beim Provider erfordern ein neues `provision`. Es gibt heute kein `update-prices`; eine Änderung ist ein separater Change.
+- Preisänderungen beim Provider werden nicht automatisch erkannt. Sie müssen mit `change-model` nachgetragen werden (Abschnitt 7.1).
 - Das Ledger ist ein Single Point: Fällt es aus, steht AI vollständig still (fail closed, gewollt).
 - Der Burst-Throttle ist cache-basiert. Er schützt nur vor Missbrauch und nicht vor Kosten.
 - Kosten der Wikimedia-Abfragen sind nicht enthalten (kostenfrei, aber rate-limitiert).
