@@ -6,6 +6,7 @@ OpenAI call and no real external search call can happen.
 import json
 import os
 import socket
+from datetime import datetime, timezone
 from pathlib import Path
 from unittest.mock import patch
 
@@ -270,7 +271,12 @@ class GlobalApiTests(NoNetworkMixin, TestCase):
 
     def test_quota_exhaustion_blocks_search(self):
         retriever = FakeRetriever(())
-        with override_settings(VORNEQ_GLOBAL_AI_QUOTA={"per_minute": 2}):
+        # Fixed clock: the quota window is a wall-clock minute, so a real minute
+        # change between two requests would reset it and fail this test by chance.
+        now = datetime.now(timezone.utc).replace(second=30, microsecond=0)
+        with override_settings(VORNEQ_GLOBAL_AI_QUOTA={"per_minute": 2}), \
+                patch("apps.ai_core.global_budget.datetime") as clock:
+            clock.now.return_value = now
             codes = [self.run_with(retriever)[0].status_code for _ in range(4)]
         self.assertEqual(codes, [200, 200, 429, 429])
         self.assertEqual(len(retriever.calls), 2)

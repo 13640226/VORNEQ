@@ -81,8 +81,10 @@ class IndexV111BTests(NoProviderMixin, TestCase):
             self.assertEqual(len(blocks),4)
             self.assertEqual([x[0] for x in blocks],["section","section","section","footer"])
             self.assertIn("vq-ix10-hero",blocks[0][1])
-            self.assertIn("vq-ix10-apps",blocks[1][1])
-            self.assertIn("vq-ix11-personal",blocks[2][1])
+            # INDEX-13: own work first for signed-in users, applications first for guests.
+            apps, personal = (2, 1) if signed_in else (1, 2)
+            self.assertIn("vq-ix10-apps",blocks[apps][1])
+            self.assertIn("vq-ix11-personal",blocks[personal][1])
     def test_music_foundation_is_inside_creative_not_a_link(self):
         tree = Tree(home_fragment(self.page()))
         music = [(t,a,anc) for t,a,anc in tree.nodes if "data-vq-music-foundation" in a]
@@ -148,7 +150,7 @@ class IndexV111BTests(NoProviderMixin, TestCase):
                 self.assertTrue(any("data-vq-index-footer" in x for _,x in anc))
     def test_localized_actual_h1(self):
         import re
-        for lang,title in (("en","Research. Discover. Create."),("de","Recherchieren. Entdecken. Erschaffen."),("fa","پژوهش. کشف. خلق.")):
+        for lang,title in (("en","Know where every answer comes from."),("de","Wissen, woher jede Antwort kommt."),("fa","بدانید هر پاسخ از کجا آمده است.")):
             html=self.page(lang)
             self.assertEqual(re.findall(r"<h1[^>]*>(.*?)</h1>",html),[title])
     def test_image_preview_gate_reflected_without_api(self):

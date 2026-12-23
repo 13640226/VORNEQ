@@ -1,69 +1,67 @@
 {% load i18n %}
-{# VIS-02 hero. The composer is the Search form (GET search_page, q, maxlength 200) and never calls an AI model. #}
+{# INDEX-13 hero. The composer is the Search form (GET search_page, q, maxlength 200) and never calls an AI model. #}
 {# AI chat stays a separate, server-gated page: offered as a link next to the composer, never as a mode of this form. #}
-<section class="vq-ix10-hero" aria-labelledby="vq-ix-title">
-  <p class="vq-ix10-eyebrow">
-    <span class="vq-ix10-led" aria-hidden="true"></span>
-    {% if request.user.is_authenticated %}{% trans "Welcome back" %}{% else %}{% trans "VORNEQ AI workspace" %}{% endif %}
-  </p>
-  <h1 class="vq-ix10-title" id="vq-ix-title">{% trans "Research. Discover. Create." %}</h1>
-  <p class="vq-ix10-lead">{% trans "One intelligent workspace for knowledge, creativity and your work." %}</p>
+<section class="vq-ix10-hero vq-ix13-hero{% if not request.user.is_authenticated %} vq-ix13-hero--guest{% endif %}" aria-labelledby="vq-ix-title">
+  <div class="vq-ix13-hero__main">
+    <h1 class="vq-ix10-title" id="vq-ix-title">{% if request.user.is_authenticated %}{% trans "Welcome back. What do you need?" %}{% else %}{% trans "Know where every answer comes from." %}{% endif %}</h1>
+    {% if not request.user.is_authenticated %}<p class="vq-ix10-lead">{% trans "Search, knowledge, AI chat and your own documents in one place. In Persian, German and English." %}</p>{% endif %}
 
-  <form class="vq-ix10-composer" method="get" action="{% url 'search_page' %}" role="search"
-        aria-label="{% trans 'Search across VORNEQ' %}" data-vq-composer>
-    <label class="vq-ix10-search-label" for="vq-ix-question">{% trans "Search across VORNEQ" %}</label>
-    <div class="vq-ix10-composer__field">
-      <svg class="vq-icon vq-ix10-composer__glyph" aria-hidden="true" focusable="false"><use href="#vq-i-search"></use></svg>
-      <textarea id="vq-ix-question" class="vq-ix10-composer__input" name="q" rows="2" maxlength="200" required
-                enterkeyhint="search" autocomplete="off" aria-describedby="vq-ix-search-limitation"
-                placeholder="{% trans 'Search documents, products, sources or a topic…' %}"
-                data-vq-composer-input></textarea>
-    </div>
-    <div class="vq-ix10-composer__bar">
-      <span class="vq-ix10-hint" aria-hidden="true"><kbd dir="ltr">Ctrl</kbd><kbd dir="ltr">Enter</kbd></span>
-      <div class="vq-ix10-composer__end">
-        <button class="vq-ix10-clear" type="button" data-vq-composer-clear hidden>{% trans "Clear search" %}</button>
-        <output class="vq-ix10-count" dir="ltr" aria-label="{% trans 'Characters used' %}" data-vq-composer-count>0/200</output>
-        <button class="vq-ix10-send" type="submit" aria-label="{% trans 'Search' %}">
-          <span>{% trans "Search" %}</span>
-          <svg class="vq-icon vq-ix10-flip" aria-hidden="true" focusable="false"><use href="#vq-ix-arrow"></use></svg>
-        </button>
+    <form class="vq-ix10-composer" method="get" action="{% url 'search_page' %}" role="search"
+          aria-label="{% trans 'Search across VORNEQ' %}" data-vq-composer>
+      <label class="vq-ix10-search-label" for="vq-ix-question">{% trans "Search across VORNEQ" %}</label>
+      <div class="vq-ix10-composer__field">
+        <svg class="vq-icon vq-ix10-composer__glyph" aria-hidden="true" focusable="false"><use href="#vq-i-search"></use></svg>
+        <textarea id="vq-ix-question" class="vq-ix10-composer__input" name="q" rows="2" maxlength="200" required
+                  enterkeyhint="search" autocomplete="off" aria-describedby="vq-ix-search-limitation"
+                  placeholder="{% trans 'Search documents, products, sources or a topic…' %}"
+                  data-vq-composer-input></textarea>
+      </div>
+      <div class="vq-ix10-composer__bar">
+        <span class="vq-ix10-hint">{% trans "Enter to search" %}</span>
+        <div class="vq-ix10-composer__end">
+          <button class="vq-ix10-clear" type="button" data-vq-composer-clear hidden>{% trans "Clear search" %}</button>
+          <output class="vq-ix10-count" dir="ltr" aria-label="{% trans 'Characters used' %}" data-vq-composer-count>0/200</output>
+          <button class="vq-ix10-send" type="submit" aria-label="{% trans 'Search' %}">
+            <span>{% trans "Search" %}</span>
+            <svg class="vq-icon vq-ix10-flip" aria-hidden="true" focusable="false"><use href="#vq-ix-arrow"></use></svg>
+          </button>
+        </div>
+      </div>
+    </form>
+
+    <p class="vq-ix10-note" id="vq-ix-search-limitation">
+      <strong>{% trans "Search retrieves existing records; it does not generate an AI answer." %}</strong>
+      {% if phase_c_chat_enabled %}
+        {% trans "This box opens Search. AI chat is a separate page; its answers are drafts whose source quotes are checked, not verified facts. Do not enter personal or confidential data." %}
+      {% else %}
+        {% trans "Do not enter personal or confidential data." %}
+      {% endif %}
+    </p>
+
+    <div class="vq-ix10-assist">
+      {% if phase_c_chat_enabled %}
+      <a class="vq-ix10-ai vq-ix10-ai--on" href="{{ chat_destination }}?lang={{ LANG|slice:':2' }}" data-vq-phase-c-link>
+        <svg class="vq-icon" aria-hidden="true" focusable="false"><use href="#vq-i-chat"></use></svg>
+        {% trans "Open AI chat" %}
+        <svg class="vq-icon vq-ix10-flip" aria-hidden="true" focusable="false"><use href="#vq-ix-arrow"></use></svg>
+      </a>
+      {% elif chat_history_available %}
+      <a class="vq-ix10-ai" href="{{ history_destination }}?lang={{ LANG|slice:':2' }}" data-vq-history-link>
+        <svg class="vq-icon" aria-hidden="true" focusable="false"><use href="#vq-i-chat"></use></svg>
+        {{ chat_history_label }}
+      </a>
+      {% else %}
+      <span class="vq-ix10-ai vq-ix10-ai--off">
+        <svg class="vq-icon" aria-hidden="true" focusable="false"><use href="#vq-ix-lock"></use></svg>
+        {% if request.user.is_authenticated %}{% trans "AI chat is not open for your account yet" %}{% else %}{% trans "AI chat needs an account with access" %}{% endif %}
+      </span>
+      {% endif %}
+      <div class="vq-ix10-chips" role="group" aria-label="{% trans 'Suggested searches' %}">
+        <button class="vq-ix10-chip" type="button" data-vq-example data-vq-prompt="{% trans 'Documents about identity' %}">{% trans "Documents about identity" %}</button>
+        <button class="vq-ix10-chip" type="button" data-vq-example data-vq-prompt="{% trans 'Evidence and sources' %}">{% trans "Evidence and sources" %}</button>
+        <button class="vq-ix10-chip" type="button" data-vq-example data-vq-prompt="{% trans 'Digital products' %}">{% trans "Digital products" %}</button>
       </div>
     </div>
-  </form>
-
-  <p class="vq-ix10-note" id="vq-ix-search-limitation">
-    <strong>{% trans "Search retrieves existing records; it does not generate an AI answer." %}</strong>
-    {% if phase_c_chat_enabled %}
-      {% trans "This box opens Search. AI chat is a separate page; its answers are drafts whose source quotes are checked, not verified facts. Do not enter personal or confidential data." %}
-    {% else %}
-      {% trans "Your text opens the Search page. AI answers are not enabled yet. Do not enter personal or confidential data." %}
-    {% endif %}
-    <span class="vq-visually-hidden">{% trans "Ctrl + Enter to search" %}</span>
-  </p>
-
-  <div class="vq-ix10-assist">
-    {% if phase_c_chat_enabled %}
-    <a class="vq-ix10-ai vq-ix10-ai--on" href="{{ chat_destination }}?lang={{ LANG|slice:':2' }}" data-vq-phase-c-link>
-      <svg class="vq-icon" aria-hidden="true" focusable="false"><use href="#vq-i-chat"></use></svg>
-      {% trans "Open AI chat" %}
-      <svg class="vq-icon vq-ix10-flip" aria-hidden="true" focusable="false"><use href="#vq-ix-arrow"></use></svg>
-    </a>
-    {% elif chat_history_available %}
-    <a class="vq-ix10-ai" href="{{ history_destination }}?lang={{ LANG|slice:':2' }}" data-vq-history-link>
-      <svg class="vq-icon" aria-hidden="true" focusable="false"><use href="#vq-i-chat"></use></svg>
-      {{ chat_history_label }}
-    </a>
-    {% else %}
-    <span class="vq-ix10-ai vq-ix10-ai--off">
-      <svg class="vq-icon" aria-hidden="true" focusable="false"><use href="#vq-ix-lock"></use></svg>
-      {% trans "AI answers · coming soon" %}
-    </span>
-    {% endif %}
-    <div class="vq-ix10-chips" role="group" aria-label="{% trans 'Suggested searches' %}">
-      <button class="vq-ix10-chip" type="button" data-vq-example data-vq-prompt="{% trans 'Documents about identity' %}">{% trans "Documents about identity" %}</button>
-      <button class="vq-ix10-chip" type="button" data-vq-example data-vq-prompt="{% trans 'Evidence and sources' %}">{% trans "Evidence and sources" %}</button>
-      <button class="vq-ix10-chip" type="button" data-vq-example data-vq-prompt="{% trans 'Digital products' %}">{% trans "Digital products" %}</button>
-    </div>
   </div>
+  {% if not request.user.is_authenticated %}{% include "home/v10/_specimen.html" %}{% endif %}
 </section>

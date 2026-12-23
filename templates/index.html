@@ -6,15 +6,17 @@
 {% block title %}VORNEQ — {% trans "AI workspace" %}{% endblock %}
 
 {% block meta %}
-<link rel="canonical" href="{% url 'home' %}">
-{% language 'fa' %}<link rel="alternate" hreflang="fa" href="{% url 'home' %}">{% endlanguage %}
-{% language 'de' %}<link rel="alternate" hreflang="de" href="{% url 'home' %}">{% endlanguage %}
-{% language 'en' %}<link rel="alternate" hreflang="en" href="{% url 'home' %}">{% endlanguage %}
-{% language 'en' %}<link rel="alternate" hreflang="x-default" href="{% url 'home' %}">{% endlanguage %}
-<meta name="description" content="{% trans 'Search, documents, notes and marketplace in one VORNEQ workspace.' %}">
+<link rel="canonical" href="{{ request.scheme }}://{{ request.get_host }}{% url 'home' %}">
+{% language 'fa' %}<link rel="alternate" hreflang="fa" href="{{ request.scheme }}://{{ request.get_host }}{% url 'home' %}">{% endlanguage %}
+{% language 'de' %}<link rel="alternate" hreflang="de" href="{{ request.scheme }}://{{ request.get_host }}{% url 'home' %}">{% endlanguage %}
+{% language 'en' %}<link rel="alternate" hreflang="en" href="{{ request.scheme }}://{{ request.get_host }}{% url 'home' %}">{% endlanguage %}
+{% language 'en' %}<link rel="alternate" hreflang="x-default" href="{{ request.scheme }}://{{ request.get_host }}{% url 'home' %}">{% endlanguage %}
+<meta name="description" content="{% trans 'Search, knowledge, AI chat and your own documents in one place. In Persian, German and English.' %}">
 <meta property="og:type" content="website">
+<meta property="og:site_name" content="VORNEQ">
+<meta property="og:url" content="{{ request.scheme }}://{{ request.get_host }}{% url 'home' %}">
 <meta property="og:title" content="VORNEQ — {% trans 'AI workspace' %}">
-<meta property="og:description" content="{% trans 'Search, documents, notes and marketplace in one VORNEQ workspace.' %}">
+<meta property="og:description" content="{% trans 'Search, knowledge, AI chat and your own documents in one place. In Persian, German and English.' %}">
 <meta name="twitter:card" content="summary">
 {% endblock %}
 
@@ -22,6 +24,7 @@
 
 {% block extra_head %}
 <link rel="stylesheet" href="{% static 'css/index-workspace-v10.css' %}">
+<link rel="stylesheet" href="{% static 'css/index-13.css' %}">
 {% endblock %}
 
 {# Navigation follows the real gates of this page: AI links only when the server gates allow them, #}
@@ -34,13 +37,15 @@
 {# The shared V8 icon sprite (vq-ix-*) is reused unchanged; search, chat, studio and knowledge pages include it too. #}
 {% include "home/v8/_icons.html" %}
 <div class="vq-ix10" data-vq-ai-workspace data-vq-index-v10>
-  <div class="vq-ix11-home" data-vq-index-v11>
+  <div class="vq-ix11-home vq-ix13" data-vq-index-v11>
     {% include "home/v10/_hero.html" %}
-    {% include "home/v10/_apps.html" %}
-    <section class="vq-ix11-personal" data-vq-personal-workspace aria-labelledby="vq-ix10-continue-title">
+    {# INDEX-13: returning users see their own work first; guests see the applications first. #}
+    {% if not request.user.is_authenticated %}{% include "home/v10/_apps.html" %}{% endif %}
+    <section class="vq-ix11-personal{% if not request.user.is_authenticated %} vq-ix13-personal--guest{% endif %}" data-vq-personal-workspace aria-labelledby="vq-ix10-continue-title">
       {% include "home/v10/_activity.html" %}
       {% include "home/v10/_quick_actions.html" %}
     </section>
+    {% if request.user.is_authenticated %}{% include "home/v10/_apps.html" %}{% endif %}
     {% include "home/v10/_footer.html" %}
   </div>
 </div>

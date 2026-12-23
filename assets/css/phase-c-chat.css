@@ -393,7 +393,8 @@
 .vq-chat__menu .vq-chat__conv-delete { border-block-start-color: var(--vq-border); }
 
 .vq-chat__jump-row { position: relative; flex: none; block-size: 0; z-index: 5; }
-.vq-chat__jump { position: absolute; inset-block-end: 8px; inset-inline: 0; margin-inline: auto; inline-size: fit-content; display: inline-flex; align-items: center; gap: 6px; min-height: var(--vq-target); padding: 4px 14px; border: 1px solid var(--color-border-strong, var(--vq-border)); border-radius: 999px; background: var(--vq-elevated); color: var(--vq-text); box-shadow: var(--shadow-medium, none); font: inherit; font-size: .82rem; cursor: pointer; }
+.vq-chat__jump { position: absolute; inset-block-end: 8px; inset-inline-end: 4px; inline-size: var(--vq-target); display: inline-flex; align-items: center; justify-content: center; min-height: var(--vq-target); padding: 0; border: 1px solid var(--color-border-strong, var(--vq-border)); border-radius: 999px; background: var(--vq-elevated); color: var(--vq-text); box-shadow: var(--shadow-medium, none); font: inherit; font-size: .82rem; cursor: pointer; }
+.vq-chat__jump span { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .vq-chat__jump .vq-icon { inline-size: 16px; block-size: 16px; }
 .vq-chat__followups { flex: none; display: flex; flex-wrap: wrap; gap: 8px; width: min(100%, 820px); margin: 20px auto 4px; }
 .vq-chat__followup { min-height: var(--vq-target); padding: 6px 14px; border: 1px solid var(--vq-border); border-radius: 999px; background: transparent; color: var(--vq-text); font: inherit; font-size: .85rem; cursor: pointer; }
@@ -401,10 +402,6 @@
 .vq-chat__blocked { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; width: min(100%, 820px); margin-inline: auto; padding: 10px 14px; border: 1px solid var(--color-warning, currentColor); border-radius: var(--vq-radius); background: var(--vq-surface); }
 .vq-chat__blocked p { flex: 1 1 260px; margin: 0; font-size: .88rem; }
 .vq-chat__blocked button { min-height: var(--vq-target); padding: 6px 16px; border: 1px solid var(--vq-accent); border-radius: var(--vq-radius); background: var(--vq-accent); color: var(--color-text-on-accent, #fff); font: inherit; font-weight: 600; cursor: pointer; }
-@media (max-width: 719px) {
-  .vq-chat__jump { inline-size: var(--vq-target); justify-content: center; padding: 0; margin-inline: auto 4px; }
-  .vq-chat__jump span { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-}
 /* Narrow or short pages scroll as a document; a floating button would cover the text there. */
 @media (max-height: 580px) { .vq-chat__jump-row { display: none; } }
 /* dir="auto" treats an empty field as LTR; the Persian placeholder starts on the right. */

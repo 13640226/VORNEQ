@@ -40,12 +40,12 @@ class IndexV10Tests(NoProviderMixin, TestCase):
         self.assertEqual(html.count("<main"), 1)
         self.assertEqual(html.count("<h1"), 1)
 
-    def test_section_order_puts_workspaces_before_personal_and_footer(self):
+    def test_section_order_puts_own_work_before_workspaces_for_signed_in_users(self):
         self.client.force_login(self.user)
         html = self.home()
         order = [html.index(marker) for marker in (
-            'id="vq-ix-title"', 'id="vq-ix-apps-title"', 'id="vq-ix10-continue-title"',
-            'id="vq-ix-quick-title"', 'id="vq-ix-trust-title"')]
+            'id="vq-ix-title"', 'id="vq-ix10-continue-title"', 'id="vq-ix-quick-title"',
+            'id="vq-ix-apps-title"', 'id="vq-ix-trust-title"')]
         self.assertEqual(order, sorted(order))
 
     def test_guest_gets_static_sign_in_hint_without_private_links(self):
@@ -111,8 +111,7 @@ class IndexV10Tests(NoProviderMixin, TestCase):
         from django.utils.html import escape
 
         statement = "Search retrieves existing records; it does not generate an AI answer."
-        privacy = ("Your text opens the Search page. AI answers are not enabled yet. "
-                   "Do not enter personal or confidential data.")
+        privacy = "Do not enter personal or confidential data."
         for lang in ("en", "de", "fa"):
             with self.subTest(lang=lang), translation.override(lang):
                 html = self.home(lang)
@@ -162,12 +161,12 @@ class IndexV10Tests(NoProviderMixin, TestCase):
 
         verify(self.home(), "vq-ix10-ai--off",
                ("data-vq-phase-c-link", "data-vq-history-link"),
-               "AI answers are not enabled yet.")
+               "Do not enter personal or confidential data.")
         verify(self.home(**DEV_AI), "data-vq-phase-c-link",
                ("vq-ix10-ai--off", "data-vq-history-link"),
                "AI chat is a separate page; its answers are drafts")
         with patch("apps.ai_core.chat_page.history_available_for", return_value=True):
             verify(self.home(), "data-vq-history-link",
                    ("data-vq-phase-c-link", "vq-ix10-ai--off"),
-                   "AI answers are not enabled yet.")
+                   "Do not enter personal or confidential data.")
 

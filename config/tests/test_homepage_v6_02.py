@@ -70,7 +70,7 @@ class HomepageV602RenderingTests(NoProviderMixin, TestCase):
     # --- structure ------------------------------------------------------------
     def test_guest_gets_product_shell_not_landing_page(self):
         html = self.get()
-        for marker in ('class="vq-header"', 'class="vq-sidebar"', 'class="vq-ix10"', 'class="vq-ix10-hero"',
+        for marker in ('class="vq-header"', 'class="vq-sidebar"', 'class="vq-ix10"', 'class="vq-ix10-hero vq-ix13-hero vq-ix13-hero--guest"',
                        'class="vq-ix10-section vq-ix10-quick"', 'class="vq-ix10-section vq-ix10-apps"', 'class="vq-bottomnav"'):
             self.assertIn(marker, html)
         for removed in ("vq-global-hero", "vq-v5-sections", "vq-rail", "One Platform. Many Applications.",
@@ -169,8 +169,8 @@ class HomepageV602RenderingTests(NoProviderMixin, TestCase):
     def test_every_app_card_is_a_real_link_or_disabled(self):
         self.client.force_login(self.user)
         html = self.get()
-        # VIS-02: the launcher is grouped; it is the last block of the Index workspace.
-        grid = html[html.index('<div class="vq-ix10-groups">'):html.index('<section class="vq-ix11-personal"')]
+        # INDEX-13: for signed-in users the grouped launcher follows their own work.
+        grid = html[html.index('<div class="vq-ix10-groups">'):html.index("data-vq-index-footer")]
         cards = re.findall(r'<(a|div) class="vq-ix10-app[^"]*"([^>]*)>', grid)
         self.assertGreaterEqual(len(cards), 9)
         for tag, attrs in cards:
@@ -219,9 +219,9 @@ class HomepageV602RenderingTests(NoProviderMixin, TestCase):
 
     # --- i18n ----------------------------------------------------------------------------
     def test_three_languages_direction_and_titles(self):
-        expected = {"fa": ("rtl", "پژوهش. کشف. خلق.", "برنامه‌ها"),
-                    "de": ("ltr", "Recherchieren. Entdecken. Erschaffen.", "Anwendungen"),
-                    "en": ("ltr", "Research. Discover. Create.", "Applications")}
+        expected = {"fa": ("rtl", "بدانید هر پاسخ از کجا آمده است.", "برنامه‌ها"),
+                    "de": ("ltr", "Wissen, woher jede Antwort kommt.", "Anwendungen"),
+                    "en": ("ltr", "Know where every answer comes from.", "Applications")}
         for lang, (direction, title, apps) in expected.items():
             html = self.get(lang)
             self.assertIn(f'lang="{lang}"', html)
@@ -232,7 +232,7 @@ class HomepageV602RenderingTests(NoProviderMixin, TestCase):
     def test_farsi_does_not_leak_new_english_strings(self):
         self.client.force_login(self.user)
         html = self.get("fa", **DEV_AI)
-        for english in ("Research. Discover. Create.", "What will you create today?", "Applications", "Controlled testing", "Recent work",
+        for english in ("Know where every answer comes from.", "What will you create today?", "Applications", "Controlled testing", "Recent work",
                         "New chat", "Toggle sidebar", "Dark theme", "Account menu", "Main navigation",
                         "Not available yet", "Welcome back", "Account settings", ">Settings<", ">More<"):
             self.assertNotIn(english, html, english)
