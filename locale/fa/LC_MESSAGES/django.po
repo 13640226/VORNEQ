@@ -3336,3 +3336,7 @@ msgstr "وارد شوید تا سند و یادداشت بنویسید و از �
 #: config/index_composition.py (INDEX-13)
 msgid "Your saved conversations."
 msgstr "گفت‌وگوهای ذخیره‌شدهٔ شما."
+
+#: templates/shell/_workspace_sidebar.html (NAV-01)
+msgid "My work"
+msgstr "کارهای من"

@@ -3635,3 +3635,7 @@ msgstr "Melden Sie sich an, um Dokumente und Notizen zu schreiben und dort weite
 #: config/index_composition.py (INDEX-13)
 msgid "Your saved conversations."
 msgstr "Ihre gespeicherten Gespräche."
+
+#: templates/shell/_workspace_sidebar.html (NAV-01)
+msgid "My work"
+msgstr "Meine Arbeit"
