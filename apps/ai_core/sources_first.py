@@ -62,6 +62,8 @@ _NOT_SUBJECT = {
     "fa": set("قرن قرنی زندگی میکرد میکرده میزیست سال سالی زمانی معنی معنای تعریف نام اسم کار".split()),
 }
 _DISAMBIGUATION = re.compile(r"(?i)\((begriffsklärung|disambiguation|ابهام[\u200c\s]?زدایی)\)")
+# A list names the subject in its title but explains nothing about it.
+_LIST = re.compile(r"(?i)^(liste\b|list of\b|lists of\b|فهرست\s)")
 _QUALIFIER = re.compile(r"\s*\([^)]*\)\s*$")
 _WEAK_PRONOUNS = {"it", "es"}   # mostly grammatical ("gibt es"), no reference to earlier turns
 
@@ -120,7 +122,8 @@ def _selector(query: str, language: str):
     def select(pairs):
         about, exact = [], []
         for item, info in pairs:
-            if info["relevance"] < MIN_RELEVANCE or _DISAMBIGUATION.search(item.title):
+            if (info["relevance"] < MIN_RELEVANCE or _DISAMBIGUATION.search(item.title)
+                    or _LIST.search(item.title)):
                 continue
             title = _QUALIFIER.sub("", item.title)
             named = all(_matches(term, words(title)) for term in asked)

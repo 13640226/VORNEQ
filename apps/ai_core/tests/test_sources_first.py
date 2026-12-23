@@ -152,6 +152,11 @@ class SubjectTests(SimpleTestCase):
         text = "[SYNTHETIC] Als Himmel wird die Ansicht bezeichnet, die sich einem Betrachter beim Blick nach oben bietet."
         self.assertEqual(self.found("de", "Warum ist der Himmel blau?", [("Himmel (planetar)", text)])[1:], ("none", []))
 
+    def test_list_is_never_the_source(self):
+        text = "[SYNTHETIC] این یک فهرست درباره پایتخت استرالیا است و هیچ توضیحی درباره خود شهر نمی\u200cدهد."
+        self.assertEqual(self.found("fa", "پایتخت استرالیا کجاست؟",
+                                    [("فهرست کتابخانه\u200cهای قلمرو پایتخت استرالیا", text)])[1:], ("none", []))
+
     def test_synonym_in_the_first_words_counts(self):
         text = "[SYNTHETIC] زمین\u200cلرزه یا زلزله لرزش ناگهانی سطح زمین است که با آزاد شدن انرژی رخ می\u200cدهد."
         self.assertEqual(self.found("fa", "زلزله چگونه رخ می\u200cدهد؟", [("زمین\u200cلرزه", text)]),
