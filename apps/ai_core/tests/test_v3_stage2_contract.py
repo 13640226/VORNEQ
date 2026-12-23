@@ -273,7 +273,7 @@ class Stage2Compatibility(SimpleTestCase):
         self.assertIn("data.answer.length > answerLimit", script)
         self.assertIn("renderSections(bubble, data.sections)", script)
         self.assertIn("heading.textContent = section.heading", script)
-        self.assertIn("p.textContent = section.text", script)
+        self.assertIn("renderMarkdown(section.text)", script)
 
 
 class Stage2Ledger(SimpleTestCase):
