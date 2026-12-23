@@ -134,7 +134,8 @@ class KnowledgeStream:
     """Zustandsmaschine eines gestreamten Wissens-Turns (ein bezahlter Aufruf)."""
 
     def __init__(self, *, provider, question, language, prior_turns, pending_id, encoder,
-                 max_answer_chars, finalize, clock=time.monotonic):
+                 max_answer_chars, finalize, clock=time.monotonic,
+                 deadline_seconds=None):
         self.provider = provider
         self.question = question
         self.language = language
@@ -144,6 +145,7 @@ class KnowledgeStream:
         self.max_answer_chars = max_answer_chars
         self.finalize = finalize          # callable(result_dict, http_status) -> persisted(bool)
         self.clock = clock
+        self.deadline_seconds = deadline_seconds
         self.text = []
         self.length = 0
         self.state = "running"
@@ -192,7 +194,7 @@ class KnowledgeStream:
         from apps.ai_ledger.call_authorization import UnauthorizedPaidCall
         from apps.ai_core.providers.exceptions import (GatewayError, ProviderOutputLimited,
                                                         ProviderTimeout)
-        deadline = self.clock() + STREAM_DEADLINE_SECONDS
+        deadline = self.clock() + (STREAM_DEADLINE_SECONDS if self.deadline_seconds is None else self.deadline_seconds)
         last_check = last_write = self.clock()
         since_check = 0
         detached = False

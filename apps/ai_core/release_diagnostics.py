@@ -201,6 +201,7 @@ CHAT_REQUEST_VARIABLES = (
     "VORNEQ_AI_CHAT_STREAMING_PRODUCTION_ENABLED", "VORNEQ_AI_CHAT_RECOVERY_ENABLED",
     "VORNEQ_AI_CHAT_RECOVERY_PRODUCTION_ENABLED", "VORNEQ_AI_CHAT_JOBS_ENABLED",
     "VORNEQ_AI_CHAT_JOBS_PRODUCTION_ENABLED", "VORNEQ_AI_GENERAL_KNOWLEDGE_ENABLED",
+    "VORNEQ_AI_CHAT_SOURCES_FIRST_ENABLED",
     "VORNEQ_AI_CONTEXT_RETRIEVAL_ENABLED", "VORNEQ_AI_MODEL_SELECTION_ENABLED",
     "VORNEQ_AI_FILE_INTAKE_ENABLED", "VORNEQ_AI_LEDGER_ENABLED",
     "VORNEQ_AI_CHAT_INPUT_TOKEN_BUDGET", "VORNEQ_AI_CHAT_PRODUCTION_EXTENDED_INPUT",
@@ -265,7 +266,7 @@ def _chat_availability(environment):
 
 
 def chat_configuration():
-    from apps.ai_core import chat_jobs, file_intake, model_selection, streaming
+    from apps.ai_core import chat_jobs, file_intake, model_selection, sources_first, streaming
     from apps.ai_core.chat_page import history_runtime_ready
     from apps.ai_core.conversations import feedback
     from apps.ai_core.management.commands.ai_gateway_report import _chat_limits_section
@@ -332,6 +333,7 @@ def chat_configuration():
                      if hosted_env else _component(False, NOT_APPLICABLE)),
         "chat_jobs": dict(depends(chat_jobs.enabled()), worker_health=NOT_VERIFIED),
         "general_knowledge": depends(_flag("VORNEQ_AI_GENERAL_KNOWLEDGE_ENABLED")),
+        "sources_first": depends(sources_first.enabled()),
         "web_retrieval": dict(depends(True, bool(providers), ["INVALID_PROVIDER_CONFIGURATION"]),
                               providers=providers),
         "context_retrieval": depends(_flag("VORNEQ_AI_CONTEXT_RETRIEVAL_ENABLED")),

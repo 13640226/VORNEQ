@@ -551,6 +551,9 @@ VORNEQ_AI_CHAT_JOB_LEASE_SECONDS = os.environ.get("VORNEQ_AI_CHAT_JOB_LEASE_SECO
 VORNEQ_AI_CHAT_JOB_DEADLINE_SECONDS = os.environ.get("VORNEQ_AI_CHAT_JOB_DEADLINE_SECONDS", "")
 # Classification-only groundwork; no provider mode is enabled by this flag yet.
 VORNEQ_AI_GENERAL_KNOWLEDGE_ENABLED = os.environ.get("VORNEQ_AI_GENERAL_KNOWLEDGE_ENABLED", "") == "true"
+# CHAT-SOURCES-01: search public sources before the uncited knowledge route. Default OFF;
+# has no effect unless VORNEQ_AI_GENERAL_KNOWLEDGE_ENABLED is also "true".
+VORNEQ_AI_CHAT_SOURCES_FIRST_ENABLED = os.environ.get("VORNEQ_AI_CHAT_SOURCES_FIRST_ENABLED", "") == "true"
 VORNEQ_AI_CHAT_BUDGET_MODEL = os.environ.get("VORNEQ_AI_CHAT_BUDGET_MODEL", "")
 VORNEQ_AI_CHAT_OUTPUT_TOKEN_BUDGET = os.environ.get("VORNEQ_AI_CHAT_OUTPUT_TOKEN_BUDGET", "")
 VORNEQ_AI_CHAT_MODEL_CONTEXT_TOKENS = os.environ.get("VORNEQ_AI_CHAT_MODEL_CONTEXT_TOKENS", "")
