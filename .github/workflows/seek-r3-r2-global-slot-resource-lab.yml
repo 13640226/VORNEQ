@@ -1,0 +1,185 @@
+name: SEEK R3-R2 Global Slot and Resource LAB
+
+on:
+  push:
+    branches:
+      - lab/seek-r3-r2-global-slot-resource-20261223
+
+permissions:
+  contents: read
+
+concurrency:
+  group: seek-r3-r2-global-slot-resource-lab
+  cancel-in-progress: false
+
+jobs:
+  postgres18-global-slot-resource-lab:
+    name: PostgreSQL 18.7 multi-owner and bounded resource LAB
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      PYTHON_IMAGE: python:3.12-bookworm@sha256:a5bab0ff300f91231c2e68bf73a8a8d60762ac39ce1c50eaf6803e4c38a9062b
+      PG_IMAGE: postgres:18.7-bookworm@sha256:e742a2668255221388004f3a42b6150a2103f5054ab3a4a93ae9e4f01e551c35
+    steps:
+      - name: Checkout exact LAB branch without persisted credentials
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Assert branch, candidate SHA, and no production credentials
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = "refs/heads/lab/seek-r3-r2-global-slot-resource-20261223"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test -f apps/music_studio/tests/test_seek_aggregate_r3_r2.py
+          test -f requirements-ci.lock
+          test -f requirements-file-intake.lock
+          echo "LAB_SCOPE=DISPOSABLE_POSTGRESQL_ONLY"
+          echo "CANDIDATE_SHA=$GITHUB_SHA"
+          echo "PRODUCTION_STAGING_LEDGER_CREDENTIALS=NOT_PROVIDED"
+
+      - name: Download hash-pinned wheels using pinned Python image
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/seek-r3-r2-wheels"
+          chmod 0777 "$RUNNER_TEMP/seek-r3-r2-wheels"
+          docker run --rm --platform linux/amd64 --user 1001:1001 \
+            --cap-drop ALL --security-opt no-new-privileges -e HOME=/tmp \
+            -v "$GITHUB_WORKSPACE/requirements-ci.lock:/lock:ro" \
+            -v "$GITHUB_WORKSPACE/requirements-file-intake.lock:/file-lock:ro" \
+            -v "$RUNNER_TEMP/seek-r3-r2-wheels:/w" \
+            "$PYTHON_IMAGE" \
+            python -m pip --isolated download --disable-pip-version-check --no-cache-dir \
+              --only-binary=:all: --require-hashes -r /lock -r /file-lock -d /w
+          find "$RUNNER_TEMP/seek-r3-r2-wheels" -maxdepth 1 -type f | wc -l | \
+            tee "$RUNNER_TEMP/wheel-count.txt"
+
+      - name: Start isolated disposable PostgreSQL 18.7
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker network create --internal seek-r3-r2-lab
+          test "$(docker network inspect -f '{{.Internal}}' seek-r3-r2-lab)" = true
+          docker run -d --platform linux/amd64 --name seek-r3-r2-pg \
+            --network seek-r3-r2-lab --network-alias postgres \
+            --cpus=1 --memory=2g --pids-limit=256 \
+            -e POSTGRES_USER=seek_lab -e POSTGRES_PASSWORD=synthetic-seek-lab-only \
+            -e POSTGRES_DB=seek_lab \
+            --health-cmd 'pg_isready -U seek_lab -d seek_lab' \
+            --health-interval 2s --health-timeout 2s --health-retries 45 \
+            "$PG_IMAGE"
+          ready=false
+          for i in $(seq 1 60); do
+            if [ "$(docker inspect -f '{{.State.Health.Status}}' seek-r3-r2-pg 2>/dev/null || true)" = healthy ]; then
+              ready=true
+              break
+            fi
+            sleep 2
+          done
+          test "$ready" = true
+          psql_lab() {
+            docker exec seek-r3-r2-pg psql -X -v ON_ERROR_STOP=1 -U seek_lab -d seek_lab -tAc "$1"
+          }
+          version="$(psql_lab 'SHOW server_version_num' | tr -d '[:space:]')"
+          test "$version" = 180007
+          for setting in fsync synchronous_commit full_page_writes; do
+            value="$(psql_lab "SHOW $setting" | tr -d '[:space:]')"
+            test "$value" = on
+            echo "PG_SETTING_$setting=$value"
+          done
+          system_id="$(psql_lab 'SELECT system_identifier FROM pg_control_system()' | tr -d '[:space:]')"
+          case "$system_id" in ''|*[!0-9]*) exit 1 ;; esac
+          {
+            echo "PG_SERVER_VERSION_NUM=$version"
+            echo "PG_SYSTEM_IDENTIFIER=$system_id"
+            echo "PG_DATABASE=seek_lab"
+            echo "PG_CLUSTER=DISPOSABLE_EPHEMERAL"
+          } | tee "$RUNNER_TEMP/postgres-identity.txt"
+          psql_lab "SELECT sum(xact_commit), sum(xact_rollback), sum(blks_read), sum(blks_hit), sum(temp_files), sum(temp_bytes), sum(deadlocks) FROM pg_stat_database" \
+            | tee "$RUNNER_TEMP/postgres-stats-before.txt"
+
+      - name: Run four native multi-owner tests and sample CPU RAM I/O
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/seek-r3-r2-evidence"
+          chmod 0777 "$RUNNER_TEMP/seek-r3-r2-evidence"
+          echo "timestamp_utc container cpu memory network_io block_io pids" \
+            > "$RUNNER_TEMP/seek-r3-r2-evidence/docker-stats.txt"
+          printf 'BASELINE %s ' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+            >> "$RUNNER_TEMP/seek-r3-r2-evidence/docker-stats.txt"
+          docker stats --no-stream --format \
+            '{{.Name}} {{.CPUPerc}} {{.MemUsage}} {{.NetIO}} {{.BlockIO}} {{.PIDs}}' \
+            seek-r3-r2-pg >> "$RUNNER_TEMP/seek-r3-r2-evidence/docker-stats.txt"
+
+          docker run -d --platform linux/amd64 --name seek-r3-r2-test \
+            --network seek-r3-r2-lab --user 1001:1001 \
+            --cap-drop ALL --security-opt no-new-privileges \
+            --cpus=2 --memory=3g --pids-limit=512 \
+            --tmpfs /tmp:rw,nosuid,nodev,size=2g,mode=1777 \
+            -e HOME=/tmp -e VORNEQ_ENV=development \
+            -e DJANGO_SECRET_KEY=synthetic-seek-lab-only \
+            -e DJANGO_DEBUG=1 \
+            -e DJANGO_ALLOWED_HOSTS=localhost,127.0.0.1,testserver \
+            -e DJANGO_CSRF_TRUSTED_ORIGINS=http://localhost,http://127.0.0.1 \
+            -e DATABASE_URL=postgres://seek_lab:synthetic-seek-lab-only@postgres:5432/seek_lab \
+            -v "$GITHUB_WORKSPACE:/src:ro" \
+            -v "$RUNNER_TEMP/seek-r3-r2-wheels:/w:ro" \
+            "$PYTHON_IMAGE" sh -ec '
+              mkdir -p /tmp/app /deps
+              python -m pip --isolated install --no-index --find-links /w \
+                --require-hashes --only-binary=:all: --no-compile --target /deps \
+                -r /src/requirements-ci.lock -r /src/requirements-file-intake.lock
+              cp -a /src/. /tmp/app/
+              cd /tmp/app
+              export PYTHONPATH=/deps
+              echo "SEEK_R3_R2_TARGET=AggregateNativeTests"
+              python -c "import resource,subprocess,sys,time; started=time.monotonic(); result=subprocess.run([sys.executable,'manage.py','test','apps.music_studio.tests.test_seek_aggregate_r3_r2.AggregateNativeTests','--verbosity','2'],check=False); usage=resource.getrusage(resource.RUSAGE_CHILDREN); print('LAB_TEST_ELAPSED_SECONDS={:.3f}'.format(time.monotonic()-started),flush=True); print('LAB_TEST_CHILD_MAX_RSS_KIB={}'.format(usage.ru_maxrss),flush=True); print('LAB_TEST_CHILD_USER_CPU_SECONDS={:.3f}'.format(usage.ru_utime),flush=True); print('LAB_TEST_CHILD_SYSTEM_CPU_SECONDS={:.3f}'.format(usage.ru_stime),flush=True); raise SystemExit(result.returncode)"
+
+            '
+
+          while [ "$(docker inspect -f '{{.State.Running}}' seek-r3-r2-test 2>/dev/null || true)" = true ]; do
+            printf '%s ' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+              >> "$RUNNER_TEMP/seek-r3-r2-evidence/docker-stats.txt"
+            docker stats --no-stream --format \
+              '{{.Name}} {{.CPUPerc}} {{.MemUsage}} {{.NetIO}} {{.BlockIO}} {{.PIDs}}' \
+              seek-r3-r2-test seek-r3-r2-pg \
+              >> "$RUNNER_TEMP/seek-r3-r2-evidence/docker-stats.txt" || true
+            sleep 1
+          done
+
+          test_rc="$(docker inspect -f '{{.State.ExitCode}}' seek-r3-r2-test)"
+          docker logs seek-r3-r2-test 2>&1 | tee "$RUNNER_TEMP/seek-r3-r2-evidence/test.log"
+          grep -q 'Ran 4 tests' "$RUNNER_TEMP/seek-r3-r2-evidence/test.log"
+          {
+            echo "TEST_CONTAINER_EXIT_CODE=$test_rc"
+            docker inspect -f 'TEST_MEMORY_LIMIT_BYTES={{.HostConfig.Memory}} TEST_CPU_QUOTA={{.HostConfig.CpuQuota}} TEST_CPU_PERIOD={{.HostConfig.CpuPeriod}}' seek-r3-r2-test
+            docker inspect -f 'PG_MEMORY_LIMIT_BYTES={{.HostConfig.Memory}} PG_CPU_QUOTA={{.HostConfig.CpuQuota}} PG_CPU_PERIOD={{.HostConfig.CpuPeriod}}' seek-r3-r2-pg
+          } | tee "$RUNNER_TEMP/seek-r3-r2-evidence/container-limits.txt"
+          docker exec seek-r3-r2-pg psql -X -v ON_ERROR_STOP=1 -U seek_lab -d seek_lab -tAc \
+            "SELECT sum(xact_commit), sum(xact_rollback), sum(blks_read), sum(blks_hit), sum(temp_files), sum(temp_bytes), sum(deadlocks) FROM pg_stat_database" \
+            | tee "$RUNNER_TEMP/seek-r3-r2-evidence/postgres-stats-after.txt"
+          cp "$RUNNER_TEMP/postgres-identity.txt" "$RUNNER_TEMP/seek-r3-r2-evidence/"
+          cp "$RUNNER_TEMP/postgres-stats-before.txt" "$RUNNER_TEMP/seek-r3-r2-evidence/"
+          cp "$RUNNER_TEMP/wheel-count.txt" "$RUNNER_TEMP/seek-r3-r2-evidence/"
+          test "$test_rc" = 0
+
+      - name: Cleanup disposable database and network
+        if: always()
+        shell: bash
+        run: |
+          docker rm -fv seek-r3-r2-test 2>/dev/null || true
+          docker rm -fv seek-r3-r2-pg 2>/dev/null || true
+          docker network rm seek-r3-r2-lab 2>/dev/null || true
+
+      - name: Upload LAB evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: seek-r3-r2-global-slot-resource-lab-${{ github.run_id }}
+          path: ${{ runner.temp }}/seek-r3-r2-evidence/
+          retention-days: 7
+          if-no-files-found: warn
