@@ -32,6 +32,7 @@ class Group:
     heading_id: str
     title: str
     cards: tuple[Card, ...]
+    summary: str = ""
 
 
 def _route(name):
@@ -67,10 +68,15 @@ def _ai_card(snapshot, navigation, authenticated, key, pid, title, description,
     entry = _entry(snapshot, pid, authenticated)
     url = _offered(entry, route, authenticated, read_only=history)
     lang = (get_language() or "")[:2]
+    if history and navigation.get("phase_c_chat_enabled"):
+        # The shared notice says that new answers are off; that is only true without chat access.
+        notice = _("Your saved conversations.")
+    else:
+        notice = navigation.get("chat_history_notice") or description
     # AI destinations are nonlocalized. Append only an existing supported locale.
     if url and authenticated and lang in ("en", "de", "fa"):
         return Card(key, navigation.get("chat_history_label") or title if history else title,
-                    navigation.get("chat_history_notice") or description if history else description,
+                    notice if history else description,
                     tone, icon, "AVAILABLE", _("Available for your account"),
                     url + "?lang=" + lang, history)
     # Sign-in is not a capability destination. Missing/stale entries must not
@@ -126,11 +132,11 @@ def compose_index(snapshot, navigation, *, authenticated):
     groups = (
         Group("intelligence", "vq-ix10-g-intel", _("Intelligence"), (
             _ai_card(snapshot, navigation, authenticated, "chat", "ui.ai.chat", _("AI chat"),
-                     _("Answers from cited public sources"), 1, "vq-i-chat", "ai_core:chat"),
+                     _("Each answer names its source or says that it has none."), 1, "vq-i-chat", "ai_core:chat"),
             _public_card("search", _("Search"), _("Find records across VORNEQ."), 3, "vq-i-search", search),
             _ai_card(snapshot, navigation, authenticated, "history", "ui.ai.chat_history",
                      _("Conversation history"), _("Not available yet"), 1, "vq-i-chat", "ai_core:chat", history=True),
-        )),
+        ), _("Ask a question or look something up.")),
         Group("creative", "vq-ix10-g-create", _("Creative workspace"), (
             _ai_card(snapshot, navigation, authenticated, "image", "ui.ai.image_studio", _("Image Studio"),
                      _("Create and manage images"), 2, "vq-ix-image", "ai_core:image-studio"),
@@ -138,7 +144,7 @@ def compose_index(snapshot, navigation, *, authenticated):
             Card("music-foundation", "", "", 2, "", "", ""),
             Card("voice", _("Voice"), _("Spoken conversations"), 6, "vq-ix-mic",
                  "COMING" if coming else "RESTRICTED", _("Not available yet") if coming else _("Restricted")),
-        )),
+        ), _("Image and music tools, opened step by step.")),
         Group("knowledge", "vq-ix10-g-know", _("Knowledge"), (
             _public_card("discover", _("Discover"), _("Knowledge, media and products"), 4, "vq-i-compass",
                          _route("discover") if discover_home else None),
@@ -147,12 +153,12 @@ def compose_index(snapshot, navigation, *, authenticated):
                          knowledge + "?type=libraryitem" if knowledge else None),
             _public_card("evidence", _("Evidence vocabulary"), _("A citation is not a guarantee of truth."),
                          5, "vq-ix-shield", _route("orientation")),
-        )),
+        ), _("Public articles, media and terms. No account needed.")),
         Group("financial", "vq-ix10-g-financial", _("Financial Intelligence"), (
             Card("financial-research", _("Financial Intelligence Studio"),
                  _("Synthetic research, strategy testing and reproducible evidence. No live trading."),
                  5, "vq-ix-shield", "RESTRICTED",
                  _("Laboratory only") if financial_lab else _("Restricted")),
-        )),
+        ), _("Research and testing only.")),
     )
     return groups, core_foundation, studio_foundation

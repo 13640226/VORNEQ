@@ -33,10 +33,6 @@
       <svg class="vq-icon vq-ix10-empty__icon" aria-hidden="true" focusable="false"><use href="#vq-ix-sparkle"></use></svg>
       <p class="vq-ix10-empty__title">{% trans "Nothing here yet" %}</p>
       <p class="vq-ix10-empty__copy">{% trans "Your newest documents and notes will appear here." %}</p>
-      <p class="vq-ix10-empty__actions">
-        <a class="vq-ix10-btn" href="{% url 'documents:create' %}">{% trans "New document" %}</a>
-        <a class="vq-ix10-btn" href="{% url 'notes:create' %}">{% trans "New note" %}</a>
-      </p>
     </div>
     {% endif %}
     {% if index_music_continuation.url %}
@@ -67,6 +63,6 @@
   {% else %}
   <section class="vq-ix10-section vq-ix10-panel vq-ix10-continue vq-ix10-continue--guest" aria-labelledby="vq-ix10-continue-title">
     <h2 class="vq-ix10-section__title" id="vq-ix10-continue-title">{% trans "Continue your work" %}</h2>
-    <p class="vq-ix10-empty__copy">{% trans "Sign in to see your recent documents and notes." %}</p>
+    <p class="vq-ix10-empty__copy">{% trans "Sign in to write documents and notes and pick up where you stopped." %}</p>
   </section>
   {% endif %}

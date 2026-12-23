@@ -64,7 +64,8 @@
     input.addEventListener("keydown", (event) => {
       // Enter can confirm an IME composition (e.g. Persian); never submit then.
       if (event.isComposing || event.keyCode === 229) return;
-      if (event.key !== "Enter" || !(event.ctrlKey || event.metaKey)) return;
+      // Search field: Enter searches (Ctrl/Cmd + Enter still works), Shift + Enter adds a line.
+      if (event.key !== "Enter" || event.shiftKey || event.altKey) return;
       event.preventDefault();
       if (form.requestSubmit) form.requestSubmit();
       else if (send) send.click(); // preserves native validity and submit handler

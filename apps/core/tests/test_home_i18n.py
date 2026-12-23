@@ -12,7 +12,7 @@ class HomeTranslationTests(TestCase):
         self.assertContains(response, 'lang="de"')
         self.assertContains(response, 'data-vq-index-v10')
         # UI-02: the Index workspace retains localized title and applications.
-        self.assertContains(response, "Recherchieren. Entdecken. Erschaffen.")
+        self.assertContains(response, "Wissen, woher jede Antwort kommt.")
         self.assertContains(response, "Anwendungen")
         self.assertNotContains(response, "Empfohlene Entdeckungen")
         self.assertNotContains(response, "Mehr über VORNEQ erfahren")
@@ -28,7 +28,7 @@ class HomeTranslationTests(TestCase):
         self.assertContains(response, 'dir="rtl"')
         self.assertContains(response, 'data-vq-index-v10')
         # UI-02: the Index workspace retains localized title and applications.
-        self.assertContains(response, "پژوهش. کشف. خلق.")
+        self.assertContains(response, "بدانید هر پاسخ از کجا آمده است.")
         self.assertContains(response, "برنامه‌ها")
         self.assertNotContains(response, "کشف‌های برگزیده")
         self.assertNotContains(response, "درباره VORNEQ بیشتر بدانید")

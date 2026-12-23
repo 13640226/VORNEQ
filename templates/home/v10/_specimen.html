@@ -1,0 +1,21 @@
+{% load i18n %}
+{# INDEX-13: static, labelled example. Solid line = the quote is on the linked page; dashed line = no source. #}
+{# The quoted sentence is the live "Provenance" definition of the orientation page (same msgid). No AI call, no query. #}
+<figure class="vq-ix13-spec" data-vq-answer-example>
+  <figcaption class="vq-ix13-spec__caption">{% trans "Example: the two kinds of answers in AI chat" %}</figcaption>
+  <div class="vq-ix13-qa vq-ix13-qa--sourced">
+    <p class="vq-ix13-qa__q">{% trans "What does provenance mean?" %}</p>
+    <p class="vq-ix13-qa__a">{% trans "Provenance tells you where a piece of evidence came from, and when." %}</p>
+    <div class="vq-ix13-qa__proof">
+      <blockquote>{% trans "Recorded source and time context associated with public evidence." %}</blockquote>
+      <p>{% trans "Source" %}: <a href="{% url 'orientation' %}">{% trans "Evidence vocabulary" %}</a></p>
+    </div>
+  </div>
+  <div class="vq-ix13-qa vq-ix13-qa--unsourced">
+    <p class="vq-ix13-qa__q">{% trans "Why is the sky blue?" %}</p>
+    <p class="vq-ix13-qa__a">{% trans "Air scatters blue sunlight more strongly than red." %}</p>
+    <div class="vq-ix13-qa__proof">
+      <p>{% trans "No source. The answer comes from the model and has not been checked." %}</p>
+    </div>
+  </div>
+</figure>
