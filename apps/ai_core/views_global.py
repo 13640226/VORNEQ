@@ -17,6 +17,8 @@ from django.views.decorators.http import require_GET, require_POST
 from apps.ai_core.engine.budget import BudgetExceeded
 from apps.ai_core.error_contracts import CONTEXT_LIMIT_EXCEEDED, budget_reason, input_too_large
 from apps.ai_core.memory_payload import has_history
+from apps.ai_core import sources_first
+from apps.ai_core.general_knowledge_policy import general_knowledge_candidate
 from apps.ai_core.model_limits import ANSWER_CHARS_PER_TOKEN, MAX_VALIDATED_ANSWER_CHARS, policy_output_tokens
 from apps.ai_core.engine.citation import (
     EvidenceRejected, GeneratedAnswerRejected, CitationIdentityRejected,
@@ -256,11 +258,19 @@ def prepare_paid_text_for_actor(actor, prior_turns=(), *, expected_model=""):
     return shared_budget, provider, stage2, output_budget, answer_chars
 
 
-def run_global_pipeline(request, question, language, *, prior_turns=(), search_question=None):
+def request_retriever(stage2):
+    rlimit, elimit = response_engine_v3.retrieval_limits(settings)
+    return default_retriever(max_results=rlimit, max_excerpt=elimit, exchars=1500) if stage2 else default_retriever()
+
+
+def run_global_pipeline(request, question, language, *, prior_turns=(), search_question=None,
+                        prepared=None, found=None):
     """Shared Global AI pipeline after authentication, validation and recovery claim.
 
     Returns ``(json_body, http_status, meta)``; the caller persists/finishes.
     ``meta`` carries the ledger-wrapped provider (if any) and the model name.
+    ``prepared``/``found``: the stream view already passed the ledger gates and found
+    sources for this request (CHAT-SOURCES-01); neither step may run twice.
     """
     meta = {"budgeted": None, "model": ""}
     # Unsupported input is rejected before quota, retrieval, or provider work.
@@ -274,18 +284,22 @@ def run_global_pipeline(request, question, language, *, prior_turns=(), search_q
     # transaction (apps.ai_ledger.service.reserve). Local development (never on a
     # hosted runtime) keeps the cache-based counters and no ledger.
     try:
-        shared_budget, provider, stage2, output_budget, answer_chars = prepare_paid_text(request, prior_turns)
+        shared_budget, provider, stage2, output_budget, answer_chars = (
+            prepared or prepare_paid_text(request, prior_turns))
         if shared_budget:
             meta["budgeted"] = provider
         meta["model"] = getattr(provider, "model", "") or getattr(getattr(provider, "inner", None), "model", "")
-        rlimit, elimit = response_engine_v3.retrieval_limits(settings)
-        retriever = (default_retriever(max_results=rlimit, max_excerpt=elimit, exchars=1500)
-                     if stage2 else default_retriever())
+        if found is None and general_knowledge_candidate(question, language):
+            found = sources_first.find(question, route_question(question, language).language,
+                                       retriever_factory=lambda: request_retriever(stage2), stage2=stage2,
+                                       has_history=has_history(prior_turns), search_question=search_question)
+        retriever = None if found is not None else request_retriever(stage2)
         response = ask_global(question, language, actor=request.user, provider=provider,
                               retriever=retriever, enabled=True, prior_turns=prior_turns,
                               search_question=search_question, stage2=stage2,
                               max_answer_chars=answer_chars,
-                              **({"output_budget": output_budget} if output_budget else {}))
+                              **({"output_budget": output_budget} if output_budget else {}),
+                              **({"found": found} if found is not None else {}))
     except BudgetExceeded as exc:
         return {"error": "rate_limited", "reason": budget_reason(exc)}, 429, meta
     except (GlobalUnsupported, UnsafePrompt):

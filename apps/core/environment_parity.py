@@ -132,6 +132,7 @@ CATALOG: tuple[Var, ...] = (
     _v("VORNEQ_AI_CONVERSATIONS_ALLOWED_USER_IDS", "allowlist"),
     _v("VORNEQ_AI_CONTEXT_RETRIEVAL_ENABLED", "flag", parity="staging_first"),
     _v("VORNEQ_AI_GENERAL_KNOWLEDGE_ENABLED", "flag", parity="staging_first"),
+    _v("VORNEQ_AI_CHAT_SOURCES_FIRST_ENABLED", "flag", parity="staging_first"),
     _v("VORNEQ_AI_RESPONSE_V3_ENABLED", "flag", parity="staging_first"),
     _v("VORNEQ_AI_RESPONSE_V3_STAGE2_ENABLED", "flag", parity="staging_first"),
     _v("VORNEQ_AI_CHAT_INPUT_TOKEN_BUDGET", "config", parity="allowed_difference"),

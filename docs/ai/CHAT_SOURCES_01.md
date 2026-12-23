@@ -1,0 +1,48 @@
+# CHAT-SOURCES-01 – Quellen zuerst
+
+## Anlass
+
+`VORNEQ_AI_GENERAL_KNOWLEDGE_ENABLED=true` leitet jede allgemeine Frage direkt an das Modell. Die vorhandene
+Quellensuche (Wikipedia, Zitat- und Zahlenprüfung) wird dabei nie gefragt. Allgemeine Antworten haben deshalb
+immer das Etikett „Ohne Quellen“.
+
+## Verhalten mit `VORNEQ_AI_CHAT_SOURCES_FIRST_ENABLED=true`
+
+Standard: aus. Wirkt nur zusammen mit `VORNEQ_AI_GENERAL_KNOWLEDGE_ENABLED=true`.
+
+| Fall | Ergebnis | Modellaufrufe |
+| --- | --- | --- |
+| Klar passende Quelle (Relevanz ab 0,5) | geprüfte Antwort mit Quellen, als ein Ereignis | 1 |
+| Keine passende Quelle, Suche gestört oder zu langsam | Antwort aus Modellwissen, Etikett „Ohne Quellen“, gestreamt | 1 |
+| Schreiben, Übersetzen, Programmieren, lange Texte | keine Suche, wie bisher | 1 |
+| Rückfragen („einfacher“, „ein Beispiel“, „er/sie“) ohne eigenen Suchtext | keine Suche, wie bisher | 1 |
+| Quelle gefunden, aber Zahl oder Zitat nicht belegt | dieselbe Antwort ohne Quellen, Etikett „Ohne Quellen“ | 1 |
+| Ungültiges Format, falscher Prüfstatus, Link in der Antwort | wird abgelehnt, wie bisher | 1 |
+
+Die Entscheidung fällt vor dem Modellaufruf. Konto-Freigabe, Ledger, Quote, Recovery und Not-Aus liegen davor
+und sind unverändert.
+
+## Kostenlos prüfen
+
+```
+python manage.py ai_sources_check --sample
+python manage.py ai_sources_check --question "Warum ist der Himmel blau?" --language de
+```
+
+Der Befehl sucht nur (kein Modell, kein Ledger, keine Datenbank) und funktioniert auch bei ausgeschaltetem Schalter.
+
+## Datenschutz
+
+Mit dem Schalter gehen Suchbegriffe an Wikipedia. Fragen mit erkannten personenbezogenen Daten werden nicht
+gesucht. Protokolliert wird nur `ai_sources_first outcome=found|none|skipped|unavailable`, nie die Frage.
+
+## Grenzen
+
+- Einzige Quelle ist der Einleitungstext von Wikipedia-Artikeln. „Mit Quelle“ heißt: Zitat gefunden und Zahlen
+  geprüft, nicht: unabhängig bestätigt.
+- Dauerhafte Antwort-Jobs (`VORNEQ_AI_CHAT_JOBS_ENABLED`, aus) nutzen weiter nur Modellwissen.
+- Antworten mit Quellen erscheinen erst nach der Prüfung und kosten wegen des Quellentexts mehr Eingabe-Token.
+
+## Zurück
+
+Schalter entfernen und neu deployen. Keine Migration, keine Datenänderung.

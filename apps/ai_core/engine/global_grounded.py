@@ -11,12 +11,15 @@ import hashlib
 import re
 from urllib.parse import urlsplit
 
-from apps.ai_core.engine.citation import EvidenceRejected, validate_generated, validate_sectioned
+from apps.ai_core.engine.citation import (CitationDigestRejected, CitationIdentityRejected,
+                                            CitationQuoteRejected, EvidenceRejected,
+                                            validate_generated, validate_sectioned)
 from apps.ai_core.engine.evidence_ranking import (SCORE_SEMANTICS, persian_fallback_search_text,
                                                   rank_evidence, unsupported_numbers)
 from apps.ai_core.engine.grounded import ask_grounded
+from apps.ai_core.engine.sectioned import UnsupportedSectionNumber
 from apps.ai_core.global_router import GENERAL_PUBLIC, OFFICIAL_VORNEQ, route_question
-from apps.ai_core.providers.exceptions import ProviderUnavailable
+from apps.ai_core.providers.exceptions import ProviderInvalidResponse, ProviderUnavailable
 from apps.ai_core.sanitization import UnsafePrompt, screen_and_redact
 from apps.ai_core.web_retrieval import MAX_EXCERPT, MAX_RESULTS, MAX_TITLE, WebEvidence
 
@@ -27,6 +30,13 @@ class GlobalUnsupported(ValueError):
 
 class UnsupportedNumericClaim(EvidenceRejected):
     """The generated answer contains a number absent from every cited excerpt."""
+
+
+# The answer itself is usable, but it is not backed by the retrieved sources. In the
+# sources-first mode it is shown WITHOUT sources instead of being discarded after payment.
+# Schema, status and safety rejections are never downgraded.
+UNSUPPORTED_CLAIMS = (UnsupportedNumericClaim, UnsupportedSectionNumber, CitationIdentityRejected,
+                      CitationDigestRejected, CitationQuoteRejected)
 
 
 GLOBAL_INSTRUCTIONS = (
@@ -101,8 +111,69 @@ def _insufficient(language, route):
     }
 
 
+def search_text(query, language):
+    """Bounded text for the public search; raises UnsafePrompt for unsafe input."""
+    from apps.ai_core.chat_input_budget import global_budget
+    budget = global_budget()
+    if budget.question_utf8_bytes:
+        from apps.ai_core.chat_search_query import bounded_query
+        return bounded_query(query, language, max_chars=budget.question_chars)
+    return query
+
+
+def collect_sources(query, language, retriever, *, stage2=False, min_relevance=0.0):
+    """Retrieve, rank and authorize public sources: ``(sources, assessments)``."""
+    result_limit, excerpt_limit = (5, 1500) if stage2 else (MAX_RESULTS, MAX_EXCERPT)
+    source_types = _source_types(retriever)
+
+    def attempt(text):
+        evidence = retriever.search(text, language, limit=result_limit)
+        ranked, assessments = rank_evidence(query, language, evidence, source_types=source_types,
+                                            max_selected=result_limit)
+        kept = [(item, info) for item, info in zip(ranked, assessments) if info["relevance"] >= min_relevance]
+        return (authorized_web_context(tuple(item for item, _ in kept), allowed_hosts=retriever.allowed_hosts,
+                                       max_results=result_limit, max_excerpt=excerpt_limit),
+                [info for _, info in kept])
+
+    sources, assessments = attempt(query)
+    if not sources:
+        # Exactly one bounded second retrieval for Persian ZWNJ compounds,
+        # only if the first search has no authorized, relevant evidence.
+        # Never fall back to uncited model knowledge or arbitrary hosts.
+        fallback_query = persian_fallback_search_text(query, language)
+        if fallback_query is not None:
+            sources, assessments = attempt(fallback_query)
+    return sources, assessments
+
+
+def _unsourced(output, language, max_answer_chars):
+    """The already paid answer as an uncited one, or None if it is not usable as such."""
+    from apps.ai_core.general_knowledge_runtime import validate_knowledge
+    from apps.ai_core.sanitization import screen_and_redact as screen
+    if not isinstance(output, dict):
+        return None
+    if isinstance(output.get("sections"), list):
+        parts = []
+        for section in output["sections"]:
+            if not isinstance(section, dict):
+                return None
+            heading, text = section.get("heading"), section.get("text")
+            if not isinstance(heading, str) or not isinstance(text, str):
+                return None
+            parts.append((f"### {heading.strip()}\n\n" if heading.strip() else "") + text.strip())
+        answer = "\n\n".join(parts)
+    else:
+        answer = output.get("answer")
+    try:
+        answer = screen(answer, limit=max_answer_chars) if isinstance(answer, str) else ""
+        return validate_knowledge({"answer": answer, "language": output.get("language")},
+                                  language=language, max_answer_chars=max_answer_chars)
+    except (UnsafePrompt, ProviderInvalidResponse):
+        return None
+
+
 def ask_global(question, fallback_language, *, actor, provider, retriever, enabled=False, prior_turns=(),
-               search_question=None, max_answer_chars=1000, stage2=False, output_budget=None):
+               search_question=None, max_answer_chars=1000, stage2=False, output_budget=None, found=None):
     if not enabled:
         raise GlobalUnsupported("Global AI disabled")
     if actor is None or not getattr(actor, "is_authenticated", False):
@@ -125,41 +196,24 @@ def ask_global(question, fallback_language, *, actor, provider, retriever, enabl
     except UnsafePrompt as exc:
         raise GlobalUnsupported("unsafe or over-budget question") from exc
     from apps.ai_core.general_knowledge_policy import general_knowledge_candidate
-    if general_knowledge_candidate(question, fallback_language):
+    if found is None and general_knowledge_candidate(question, fallback_language):
         if provider is None:
             raise ProviderUnavailable("no provider configured")
         from apps.ai_core.general_knowledge_runtime import ask_knowledge
         return ask_knowledge(question, language, provider=provider,
                              max_answer_chars=max_answer_chars, prior_turns=prior_turns)
-    # ``search_question`` (context-aware follow-up retrieval) only changes what is
-    # searched and ranked; the model still receives the user's real question and
-    # all validation below still runs against the retrieved sources.
-    query = search_question or question
-    if budget.question_utf8_bytes:
-        from apps.ai_core.chat_search_query import bounded_query
-        from apps.ai_core.sanitization import UnsafePrompt
+    if found is not None:
+        # CHAT-SOURCES-01: already retrieved, ranked and authorized for this request.
+        sources, assessments = [dict(source) for source in found.sources], list(found.assessments)
+    else:
+        # ``search_question`` (context-aware follow-up retrieval) only changes what is
+        # searched and ranked; the model still receives the user's real question and
+        # all validation below still runs against the retrieved sources.
         try:
-            query = bounded_query(query, language, max_chars=budget.question_chars)
+            query = search_text(search_question or question, language)
         except UnsafePrompt as exc:
             raise GlobalUnsupported("unsafe search query") from exc
-    result_limit, excerpt_limit = (5, 1500) if stage2 else (MAX_RESULTS, MAX_EXCERPT)
-    evidence = retriever.search(query, language, limit=result_limit)
-    source_types = _source_types(retriever)
-    ranked, assessments = rank_evidence(query, language, evidence, source_types=source_types,
-                                         max_selected=result_limit)
-    sources = authorized_web_context(ranked, allowed_hosts=retriever.allowed_hosts,
-                                     max_results=result_limit, max_excerpt=excerpt_limit)
-    if not sources:
-        # Exactly one bounded second retrieval for Persian ZWNJ compounds,
-        # only if the first search has no authorized, relevant evidence.
-        # Never fall back to uncited model knowledge or arbitrary hosts.
-        fallback_query = persian_fallback_search_text(query, language)
-        if fallback_query is not None:
-            fallback_evidence = retriever.search(fallback_query, language, limit=result_limit)
-            ranked, assessments = rank_evidence(query, language, fallback_evidence,
-                                                source_types=source_types, max_selected=result_limit)
-            sources = authorized_web_context(ranked, allowed_hosts=retriever.allowed_hosts,
-                                             max_results=result_limit, max_excerpt=excerpt_limit)
+        sources, assessments = collect_sources(query, language, retriever, stage2=stage2)
     if not sources:
         return _insufficient(language, GENERAL_PUBLIC)
     if provider is None:
@@ -181,21 +235,33 @@ def ask_global(question, fallback_language, *, actor, provider, retriever, enabl
         ]
         output = provider.generate(question=safe_question,
                                    language=language, sources=with_passages, mode="sectioned", **extra)
-        result = validate_sectioned(output, passages=passages, sources=sources, language=language,
-                                    question=question,
-                                    max_chars=(output_budget.answer_chars if output_budget else max_answer_chars),
-                                    **({"output_budget": output_budget} if output_budget else {}))
+        try:
+            result = validate_sectioned(output, passages=passages, sources=sources, language=language,
+                                        question=question,
+                                        max_chars=(output_budget.answer_chars if output_budget else max_answer_chars),
+                                        **({"output_budget": output_budget} if output_budget else {}))
+        except UNSUPPORTED_CLAIMS:
+            unsourced = _unsourced(output, language, max_answer_chars) if found is not None else None
+            if unsourced is None:
+                raise
+            return unsourced
     else:
         output = provider.generate(question=safe_question,
                                    language=language, sources=sources, **extra)
-        result = validate_generated(output, sources=sources, language=language,
-                                    max_answer_chars=max_answer_chars)
-        # Keep the original quote and numeric-claim contract byte-for-byte.
-        checked_quotes = {c["source_id"]: c["evidence_quote"] for c in output["citations"]}
-        trusted = {s["source_id"]: s for s in sources}
-        cited = [trusted[c["source_id"]]["excerpt"] for c in result["citations"]]
-        if unsupported_numbers(result["answer"], cited, question):
-            raise UnsupportedNumericClaim("answer contains numbers absent from cited evidence")
+        try:
+            result = validate_generated(output, sources=sources, language=language,
+                                        max_answer_chars=max_answer_chars)
+            # Keep the original quote and numeric-claim contract byte-for-byte.
+            checked_quotes = {c["source_id"]: c["evidence_quote"] for c in output["citations"]}
+            trusted = {s["source_id"]: s for s in sources}
+            cited = [trusted[c["source_id"]]["excerpt"] for c in result["citations"]]
+            if unsupported_numbers(result["answer"], cited, question):
+                raise UnsupportedNumericClaim("answer contains numbers absent from cited evidence")
+        except UNSUPPORTED_CLAIMS:
+            unsourced = _unsourced(output, language, max_answer_chars) if found is not None else None
+            if unsourced is None:
+                raise
+            return unsourced
         for citation in result["citations"]:
             source = trusted[citation["source_id"]]
             citation["evidence_quote"] = checked_quotes[citation["source_id"]]

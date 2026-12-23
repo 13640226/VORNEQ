@@ -7,6 +7,7 @@ CSRF, Recovery-Claim (gehostet), Body-/Eingabebudget, Eigentümerbindung. Zusät
 Not-Aus, Quote, ``paid_text_provider``/``BudgetedProvider``). Kein neuer SDK-Pfad.
 """
 import logging
+import time
 
 from django.db import DatabaseError
 from django.http import Http404, StreamingHttpResponse
@@ -14,16 +15,18 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.csrf import csrf_protect
 from django.views.decorators.http import require_POST
 
-from apps.ai_core import streaming
+from apps.ai_core import sources_first, streaming
 from apps.ai_core.conversations import context, service
 from apps.ai_core.conversations.repository import ConversationNotFound
 from apps.ai_core.conversations.service import ConversationLimit
 from apps.ai_core.engine.budget import BudgetExceeded
 from apps.ai_core.error_contracts import budget_reason
+from apps.ai_core.memory_payload import has_history
 from apps.ai_core.providers.exceptions import ProviderContextLimited, GatewayError
 from apps.ai_core.views_conversations import (_enabled_user, _finish, _json, _may_ask, _prepare_message,
                                               may_start, persist_turn)
-from apps.ai_core.views_global import global_ai_available, prepare_paid_text, run_global_pipeline
+from apps.ai_core.views_global import (global_ai_available, prepare_paid_text, request_retriever,
+                                        run_global_pipeline)
 
 _log = logging.getLogger(__name__)
 
@@ -101,7 +104,8 @@ def conversation_message_stream_view(request, conversation_id):
                                         {"error": "UNSUPPORTED_QUESTION"}, 422)
         return _json(body, 422)
     try:
-        _shared, provider, _stage2, _output_budget, answer_chars = prepare_paid_text(request, turns)
+        prepared = prepare_paid_text(request, turns)
+        _shared, provider, stage2, _output_budget, answer_chars = prepared
     except BudgetExceeded as exc:
         data, status = {"error": "rate_limited", "reason": budget_reason(exc)}, 429
     except ProviderContextLimited:
@@ -113,6 +117,24 @@ def conversation_message_stream_view(request, conversation_id):
     if data is not None:
         body, _persisted = persist_turn(request, user, conversation, pending, request_id, data, status)
         return _json(body, status)
+    if sources_first.enabled():
+        # CHAT-SOURCES-01: decide BEFORE the model call. With sources the answer is checked
+        # completely and sent as one event; without them it streams as before.
+        started = time.monotonic()
+        search_question = context.search_question(conversation, question, language, exclude_message_id=pending.id)
+        found = sources_first.find(question, route.language, retriever_factory=lambda: request_retriever(stage2),
+                                   stage2=stage2, has_history=has_history(turns), search_question=search_question)
+        if found is not None:
+            data, status, meta = run_global_pipeline(request, question, language, prior_turns=turns,
+                                                     search_question=search_question, prepared=prepared, found=found)
+            body, _persisted = persist_turn(request, user, conversation, pending, request_id, data, status,
+                                            reservation=getattr(meta.get("budgeted"), "last_reservation", None),
+                                            model=meta.get("model") or "")
+            return _response(_single_event_stream(encoder, body, status))
+        # The search used part of the worker's time limit.
+        deadline = streaming.STREAM_DEADLINE_SECONDS - (time.monotonic() - started)
+    else:
+        deadline = None
     model = getattr(provider, "model", "") or getattr(getattr(provider, "inner", None), "model", "")
 
     def finalize(result, status):
@@ -127,7 +149,8 @@ def conversation_message_stream_view(request, conversation_id):
 
     session = streaming.KnowledgeStream(
         provider=provider, question=clean, language=route.language, prior_turns=turns,
-        pending_id=pending.id, encoder=encoder, max_answer_chars=answer_chars, finalize=finalize)
+        pending_id=pending.id, encoder=encoder, max_answer_chars=answer_chars, finalize=finalize,
+        deadline_seconds=deadline)
     return _response(session.events())
 
 
