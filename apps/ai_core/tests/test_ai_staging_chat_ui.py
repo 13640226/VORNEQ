@@ -94,7 +94,9 @@ class StagingOwnerChatUITests(TestCase):
         self.assertIn("min-height: var(--vq-target);", css)
         self.assertIn("--vq-target: 44px;", (base / "assets/css/shell.css").read_text(encoding="utf-8"))
         self.assertIn("scroll-margin-block-start:", css)
-        self.assertIn("calc(100dvh - var(--vq-header-h) - var(--vq-bottomnav-h)", css)
+        # CHAT-UI-03: on phones the conversation gets the space of the bottom navigation.
+        self.assertIn("height: calc(100dvh - var(--vq-header-h));", css)
+        self.assertIn(".vq-chat-page .vq-bottomnav { display: none; }", css)
         self.assertRegex(css, r"(?s)\.vq-chat__thread\s*\{[^}]*overflow-y: auto")
         self.assertRegex(css, r"(?s)\.vq-chat__form\s*\{[^}]*position: static;")
         self.assertIn(".vq-chat__quote", css)

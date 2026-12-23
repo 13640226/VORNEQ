@@ -210,6 +210,9 @@ def ask_global(question, fallback_language, *, actor, provider, retriever, enabl
     if found is not None:
         # CHAT-SOURCES-01: already retrieved, ranked and authorized for this request.
         sources, assessments = [dict(source) for source in found.sources], list(found.assessments)
+        allow = getattr(type(provider), "allow_unsourced_fallback", None)
+        if callable(allow):
+            allow(provider)
     else:
         # ``search_question`` (context-aware follow-up retrieval) only changes what is
         # searched and ranked; the model still receives the user's real question and

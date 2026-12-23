@@ -23,6 +23,12 @@ class BudgetedProvider:
         self.last_reservation = None
         self.last_settlement = None
 
+    def allow_unsourced_fallback(self):
+        """Before ``generate``: the longer instructions are part of the reservation."""
+        allow = getattr(type(self.inner), "allow_unsourced_fallback", None)
+        if callable(allow):
+            allow(self.inner)
+
     def generate(self, *, question, language, sources, prior_turns=(), mode="grounded"):
         # The reservation covers the exact payload, including conversation context.
         if mode not in ("grounded", "sectioned"):

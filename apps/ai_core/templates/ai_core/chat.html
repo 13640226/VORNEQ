@@ -2,6 +2,8 @@
 {% load static i18n %}
 {% block title %}{{ chat_labels.title }} — VORNEQ{% endblock %}
 {% block body_class %}vq-chat-page{% endblock %}
+{# The on-screen keyboard shrinks the page, so the composer stays above it. #}
+{% block viewport_extra %}, interactive-widget=resizes-content{% endblock %}
 {% block meta %}
 <meta name="robots" content="noindex,nofollow">
 <meta name="description" content="{% if chat_history_only %}{{ chat_labels.history_intro }}{% else %}{{ chat_labels.intro }}{% endif %}">
@@ -17,7 +19,7 @@
 <div class="vq-chat-shell{% if chat_conversations_enabled %} vq-chat-shell--history{% endif %}">
 {% if chat_conversations_enabled %}
 <details class="vq-chat__history" data-vq-conv-panel open>
-  <summary class="vq-chat__history-summary">{{ chat_labels.conv_title }}</summary>
+  <summary class="vq-chat__history-summary"><svg class="vq-icon vq-chat__history-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4zM8 9h8M8 12h5"/></svg><span>{{ chat_labels.conv_title }}</span></summary>
   <nav class="vq-chat__history-body" aria-label="{{ chat_labels.conv_title }}">
     <button type="button" class="vq-chat__history-new" data-vq-conv-new{% if chat_history_only %} hidden disabled{% endif %}>{{ chat_labels.conv_new }}</button>
     <label class="sr-only" for="vq-conv-search">{{ chat_labels.conv_search }}</label>
@@ -120,6 +122,7 @@
   </section>
   <section class="vq-chat__card" aria-labelledby="vq-chat-privacy-title">
     <h2 id="vq-chat-privacy-title">{{ chat_labels.privacy_title }}</h2>
+    {% if not chat_history_only %}<p class="vq-chat__single">{{ chat_labels.warning }}</p>{% endif %}
     {% if chat_conversations_enabled %}<p class="vq-chat__single" data-vq-conv-notice>{{ chat_labels.conv_stored_notice }}</p>{% endif %}
     {% if chat_recovery_enabled %}<p class="vq-chat__single">{{ chat_labels.recovery_note }}</p>{% endif %}
   </section>
@@ -216,7 +219,7 @@
     </div>
     <div class="vq-chat__composer-meta"><span class="vq-chat__hint" id="vq-chat-hint">{{ chat_labels.hint }}</span></div>
   </form>
-  {% if not chat_history_only %}<p class="vq-chat__warning" role="note">{{ chat_labels.warning }}</p>{% endif %}
+  {% if not chat_history_only %}<p class="vq-chat__warning" role="note"><span class="vq-chat__warning-full">{{ chat_labels.warning }}</span><span class="vq-chat__warning-short">{{ chat_labels.warning_short }}</span></p>{% endif %}
   <noscript><p>{{ chat_labels.error }}</p></noscript>
 </section>
 

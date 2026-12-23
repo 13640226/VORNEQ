@@ -209,7 +209,6 @@
 .vq-chat__publisher { color: var(--vq-text-2); font-size: .88em; }
 .vq-chat__quote { margin: 6px 0 8px; padding: 4px 10px; border-inline-start: 2px solid var(--vq-border); color: var(--vq-text-2); font-size: .9em; font-style: normal; white-space: pre-wrap; overflow-wrap: anywhere; }
 @media (max-width: 719px) {
-  .vq-chat-page .vq-main { height: calc(100dvh - var(--vq-header-h) - var(--vq-bottomnav-h) - env(safe-area-inset-bottom, 0px)); padding: 8px 10px; }
   .vq-chat-shell { gap: 6px; }
   .vq-chat { gap: 6px; }
   .vq-chat__heading { gap: 4px 6px; }
@@ -232,31 +231,23 @@
   .vq-chat__examples { grid-template-columns: minmax(0, 1fr); }
   .vq-chat__heading-text { flex-basis: 110px; }
 }
-/* Narrow layouts with expanded disclosures use normal document scrolling.
-   A 320px phone cannot display two expanded menus, long input and a readable
-   message viewport simultaneously. Keep all controls accessible above the
-   fixed mobile navigation; selecting a conversation closes the history. */
-@media (max-width: 1199px) {
+/* Tablets with expanded disclosures use normal document scrolling; selecting a
+   conversation closes the history. Phones open both as layers, see CHAT-UI-03. */
+@media (min-width: 720px) and (max-width: 1199px) {
   .vq-chat-page .vq-main:has(.vq-chat__history[open], .vq-chat__info[open]) { height: auto; }
   .vq-chat-shell:has(.vq-chat__history[open], .vq-chat__info[open]) { height: auto; grid-template-rows: auto auto; }
   .vq-chat-shell:has(.vq-chat__history[open], .vq-chat__info[open]) .vq-chat__thread { flex: 0 1 auto; min-height: 160px; overflow: visible; }
   .vq-chat__history[open] { overflow: visible; }
   .vq-chat__history-list { max-height: 22dvh; }
 }
-@media (max-width: 719px) {
-  .vq-chat-page .vq-main:has(.vq-chat__history[open], .vq-chat__info[open]) { padding-block-end: calc(var(--vq-bottomnav-h) + 10px + env(safe-area-inset-bottom, 0px)); }
-}
-/* Short screens, zoom and keyboard: allow normal scroll rather than clipping controls. */
-@media (max-height: 580px) {
+/* Short screens and zoom: allow normal scroll rather than clipping controls. */
+@media (max-height: 580px) and (min-width: 720px), (max-height: 300px) {
   .vq-chat-page .vq-main { height: auto; min-height: 0; }
   .vq-chat-shell { height: auto; min-height: 0; grid-template-rows: auto; }
   .vq-chat__thread { flex: 0 1 auto; min-height: 180px; overflow: visible; }
   .vq-chat__history[open] { overflow: visible; }
   .vq-chat__history[open] > .vq-chat__history-body { height: auto; overflow: visible; }
   .vq-chat__history-list { flex: 0 1 auto; max-height: 22dvh; }
-}
-@media (max-height: 580px) and (max-width: 719px) {
-  .vq-chat-page .vq-main { padding-block-end: calc(var(--vq-bottomnav-h) + 10px + env(safe-area-inset-bottom, 0px)); }
 }
 @media (prefers-reduced-motion: reduce) {
   .vq-chat--busy .vq-chat__status::before { animation: none; }
@@ -403,9 +394,61 @@
 .vq-chat__blocked p { flex: 1 1 260px; margin: 0; font-size: .88rem; }
 .vq-chat__blocked button { min-height: var(--vq-target); padding: 6px 16px; border: 1px solid var(--vq-accent); border-radius: var(--vq-radius); background: var(--vq-accent); color: var(--color-text-on-accent, #fff); font: inherit; font-weight: 600; cursor: pointer; }
 /* Narrow or short pages scroll as a document; a floating button would cover the text there. */
-@media (max-height: 580px) { .vq-chat__jump-row { display: none; } }
+@media (max-height: 580px) and (min-width: 720px), (max-height: 300px) { .vq-chat__jump-row { display: none; } }
 /* dir="auto" treats an empty field as LTR; the Persian placeholder starts on the right. */
 [dir="rtl"] .vq-chat__form textarea:placeholder-shown { direction: rtl; }
 /* One focus ring around the whole composer instead of a second box inside it. */
 .vq-chat__composer-box:has(textarea:focus-visible) { outline: 2px solid var(--vq-focus); outline-offset: 2px; }
 .vq-chat__composer-box:has(textarea:focus-visible) textarea:focus-visible { outline: none; }
+
+/* CHAT-UI-03: on a phone the conversation gets the screen. One tool row, one input row,
+   no bottom navigation (the menu button holds the same links). */
+.vq-chat__history-icon, .vq-chat__warning-short { display: none; }
+@media (max-width: 719px) {
+  .vq-chat-page .vq-bottomnav { display: none; }
+  .vq-chat-page .vq-main { padding: 4px 12px max(6px, env(safe-area-inset-bottom, 0px)); }
+  .vq-chat-shell, .vq-chat-shell--history { position: relative; grid-template-rows: minmax(0, 1fr); }
+  .vq-chat { gap: 4px; }
+
+  .vq-chat__header { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 0 2px; min-height: var(--vq-target); border-block-end: 1px solid var(--vq-border); }
+  .vq-chat-shell--history .vq-chat__header { padding-inline-start: calc(var(--vq-target) + 4px); }
+  .vq-chat__heading { display: contents; }
+  .vq-chat__heading .vq-ai-brand, .vq-chat__kicker, .vq-chat__image-entry { display: none; }
+  .vq-chat__heading-text { flex: 1 1 0; }
+  .vq-chat h1 { font-size: 1rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* An open conversation shows its own title; the page title stays for screen readers. */
+  .vq-chat__header:has(.vq-chat__conv-bar:not([hidden])) .vq-chat__heading-text { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
+  .vq-chat__conv-bar { order: 1; flex: 1 1 0; gap: 0 2px; margin: 0; }
+  .vq-chat__conv-title { flex: 1 1 0; font-size: 1rem; }
+  .vq-chat__conv-bar:has(.vq-chat__conv-rename:not([hidden])) .vq-chat__conv-title { display: none; }
+  .vq-chat__conv-rename { flex: 1 1 0; width: auto; }
+  .vq-chat__info { order: 2; }
+  .vq-chat__info[open] { flex-basis: auto; }
+  .vq-chat__info-toggle { border-color: transparent; background: transparent; }
+  .vq-chat__panel { position: absolute; inset-inline: 0; inset-block-start: calc(100% + 4px); z-index: 12; max-height: 65dvh; margin: 0; background: var(--vq-elevated); box-shadow: var(--shadow-medium, none); }
+  .vq-chat__model-picker { order: 3; flex: 1 1 100%; margin-block: 4px; padding: 4px 8px; }
+
+  .vq-chat__history { position: absolute; inset-block-start: 0; inset-inline-start: 0; z-index: 15; border-color: transparent; background: transparent; }
+  .vq-chat__history-icon { display: block; }
+  .vq-chat__history:not([open]) .vq-chat__history-summary { min-width: var(--vq-target); justify-content: center; padding: 0; }
+  .vq-chat__history:not([open]) .vq-chat__history-summary span { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .vq-chat__history:not([open]) .vq-chat__history-summary::after { display: none; }
+  .vq-chat__history[open] { inset: 0; overflow: hidden; border-color: var(--vq-border); background: var(--vq-surface); }
+  .vq-chat__history[open] .vq-chat__history-summary { justify-content: flex-start; }
+  .vq-chat__history[open] .vq-chat__history-summary::after { margin-inline-start: auto; }
+  .vq-chat__history[open] > .vq-chat__history-body { height: calc(100% - var(--vq-target)); }
+  .vq-chat__history-list { flex: 1 1 0; max-height: none; }
+
+  .vq-chat__thread { padding-inline: 0; scrollbar-gutter: auto; }
+  .vq-chat__composer-box { display: flex; align-items: flex-end; gap: 4px; padding: 3px 4px 3px 10px; border-radius: 24px; }
+  [dir="rtl"] .vq-chat__composer-box { padding: 3px 10px 3px 4px; }
+  .vq-chat__form textarea { flex: 1 1 0; width: auto; min-width: 0; padding-block: 10px; }
+  .vq-chat__actions { flex: none; flex-wrap: nowrap; gap: 2px; margin: 0; }
+  .vq-chat__attach, .vq-chat-shell--history .vq-chat__clear, .vq-chat__composer-meta { display: none; }
+  .vq-chat__jump { background: var(--vq-surface); }
+
+  /* The full notice stands before the first question, one line of it during the conversation. */
+  .vq-chat:has(.vq-chat__welcome[hidden]) .vq-chat__warning-full { display: none; }
+  .vq-chat:has(.vq-chat__welcome[hidden]) .vq-chat__warning-short { display: inline; }
+  .vq-chat__warning { font-size: .69rem; line-height: 1.35; }
+}

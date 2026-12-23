@@ -50,6 +50,14 @@ Seitdem gilt:
 - Bei zwei Themenwörtern müssen beide vorkommen. Sonst antwortet das Modell mit „Ohne Quellen“.
 - Der User-Agent nennt die Projektadresse. Eine Abweisung heißt jetzt `rate_limited`.
 
+## Artikel passt, erklärt die Frage aber nicht (CHAT-SOURCES-03)
+
+„Warum gibt es Jahreszeiten?“ fand den richtigen Artikel. Die Erklärung (Neigung der Erdachse) steht dort aber
+hinter dem übertragenen Ausschnitt. Die Antwort beschrieb deshalb nur, was die Quelle nicht sagt.
+Das Modell entscheidet nun zuerst, ob der Ausschnitt die Frage beantwortet. Wenn nicht, antwortet es aus
+Modellwissen und ohne Zitat. Der Server zeigt diese Antwort mit dem Etikett „Ohne Quellen“. Es bleibt bei einem
+bezahlten Aufruf; die zusätzliche Anweisung ist Teil der Reservierung. Zitate werden unverändert geprüft.
+
 ## Grenzen
 
 - Einzige Quelle ist der Einleitungstext von Wikipedia-Artikeln. „Mit Quelle“ heißt: Zitat gefunden und Zahlen

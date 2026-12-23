@@ -31,6 +31,10 @@ class Provider(v7.FakeStreamProvider):
     def __init__(self, grounded=None):
         super().__init__(["Uncited ", "answer."])
         self.grounded, self.grounded_calls = grounded or good_output, 0
+        self.fallback_allowed = 0
+
+    def allow_unsourced_fallback(self):
+        self.fallback_allowed += 1
 
     def generate(self, *, question, language, sources, prior_turns=(), mode="grounded"):
         self.grounded_calls += 1
@@ -257,6 +261,16 @@ class SourcesFirstChatTests(v7.StreamingFlowTests):
             self.assertIsNone(body)
             self.assertEqual(self.last().status, AIMessage.STATUS_INSUFFICIENT)
 
+    def test_article_without_the_explanation_gives_a_real_uncited_answer(self):
+        """CHAT-SOURCES-03: "Why are there seasons?" got "the source does not explain it"."""
+        def from_knowledge(sources, language):
+            return dict(good_output(sources, language), answer="Because the axis of the Earth is tilted.", citations=[])
+        provider = Provider(from_knowledge)
+        _types, body = self.final(self.ask(provider, FakeRetriever((page(),))))
+        self.assertEqual((body["mode"], body["answer"], body["citations"], body["verified"]),
+                         ("model_knowledge", "Because the axis of the Earth is tilted.", [], False))
+        self.assertEqual((provider.paid, provider.fallback_allowed), (1, 1))
+
     def test_task_goes_straight_to_the_model(self):
         retriever = FakeRetriever((page(),))
         provider = Provider()
@@ -276,3 +290,36 @@ class SourcesFirstChatTests(v7.StreamingFlowTests):
         with override_settings(VORNEQ_AI_CHAT_SOURCES_FIRST_ENABLED=False):
             _types, body = self.final(self.ask(provider, retriever))
         self.assertEqual((body["mode"], retriever.calls), ("model_knowledge", []))
+
+
+class UnsourcedFallbackInstructionTests(SimpleTestCase):
+    """CHAT-SOURCES-03: the rule is sent only with sources-first requests and is reserved for."""
+
+    def provider(self, **options):
+        from apps.ai_core.providers.openai_responses import OpenAIResponsesProvider
+        return OpenAIResponsesProvider(model="synthetic-model", timeout_s=10, max_output_tokens=256, **options)
+
+    def test_rule_is_off_by_default_and_added_last(self):
+        for mode, expected in (("grounded", "citations=[]"), ("sectioned", "passage_ids=[]")):
+            inner = self.provider(response_stage2_enabled=True)
+            before = inner.instructions_for(QUESTION, "en", mode=mode)
+            self.assertNotIn("FINAL RULE", before)
+            inner.allow_unsourced_fallback()
+            after = inner.instructions_for(QUESTION, "en", mode=mode)
+            self.assertTrue(after.startswith(before + " FINAL RULE"))
+            self.assertIn(expected, after)
+
+    def test_budget_wrapper_passes_it_to_the_reserved_instructions(self):
+        from apps.ai_core.budgeted_provider import BudgetedProvider
+        inner = self.provider()
+        BudgetedProvider(inner, actor_id=1).allow_unsourced_fallback()
+        self.assertIn("FINAL RULE", inner.instructions_for(QUESTION, "en"))
+        BudgetedProvider(object(), actor_id=1).allow_unsourced_fallback()  # other providers: no effect
+
+    def test_sectioned_answer_without_passages_is_shown_uncited(self):
+        from apps.ai_core.engine.global_grounded import _unsourced
+        output = {"language": "en", "sections": [{"kind": "answer", "heading": "", "text": "The axis is tilted.",
+                                                  "passage_ids": []}],
+                  "model_status": "generated", "grounded_status": "proposed", "verified": False, "error_code": ""}
+        body = _unsourced(output, "en", 1000)
+        self.assertEqual((body["mode"], body["answer"], body["citations"]), ("model_knowledge", "The axis is tilted.", []))

@@ -1615,7 +1615,8 @@
         if (brand) brand.dataset.state = completed && answerBubble && !recoveryBlocked ? "idle" : "error";
         busy = false;
         update();
-        input.focus({ preventScroll: true });
+        // On a phone, focus would reopen the keyboard on top of the new answer.
+        if (!(window.matchMedia && window.matchMedia("(pointer: coarse)").matches)) input.focus({ preventScroll: true });
         focusAnswer(answerBubble);
         if (conv) {
           if (completed) clearRecovery();

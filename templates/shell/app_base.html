@@ -3,7 +3,7 @@
 <html lang="{{ LANG|default:'en' }}" dir="{% if LANG == 'fa' %}rtl{% else %}ltr{% endif %}" data-theme="navy">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover{% block viewport_extra %}{% endblock %}">
     {% block meta %}{% endblock %}
     <meta name="theme-color" content="#071426">
     <link rel="icon" type="image/svg+xml" href="{% static 'favicon.svg' %}">
