@@ -30,7 +30,7 @@ class HomepageSimplificationTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, 'class="vq-ix10"')
         # V6-02: owner-specified product title replaces "What do you need today?".
-        self.assertContains(response, "Research. Discover. Create.")
+        self.assertContains(response, "Know where every answer comes from.")
         for section_id in self.REMOVED_SECTION_IDS:
             self.assertNotIn(f'id="{section_id}"', html)
         self.assertNotIn("data-homepage-signal-section", html)
@@ -114,8 +114,8 @@ class HomepageSimplificationTests(TestCase):
 
     def test_ai_is_labelled_honestly(self):
         response = self.get_english_home()
-        self.assertContains(response, "AI answers · coming soon")
-        self.assertContains(response, "AI answers are not enabled yet.")
+        self.assertContains(response, "AI chat needs an account with access")
+        self.assertContains(response, "Do not enter personal or confidential data.")
         self.assertContains(response, 'aria-disabled="true"')
 
     def test_anonymous_home_runs_no_database_queries(self):

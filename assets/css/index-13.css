@@ -1,0 +1,144 @@
+/* INDEX-13: home page layout on top of index-workspace-v10.css.
+   Scoped to .vq-ix13, colours only from theme tokens, logical properties, no fonts or images to load.
+   One visual rule runs through the page: a solid line means a source or an open tool,
+   a dashed line means no source or not open yet. */
+.vq-ix13.vq-ix11-home {
+  --ix13-gap: clamp(2.75rem, 5vw, 4.5rem);
+  --ix13-line: var(--color-border-strong, var(--vq-border));
+  gap: var(--ix13-gap);
+  padding-block: clamp(.5rem, 3vw, 2.5rem) 1rem;
+}
+
+/* ---------- Hero ---------- */
+.vq-ix13 > .vq-ix13-hero.vq-ix10-hero {
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: 2.5rem;
+  padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none;
+}
+.vq-ix13-hero__main { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 1rem; min-inline-size: 0; }
+.vq-ix13 .vq-ix13-hero .vq-ix10-title {
+  max-inline-size: 16ch;
+  font-size: clamp(2.25rem, 1.5rem + 3.4cqi, 4rem); font-weight: 750; line-height: 1.06; letter-spacing: -.035em;
+  text-wrap: balance; overflow-wrap: break-word; hyphens: manual;
+}
+.vq-ix13 .vq-ix13-hero:not(.vq-ix13-hero--guest) .vq-ix10-title { max-inline-size: 30ch; font-size: clamp(1.6rem, 1.3rem + 1.4cqi, 2.35rem); line-height: 1.2; }
+html[lang="fa"] .vq-ix13 .vq-ix13-hero .vq-ix10-title { max-inline-size: 18ch; line-height: 1.4; letter-spacing: 0; }
+html[lang="fa"] .vq-ix13 .vq-ix13-hero:not(.vq-ix13-hero--guest) .vq-ix10-title { max-inline-size: 34ch; line-height: 1.5; }
+.vq-ix13 .vq-ix13-hero .vq-ix10-lead { max-inline-size: 46ch; font-size: clamp(1rem, .95rem + .3cqi, 1.175rem); text-wrap: pretty; }
+
+.vq-ix13 .vq-ix13-hero .vq-ix10-composer { margin-block-start: .75rem; border-radius: 1rem; background: var(--vq-surface); box-shadow: var(--v11-elev-2); }
+.vq-ix13 .vq-ix13-hero .vq-ix10-composer__input { min-height: 3.4rem; font-size: 1.0625rem; }
+.vq-ix13 .vq-ix13-hero .vq-ix10-composer__bar { border-block-start: 0; padding-block: 0 .75rem; }
+.vq-ix13 .vq-ix13-hero .vq-ix10-note { padding: 0; border: 0; border-radius: 0; background: none; }
+.vq-ix13 .vq-ix13-hero .vq-ix10-note > strong { display: inline; margin: 0; font-weight: 600; }
+.vq-ix13 .vq-ix13-hero .vq-ix10-ai--off { min-height: 0; padding: 0; border: 0; background: none; }
+
+/* For accounts with access, AI chat is the main action next to search. */
+.vq-ix13 .vq-ix13-hero a.vq-ix10-ai--on { padding-inline: 1.125rem; border-color: transparent; background: var(--vq-accent); color: var(--color-text-on-accent); font-weight: 650; }
+.vq-ix13 .vq-ix13-hero a.vq-ix10-ai--on:hover { background: var(--color-accent-hover, var(--vq-accent)); text-decoration: underline; text-underline-offset: 3px; }
+
+/* ---------- Answer example ---------- */
+.vq-ix13-spec { display: grid; align-content: start; gap: 1rem; margin: 0; min-inline-size: 0; }
+.vq-ix13-spec__caption { color: var(--vq-text-2); font-size: .875rem; line-height: 1.6; }
+.vq-ix13-qa { display: grid; gap: .5rem; min-inline-size: 0; padding: 1.25rem; border: 1px solid var(--vq-border); border-radius: 1rem; background: var(--vq-surface); }
+.vq-ix13-qa__q { color: var(--vq-text-2); font-size: .9375rem; line-height: 1.6; }
+.vq-ix13-qa__a { font-size: 1.125rem; font-weight: 600; line-height: 1.5; text-wrap: pretty; }
+html[lang="fa"] .vq-ix13-qa__a { line-height: 1.8; }
+.vq-ix13-qa__proof { position: relative; display: grid; gap: .25rem; margin-block-start: .5rem; padding-inline-start: 1.25rem; color: var(--vq-text-2); font-size: .9375rem; line-height: 1.65; }
+/* The line starts at the answer and ends at its evidence. */
+.vq-ix13-qa__proof::before { content: ""; position: absolute; inset-block: -.35rem .2rem; inset-inline-start: .2rem; border-inline-start: 2px solid var(--vq-accent); }
+.vq-ix13-qa--unsourced .vq-ix13-qa__proof::before { border-inline-start-style: dashed; border-color: var(--vq-muted); }
+.vq-ix13-qa--unsourced { border-style: dashed; border-color: var(--ix13-line); background: none; }
+.vq-ix13-qa__proof blockquote { margin: 0; color: var(--vq-text); }
+.vq-ix13-qa__proof a { display: inline-flex; align-items: center; min-block-size: var(--v11-target); color: var(--color-accent-text, var(--vq-text)); text-underline-offset: 3px; }
+
+/* ---------- Applications: one row per area ---------- */
+.vq-ix13 .vq-ix10-section__title { font-size: clamp(1.35rem, 1.2rem + .7cqi, 1.75rem); line-height: 1.3; letter-spacing: -.015em; }
+html[lang="fa"] .vq-ix13 .vq-ix10-section__title { letter-spacing: 0; line-height: 1.6; }
+.vq-ix13 .vq-ix10-groups { grid-template-columns: minmax(0, 1fr); gap: 0; }
+.vq-ix13 .vq-ix10-groups > .vq-ix10-group.vq-ix10-group:last-child { padding-block-end: 0; }
+.vq-ix13 .vq-ix10-groups > .vq-ix10-group {
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; grid-column: auto;
+  padding: 1.75rem 0; border: 0; border-block-start: 1px solid var(--vq-border); border-radius: 0; background: none; box-shadow: none;
+}
+.vq-ix13-group__head { display: grid; align-content: start; gap: .35rem; min-inline-size: 0; }
+.vq-ix13 .vq-ix13-group__head .vq-ix10-group__title { padding: 0; border: 0; font-size: 1.125rem; font-weight: 700; }
+.vq-ix13-group__summary { max-inline-size: 34ch; color: var(--vq-text-2); font-size: .9375rem; line-height: 1.6; }
+.vq-ix13 .vq-ix10-group__list { grid-template-columns: minmax(0, 1fr); gap: .75rem; }
+.vq-ix13 .vq-ix10-group__list > li + li { border-block-start: 0; }
+.vq-ix13 .vq-ix10-group__list > .vq-ix13-wide { grid-column: 1 / -1; }
+.vq-ix13 .vq-ix10-app {
+  grid-template-columns: 40px minmax(0, 1fr); align-content: start; gap: 2px .875rem; padding: 1rem;
+  border: 1px solid var(--vq-border); border-radius: .875rem; background: var(--vq-surface);
+}
+.vq-ix13 .vq-ix10-app :is(.vq-ix10-app__name, .vq-ix10-app__desc) { margin: 0; }
+.vq-ix13 .vq-ix10-app__name { font-size: 1rem; line-height: 1.5; }
+.vq-ix13 .vq-ix10-app__desc { font-size: .875rem; line-height: 1.6; }
+.vq-ix13 .vq-ix10-app .vq-ix10-icontile { width: 40px; height: 40px; border: 0; border-radius: .625rem; background: color-mix(in srgb, var(--ix-tone, var(--vq-accent)) 16%, var(--vq-surface)); }
+.vq-ix13 a.vq-ix10-app:hover { border-color: var(--vq-accent); background: var(--vq-elevated); text-decoration: none; }
+.vq-ix13 a.vq-ix10-app:hover .vq-ix10-app__name { text-decoration: underline; text-underline-offset: 3px; }
+.vq-ix13 .vq-ix10-app--off { border-style: dashed; border-color: var(--ix13-line); background: none; }
+.vq-ix13 .vq-ix10-app--off .vq-ix10-icontile { background: none; color: var(--vq-text-2); }
+.vq-ix13 .vq-ix10-app .vq-ix10-status { padding: 0; border: 0; border-radius: 0; background: none; font-size: .8125rem; }
+/* Open is the normal case: the solid tile already says it, screen readers still get the text. */
+.vq-ix13 a.vq-ix10-app .vq-ix10-status--on { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.vq-ix13 .vq-ix10-app { position: relative; }
+
+.vq-ix13 [data-vq-music-foundation] {
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; margin: 0; padding: .375rem;
+  border: 1px dashed var(--ix13-line); border-radius: .875rem; background: none;
+}
+.vq-ix13 [data-vq-music-foundation] .vq-ix10-app { border: 0; padding: .625rem .5rem 0; }
+.vq-ix13 .vq-ix11-foundation-note { padding: .25rem .5rem .75rem calc(40px + 1.375rem); }
+[dir="rtl"] .vq-ix13 .vq-ix11-foundation-note { padding: .25rem calc(40px + 1.375rem) .75rem .5rem; }
+
+/* ---------- Own work ---------- */
+.vq-ix13 .vq-ix11-personal { gap: 1.5rem; }
+.vq-ix13 .vq-ix10-continue { padding: 1.5rem; }
+/* The "private" mark belongs to the heading, not to the middle of the row. */
+.vq-ix13 .vq-ix10-section__head { justify-content: flex-start; }
+.vq-ix13 .vq-ix10-section__links { margin-inline-start: auto; }
+.vq-ix13 .vq-ix10-action { min-height: 60px; border-radius: .875rem; }
+.vq-ix13 .vq-ix10-quick .vq-ix10-section__title { font-size: 1.125rem; }
+.vq-ix13 .vq-ix10-continue--guest { padding: 0; border: 0; background: none; box-shadow: none; }
+.vq-ix13 .vq-ix10-continue--guest .vq-ix10-empty__copy { max-inline-size: 48ch; font-size: 1rem; }
+
+/* ---------- Footer ---------- */
+.vq-ix13 > footer.vq-ix13-foot { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem 2rem; padding-block-start: 2rem; }
+.vq-ix13-foot__lead { display: grid; align-content: start; gap: .35rem; }
+.vq-ix13 > footer .vq-ix10-section__title { font-size: 1.125rem; }
+.vq-ix13 > footer .vq-ix10-trust__links { display: grid; gap: 0; align-content: start; }
+.vq-ix13 > footer .vq-ix10-trust__links a { display: inline-flex; color: var(--vq-text); text-decoration: none; }
+.vq-ix13 > footer .vq-ix10-trust__links a:hover { text-decoration: underline; }
+
+@container (min-width: 640px) {
+  .vq-ix13 > footer.vq-ix13-foot { grid-template-columns: minmax(0, 2fr) repeat(2, minmax(0, 1fr)); }
+}
+@container (min-width: 560px) {
+  .vq-ix13 .vq-ix10-group:not([data-workspace="financial"]) .vq-ix10-group__list { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-flow: dense; }
+  /* Each engine note stays under its own entry. */
+  .vq-ix13 [data-vq-music-foundation] { grid-template-rows: auto auto; grid-auto-columns: minmax(0, 1fr); grid-template-columns: none; grid-auto-flow: column; }
+}
+@container (min-width: 940px) {
+  .vq-ix13 .vq-ix10-group[data-workspace="intelligence"] .vq-ix10-group__list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@container (min-width: 780px) {
+  .vq-ix13 .vq-ix10-groups > .vq-ix10-group { grid-template-columns: minmax(0, 14rem) minmax(0, 1fr); gap: 2rem; padding-block: 2.25rem; }
+  .vq-ix13-personal--guest.vq-ix11-personal { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 2rem; padding: 2rem; border: 1px solid var(--vq-border); border-radius: 1rem; background: var(--vq-surface); }
+  .vq-ix13-personal--guest .vq-ix10-quick .vq-ix10-section__title { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
+}
+@container (min-width: 940px) {
+  .vq-ix13 > .vq-ix13-hero--guest.vq-ix10-hero { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: clamp(2rem, 5cqi, 4rem); }
+  .vq-ix13 .vq-ix13-spec { padding-block-start: .75rem; }
+}
+@media (max-width: 719px) {
+  .vq-ix13.vq-ix11-home { padding-block-start: 1rem; }
+  .vq-ix13 .vq-ix10-group__list { gap: .5rem; }
+  .vq-ix13 .vq-ix10-app { min-block-size: 0; padding: .875rem; }
+}
+@media (max-width: 359px) {
+  .vq-ix13 .vq-ix13-hero .vq-ix10-composer__input { min-height: 5.4rem; }
+}
+@media (forced-colors: active) {
+  .vq-ix13-qa, .vq-ix13 .vq-ix10-app { border-color: CanvasText; }
+  .vq-ix13-qa__proof::before { border-color: CanvasText; }
+}

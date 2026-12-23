@@ -55,7 +55,7 @@ class HomepageStylesheetContractTests(SimpleTestCase):
                     missing.append(f"{path.relative_to(settings.BASE_DIR)} -> css/{name}")
         self.assertEqual(missing, [])
 
-    def test_homepage_loads_single_page_stylesheet(self):
+    def test_homepage_loads_only_the_two_index_stylesheets(self):
         index = (Path(settings.BASE_DIR) / "templates" / "index.html").read_text(encoding="utf-8")
-        # V6-02: design system first, then the workspace layout; nothing else.
-        self.assertEqual(STATIC_CSS_RE.findall(index), ["index-workspace-v10.css"])
+        # Workspace base first, then the INDEX-13 layout; nothing else.
+        self.assertEqual(STATIC_CSS_RE.findall(index), ["index-workspace-v10.css", "index-13.css"])

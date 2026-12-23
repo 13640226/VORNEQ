@@ -96,7 +96,7 @@ class HomepageShellTests(NoProviderMixin, TestCase):
     def test_anonymous_shell_components_and_public_navigation_only(self):
         html = self.get()
         # V6-02 shell: app header, sidebar, stage (composer, quick actions, apps, trust).
-        for marker in ('class="vq-header"', 'class="vq-sidebar"', 'class="vq-ix10"', 'class="vq-ix10-section vq-ix10-apps"', 'class="vq-ix10-section vq-ix10-panel vq-ix10-trust"'):
+        for marker in ('class="vq-header"', 'class="vq-sidebar"', 'class="vq-ix10"', 'class="vq-ix10-section vq-ix10-apps"', 'class="vq-ix10-section vq-ix10-trust vq-ix13-foot"'):
             self.assertIn(marker, html)
         for name in ("search_page", "discover", "marketplace:index", "orientation", "inspect_entry",
                      "discover_knowledge", "account_login", "account_signup"):
@@ -106,7 +106,7 @@ class HomepageShellTests(NoProviderMixin, TestCase):
         self.assertNotIn(reverse("ai_core:chat"), html)
         self.assertIn("Sign in required", html)
         self.assertNotIn(reverse("ai_core:image-studio"), html)
-        self.assertIn("AI answers are not enabled yet.", html)
+        self.assertIn("Do not enter personal or confidential data.", html)
 
     def test_authenticated_private_navigation_and_actions(self):
         self.client.force_login(self.user)
@@ -142,9 +142,9 @@ class HomepageShellTests(NoProviderMixin, TestCase):
     def test_languages_and_rtl(self):
         expected = {
             # V6-02: new product title; the app grid replaces the status panel.
-            "en": ("Research. Discover. Create.", "Applications", "Evidence vocabulary"),
-            "de": ("Recherchieren. Entdecken. Erschaffen.", "Anwendungen", "Öffentliches Wissen"),
-            "fa": ("پژوهش. کشف. خلق.", "برنامه‌ها", "دانش عمومی"),
+            "en": ("Know where every answer comes from.", "Applications", "Evidence vocabulary"),
+            "de": ("Wissen, woher jede Antwort kommt.", "Anwendungen", "Öffentliches Wissen"),
+            "fa": ("بدانید هر پاسخ از کجا آمده است.", "برنامه‌ها", "دانش عمومی"),
         }
         for lang, strings in expected.items():
             response = self.client.get(f"/{lang}/")
@@ -207,7 +207,8 @@ class AIChatGateTests(NoProviderMixin, TestCase):
     def assert_no_chat(self, html):
         self.assertNotIn("data-vq-phase-c-link", html)
         self.assertNotIn(reverse("ai_core:chat"), html)
-        self.assertIn("AI answers · coming soon", html)
+        # INDEX-13: the closed state no longer claims that chat is "coming soon" for everyone.
+        self.assertIn("vq-ix10-ai--off", html)
         self.assertIn('aria-disabled="true"', html)
 
     def test_default_disabled(self):
@@ -225,7 +226,7 @@ class AIChatGateTests(NoProviderMixin, TestCase):
         self.assertIn("data-vq-phase-c-link", html)
         self.assertIn(reverse("ai_core:chat"), html)
         self.assertIn("Available for your account", html)
-        self.assertNotIn("AI answers · coming soon", html)
+        self.assertNotIn("vq-ix10-ai--off", html)
 
     def test_development_on_hosted_runtime_hides_chat(self):
         self.client.force_login(self.user)

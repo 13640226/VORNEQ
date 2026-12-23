@@ -3260,3 +3260,79 @@ msgstr "درخواست دانلود WAV با کاهش سطح پیک ثبت شد"
 #: apps/music_studio/templates/music_studio/version.html
 msgid "WAV preview unavailable for this score or browser."
 msgstr "پیش‌نمایش WAV برای این قطعه یا مرورگر در دسترس نیست."
+
+#: templates/home/v10/ (INDEX-13)
+msgid "Know where every answer comes from."
+msgstr "بدانید هر پاسخ از کجا آمده است."
+
+#: templates/home/v10/ (INDEX-13)
+msgid "Search, knowledge, AI chat and your own documents in one place. In Persian, German and English."
+msgstr "جستجو، دانش، گفت‌وگوی هوش مصنوعی و اسناد خودتان در یک جا؛ به فارسی، آلمانی و انگلیسی."
+
+#: templates/home/v10/ (INDEX-13)
+msgid "Enter to search"
+msgstr "Enter برای جستجو"
+
+#: templates/home/v10/ (INDEX-13)
+msgid "Do not enter personal or confidential data."
+msgstr "اطلاعات شخصی یا محرمانه وارد نکنید."
+
+#: templates/home/v10/ (INDEX-13)
+msgid "AI chat needs an account with access"
+msgstr "گفت‌وگوی هوش مصنوعی به حساب دارای دسترسی نیاز دارد"
+
+#: templates/home/v10/ (INDEX-13)
+msgid "AI chat is not open for your account yet"
+msgstr "گفت‌وگوی هوش مصنوعی هنوز برای حساب شما باز نیست"
+
+#: templates/home/v10/ (INDEX-13)
+msgid "Example: the two kinds of answers in AI chat"
+msgstr "نمونه: دو نوع پاسخ در گفت‌وگوی هوش مصنوعی"
+
+#: templates/home/v10/ (INDEX-13)
+msgid "What does provenance mean?"
+msgstr "منشأ یعنی چه؟"
+
+#: templates/home/v10/ (INDEX-13)
+msgid "Provenance tells you where a piece of evidence came from, and when."
+msgstr "منشأ نشان می‌دهد یک سند یا شاهد از کجا و از چه زمانی آمده است."
+
+#: templates/home/v10/ (INDEX-13)
+msgid "Why is the sky blue?"
+msgstr "چرا آسمان آبی است؟"
+
+#: templates/home/v10/ (INDEX-13)
+msgid "Air scatters blue sunlight more strongly than red."
+msgstr "هوا نور آبی خورشید را بیشتر از نور سرخ پراکنده می‌کند."
+
+#: templates/home/v10/ (INDEX-13)
+msgid "No source. The answer comes from the model and has not been checked."
+msgstr "بدون منبع. پاسخ از خود مدل آمده و بررسی نشده است."
+
+#: templates/home/v10/ (INDEX-13)
+msgid "Each answer names its source or says that it has none."
+msgstr "هر پاسخ منبعش را نشان می‌دهد یا می‌گوید که منبعی ندارد."
+
+#: templates/home/v10/ (INDEX-13)
+msgid "Ask a question or look something up."
+msgstr "سؤال بپرسید یا چیزی را پیدا کنید."
+
+#: templates/home/v10/ (INDEX-13)
+msgid "Image and music tools, opened step by step."
+msgstr "ابزارهای تصویر و موسیقی که گام‌به‌گام باز می‌شوند."
+
+#: templates/home/v10/ (INDEX-13)
+msgid "Public articles, media and terms. No account needed."
+msgstr "مقاله‌ها، رسانه‌ها و واژگان عمومی؛ بدون نیاز به حساب."
+
+#: templates/home/v10/ (INDEX-13)
+msgid "Research and testing only."
+msgstr "فقط پژوهش و آزمایش."
+
+#: templates/home/v10/ (INDEX-13)
+msgid "Sign in to write documents and notes and pick up where you stopped."
+msgstr "وارد شوید تا سند و یادداشت بنویسید و از همان‌جا که مانده بودید ادامه دهید."
+
+#: config/index_composition.py (INDEX-13)
+msgid "Your saved conversations."
+msgstr "گفت‌وگوهای ذخیره‌شدهٔ شما."

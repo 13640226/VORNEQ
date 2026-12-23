@@ -22,9 +22,9 @@ class HomepageV5HeroTests(TestCase):
         hero headline must not return.
         """
         expected = {
-            "en": ("Research. Discover. Create.", "One Platform. Many Applications."),
-            "de": ("Recherchieren. Entdecken. Erschaffen.", "Eine Plattform. Viele Anwendungen."),
-            "fa": ("پژوهش. کشف. خلق.", "یک پلتفرم. اپلیکیشن‌های متعدد."),
+            "en": ("Know where every answer comes from.", "One Platform. Many Applications."),
+            "de": ("Wissen, woher jede Antwort kommt.", "Eine Plattform. Viele Anwendungen."),
+            "fa": ("بدانید هر پاسخ از کجا آمده است.", "یک پلتفرم. اپلیکیشن‌های متعدد."),
         }
         for language, (title, old_hero) in expected.items():
             with self.subTest(language=language):
