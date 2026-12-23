@@ -9,7 +9,7 @@ from django.utils.translation import get_language, override
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET
 
-from .chat_strings import chat_labels
+from .chat_strings import FOLLOWUPS, chat_labels
 from .chat_input_budget import LEGACY, global_budget
 from .chat_output_budget import configured_output_budget
 from .response_engine_v3 import answer_limit, stage2_enabled
@@ -108,6 +108,7 @@ def chat_page(request):
         response = render(request, "ai_core/chat.html", {
             "chat_labels": chat_labels(language, environment=settings.VORNEQ_ENV),
             "chat_language": language,
+            "chat_followups": FOLLOWUPS,
             "chat_shell_active": True,
             "chat_question_limit": budget.question_chars,
             "chat_question_bytes": budget.question_utf8_bytes,

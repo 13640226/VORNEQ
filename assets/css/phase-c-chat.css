@@ -359,3 +359,56 @@
 .vq-chat__attachments li { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; }
 .vq-chat__attachments li span { overflow-wrap: anywhere; flex: 1 1 10rem; }
 .vq-chat__attachments pre { max-height: 18rem; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* CHAT-UI-02: calmer reading layout, message tools and clear states (theme tokens only). */
+/* Never shrink the log: its overflow would lie on top of the suggestions below it. */
+.vq-chat__log { flex: none; gap: 28px; }
+.vq-chat__message--assistant > .vq-chat__author { display: flex; align-items: center; gap: 8px; margin-block-end: 8px; font-size: .82rem; color: var(--vq-text); }
+.vq-chat__message--assistant > .vq-chat__author::before { content: ""; flex: none; inline-size: 26px; block-size: 26px; background: url("../images/brand/v2/ai-avatar.svg") center / contain no-repeat; }
+.vq-chat__message--user { background: var(--vq-accent-subtle); }
+.vq-chat__message--user > .vq-chat__author { color: var(--vq-text); }
+.vq-chat__message .vq-chat__rich { line-height: 1.75; }
+.vq-chat__message .vq-chat__rich > * + * { margin-block-start: .8em; }
+.vq-chat__message .vq-chat__rich :is(ul, ol) { margin-block-end: 0; }
+.vq-chat__message .vq-chat__rich li + li { margin-block-start: .35em; }
+.vq-chat__message .vq-chat__rich :is(h3, h4) { margin-block-end: 0; font-size: 1.05rem; line-height: 1.4; }
+.vq-chat__message .vq-chat__rich :is(pre, th, td) { border-color: var(--vq-border); }
+.vq-chat__message .vq-chat__rich :is(pre, th) { background: var(--vq-surface); }
+.vq-chat__message :not(pre) > code { padding: .1em .35em; border-radius: 5px; background: var(--vq-accent-subtle); }
+.vq-chat__message .vq-chat__badge { inline-size: fit-content; margin-block-start: 14px; padding: 3px 10px; border: 1px solid var(--vq-border); border-radius: 999px; font-size: .78rem; }
+.vq-chat__message--notice { padding: 14px 16px; border: 1px solid var(--vq-border); border-inline-start: 3px solid var(--color-warning, currentColor); border-radius: var(--vq-radius); background: var(--vq-surface); }
+.vq-chat__sources { display: grid; gap: 8px; list-style: none; }
+.vq-chat__message .vq-chat__sources { padding-inline-start: 0; }
+.vq-chat__sources > li { margin-block: 0; padding: 10px 12px; border: 1px solid var(--vq-border); border-radius: var(--vq-radius); background: var(--vq-surface); }
+.vq-chat__edit { display: block; min-height: var(--vq-target); margin-block: 2px -6px; padding: 4px 0; border: 0; background: transparent; color: var(--vq-text); font: inherit; font-size: .78rem; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.vq-chat__edit:hover { text-decoration-thickness: 2px; }
+.vq-chat--busy .vq-chat__edit { visibility: hidden; }
+
+.vq-chat__menu { position: relative; flex: none; }
+.vq-chat__menu > summary { display: inline-flex; align-items: center; justify-content: center; min-width: var(--vq-target); min-height: var(--vq-target); border-radius: var(--vq-radius); color: var(--vq-text-2); list-style: none; cursor: pointer; }
+.vq-chat__menu > summary::-webkit-details-marker { display: none; }
+.vq-chat__menu > summary:hover, .vq-chat__menu[open] > summary { background: var(--vq-hover); color: var(--vq-text); }
+.vq-chat__menu .vq-chat__conv-actions { position: absolute; inset-inline-end: 0; inset-block-start: calc(100% + 4px); z-index: 20; display: grid; min-inline-size: 210px; padding: 6px; border: 1px solid var(--color-border-strong, var(--vq-border)); border-radius: 12px; background: var(--vq-elevated); box-shadow: var(--shadow-medium, none); }
+.vq-chat__menu .vq-chat__conv-actions :is(button, a) { padding-inline: 12px; color: var(--vq-text); font-size: .88rem; text-align: start; }
+.vq-chat__menu .vq-chat__conv-delete { border-block-start-color: var(--vq-border); }
+
+.vq-chat__jump-row { position: relative; flex: none; block-size: 0; z-index: 5; }
+.vq-chat__jump { position: absolute; inset-block-end: 8px; inset-inline: 0; margin-inline: auto; inline-size: fit-content; display: inline-flex; align-items: center; gap: 6px; min-height: var(--vq-target); padding: 4px 14px; border: 1px solid var(--color-border-strong, var(--vq-border)); border-radius: 999px; background: var(--vq-elevated); color: var(--vq-text); box-shadow: var(--shadow-medium, none); font: inherit; font-size: .82rem; cursor: pointer; }
+.vq-chat__jump .vq-icon { inline-size: 16px; block-size: 16px; }
+.vq-chat__followups { flex: none; display: flex; flex-wrap: wrap; gap: 8px; width: min(100%, 820px); margin: 20px auto 4px; }
+.vq-chat__followup { min-height: var(--vq-target); padding: 6px 14px; border: 1px solid var(--vq-border); border-radius: 999px; background: transparent; color: var(--vq-text); font: inherit; font-size: .85rem; cursor: pointer; }
+.vq-chat__followup:hover { background: var(--vq-hover); border-color: var(--color-border-strong, var(--vq-border)); }
+.vq-chat__blocked { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; width: min(100%, 820px); margin-inline: auto; padding: 10px 14px; border: 1px solid var(--color-warning, currentColor); border-radius: var(--vq-radius); background: var(--vq-surface); }
+.vq-chat__blocked p { flex: 1 1 260px; margin: 0; font-size: .88rem; }
+.vq-chat__blocked button { min-height: var(--vq-target); padding: 6px 16px; border: 1px solid var(--vq-accent); border-radius: var(--vq-radius); background: var(--vq-accent); color: var(--color-text-on-accent, #fff); font: inherit; font-weight: 600; cursor: pointer; }
+@media (max-width: 719px) {
+  .vq-chat__jump { inline-size: var(--vq-target); justify-content: center; padding: 0; margin-inline: auto 4px; }
+  .vq-chat__jump span { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
+/* Narrow or short pages scroll as a document; a floating button would cover the text there. */
+@media (max-height: 580px) { .vq-chat__jump-row { display: none; } }
+/* dir="auto" treats an empty field as LTR; the Persian placeholder starts on the right. */
+[dir="rtl"] .vq-chat__form textarea:placeholder-shown { direction: rtl; }
+/* One focus ring around the whole composer instead of a second box inside it. */
+.vq-chat__composer-box:has(textarea:focus-visible) { outline: 2px solid var(--vq-focus); outline-offset: 2px; }
+.vq-chat__composer-box:has(textarea:focus-visible) textarea:focus-visible { outline: none; }

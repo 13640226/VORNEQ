@@ -39,6 +39,9 @@
       sources: root.dataset.vqSources,
       status: root.dataset.vqStatus,
       timeout: root.dataset.vqTimeout,
+      unavailable: root.dataset.vqUnavailable,
+      limitReached: root.dataset.vqLimitReached,
+      serverTimeout: root.dataset.vqServerTimeout,
       recoveryChecking: root.dataset.vqRecoveryChecking,
       recoveryUncertain: root.dataset.vqRecoveryUncertain,
       recoveryExpired: root.dataset.vqRecoveryExpired,
@@ -59,6 +62,62 @@
         input.focus();
       });
     }
+    // Every helper below fills the box at most. Only the send button submits.
+    const followups = root.querySelector("[data-vq-followups]");
+    const blockedBar = root.querySelector("[data-vq-chat-blocked]");
+    const restart = root.querySelector("[data-vq-chat-restart]");
+    const jump = root.querySelector("[data-vq-chat-jump]");
+    function fillQuestion(text) {
+      if (historyOnly || busy || !fitsQuestion(text)) return;
+      input.value = text;
+      update();
+      input.focus();
+    }
+    function paintFollowups() {
+      if (!followups) return;
+      const last = log.lastElementChild;
+      const visible = !historyOnly && !busy && !recoveryBlocked && Boolean(last && last.dataset.vqAnswer === "true");
+      followups.hidden = !visible;
+      if (!visible) return;
+      const questions = log.querySelectorAll(".vq-chat__message--user > p");
+      const asked = questions.length ? questions[questions.length - 1].textContent : "";
+      const lang = questionLanguage(asked);
+      if (followups.dataset.shown === lang) return;
+      followups.dataset.shown = lang;
+      followups.dir = lang === "fa" ? "rtl" : "ltr";
+      followups.lang = lang;
+      followups.replaceChildren(...String(followups.dataset[lang] || "").split("|").filter(Boolean).map((text) => {
+        const chip = document.createElement("button");
+        chip.type = "button";
+        chip.className = "vq-chat__followup";
+        chip.textContent = text;
+        chip.addEventListener("click", () => fillQuestion(text));
+        return chip;
+      }));
+    }
+    function paintJump() {
+      if (jump) jump.hidden = !log.childElementCount || nearBottom();
+    }
+    if (jump) {
+      jump.addEventListener("click", () => {
+        const last = log.lastElementChild;
+        if (thread && getComputedStyle(thread).overflowY === "auto") thread.scrollTop = thread.scrollHeight;
+        else if (last) last.scrollIntoView({ block: "end" });
+        paintJump();
+        if (thread) thread.focus({ preventScroll: true });
+      });
+      if (thread) thread.addEventListener("scroll", paintJump, { passive: true });
+      window.addEventListener("scroll", paintJump, { passive: true });
+    }
+    // After an uncertain request sending stays off. Say so, and keep the typed question
+    // for the explicit restart; the restart itself sends nothing.
+    if (restart) restart.addEventListener("click", () => {
+      const kept = input.value;
+      clear.click();
+      input.value = kept;
+      update();
+      input.focus();
+    });
     const language = ["fa", "de", "en"].includes(root.dataset.vqLanguage)
       ? root.dataset.vqLanguage : "en";
     // Trusted template values from the central server policy (V7-02, model_limits).
@@ -151,6 +210,9 @@
       clear.disabled = historyOnly || busy || modelLoading;
       input.disabled = historyOnly || busy;
       root.classList.toggle("vq-chat--busy", busy);
+      if (blockedBar) blockedBar.hidden = busy || !recoveryBlocked;
+      paintFollowups();
+      paintJump();
     }
     function appendMessage(text, role) {
       const wasNear = nearBottom();
@@ -164,6 +226,16 @@
       const p = document.createElement("p");
       p.textContent = String(text || "");
       entry.appendChild(p);
+      if (role === "user" && !historyOnly) {
+        const edit = document.createElement("button");
+        edit.type = "button";
+        edit.className = "vq-chat__edit";
+        edit.textContent = root.dataset.vqEditQuestion || "Edit question";
+        edit.addEventListener("click", () => fillQuestion(p.textContent));
+        entry.appendChild(edit);
+      }
+      // Assistant text is a notice until renderData or a partial answer says otherwise.
+      if (role === "assistant" && p.textContent) entry.classList.add("vq-chat__message--notice");
       log.appendChild(entry);
       if (welcome) welcome.hidden = true;
       if (role === "user") keepPinned(wasNear, entry);
@@ -456,9 +528,7 @@
           heading.textContent = section.heading;
           block.appendChild(heading);
         }
-        const p = document.createElement("p");
-        p.textContent = section.text;
-        block.appendChild(richText ? renderMarkdown(section.text) : p);
+        block.appendChild(renderMarkdown(section.text));
         if (Array.isArray(section.refs) && section.refs.length <= 4 &&
             section.refs.every((ref) => typeof ref === "string" && /^S[1-5]\.P[1-9][0-9]?$/.test(ref))) {
           const ids = document.createElement("small");
@@ -524,6 +594,13 @@
           data.reason_code === "invalid_provider_response") {
         return labels.rejectedOutput || labels.error || "Request failed";
       }
+      if (data.error === "provider_unavailable" || data.error === "search_unavailable") {
+        return labels.unavailable || labels.error || "Request failed";
+      }
+      if (data.error === "rate_limited") return labels.limitReached || labels.error || "Request failed";
+      if (data.error === "provider_timeout" || data.error === "search_timeout") {
+        return labels.serverTimeout || labels.error || "Request failed";
+      }
       if (data.error !== "INSUFFICIENT_EVIDENCE") {
         return labels.error || "Request failed";
       }
@@ -564,7 +641,10 @@
       const bubble = appendMessage(data.answer, "assistant");
       const sectionsRendered = data.format_version === 2 && Array.isArray(data.sections) &&
         renderSections(bubble, data.sections);
-      if (richText && !sectionsRendered) {
+      bubble.classList.remove("vq-chat__message--notice");
+      bubble.dataset.vqAnswer = "true";
+      // Models use Markdown in every mode, so it is always rendered (text nodes only).
+      if (!sectionsRendered) {
         const original = bubble.querySelector("p");
         if (original) {
           const rich = renderMarkdown(data.answer);
@@ -573,6 +653,7 @@
         }
       }
       const note = document.createElement("small");
+      note.className = "vq-chat__badge";
       note.textContent = modelKnowledge
         ? ({ fa: "بدون منبع؛ بر اساس دانش مدل، راستی‌آزمایی نشده",
              de: "Ohne Quellen – Modellwissen, nicht verifiziert",
@@ -868,6 +949,18 @@
       const archiveButton = root.querySelector("[data-vq-conv-archive]");
       const exportLink = root.querySelector("[data-vq-conv-export]");
       const deleteButton = root.querySelector("[data-vq-conv-delete]");
+      const menu = root.querySelector("[data-vq-conv-menu]");
+      if (menu) {
+        const closeMenu = (focusBack) => {
+          if (!menu.open) return;
+          menu.open = false;
+          if (focusBack) menu.querySelector("summary").focus();
+        };
+        // Close first, so that rename can move the focus into its own field.
+        menu.addEventListener("click", (event) => { if (event.target.closest("button, a")) closeMenu(false); }, true);
+        document.addEventListener("click", (event) => { if (!menu.contains(event.target)) closeMenu(false); });
+        menu.addEventListener("keydown", (event) => { if (event.key === "Escape") closeMenu(true); });
+      }
       if (!items || !newButton || !bar || !titleEl) return null;
       let current = null;
       let trashMode = false;
@@ -1031,6 +1124,7 @@
             // shown as plain text and explicitly marked as incomplete – never as complete.
             const code = String(message.error_code || "");
             const bubble = appendMessage(String(message.content), "assistant");
+            bubble.classList.remove("vq-chat__message--notice");
             bubble.classList.add("vq-chat__message--partial");
             const note = document.createElement("small");
             note.className = "vq-chat__partial-note";
@@ -1167,6 +1261,7 @@
         log.replaceChildren();
         if (welcome) welcome.hidden = false;
         if (panel && window.matchMedia && window.matchMedia("(max-width: 1199px)").matches) panel.open = false;
+        update();
         refreshList();
       }
       async function ensure(question) {
@@ -1487,6 +1582,8 @@
           // fixed localized explanation; never auto-retry the original request.
           let failure = null;
           if (response.status === 503) {
+            try { failure = await response.json(); } catch (_error) { /* fail closed */ }
+          } else if (response.status === 429 || response.status === 504) {
             try { failure = await response.json(); } catch (_error) { /* fail closed */ }
           }
           appendMessage(rejectionMessage(failure), "assistant");
