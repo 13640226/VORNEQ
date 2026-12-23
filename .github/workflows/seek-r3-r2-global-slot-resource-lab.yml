@@ -137,7 +137,7 @@ jobs:
               cd /tmp/app
               export PYTHONPATH=/tmp/deps
               echo "SEEK_R3_R2_TARGET=AggregateNativeTests"
-              python -c "import resource,subprocess,sys,time; started=time.monotonic(); result=subprocess.run([sys.executable,'manage.py','test','apps.music_studio.tests.test_seek_aggregate_r3_r2.AggregateNativeTests','--verbosity','2'],check=False); usage=resource.getrusage(resource.RUSAGE_CHILDREN); print('LAB_TEST_ELAPSED_SECONDS={:.3f}'.format(time.monotonic()-started),flush=True); print('LAB_TEST_CHILD_MAX_RSS_KIB={}'.format(usage.ru_maxrss),flush=True); print('LAB_TEST_CHILD_USER_CPU_SECONDS={:.3f}'.format(usage.ru_utime),flush=True); print('LAB_TEST_CHILD_SYSTEM_CPU_SECONDS={:.3f}'.format(usage.ru_stime),flush=True); raise SystemExit(result.returncode)"
+              python manage.py test apps.music_studio.tests.test_seek_aggregate_r3_r2.AggregateNativeTests --verbosity 2
 
             '
 
