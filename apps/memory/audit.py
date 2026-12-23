@@ -12,7 +12,7 @@ from apps.audit.services import EVENT_SCHEMAS, record_audit_event
 _O = AuditEvent.Outcome
 SCHEMAS = {
     "memory.record.created": ({"scope": str}, {"USER_CREATED"}, _O.CREATED),
-    "memory.record.changed": ({"content_changed": bool}, {"USER_UPDATED"}, _O.CHANGED),
+    "memory.record.changed": ({"content_changed": bool}, {"USER_UPDATED", "USER_RESTORED"}, _O.CHANGED),
     "memory.record.deleted": ({"permanent": bool}, {"USER_TRASHED", "USER_PERMANENT_DELETE"}, _O.CHANGED),
     "memory.records.purged": ({"row_count": int}, {"EXPIRED", "TRASH_RETENTION", "USER_DELETE_ALL"},
                               _O.SUCCEEDED),

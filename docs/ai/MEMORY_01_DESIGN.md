@@ -14,7 +14,7 @@ Keine Migration auf Staging/Production, kein Deploy, keine bezahlten Aufrufe.
 | JSON-API `/api/memory/v1/` | umgesetzt |
 | Kontext-Adapter `apps/memory/context.py` | umgesetzt |
 | Verdrahtung in den Chat-Pfad inkl. Input-Token-Reservierung | umgesetzt (MEMORY-01B, siehe unten), Flag AUS |
-| UI Settings -> Memory (FA/DE/EN, RTL) | separater PR (MEMORY-02) |
+| Seite `/memory/` (FA/DE/EN, RTL) | umgesetzt (MEMORY-02, siehe unten), Flag AUS |
 | Mock-Embedding-Schnittstelle (nicht semantisch) | umgesetzt |
 
 ## Architekturentscheidungen
@@ -94,8 +94,27 @@ Eigentuemer des Jobs).
 * **Production-Pilot**: Er verlangt einen leeren Verlauf und lehnt auch Anfragen mit Notizen ab.
 
 Offen: Ob ein Modell die Vorlieben gut befolgt, ist nicht gemessen. Das braucht einen getrennt
-freigegebenen Staging-Test. Der Client erfaehrt noch nicht, welche Notizen genutzt wurden
-(MEMORY-02).
+freigegebenen Staging-Test. Der Chat zeigt noch nicht, welche Notizen genutzt wurden.
+
+## Seite "KI-Gedaechtnis" (MEMORY-02)
+
+`/<sprache>/memory/` (`apps/memory/page.py`), Link in der Seitenleiste fuer angemeldete Benutzer.
+Ist `VORNEQ_MEMORY_ENABLED` aus, liefert die Seite 404 und der Link fehlt.
+
+* **Funktionen**: Einwilligung ein- und ausschalten, Notiz anlegen und bearbeiten, "Immer im Chat
+  verwenden", Papierkorb, Wiederherstellen, endgueltig loeschen, alles loeschen, Export als JSON.
+* **Keine Inhalte im HTML**: Der Browser laedt Notizen nur ueber die JSON-API. Er fuegt sie als
+  Text ein, nie als HTML. Er speichert nichts lokal.
+* **"Immer im Chat verwenden"** setzt die Wichtigkeit auf 8, sonst gilt 5. Eine andere Wichtigkeit,
+  die ueber die API gesetzt wurde, bleibt beim Bearbeiten erhalten, solange der Haken gleich bleibt.
+* **Laenge**: Neue Notizen auf der Seite sind auf 1000 Zeichen begrenzt, weil der Chat hoechstens
+  so viel von einer Notiz verwendet. Die API erlaubt weiterhin 4096 Bytes.
+* **Wiederherstellen**: neu ist `POST /api/memory/v1/memories/<id>/restore/`. Es braucht wie Loeschen
+  und Export keine Einwilligung. Gibt es die Notiz inzwischen erneut, antwortet die API mit
+  `duplicate_memory` und die Notiz bleibt im Papierkorb. Audit: `memory.record.changed`,
+  Grund `USER_RESTORED`.
+* **Hinweis zum Chat**: Die Seite sagt, ob Notizen im Chat verwendet werden
+  (`VORNEQ_MEMORY_CONTEXT_ENABLED`).
 
 ## Migration
 

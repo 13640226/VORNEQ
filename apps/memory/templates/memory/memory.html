@@ -1,0 +1,80 @@
+{% extends "shell/app_base.html" %}
+{% load static %}
+{% block title %}{{ labels.title }} — VORNEQ{% endblock %}
+{% block meta %}<meta name="robots" content="noindex,nofollow">{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'memory/memory.css' %}">{% endblock %}
+{% block content %}
+<div class="vq-mem" data-vq-memory
+  data-list-url="{% url 'memory:memories' %}"
+  data-detail-url="{% url 'memory:detail' '00000000-0000-0000-0000-000000000000' %}"
+  data-restore-url="{% url 'memory:restore' '00000000-0000-0000-0000-000000000000' %}"
+  data-consent-url="{% url 'memory:consent' %}"
+  data-delete-all-url="{% url 'memory:delete-all' %}"
+  data-always="{{ always_importance }}" data-default="{{ default_importance }}"
+  data-limit="{{ note_limit }}" data-page-size="{{ page_size }}">
+  {% csrf_token %}
+  <header class="vq-mem__head">
+    <h1>{{ labels.title }}</h1>
+    <p>{{ labels.intro }}</p>
+    <p class="vq-mem__use">{% if used_in_chat %}{{ labels.used }}{% else %}{{ labels.unused }}{% endif %}</p>
+  </header>
+  <noscript><p class="vq-mem__card">{{ labels.noscript }}</p></noscript>
+
+  <section class="vq-mem__card" aria-labelledby="vq-mem-consent">
+    <h2 id="vq-mem-consent">{{ labels.consent_title }}</h2>
+    <p>{{ labels.consent_text }}</p>
+    <p class="vq-mem__state" data-state></p>
+    <button type="button" class="vq-mem__primary" data-consent-on hidden>{{ labels.consent_on }}</button>
+    <button type="button" class="vq-btn" data-consent-off hidden>{{ labels.consent_off }}</button>
+  </section>
+
+  <section class="vq-mem__card" aria-labelledby="vq-mem-add" data-add hidden>
+    <h2 id="vq-mem-add">{{ labels.add_title }}</h2>
+    <form data-add-form>
+      <label for="vq-mem-text">{{ labels.note }}</label>
+      <textarea id="vq-mem-text" rows="3" maxlength="{{ note_limit }}" required dir="auto" autocomplete="off"
+        placeholder="{{ labels.placeholder }}" aria-describedby="vq-mem-count" data-text></textarea>
+      <p id="vq-mem-count" class="vq-mem__count" dir="ltr"><span data-count>0</span> / {{ note_limit }}</p>
+      <label class="vq-mem__check"><input type="checkbox" aria-describedby="vq-mem-hint" data-always-input> <span>{{ labels.always }}</span></label>
+      <p id="vq-mem-hint" class="vq-mem__hint">{{ labels.always_hint }}</p>
+      <button type="submit" class="vq-mem__primary">{{ labels.save }}</button>
+    </form>
+  </section>
+
+  <section class="vq-mem__card" aria-labelledby="vq-mem-list">
+    <h2 id="vq-mem-list" tabindex="-1" data-list-title>{{ labels.list_title }}</h2>
+    <div class="vq-mem__tabs" role="group" aria-labelledby="vq-mem-list">
+      <button type="button" class="vq-btn" aria-pressed="true" data-view="live">{{ labels.saved }}</button>
+      <button type="button" class="vq-btn" aria-pressed="false" data-view="trash">{{ labels.trash }}</button>
+    </div>
+    <p class="vq-mem__hint" data-trash-hint hidden>{{ labels.trash_hint }}</p>
+    <p class="vq-mem__total" data-total></p>
+    <ul class="vq-mem__list" data-items></ul>
+    <button type="button" class="vq-btn" data-more hidden>{{ labels.more }}</button>
+  </section>
+
+  <section class="vq-mem__card" aria-labelledby="vq-mem-data">
+    <h2 id="vq-mem-data">{{ labels.data_title }}</h2>
+    <p>{{ labels.export_hint }}</p>
+    <div class="vq-mem__row">
+      <a class="vq-btn" href="{% url 'memory:export' %}" download>{{ labels.export }}</a>
+      <button type="button" class="vq-btn vq-mem__danger" data-delete-all>{{ labels.delete_all }}</button>
+    </div>
+  </section>
+
+  <p class="vq-mem__status" role="status" aria-live="polite" data-status></p>
+
+  <dialog class="vq-mem__dialog" aria-labelledby="vq-mem-dialog-title" aria-describedby="vq-mem-dialog-text" data-dialog>
+    <form method="dialog">
+      <h2 id="vq-mem-dialog-title" data-dialog-title></h2>
+      <p id="vq-mem-dialog-text" data-dialog-text></p>
+      <div class="vq-mem__row">
+        <button type="submit" class="vq-btn" value="cancel">{{ labels.cancel }}</button>
+        <button type="submit" class="vq-btn vq-mem__danger" value="confirm" data-dialog-confirm></button>
+      </div>
+    </form>
+  </dialog>
+</div>
+{{ script_labels|json_script:"vq-memory-labels" }}
+{% endblock %}
+{% block extra_js %}<script src="{% static 'memory/memory.js' %}" defer></script>{% endblock %}

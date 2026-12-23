@@ -168,6 +168,12 @@ def memory_detail_view(request, user, memory_id):
     return _json({"deleted": True, "permanent": request.GET.get("permanent") == "1"})
 
 
+@endpoint("POST")
+def memory_restore_view(request, user, memory_id):
+    _body(request, ())
+    return _json({"memory": services.serialize(services.restore_memory(user, memory_id))})
+
+
 @endpoint("GET")
 def memory_search_view(request, user):
     query = request.GET.get("q", "")

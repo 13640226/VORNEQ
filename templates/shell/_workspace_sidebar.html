@@ -20,6 +20,9 @@
 {% include "shell/_music_studio_nav.html" %}
 <li><a class="vq-nav__link" href="{% url 'profile' %}"><svg class="vq-icon" aria-hidden="true"><use href="#vq-i-user"/></svg><span>{% trans "Profile" %}</span></a></li>
 <li><a class="vq-nav__link" href="{% url 'profile_edit' %}"{% if request.resolver_match.url_name == "profile_edit" %} aria-current="page"{% endif %}><svg class="vq-icon" aria-hidden="true"><use href="#vq-i-user"/></svg><span>{% trans "Account settings" %}</span></a></li>
+{% if vorneq_memory_page_enabled %}
+<li><a class="vq-nav__link" href="{% url 'memory_page' %}" data-vq-nav-capability="ai.memory"{% if request.resolver_match.url_name == "memory_page" %} aria-current="page"{% endif %}><svg class="vq-icon" aria-hidden="true"><use href="#vq-i-note"/></svg><span>{% if LANG == "fa" %}حافظهٔ دستیار{% elif LANG == "de" %}KI-Gedächtnis{% else %}AI memory{% endif %}</span></a></li>
+{% endif %}
 <li><a class="vq-nav__link" href="{% url 'account_logout' %}"><svg class="vq-icon" aria-hidden="true"><use href="#vq-i-user"/></svg><span>{% trans "Sign out" %}</span></a></li>
 {% endif %}
 

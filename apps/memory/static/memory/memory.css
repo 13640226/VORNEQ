@@ -1,0 +1,41 @@
+/* MEMORY-02: colours only from the theme tokens; logical properties for RTL and LTR. */
+.vq-mem { display: grid; gap: 20px; max-inline-size: 760px; }
+.vq-mem :where(h1, h2, p, ul) { margin: 0; }
+.vq-mem h1 { font-size: clamp(1.6rem, 4vw, 2.2rem); line-height: 1.25; }
+.vq-mem h2 { font-size: 1.15rem; line-height: 1.4; }
+.vq-mem h2:focus { outline: none; }
+.vq-mem [hidden] { display: none; }
+.vq-mem__head, .vq-mem__card, .vq-mem__card form { display: grid; gap: 12px; justify-items: start; }
+.vq-mem__head p, .vq-mem__card > p { max-inline-size: 65ch; color: var(--vq-text-2); }
+.vq-mem__card { padding: clamp(16px, 3vw, 24px); border: 1px solid var(--vq-border); border-radius: 14px; background: var(--vq-surface); }
+.vq-mem__card form { inline-size: 100%; }
+.vq-mem .vq-mem__use, .vq-mem .vq-mem__state { color: var(--vq-text); font-weight: 600; }
+.vq-mem label { font-weight: 600; }
+.vq-mem textarea { inline-size: 100%; min-block-size: 88px; padding: 10px 12px; border: 1px solid var(--color-border-strong); border-radius: var(--vq-radius); background: var(--vq-bg); color: var(--vq-text); font: inherit; font-size: 16px; resize: vertical; }
+.vq-mem textarea::placeholder { color: var(--vq-muted); opacity: 1; }
+.vq-mem__count, .vq-mem__hint, .vq-mem__total { color: var(--vq-text-2); font-size: .9rem; }
+.vq-mem__count { justify-self: end; font-variant-numeric: tabular-nums; }
+.vq-mem__check { display: inline-flex; align-items: center; gap: 10px; min-block-size: var(--vq-target); cursor: pointer; }
+.vq-mem__check input { inline-size: 20px; block-size: 20px; accent-color: var(--vq-accent); }
+.vq-mem__primary { min-block-size: var(--vq-target); padding: 0 18px; border: 1px solid var(--vq-accent); border-radius: var(--vq-radius); background: var(--vq-accent); color: var(--color-text-on-accent); font: inherit; font-weight: 600; cursor: pointer; }
+.vq-mem__primary:hover { background: var(--color-accent-hover); }
+.vq-mem :is(button, a):is(:disabled, [aria-disabled="true"]) { opacity: .6; cursor: progress; }
+.vq-mem__row, .vq-mem__tabs { display: flex; flex-wrap: wrap; gap: 10px; }
+.vq-mem__tabs [aria-pressed="true"] { border-color: var(--color-accent-text); background: var(--vq-accent-subtle); font-weight: 600; }
+.vq-mem .vq-btn { padding-inline: 14px; white-space: normal; }
+.vq-mem__danger { border-color: var(--color-error); }
+.vq-mem__list { display: grid; inline-size: 100%; padding: 0; list-style: none; }
+.vq-mem__item { display: grid; gap: 10px; padding-block: 16px; border-block-start: 1px solid var(--vq-border); }
+.vq-mem__item:first-child { border-block-start: 0; }
+.vq-mem__text { white-space: pre-wrap; overflow-wrap: anywhere; }
+.vq-mem__badge { justify-self: start; padding: 2px 10px; border: 1px solid var(--color-accent-border); border-radius: 999px; background: var(--vq-accent-subtle); font-size: .85rem; }
+.vq-mem__status { position: sticky; inset-block-end: calc(12px + env(safe-area-inset-bottom)); z-index: 5; justify-self: center; padding: 10px 16px; border: 1px solid var(--color-border-strong); border-radius: var(--vq-radius); background: var(--vq-elevated); color: var(--vq-text); }
+.vq-mem__status:empty { padding: 0; border: 0; }
+.vq-mem__status[data-kind="error"] { border: 2px solid var(--color-error); font-weight: 600; }
+.vq-mem__dialog { inline-size: min(440px, calc(100vw - 32px)); padding: 24px; border: 1px solid var(--color-border-strong); border-radius: 14px; background: var(--vq-elevated); color: var(--vq-text); }
+.vq-mem__dialog::backdrop { background: var(--vq-overlay); }
+.vq-mem__dialog form { display: grid; gap: 14px; }
+.vq-mem__dialog .vq-mem__row { justify-content: end; }
+@media (max-width: 959px) { .vq-mem__status { inset-block-end: calc(var(--vq-bottomnav-h) + 12px + env(safe-area-inset-bottom)); } }
+/* dir="auto" treats an empty field as LTR; the Persian placeholder must start on the right. */
+[dir="rtl"] .vq-mem textarea:placeholder-shown { direction: rtl; }
