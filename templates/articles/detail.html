@@ -1,0 +1,46 @@
+{% extends "shell/app_base.html" %}
+{% load static i18n %}
+
+{% block title %}{{ article.title }} — VORNEQ{% endblock %}
+
+{% block meta %}
+{% if draft %}<meta name="robots" content="noindex,nofollow">{% else %}
+<link rel="canonical" href="{{ canonical }}">
+{% if alternates|length > 1 %}{% for item in alternates %}<link rel="alternate" hreflang="{{ item.code }}" href="{{ item.url }}">
+{% endfor %}{% endif %}{% endif %}
+<meta name="description" content="{{ article.summary|truncatechars:160 }}">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="VORNEQ">
+<meta property="og:title" content="{{ article.title }}">
+<meta property="og:description" content="{{ article.summary|truncatechars:160 }}">
+<meta property="og:url" content="{{ canonical }}">
+<meta name="twitter:card" content="summary">
+{% endblock %}
+
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/article.css' %}">{% endblock %}
+{% block sidebar_items %}{% include "shell/_workspace_sidebar.html" with discover_active=True %}{% endblock %}
+{% block bottomnav_items %}{% include "shell/_workspace_bottomnav.html" with discover_active=True %}{% endblock %}
+{% block content %}
+<div class="article-page">
+  <p class="article-page__back"><a href="{% url 'discover' %}?type=article">{% trans "All articles" %}</a></p>
+  {% if draft %}<p class="article-page__note" role="note">{% trans "Draft: only editors can see this page." %}</p>{% endif %}
+  {% if other_language %}<p class="article-page__note" role="note">{% blocktrans with name=other_language %}This article is not available in your language yet. You are reading: {{ name }}.{% endblocktrans %}</p>{% endif %}
+  {% if versions|length > 1 %}
+  <nav class="article-page__versions" aria-label="{% trans 'Languages of this article' %}">
+    {% for item in versions %}<a href="{{ item.path }}" lang="{{ item.code }}" hreflang="{{ item.code }}"{% if item.current %} aria-current="page"{% endif %}>{{ item.name }}</a>{% endfor %}
+  </nav>
+  {% endif %}
+  <article aria-labelledby="article-title"{% if article_language %} lang="{{ article_language }}"{% endif %} dir="{{ article_direction }}">
+    <header>
+      <h1 id="article-title">{{ article.title }}</h1>
+      <p class="article-page__summary">{{ article.summary }}</p>
+    </header>
+    {% if article.image %}<img class="article-page__image" src="{{ article.image.url }}" alt="">{% endif %}
+    <div class="article-page__text">{{ article_html }}</div>
+  </article>
+  <dl class="article-page__facts">
+    <div><dt>{% trans "Category" %}</dt><dd>{{ article.category.name }}</dd></div>
+    {% if article.published_at and not draft %}<div><dt>{% trans "Published" %}</dt><dd><time datetime="{{ article.published_at|date:'c' }}">{{ article.published_at|date:"DATE_FORMAT" }}</time></dd></div>{% endif %}
+  </dl>
+</div>
+{% endblock %}

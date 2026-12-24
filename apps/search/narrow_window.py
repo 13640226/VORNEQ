@@ -119,7 +119,7 @@ def _serialize_cte(adapter, instance, *, language: str):
             type=adapter.type_name,
             title=instance.title,
             description=instance.summary,
-            url=None,
+            url=reverse("article_detail", args=[instance.slug]),
             image_url=instance.image.url if instance.image else None,
             source="",
             published_at=instance.published_at or instance.created_at,

@@ -11,6 +11,7 @@ from django.db.models.functions import Cast, Coalesce
 from django.urls import reverse
 from django.utils.translation import get_language
 
+from apps.content.languages import prefer_language
 from apps.content.models import Article
 from apps.core.benchmark_visibility import (
     public_articles, public_library_items, public_media_assets,
@@ -109,7 +110,8 @@ class ArticleAdapter(SearchAdapter):
         category = filters.get("category")
         if category:
             qs = qs.filter(category__slug=category)
-        return qs
+        # ARTICLES-01: one entry per article, in the reader's language where it exists.
+        return prefer_language(qs, get_language() or "en")
 
     def global_time_expression(self):
         return Coalesce("published_at", "created_at")
@@ -121,7 +123,7 @@ class ArticleAdapter(SearchAdapter):
             type=self.type_name,
             title=article.title,
             description=article.summary,
-            url=None,
+            url=reverse("article_detail", args=[article.slug]),
             image_url=image_url,
             source="",
             published_at=article.published_at or article.created_at,

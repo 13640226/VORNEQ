@@ -59,3 +59,5 @@
   .discover-page .discover-search button { width:auto; min-height:50px; padding-inline:18px; }
   .discover-page { padding-block-start:20px; }
 }
+/* ARTICLES-01: entry titles follow the theme (they were white on white in light themes). */
+.discover-page .discover-object h3 { color:var(--vq-text); }
