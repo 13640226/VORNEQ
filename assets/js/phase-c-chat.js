@@ -37,6 +37,7 @@
       citationQuote: root.dataset.vqCitationQuote,
       unsupportedNumber: root.dataset.vqUnsupportedNumber,
       sources: root.dataset.vqSources,
+      refs: root.dataset.vqRefs,
       status: root.dataset.vqStatus,
       timeout: root.dataset.vqTimeout,
       unavailable: root.dataset.vqUnavailable,
@@ -263,6 +264,23 @@
         return candidate.href;
       } catch (_error) { return null; }
     }
+    // Readers see running numbers; the internal passage ids stay in the data.
+    const PASSAGE_ID = /^S[1-5]\.P[1-9][0-9]?$/;
+    function validPassage(p) {
+      return Boolean(p) && typeof p === "object" && typeof p.quote === "string" && p.quote.length <= 300 &&
+        typeof p.passage_id === "string" && PASSAGE_ID.test(p.passage_id);
+    }
+    function passageNumbers(citations) {
+      const numbers = new Map();
+      if (!Array.isArray(citations)) return numbers;
+      for (const source of citations.slice(0, citationLimit)) {
+        if (!source || !Array.isArray(source.passages)) continue;
+        for (const p of source.passages) {
+          if (validPassage(p) && !numbers.has(p.passage_id)) numbers.set(p.passage_id, numbers.size + 1);
+        }
+      }
+      return numbers;
+    }
     function showSources(container, citations) {
       if (!Array.isArray(citations) || !citations.length) return;
       const title = document.createElement("strong");
@@ -275,8 +293,12 @@
       const maxPassages = 24;
       const passageCount = selectedSources.reduce((sum, source) =>
         sum + (source && Array.isArray(source.passages) ? source.passages.length : 0), 0);
+      const numbers = passageNumbers(citations);
       for (const source of selectedSources) {
         if (!source || typeof source !== "object") continue;
+        // The single quote repeats the first passage, so it is shown only without passages.
+        const passageList = passageCount <= maxPassages && Array.isArray(source.passages)
+          ? source.passages.filter(validPassage) : [];
         const li = document.createElement("li");
         li.dir = textDirection(String(source.title || ""));
         const titleText = String(source.title || source.source_key || source.source_id || "Source").slice(0, 140);
@@ -300,7 +322,7 @@
         }
         // A verbatim quote checked by the server against this source's excerpt.
         // Treat it as untrusted text, never as HTML or factual verification.
-        if (typeof source.evidence_quote === "string" && source.evidence_quote.length >= 8 &&
+        if (!passageList.length && typeof source.evidence_quote === "string" && source.evidence_quote.length >= 8 &&
             source.evidence_quote.length <= 300) {
           const quote = document.createElement("blockquote");
           quote.className = "vq-chat__quote";
@@ -308,24 +330,21 @@
           quote.textContent = source.evidence_quote;
           li.appendChild(quote);
         }
-        if (passageCount <= maxPassages && Array.isArray(source.passages)) {
+        if (passageList.length) {
           const passages = document.createElement("ul");
           passages.className = "vq-chat__passages";
-          for (const p of source.passages) {
-            if (!p || typeof p !== "object" || typeof p.quote !== "string" ||
-                p.quote.length > 300 || typeof p.passage_id !== "string" ||
-                !/^S[1-5]\.P[1-9][0-9]?$/.test(p.passage_id)) continue;
+          for (const p of passageList) {
             const item = document.createElement("li");
             item.dir = textDirection(p.quote);
             const id = document.createElement("strong");
-            id.textContent = p.passage_id;
+            id.textContent = String(numbers.get(p.passage_id));
             item.appendChild(id);
             const quote = document.createElement("blockquote");
             quote.textContent = p.quote;
             item.appendChild(quote);
             passages.appendChild(item);
           }
-          if (passages.childElementCount) li.appendChild(passages);
+          li.appendChild(passages);
         }
         list.appendChild(li);
       }
@@ -512,8 +531,9 @@
       return content;
     }
 
-    function renderSections(bubble, sections) {
+    function renderSections(bubble, sections, citations) {
       if (!Array.isArray(sections) || sections.length < 1 || sections.length > 6) return;
+      const numbers = passageNumbers(citations);
       const rootSections = document.createElement("div");
       rootSections.className = "vq-chat__sections";
       for (const section of sections) {
@@ -529,11 +549,12 @@
           block.appendChild(heading);
         }
         block.appendChild(renderMarkdown(section.text));
-        if (Array.isArray(section.refs) && section.refs.length <= 4 &&
-            section.refs.every((ref) => typeof ref === "string" && /^S[1-5]\.P[1-9][0-9]?$/.test(ref))) {
+        if (Array.isArray(section.refs) && section.refs.length >= 1 && section.refs.length <= 4 &&
+            section.refs.every((ref) => numbers.has(ref))) {
           const ids = document.createElement("small");
           ids.className = "vq-chat__section-refs";
-          ids.textContent = section.refs.join(" · ");
+          ids.textContent = (labels.refs || "Quotes") + ": " +
+            section.refs.map((ref) => numbers.get(ref)).sort((a, b) => a - b).join(", ");
           block.appendChild(ids);
         }
         rootSections.appendChild(block);
@@ -640,7 +661,7 @@
       }
       const bubble = appendMessage(data.answer, "assistant");
       const sectionsRendered = data.format_version === 2 && Array.isArray(data.sections) &&
-        renderSections(bubble, data.sections);
+        renderSections(bubble, data.sections, data.citations);
       bubble.classList.remove("vq-chat__message--notice");
       bubble.dataset.vqAnswer = "true";
       // Models use Markdown in every mode, so it is always rendered (text nodes only).

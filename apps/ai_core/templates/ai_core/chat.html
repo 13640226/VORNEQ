@@ -66,6 +66,7 @@
   data-vq-citation-quote="{{ chat_labels.citationQuote }}"
   data-vq-unsupported-number="{{ chat_labels.unsupportedNumber }}"
   data-vq-sources="{{ chat_labels.sources }}"
+  data-vq-refs="{{ chat_labels.refs_label }}"
   data-vq-status="{{ chat_labels.status }}"
   data-vq-you="{{ chat_labels.you }}"
   data-vq-assistant="{{ chat_labels.assistant }}"
@@ -104,7 +105,7 @@
       {% include "partials/_ai_brand.html" %}
       <div class="vq-chat__heading-text">
         <h1 id="vq-chat-title">{{ chat_labels.title }}</h1>
-        <p class="vq-chat__kicker"><span class="vq-chat__led" aria-hidden="true"></span>VORNEQ · AI · {% if chat_history_only %}{{ chat_labels.conv_title }}{% elif chat_production %}Generated drafts · claims not verified{% elif chat_staging %}Authorized staging trial{% else %}Development preview{% endif %}</p>
+        <p class="vq-chat__kicker"><span class="vq-chat__led" aria-hidden="true"></span>{% if chat_history_only %}{{ chat_labels.conv_title }}{% elif chat_production %}{{ chat_labels.kicker_production }}{% elif chat_staging %}{{ chat_labels.kicker_staging }}{% else %}{{ chat_labels.kicker_development }}{% endif %}</p>
       </div>
       <details class="vq-chat__info">
         <summary class="vq-chat__info-toggle"><svg class="vq-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7v1"/></svg><span>{{ chat_labels.panel_title }}</span></summary>

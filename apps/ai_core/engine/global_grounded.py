@@ -159,6 +159,35 @@ def collect_sources(query, language, retriever, *, stage2=False, select=None, de
     return sources, assessments
 
 
+_QUOTE_LIMIT = 300              # same bound as the citation check and the stored message
+_SENTENCE_END = re.compile(r"(?<=[^\W\d]{3})[.!?؟۔](?=\s|$)")
+_OMITTED = "[…]"                # joins two parts of one article; never inside a displayed quote
+
+
+def whole_quote(excerpt, quote):
+    """The checked quote, extended to the end of its sentence, else to a word boundary.
+
+    The model copies a fixed number of characters, which can end inside a word. The result is
+    still an exact part of the same trusted excerpt and always contains the checked quote.
+    """
+    start = excerpt.find(quote)
+    if start < 0 or not quote:
+        return quote
+    end = start + len(quote)
+    limit = min(len(excerpt), start + _QUOTE_LIMIT)
+    omitted = excerpt.find(_OMITTED, end)
+    if omitted >= 0:
+        limit = min(limit, omitted)
+    sentence = _SENTENCE_END.search(excerpt, max(start, end - 1), limit)
+    if sentence:
+        return excerpt[start:sentence.end()]
+    while end < limit and not excerpt[end].isspace():
+        end += 1
+    if end < len(excerpt) and not excerpt[end].isspace():
+        return quote            # a word longer than the limit: keep what was checked
+    return excerpt[start:end].rstrip()
+
+
 def _log_unsourced(output, error):
     """Why a found source is not shown: a fixed word, never question, answer or page text."""
     if isinstance(output.get("sections"), list):
@@ -291,7 +320,7 @@ def ask_global(question, fallback_language, *, actor, provider, retriever, enabl
             return unsourced
         for citation in result["citations"]:
             source = trusted[citation["source_id"]]
-            citation["evidence_quote"] = checked_quotes[citation["source_id"]]
+            citation["evidence_quote"] = whole_quote(source["excerpt"], checked_quotes[citation["source_id"]])
             citation["publisher"] = source["publisher"]
             citation["retrieved_at"] = source["retrieved_at"]
             citation["source_class"] = "public_web"

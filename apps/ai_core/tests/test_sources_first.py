@@ -425,3 +425,35 @@ class ExplainingPassageTests(SimpleTestCase):
         article = ("Lead.\n\n== Zusammenfassung der Regenbogenentstehung ==\nDie Farben des Regenbogens entstehen durch "
                    "Brechung des Sonnenlichts in Wassertropfen, wodurch das Licht getrennt wird.")
         self.assertTrue(explanations.explaining_passage(article, subject="regenbogen", language="de", asked="how"))
+
+
+class WholeQuoteTests(SimpleTestCase):
+    """CHAT-UI-04: Production showed "... wie großflächige Photodiod"."""
+
+    TEXT = "Solarzellen sind im Prinzip wie großflächige Photodioden aufgebaut. Sie liefern Strom. […] Einleitung ohne Ende"
+
+    def check(self, quote, expected, text=TEXT):
+        from apps.ai_core.engine.global_grounded import whole_quote
+        result = whole_quote(text, quote)
+        self.assertEqual(result, expected)
+        self.assertIn(result, text)
+        self.assertIn(quote, result)
+        self.assertLessEqual(len(result), 300)
+
+    def test_ends_with_the_sentence(self):
+        self.check(self.TEXT[:52], "Solarzellen sind im Prinzip wie großflächige Photodioden aufgebaut.")
+        self.check("Sie liefern Strom.", "Sie liefern Strom.")
+
+    def test_never_crosses_an_omission_and_ends_with_a_word(self):
+        self.check("Einleitung ohne En", "Einleitung ohne Ende")
+        self.check("Ohne Satzende hi", "Ohne Satzende hier", "Ohne Satzende hier […] Einleitung.")
+
+    def test_long_sentence_ends_with_a_word(self):
+        text = "wort " * 100
+        self.check(text[:82], text[:84], text)
+
+    def test_abbreviation_and_ordinal_are_no_sentence_end(self):
+        self.check("Am 3. Mai, z. B. mor", "Am 3. Mai, z. B. morgens früh.", "Am 3. Mai, z. B. morgens früh. Dann mehr.")
+
+    def test_persian(self):
+        self.check("زلزله لرزش ناگهانی زم", "زلزله لرزش ناگهانی زمین است.", "زلزله لرزش ناگهانی زمین است. موج‌ها حرکت می‌کنند.")

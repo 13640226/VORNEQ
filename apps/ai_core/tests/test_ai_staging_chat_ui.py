@@ -35,7 +35,7 @@ class StagingOwnerChatUITests(TestCase):
         with patch("apps.ai_core.views_phase_b.OpenAIResponsesProvider") as provider:
             response = self.client.get(self.url + "?lang=fa")
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "Authorized staging trial")
+        self.assertContains(response, "محیط آزمایشی")
         self.assertContains(response, 'class="vq-shell-body vq-chat-page"')
         self.assertContains(response, "data-vq-timeout=")
         self.assertContains(response, reverse("ai_core:ask-grounded"))

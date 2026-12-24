@@ -72,7 +72,7 @@ class ProductionChatRenderingTests(TestCase):
                     labels = chat_labels(language, environment="production")
                     self.assertIn(escape(labels["warning"]), body)
                     self.assertIn(escape(labels["single_turn"]), body)
-                    self.assertIn("Generated drafts · claims not verified", body)
+                    self.assertIn(labels["kicker_production"], body)  # CHAT-UI-04: in the page language
                     self.assertIn('data-vq-recovery-enabled="true"', body)
                     self.assertIn(f'action="{reverse("ai_core:ask-global")}"', body)
                     self.assertNotIn("For Staging recovery", body)

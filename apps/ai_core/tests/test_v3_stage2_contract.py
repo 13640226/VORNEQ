@@ -271,7 +271,7 @@ class Stage2Compatibility(SimpleTestCase):
         template = (root / "apps/ai_core/templates/ai_core/chat.html").read_text(encoding="utf-8")
         self.assertIn('data-vq-answer-limit="{{ chat_answer_limit }}"', template)
         self.assertIn("data.answer.length > answerLimit", script)
-        self.assertIn("renderSections(bubble, data.sections)", script)
+        self.assertIn("renderSections(bubble, data.sections, data.citations)", script)
         self.assertIn("heading.textContent = section.heading", script)
         self.assertIn("renderMarkdown(section.text)", script)
 
