@@ -58,6 +58,18 @@ Das Modell entscheidet nun zuerst, ob der Ausschnitt die Frage beantwortet. Wenn
 Modellwissen und ohne Zitat. Der Server zeigt diese Antwort mit dem Etikett „Ohne Quellen“. Es bleibt bei einem
 bezahlten Aufruf; die zusätzliche Anweisung ist Teil der Reservierung. Zitate werden unverändert geprüft.
 
+## Wie- und Warum-Fragen (CHAT-SOURCES-04)
+
+Production überträgt nur 500 Zeichen der Einleitung. Sie sagt, was eine Solarzelle ist, aber nicht, wie sie
+funktioniert. Bei Wie- und Warum-Fragen lädt der Server deshalb den Text desselben Artikels (eine weitere kostenlose
+Anfrage an denselben festen Host) und stellt den erklärenden Abschnitt vor die Einleitung, zusammen höchstens
+1500 Zeichen. Die Überschrift muss eine Erklärung ankündigen („Funktionsprinzip“, „Entstehung“); gelesen wird vom Anfang des
+Abschnitts, wörtlich und ohne Modell.
+Findet sich kein klarer Abschnitt oder scheitert die Anfrage, bleibt es bei der Einleitung.
+
+`ai_sources_check` zeigt den Anfang des gefundenen Abschnitts und zählt `WITH_PASSAGE`. Wird eine gefundene Quelle
+nicht angezeigt, steht der Grund als festes Wort im Log (`ai_sources_first unsourced reason=…`).
+
 ## Grenzen
 
 - Einzige Quelle ist der Einleitungstext von Wikipedia-Artikeln. „Mit Quelle“ heißt: Zitat gefunden und Zahlen

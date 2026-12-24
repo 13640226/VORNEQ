@@ -29,14 +29,19 @@ class Command(BaseCommand):
 
     def handle(self, *args, **options):
         from apps.ai_core import sources_first
+        from apps.ai_core.engine.explanations import OMISSION
         from apps.ai_core.views_global import request_retriever
         questions = SAMPLE if options["sample"] else ((options["language"], options["question"].strip()),)
         if not all(text for _, text in questions):
             raise CommandError("Use --sample or --question \"...\"")
-        with_sources = 0
+        with_sources = explained = 0
         for language, text in questions:
             outcome, found = sources_first.lookup(text, language, retriever_factory=lambda: request_retriever(False))
             with_sources += found is not None
             titles = "; ".join(source["title"] for source in found.sources) if found else ""
             self.stdout.write(f"{outcome:<12} {language}  {text}" + (f"  ->  {titles}" if titles else ""))
-        self.stdout.write(f"WITH_SOURCES={with_sources}/{len(questions)} FLAG_ON={sources_first.enabled()} MODEL_CALLS=0")
+            excerpt = found.sources[0]["excerpt"] if found else ""
+            if OMISSION in excerpt:
+                explained += 1
+                self.stdout.write(f"{'':<12}     passage: {excerpt[:160]}")
+        self.stdout.write(f"WITH_SOURCES={with_sources}/{len(questions)} WITH_PASSAGE={explained} FLAG_ON={sources_first.enabled()} MODEL_CALLS=0")

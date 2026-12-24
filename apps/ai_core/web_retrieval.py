@@ -243,6 +243,26 @@ class WikipediaRetriever(PublicWebRetriever):
                 break
         return tuple(results)
 
+    def article_text(self, source_key):
+        """Plain text with "== headings ==" of ONE article this class found before.
+
+        One bounded request to the same fixed host. The page is named only by the number in
+        its own source key, never by a URL or by user text.
+        """
+        if not isinstance(source_key, str) or not self._KEY.fullmatch(source_key):
+            raise RetrievalError("invalid source key")
+        _web, _name, language, pageid = source_key.split(":")
+        payload = self._fetch(self.HOSTS[language], "/w/api.php", {
+            "action": "query", "format": "json", "formatversion": "2", "pageids": pageid,
+            "prop": "extracts", "explaintext": "1", "exsectionformat": "wiki", "exlimit": "1", "maxlag": "5",
+        }, allowed_hosts=self.allowed_hosts)
+        pages = payload.get("query", {}).get("pages", []) if isinstance(payload, dict) else []
+        page = pages[0] if isinstance(pages, list) and len(pages) == 1 and isinstance(pages[0], dict) else {}
+        text = page.get("extract")
+        if page.get("pageid") != int(pageid) or not isinstance(text, str):
+            raise RetrievalError("article text unavailable")
+        return text
+
 
 def default_retriever() -> PublicWebRetriever:
     return WikipediaRetriever()
