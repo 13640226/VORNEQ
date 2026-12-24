@@ -1,6 +1,6 @@
 from django.contrib.auth import get_user_model
 from django.contrib.contenttypes.models import ContentType
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.urls import reverse
 
 from apps.core.models import Artifact, ArtifactBinding, Identity, UserIdentity
@@ -243,6 +243,7 @@ class VerificationActivityTests(TestCase):
         self.assertEqual(response.json(), {"activity": []})
         self.assertEqual(post_response.status_code, 405)
 
+    @override_settings(LANGUAGE_CODE="en")  # I18N-01: checks the English wording
     def test_profile_displays_activity_and_public_safe_canonical_identity(self):
         identity = Identity.objects.create(
             kind=Identity.Kind.HUMAN,
@@ -269,6 +270,7 @@ class VerificationActivityTests(TestCase):
         self.assertNotContains(response, "PRIVATE CANONICAL DISPLAY NAME")
         self.assertNotContains(response, "PRIVATE IDENTITY METADATA")
 
+    @override_settings(LANGUAGE_CODE="en")  # I18N-01: checks the English wording
     def test_profile_keeps_identity_absence_neutral_and_activity_empty(self):
         self.client.force_login(self.verifier)
 

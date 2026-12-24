@@ -86,6 +86,18 @@ class Stage2Passages(SimpleTestCase):
             self.assertTrue(80 <= len(p.text) <= 300)
         self.assertLessEqual(len(split([SOURCE] * 5)), 24)
 
+    def test_omission_mark_is_never_part_of_a_quote(self):
+        first = "The colours of a rainbow are created by refraction of sunlight in drops of water, as in a prism. "
+        lead = "A rainbow is an optical phenomenon that appears as a coloured arc of light in rain lit by the sun."
+        for text, expected in ((first + "[…] " + lead, [first.strip(), lead]),
+                               (first * 3 + "Short rest. […] " + lead, None), ("Short. […] " + lead, [lead])):
+            texts = [p.text for p in split([dict(SOURCE, excerpt=text)])]
+            self.assertFalse(any("[…]" in t for t in texts), texts)
+            self.assertEqual(texts[-1], lead)
+            self.assertTrue(all(t in text and 80 <= len(t) <= 300 for t in texts))
+            if expected:
+                self.assertEqual(texts, expected)
+
     def test_invalid_sources_refused(self):
         for sources in ([], [dict(SOURCE, source_id="S999")], [dict(SOURCE, excerpt="x" * 1501)]):
             with self.assertRaises(ValueError):

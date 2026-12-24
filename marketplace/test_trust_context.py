@@ -1,6 +1,6 @@
 from django.contrib.auth import get_user_model
 from django.contrib.contenttypes.models import ContentType
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.urls import reverse
 
 from apps.evidence.models import Claim, Evidence, EvidenceRelation
@@ -87,6 +87,7 @@ class MarketplaceTrustContextTests(TestCase):
         self.assertNotIn("reputation_context", context)
         self.assertNotIn("verifier", context)
 
+    @override_settings(LANGUAGE_CODE="en")  # I18N-01: checks the English wording
     def test_marketplace_card_renders_context_without_private_details(self):
         private_evidence = Evidence.objects.create(
             content="PRIVATE DISCOVERY SECRET",

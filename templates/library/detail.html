@@ -29,7 +29,7 @@
       <p class="library-detail__identity-badge">
         <strong>{% trans "Canonical identity" %}:</strong>
         <span>{{ author_identity.id }}</span>
-        <span> · {% trans "Kind" %}: {{ author_identity.kind|title }}</span>
+        <span> · {% trans "Kind" %}: {% trans author_identity.kind|title %}</span>
       </p>
     {% endfor %}
 

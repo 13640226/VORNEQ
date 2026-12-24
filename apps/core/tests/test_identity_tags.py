@@ -1,5 +1,5 @@
 from django.contrib.auth import get_user_model
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.urls import reverse
 
 from apps.core.models import Identity, UserIdentity
@@ -120,6 +120,7 @@ class ProductIdentityBadgeTests(TestCase):
             is_published=True,
         )
 
+    @override_settings(LANGUAGE_CODE="en")  # I18N-01: checks the English wording
     def test_product_detail_displays_canonical_identity_when_binding_exists(self):
         seller = User.objects.create_user(username="bound-seller", password="x")
         identity = Identity.objects.create(
@@ -168,6 +169,7 @@ class LibraryIdentityBadgeTests(TestCase):
         map_library_author_to_identity(item, identity)
         return identity
 
+    @override_settings(LANGUAGE_CODE="en")  # I18N-01: checks the English wording
     def test_library_detail_displays_explicit_canonical_identities(self):
         item = self._library_item(slug="bound-library-badge", author="Legacy Display Author")
         first = self._mapped_identity(

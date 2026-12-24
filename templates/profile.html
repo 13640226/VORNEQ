@@ -36,7 +36,7 @@
         </div>
         <div class="profile-sidebar__meta">
           <strong>{{ profile_user.get_full_name|default:profile_user.username }}</strong>
-          <span>@{{ profile_user.username }}</span>
+          <span><bdi dir="ltr">@{{ profile_user.username }}</bdi></span>
         </div>
       </div>
 
@@ -93,11 +93,11 @@
             {% canonical_identity profile_user as profile_identity %}
             <dl class="profile-account-list">
               <div><dt>{% trans "Display name" %}</dt><dd>{{ profile_user.get_full_name|default:profile_user.username }}</dd></div>
-              <div><dt>{% trans "Username" %}</dt><dd>@{{ profile_user.username }}</dd></div>
+              <div><dt>{% trans "Username" %}</dt><dd><bdi dir="ltr">@{{ profile_user.username }}</bdi></dd></div>
               <div><dt>{% trans "Email" %}</dt><dd>{{ profile_user.email|default:"—" }}</dd></div>
               <div><dt>{% trans "Member since" %}</dt><dd>{{ profile_user.date_joined|date:"SHORT_DATE_FORMAT" }}</dd></div>
               {% if profile_identity %}
-                <div><dt>{% trans "Canonical identity" %}</dt><dd>{{ profile_identity.id }} · {% trans "Kind" %}: {{ profile_identity.kind|title }}</dd></div>
+                <div><dt>{% trans "Canonical identity" %}</dt><dd>{{ profile_identity.id }} · {% trans "Kind" %}: {% trans profile_identity.kind|title %}</dd></div>
               {% endif %}
             </dl>
           </article>
@@ -121,7 +121,7 @@
                 <article class="profile-list__item">
                   <div>
                     <h3>{% if activity.artifact_url %}<a href="{{ activity.artifact_url }}">{{ activity.artifact_title }}</a>{% elif activity.artifact_title %}{{ activity.artifact_title }}{% else %}{% trans "Unavailable artifact" %}{% endif %}</h3>
-                    <p>{{ activity.method.name }} · {{ activity.outcome|title }} · {% trans "Reported confidence" %}: {{ activity.confidence }}% · {{ activity.recorded_at|date:"SHORT_DATETIME_FORMAT" }}</p>
+                    <p>{{ activity.method.name }} · {% trans activity.outcome|title %} · {% trans "Reported confidence" %}: {{ activity.confidence }}% · {{ activity.recorded_at|date:"SHORT_DATETIME_FORMAT" }}</p>
                   </div>
                 </article>
               {% endfor %}

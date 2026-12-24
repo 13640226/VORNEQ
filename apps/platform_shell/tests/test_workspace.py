@@ -1,5 +1,5 @@
 from django.contrib.auth import get_user_model
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils.translation import override
 
@@ -64,6 +64,7 @@ class WorkspaceTests(TestCase):
         )
         self.assertEqual(response.status_code, 404)
 
+    @override_settings(LANGUAGE_CODE="en")  # I18N-01: checks the English wording
     def test_workspace_app_shows_context_and_explicit_open_action(self):
         response = self.client.get(
             reverse(
@@ -78,6 +79,7 @@ class WorkspaceTests(TestCase):
         self.assertContains(response, "Open App")
         self.assertContains(response, f'href="{reverse("home")}"')
 
+    @override_settings(LANGUAGE_CODE="en")  # I18N-01: checks the English wording
     def test_workspace_app_handles_unresolvable_url_name_neutrally(self):
         registry.register(
             AppManifest(
