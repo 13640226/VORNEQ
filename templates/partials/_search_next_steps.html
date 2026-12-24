@@ -1,0 +1,47 @@
+{% load i18n %}
+{# SEARCH-01: a search never ends in an empty page. Nothing here runs without a click. #}
+{% if public_outcome %}
+<section class="vq-public" id="public-sources" aria-labelledby="vq-public-title">
+  <h2 id="vq-public-title">{% trans "From public sources" %}</h2>
+  {% if public_items %}
+  <p class="vq-public__note">{% trans "Articles from outside VORNEQ. VORNEQ has not checked them." %}</p>
+  <ul class="vq-public__list">
+    {% for item in public_items %}
+    <li lang="{{ item.language }}" dir="{{ item.direction }}">
+      <h3><a href="{{ item.url }}" target="_blank" rel="noopener noreferrer external">{{ item.title }}</a> <span>{{ item.publisher }}</span></h3>
+      <p>{{ item.description }}</p>
+    </li>
+    {% endfor %}
+  </ul>
+  <p class="vq-public__note">{% trans "Text excerpts from Wikipedia, licence CC BY-SA 4.0." %}</p>
+  {% else %}
+  <p role="status">{% if public_outcome == "personal" %}{% trans "Your search seems to contain personal data. It was not sent to Wikipedia." %}{% elif public_outcome == "busy" %}{% trans "Too many searches right now. Please try again in a minute." %}{% elif public_outcome == "none" %}{% trans "No matching public article was found." %}{% else %}{% trans "Wikipedia could not be reached. Please try again later." %}{% endif %}</p>
+  {% endif %}
+</section>
+{% endif %}
+{% if public_sources_enabled and not public_items or phase_c_chat_enabled or not request.user.is_authenticated %}
+<section class="vq-next" aria-labelledby="vq-next-title">
+  <h2 id="vq-next-title">{% blocktrans with query=typed_query|truncatechars:60 %}Continue with “{{ query }}”{% endblocktrans %}</h2>
+  <div class="vq-next__steps">
+    {% if public_sources_enabled and not public_items %}
+    <form method="post" action="{% url 'search_public_sources' %}#public-sources">
+      {% csrf_token %}
+      <input type="hidden" name="q" value="{{ typed_query }}">
+      <button type="submit" aria-describedby="vq-next-public">{% trans "Search public sources" %}</button>
+      <p id="vq-next-public">{% trans "Sends only your search words to Wikipedia, without your name or IP address." %}</p>
+    </form>
+    {% endif %}
+    {% if phase_c_chat_enabled %}
+    <div>
+      <a class="vq-next__link" href="{{ chat_destination }}?lang={{ LANG|default:'en'|slice:':2' }}#ask={{ typed_query|urlencode:'' }}" aria-describedby="vq-next-ai">{% trans "Ask the AI" %}</a>
+      <p id="vq-next-ai">{% trans "Opens the chat with your words in the box. Nothing is sent until you send it." %}</p>
+    </div>
+    {% elif not request.user.is_authenticated %}
+    <div>
+      <a class="vq-next__link" href="{% url 'account_login' %}?next={{ search_return|urlencode:'' }}" aria-describedby="vq-next-ai">{% trans "Sign in to ask the AI" %}</a>
+      <p id="vq-next-ai">{% trans "The AI chat needs an account with access. You return to this search afterwards." %}</p>
+    </div>
+    {% endif %}
+  </div>
+</section>
+{% endif %}

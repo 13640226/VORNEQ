@@ -12,7 +12,7 @@
 {% block bottomnav_items %}{% include "shell/_workspace_bottomnav.html" with search_active=True %}{% endblock %}
 {% block content %}
 {% include "home/v8/_icons.html" %}
-<div class="suchen-page" aria-labelledby="search-page-title">
+<div class="suchen-page{% if search_query %} suchen-page--asked{% endif %}" aria-labelledby="search-page-title">
   <section class="suchen-page__hero">
     <div class="suchen-page__shell">
       <p class="suchen-page__eyebrow">{% trans "Discover knowledge" %}</p>
@@ -22,7 +22,7 @@
       <form method="get" action="{% url 'search_page' %}" id="suchen-search-form" class="suchen-page__form" role="search" aria-label="{% trans 'Advanced search filters' %}">
         <div class="suchen-page__query">
           <label for="suchen-page-query">{% trans "Search query" %}</label>
-          <input id="suchen-page-query" type="search" name="q" value="{{ search_query }}" maxlength="200" placeholder="{% trans 'Search VORNEQ…' %}">
+          <input id="suchen-page-query" type="search" name="q" value="{{ typed_query }}" maxlength="200" placeholder="{% trans 'Search VORNEQ…' %}">
           <button type="submit">{% trans "Search" %} <span aria-hidden="true">→</span></button>
         </div>
         <fieldset class="suchen-page__tabs" aria-label="{% trans 'Content type' %}">
@@ -41,8 +41,8 @@
           <label><span>{% trans "Category" %}</span><input type="text" name="category" value="{{ current_category }}" maxlength="120" placeholder="{% trans 'Category' %}"></label>
           <label><span>{% trans "Minimum price" %}</span><input type="number" name="price_min" value="{{ current_price_min }}" min="0" step="0.01" placeholder="{% trans 'Min price' %}"></label>
           <label><span>{% trans "Maximum price" %}</span><input type="number" name="price_max" value="{{ current_price_max }}" min="0" step="0.01" placeholder="{% trans 'Max price' %}"></label>
+          <button type="submit" class="suchen-page__apply">{% trans "Apply filters" %}</button>
         </div>
-        <button type="submit" class="suchen-page__apply">{% trans "Apply filters" %}</button>
       </form>
     </div>
   </section>
@@ -52,7 +52,7 @@
       <header class="suchen-page__results-head">
         <h2 id="suchen-page-results-title">{% trans "Results" %}</h2>
         <p role="status">{% blocktrans count counter=total %}{{ counter }} result{% plural %}{{ counter }} results{% endblocktrans %}</p>
-      <div class="vq-search-views" role="group" aria-label="{% trans 'Results' %}"><button type="button" data-search-view="grid" aria-pressed="true" aria-controls="suchen-results-grid" aria-label="{% trans 'Grid' %}">?</button><button type="button" data-search-view="list" aria-pressed="false" aria-controls="suchen-results-grid" aria-label="{% trans 'List' %}">?</button></div>
+      <div class="vq-search-views"{% if not results %} hidden{% endif %} role="group" aria-label="{% trans 'Results' %}"><button type="button" data-search-view="grid" aria-pressed="true" aria-controls="suchen-results-grid" aria-label="{% trans 'Grid' %}"><svg class="vq-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></svg></button><button type="button" data-search-view="list" aria-pressed="false" aria-controls="suchen-results-grid" aria-label="{% trans 'List' %}"><svg class="vq-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M8.5 6H20M8.5 12H20M8.5 18H20M4 6h.01M4 12h.01M4 18h.01"/></svg></button></div>
       </header>
       <div class="suchen-page__grid" id="suchen-results-grid">
         {% for item in results %}
@@ -83,6 +83,7 @@
           <span class="suchen-page__page-status" aria-live="polite">{% blocktrans with current=page total=total_pages %}Page {{ current }} of {{ total }}{% endblocktrans %}</span>
         </nav>
       {% endif %}
+      {% if search_query %}{% include "partials/_search_next_steps.html" %}{% endif %}
     </div>
   </section>
 </div>

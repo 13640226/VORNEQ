@@ -554,6 +554,9 @@ VORNEQ_AI_GENERAL_KNOWLEDGE_ENABLED = os.environ.get("VORNEQ_AI_GENERAL_KNOWLEDG
 # CHAT-SOURCES-01: search public sources before the uncited knowledge route. Default OFF;
 # has no effect unless VORNEQ_AI_GENERAL_KNOWLEDGE_ENABLED is also "true".
 VORNEQ_AI_CHAT_SOURCES_FIRST_ENABLED = os.environ.get("VORNEQ_AI_CHAT_SOURCES_FIRST_ENABLED", "") == "true"
+# SEARCH-01: button "Search public sources" on the search page (Wikipedia, free, no model call).
+# On by default; "false" switches it off without a release.
+VORNEQ_SEARCH_PUBLIC_SOURCES_ENABLED = os.environ.get("VORNEQ_SEARCH_PUBLIC_SOURCES_ENABLED", "true") == "true"
 VORNEQ_AI_CHAT_BUDGET_MODEL = os.environ.get("VORNEQ_AI_CHAT_BUDGET_MODEL", "")
 VORNEQ_AI_CHAT_OUTPUT_TOKEN_BUDGET = os.environ.get("VORNEQ_AI_CHAT_OUTPUT_TOKEN_BUDGET", "")
 VORNEQ_AI_CHAT_MODEL_CONTEXT_TOKENS = os.environ.get("VORNEQ_AI_CHAT_MODEL_CONTEXT_TOKENS", "")

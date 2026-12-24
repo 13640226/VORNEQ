@@ -1660,6 +1660,13 @@
     });
     input.addEventListener("input", update);
     window.addEventListener("resize", resizeComposer);
+    // SEARCH-01: "#ask=…" fills the box and is removed again. The part after "#" never
+    // reaches the server, and nothing is sent until the reader sends it.
+    const asked = /^#ask=(.+)$/.exec(window.location.hash);
+    if (asked) {
+      window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
+      try { fillQuestion(decodeURIComponent(asked[1]).trim()); } catch (_error) { /* malformed: leave the box empty */ }
+    }
     input.addEventListener("keydown", (event) => {
       if (historyOnly || event.isComposing || event.keyCode === 229) return;
       if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
