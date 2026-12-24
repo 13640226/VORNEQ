@@ -279,6 +279,9 @@ def discover(request, domain=None):
         "domain_supported": domain_supported,
         "is_recent": not query and not requested_type,
     }
+    if context["is_recent"] and domain in (None, "knowledge") and page == 1:
+        from apps.search.topics import TOPIC_GROUPS
+        context["topic_groups"] = TOPIC_GROUPS
     from apps.ai_core.presentation import navigation_context
     context.update(navigation_context(request))
     return render(request, "knowledge/index.html" if domain == "knowledge" else "discover/placeholder.html", context)

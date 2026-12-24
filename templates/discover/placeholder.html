@@ -39,6 +39,7 @@
     </nav>
   </section>
 
+  {% if results or not topic_groups %}
   <section class="discover-results" aria-labelledby="discover-results-title" aria-live="polite">
     <div class="discover-section-heading">
       <div>
@@ -126,11 +127,16 @@
     {% else %}
       <div class="discover-state">
         <h3>{% trans "No connected results found." %}</h3>
-        <p>{% trans "Try another topic, broaden the current filters, or use Search for an exact query." %}</p>
+        <p>{% trans "Search also reaches public sources such as Wikipedia, if you ask for them." %}</p>
         <a href="{% url 'search_page' %}{% if discover_query %}?q={{ discover_query|urlencode }}{% endif %}">{% trans "Open Search" %}</a>
       </div>
     {% endif %}
   </section>
+  {% endif %}
+  {% if topic_groups %}
+  {% include "partials/_discover_topics.html" %}
+  {% if not results %}<p class="discover-empty-note">{% trans "VORNEQ has no published entries here yet. New ones will appear above the topics." %}</p>{% endif %}
+  {% endif %}
 </div>
 {% endblock %}
 

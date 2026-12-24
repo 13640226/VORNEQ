@@ -4062,3 +4062,55 @@ msgstr "ورود و پرسیدن از هوش مصنوعی"
 
 msgid "The AI chat needs an account with access. You return to this search afterwards."
 msgstr "چت هوش مصنوعی به حساب دارای دسترسی نیاز دارد. پس از ورود به همین جست‌وجو برمی‌گردید."
+
+#: apps/search/topics.py (DISCOVER-01)
+msgid "Nature"
+msgstr "طبیعت"
+
+msgid "History and culture"
+msgstr "تاریخ و فرهنگ"
+
+msgid "Sun"
+msgstr "خورشید"
+
+msgid "Earthquake"
+msgstr "زمین‌لرزه"
+
+msgid "Rainbow"
+msgstr "رنگین‌کمان"
+
+msgid "Solar cell"
+msgstr "سلول خورشیدی"
+
+msgid "Heat pump"
+msgstr "پمپ حرارتی"
+
+msgid "Photosynthesis"
+msgstr "فتوسنتز"
+
+msgid "Black hole"
+msgstr "سیاه‌چاله"
+
+msgid "Gravity"
+msgstr "گرانش"
+
+msgid "Avicenna"
+msgstr "ابن‌سینا"
+
+msgid "Hafez"
+msgstr "حافظ"
+
+msgid "Silk Road"
+msgstr "جاده ابریشم"
+
+msgid "Start with a topic"
+msgstr "با یک موضوع شروع کنید"
+
+msgid "Each topic opens the search. There you choose public sources or the AI chat."
+msgstr "هر موضوع جست‌وجو را باز می‌کند. آنجا منابع عمومی یا چت هوش مصنوعی را انتخاب می‌کنید."
+
+msgid "VORNEQ has no published entries here yet. New ones will appear above the topics."
+msgstr "VORNEQ هنوز اینجا مورد منتشرشده‌ای ندارد. موارد تازه بالای موضوع‌ها نمایش داده می‌شوند."
+
+msgid "Search also reaches public sources such as Wikipedia, if you ask for them."
+msgstr "جست‌وجو در صورت درخواست شما به منابع عمومی مانند ویکی‌پدیا هم دسترسی دارد."

@@ -1,0 +1,15 @@
+{% load i18n %}
+<section class="discover-topics" aria-labelledby="discover-topics-title">
+  <h2 id="discover-topics-title">{% trans "Start with a topic" %}</h2>
+  <p>{% trans "Each topic opens the search. There you choose public sources or the AI chat." %}</p>
+  <div class="discover-topics__groups">
+    {% for name, topics in topic_groups %}
+    <div>
+      <h3 id="discover-topic-{{ forloop.counter }}">{{ name }}</h3>
+      <ul aria-labelledby="discover-topic-{{ forloop.counter }}">
+        {% for topic in topics %}<li><a href="{% url 'search_page' %}?q={{ topic|urlencode }}">{{ topic }}</a></li>{% endfor %}
+      </ul>
+    </div>
+    {% endfor %}
+  </div>
+</section>
