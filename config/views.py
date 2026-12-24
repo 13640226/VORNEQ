@@ -8,6 +8,7 @@ from django.contrib.auth.decorators import login_required
 from django.http import Http404, HttpResponse, QueryDict
 from django.shortcuts import redirect, render
 from django.urls import reverse
+from django.utils.html import escape
 from django.utils.translation import get_language
 from django.views.decorators.http import require_http_methods
 
@@ -21,6 +22,7 @@ from marketplace.models import Product
 SEARCH_TYPES = {"article", "product", "libraryitem", "mediaasset", "audio"}
 SEARCH_ITEM_TYPES = {"book", "article", "document", "other"}
 SEARCH_MEDIA_TYPES = {"image", "video"}
+SITEMAP_ARTICLES = 5000
 
 
 def _decimal_filter(value):
@@ -71,15 +73,18 @@ def _standalone_search_filters(request):
 def robots_txt(request):
     """Expose a minimal crawl policy for public surfaces."""
     sitemap_url = request.build_absolute_uri("/sitemap.xml")
-    return HttpResponse(f"User-agent: *\\nAllow: /\\nSitemap: {sitemap_url}\\n", content_type="text/plain")
+    return HttpResponse(f"User-agent: *\nAllow: /\nSitemap: {sitemap_url}\n", content_type="text/plain")
 
 
 def sitemap_xml(request):
-    """Expose localized homepage URLs without adding a sitemap dependency."""
-    locations = [request.build_absolute_uri(f"/{language}/") for language in ("fa", "en", "de")]
-    body = '<?xml version="1.0" encoding="UTF-8"?>\\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\\n' + "".join(
-        f"  <url><loc>{location}</loc></url>\\n" for location in locations
-    ) + "</urlset>\\n"
+    """Localized homepages and published articles, without a sitemap dependency."""
+    from config.article_views import article_path, published_articles
+    paths = [f"/{language}/" for language in ("fa", "en", "de")]
+    paths += [article_path(article) for article in
+              published_articles().only("slug", "editorial_metadata")[:SITEMAP_ARTICLES]]
+    body = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + "".join(
+        f"  <url><loc>{escape(request.build_absolute_uri(path))}</loc></url>\n" for path in paths
+    ) + "</urlset>\n"
     return HttpResponse(body, content_type="application/xml")
 
 

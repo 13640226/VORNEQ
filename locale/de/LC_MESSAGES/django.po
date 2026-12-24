@@ -4117,3 +4117,34 @@ msgstr "VORNEQ hat hier noch keine veröffentlichten Einträge. Neue erscheinen 
 
 msgid "Search also reaches public sources such as Wikipedia, if you ask for them."
 msgstr "Die Suche erreicht auf Wunsch auch öffentliche Quellen wie Wikipedia."
+
+msgid "All articles"
+msgstr "Alle Artikel"
+
+msgid "Draft: only editors can see this page."
+msgstr "Entwurf: Nur Redakteure sehen diese Seite."
+
+#, python-format
+msgid "This article is not available in your language yet. You are reading: %(name)s."
+msgstr "Diesen Artikel gibt es noch nicht in Ihrer Sprache. Sie lesen: %(name)s."
+
+msgid "Languages of this article"
+msgstr "Sprachen dieses Artikels"
+
+msgid "Language of the article"
+msgstr "Sprache des Artikels"
+
+msgid "Translation group"
+msgstr "Übersetzungsgruppe"
+
+msgid "Use the same short name for all language versions of one article, for example: what-is-vorneq"
+msgstr "Verwenden Sie für alle Sprachfassungen eines Artikels denselben Kurznamen, zum Beispiel: what-is-vorneq"
+
+msgid "Formatting: ## heading, - list, | table |, **bold**, [text](https://address)"
+msgstr "Formatierung: ## Überschrift, - Liste, | Tabelle |, **fett**, [Text](https://adresse)"
+
+msgid "Choose the language of this version."
+msgstr "Wählen Sie die Sprache dieser Fassung."
+
+msgid "This translation group already has a version in this language."
+msgstr "Diese Übersetzungsgruppe hat bereits eine Fassung in dieser Sprache."

@@ -4114,3 +4114,34 @@ msgstr "VORNEQ هنوز اینجا مورد منتشرشده‌ای ندارد. 
 
 msgid "Search also reaches public sources such as Wikipedia, if you ask for them."
 msgstr "جست‌وجو در صورت درخواست شما به منابع عمومی مانند ویکی‌پدیا هم دسترسی دارد."
+
+msgid "All articles"
+msgstr "همهٔ مقاله‌ها"
+
+msgid "Draft: only editors can see this page."
+msgstr "پیش‌نویس: فقط ویراستاران این صفحه را می‌بینند."
+
+#, python-format
+msgid "This article is not available in your language yet. You are reading: %(name)s."
+msgstr "این مقاله هنوز به زبان شما نیست. زبان متن: %(name)s."
+
+msgid "Languages of this article"
+msgstr "زبان‌های این مقاله"
+
+msgid "Language of the article"
+msgstr "زبان مقاله"
+
+msgid "Translation group"
+msgstr "گروه ترجمه"
+
+msgid "Use the same short name for all language versions of one article, for example: what-is-vorneq"
+msgstr "برای همهٔ نسخه‌های زبانی یک مقاله یک نام کوتاه یکسان بنویسید، مثلاً: what-is-vorneq"
+
+msgid "Formatting: ## heading, - list, | table |, **bold**, [text](https://address)"
+msgstr "قالب‌بندی: ## عنوان، - فهرست، | جدول |، **پررنگ**، [متن](https://address)"
+
+msgid "Choose the language of this version."
+msgstr "زبان این نسخه را انتخاب کنید."
+
+msgid "This translation group already has a version in this language."
+msgstr "این گروه ترجمه از قبل نسخه‌ای به این زبان دارد."
