@@ -1,13 +1,15 @@
 """Main views for VORNEQ."""
 
 from decimal import Decimal, InvalidOperation
+from urllib.parse import urlencode
 
 from django.conf import settings
 from django.contrib.auth.decorators import login_required
-from django.http import Http404, HttpResponse
-from django.shortcuts import render
+from django.http import Http404, HttpResponse, QueryDict
+from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.utils.translation import get_language
+from django.views.decorators.http import require_http_methods
 
 from apps.core.models import Artifact, ContextualReputation, Entitlement
 from apps.core.services.public_graph import PublicGraphUnavailable, get_public_graph
@@ -284,6 +286,28 @@ def discover(request, domain=None):
 
 def search_page(request):
     """Render standalone advanced search without Trust-layer enrichment."""
+    return render(request, "search.html", _search_context(request))
+
+
+@require_http_methods(["GET", "POST"])
+def search_public_sources(request):
+    """SEARCH-01: the same page plus public sources, only after the visitor asked for them."""
+    from apps.search import public_sources
+    if not public_sources.enabled():
+        raise Http404("public sources disabled")
+    if request.method == "GET":      # reopened address or language switch: never a lookup
+        return redirect("search_page")
+    request.GET = QueryDict(mutable=True)
+    request.GET["q"] = request.POST.get("q", "")
+    context = _search_context(request)
+    outcome, items = public_sources.lookup(context["typed_query"], get_language())
+    context.update(public_outcome=outcome, public_items=items)
+    response = render(request, "search.html", context)
+    response["Cache-Control"] = "private, no-store"
+    return response
+
+
+def _search_context(request):
     service = UnifiedSearch()
     query = service.normalize_query(request.GET.get("q", ""))
     filters = _standalone_search_filters(request)
@@ -313,7 +337,13 @@ def search_page(request):
     }
     from apps.ai_core.presentation import navigation_context
     context.update(navigation_context(request))
-    return render(request, "search.html", context)
+    from apps.search.public_sources import enabled as public_sources_enabled
+    context["public_sources_enabled"] = public_sources_enabled()
+    # As typed: the internal search text is lower-cased, which is wrong for German nouns.
+    typed = " ".join(request.GET.get("q", "").split())[:200] if query else ""
+    context["typed_query"] = typed
+    context["search_return"] = reverse("search_page") + "?" + urlencode({"q": typed})
+    return context
 
 
 @login_required

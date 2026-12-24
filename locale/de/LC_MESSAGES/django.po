@@ -4021,3 +4021,47 @@ msgstr "Organisation"
 #. identity kind, translated as a variable
 msgid "Agent"
 msgstr "KI-Agent"
+
+#: templates/partials/_search_next_steps.html (SEARCH-01)
+msgid "From public sources"
+msgstr "Aus öffentlichen Quellen"
+
+msgid "Articles from outside VORNEQ. VORNEQ has not checked them."
+msgstr "Artikel von außerhalb. VORNEQ hat sie nicht geprüft."
+
+msgid "Text excerpts from Wikipedia, licence CC BY-SA 4.0."
+msgstr "Textauszüge aus Wikipedia, Lizenz CC BY-SA 4.0."
+
+msgid "Your search seems to contain personal data. It was not sent to Wikipedia."
+msgstr "Ihre Suche enthält offenbar persönliche Daten. Sie wurde nicht an Wikipedia gesendet."
+
+msgid "Too many searches right now. Please try again in a minute."
+msgstr "Gerade gibt es zu viele Suchanfragen. Bitte versuchen Sie es in einer Minute erneut."
+
+msgid "No matching public article was found."
+msgstr "Es wurde kein passender öffentlicher Artikel gefunden."
+
+msgid "Wikipedia could not be reached. Please try again later."
+msgstr "Wikipedia ist gerade nicht erreichbar. Bitte versuchen Sie es später erneut."
+
+#, python-format
+msgid "Continue with “%(query)s”"
+msgstr "Weiter mit „%(query)s“"
+
+msgid "Search public sources"
+msgstr "In öffentlichen Quellen suchen"
+
+msgid "Sends only your search words to Wikipedia, without your name or IP address."
+msgstr "Sendet nur Ihre Suchwörter an Wikipedia, ohne Ihren Namen oder Ihre IP-Adresse."
+
+msgid "Ask the AI"
+msgstr "KI fragen"
+
+msgid "Opens the chat with your words in the box. Nothing is sent until you send it."
+msgstr "Öffnet den Chat mit Ihren Wörtern im Eingabefeld. Gesendet wird erst, wenn Sie absenden."
+
+msgid "Sign in to ask the AI"
+msgstr "Anmelden und KI fragen"
+
+msgid "The AI chat needs an account with access. You return to this search afterwards."
+msgstr "Der KI-Chat braucht ein Konto mit Zugang. Danach kehren Sie zu dieser Suche zurück."

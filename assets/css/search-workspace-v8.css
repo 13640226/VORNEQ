@@ -3,7 +3,7 @@
 .suchen-page__shell { width:100%; }
 .suchen-page__hero { padding:clamp(8px,3vw,28px) 0 24px; }
 .suchen-page__hero h1 { font-size:clamp(1.8rem,4vw,3rem); color:var(--vq-text); overflow-wrap:anywhere; }
-.suchen-page__eyebrow,.suchen-page__type { color:var(--vq-accent); }
+.suchen-page__eyebrow,.suchen-page__type { color:var(--color-accent-text,var(--vq-accent)); }
 .suchen-page__intro,.suchen-page__card p,.suchen-page__empty p,.suchen-page__meta,.suchen-page__results-head p,.suchen-page__page-status { color:var(--vq-text-2); }
 .suchen-page__query,.suchen-page__filters,.suchen-page__card,.suchen-page__empty { background:var(--vq-surface); border-color:var(--vq-border); color:var(--vq-text); }
 .suchen-page__query label,.suchen-page__filters label,.suchen-page__tabs legend,.suchen-page__card h3,.suchen-page__empty h3,.suchen-page__results-head h2 { color:var(--vq-text); }
@@ -19,3 +19,36 @@
 .vq-search-views button[aria-pressed=false] { background:var(--vq-surface); color:var(--vq-text); }
 .suchen-page__pagination .suchen-page__page-btn { background:var(--vq-surface); color:var(--vq-accent); border-color:var(--vq-border); }
 .suchen-page__pagination .suchen-page__page-btn:hover { background:var(--vq-hover); border-color:var(--vq-accent); }
+
+/* SEARCH-01: next steps after a search, public sources, calmer filters. */
+.suchen-page__empty { padding-block:1.5rem; }
+.vq-search-views[hidden] { display:none; }
+.vq-search-views button { display:inline-flex; align-items:center; justify-content:center; }
+.suchen-page .suchen-page__filter-toggle { padding:.55rem 1rem; background:transparent; color:var(--vq-text); border-color:var(--vq-border); font-weight:600; }
+.suchen-page__apply { align-self:end; }
+.vq-public,.vq-next { margin-block-start:2rem; scroll-margin-block-start:calc(var(--vq-header-h) + 12px); }
+.vq-public h2,.vq-next h2 { margin:0 0 .5rem; font-size:1.25rem; color:var(--vq-text); overflow-wrap:anywhere; }
+.vq-public__note,.vq-next p { margin:0; color:var(--vq-text-2); font-size:.88rem; line-height:1.5; }
+.vq-public__list { display:grid; gap:0; margin:1rem 0; padding:0; list-style:none; border-block:1px solid var(--vq-border); }
+.vq-public__list li { padding:1rem 0; text-align:start; overflow-wrap:anywhere; }
+.vq-public__list li + li { border-block-start:1px solid var(--vq-border); }
+.vq-public__list h3 { margin:0 0 .3rem; font-size:1.05rem; line-height:1.4; }
+.vq-public__list h3 a { color:var(--color-accent-text,var(--vq-accent)); text-underline-offset:3px; }
+.vq-public__list h3 span { color:var(--vq-text-2); font-size:.82rem; font-weight:400; }
+.vq-public__list p { margin:0; color:var(--vq-text); line-height:1.6; }
+.vq-next__steps { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr)); gap:1.25rem; margin-block-start:.9rem; }
+.vq-next__steps form { margin:0; }
+.vq-next__steps p { margin-block-start:.5rem; }
+.suchen-page .vq-next__link { display:inline-flex; align-items:center; min-height:46px; padding:.7rem 1.15rem; border:1px solid var(--vq-border); border-radius:.65rem; color:var(--vq-text); font-weight:700; text-decoration:none; }
+.suchen-page .vq-next__link:hover { background:var(--vq-hover); }
+/* After a search the answer matters, not the introduction. */
+@media (max-width:768px) {
+  .suchen-page--asked :is(.suchen-page__eyebrow,.suchen-page__intro,.suchen-page__tabs legend) { position:absolute; inline-size:1px; block-size:1px; overflow:hidden; clip-path:inset(50%); }
+  .suchen-page--asked .suchen-page__hero { padding:0 0 1rem; }
+  .suchen-page--asked h1 { margin-block-end:.75rem; font-size:1.35rem; }
+  .suchen-page--asked .suchen-page__query { grid-template-columns:minmax(0,1fr) auto; }
+  .suchen-page--asked .suchen-page__query label { grid-column:1 / -1; }
+  .suchen-page--asked .suchen-page__form { gap:.75rem; }
+  .suchen-page--asked .suchen-page__results { padding-block-start:1rem; }
+  .suchen-page--asked .suchen-page__results-head { flex-direction:row; align-items:baseline; margin-block-end:.75rem; }
+}

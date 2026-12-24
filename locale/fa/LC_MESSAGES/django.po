@@ -4018,3 +4018,47 @@ msgstr "سازمان"
 #. identity kind, translated as a variable
 msgid "Agent"
 msgstr "عامل هوش مصنوعی"
+
+#: templates/partials/_search_next_steps.html (SEARCH-01)
+msgid "From public sources"
+msgstr "از منابع عمومی"
+
+msgid "Articles from outside VORNEQ. VORNEQ has not checked them."
+msgstr "مقاله‌هایی بیرون از VORNEQ که VORNEQ آن‌ها را بررسی نکرده است."
+
+msgid "Text excerpts from Wikipedia, licence CC BY-SA 4.0."
+msgstr "گزیدهٔ متن از ویکی‌پدیا، مجوز CC BY-SA 4.0."
+
+msgid "Your search seems to contain personal data. It was not sent to Wikipedia."
+msgstr "به نظر می‌رسد جست‌وجوی شما اطلاعات شخصی دارد. به ویکی‌پدیا فرستاده نشد."
+
+msgid "Too many searches right now. Please try again in a minute."
+msgstr "اکنون جست‌وجوها زیاد است. لطفاً یک دقیقهٔ دیگر دوباره امتحان کنید."
+
+msgid "No matching public article was found."
+msgstr "مقالهٔ عمومی مناسبی پیدا نشد."
+
+msgid "Wikipedia could not be reached. Please try again later."
+msgstr "دسترسی به ویکی‌پدیا ممکن نشد. لطفاً بعداً دوباره امتحان کنید."
+
+#, python-format
+msgid "Continue with “%(query)s”"
+msgstr "ادامه با «%(query)s»"
+
+msgid "Search public sources"
+msgstr "جست‌وجو در منابع عمومی"
+
+msgid "Sends only your search words to Wikipedia, without your name or IP address."
+msgstr "فقط واژه‌های جست‌وجو به ویکی‌پدیا فرستاده می‌شود، بدون نام یا نشانی IP شما."
+
+msgid "Ask the AI"
+msgstr "پرسیدن از هوش مصنوعی"
+
+msgid "Opens the chat with your words in the box. Nothing is sent until you send it."
+msgstr "چت با واژه‌های شما در کادر باز می‌شود. تا خودتان نفرستید چیزی ارسال نمی‌شود."
+
+msgid "Sign in to ask the AI"
+msgstr "ورود و پرسیدن از هوش مصنوعی"
+
+msgid "The AI chat needs an account with access. You return to this search afterwards."
+msgstr "چت هوش مصنوعی به حساب دارای دسترسی نیاز دارد. پس از ورود به همین جست‌وجو برمی‌گردید."

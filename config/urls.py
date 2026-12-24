@@ -28,6 +28,7 @@ from config.views import (
     profile,
     robots_txt,
     search_page,
+    search_public_sources,
     shell_test_view,
     sitemap_xml,
 )
@@ -82,6 +83,7 @@ urlpatterns += i18n_patterns(
         name="discover_products_commerce",
     ),
     path("search/", search_page, name="search_page"),
+    path("search/public/", search_public_sources, name="search_public_sources"),
     path("inspect/", inspect_entry, name="inspect_entry"),
     path("context/<uuid:artifact_id>/", context_view, name="context_view"),
     path(
