@@ -1,18 +1,19 @@
 """PRIVACY-01: legal notice and privacy policy, kept as articles with fixed translation groups.
 
 The texts live in the database, never with real contact details in this public
-repository. A page and its links exist only once an editor has published the text.
+repository. A page opens only once an editor has published the text; the links on
+all pages are switched on separately with VORNEQ_LEGAL_LINKS_ENABLED.
 """
 import re
 
-from django.core.cache import cache
+from django.conf import settings
+from django.urls import reverse
+from django.utils.translation import gettext
 
 from apps.content.languages import _keyed, versions_of
 from apps.content.models import Article
 
 LEGAL_KEYS = ("impressum", "datenschutz")
-LINKS_CACHE_KEY = "content:legal-links:v1"
-LINKS_CACHE_SECONDS = 60
 # [open point] is a placeholder, [text](address) is a link.
 _PLACEHOLDER = re.compile(r"\[[^\[\]\n]+\](?!\()")
 
@@ -36,24 +37,9 @@ def find_legal(key, queryset, language):
     return versions.get(language) or versions.get("de") or next(iter(versions.values()), None)
 
 
-def published_legal_keys():
-    """Keys with a published text, cached briefly because every page asks for them."""
-    try:
-        keys = cache.get(LINKS_CACHE_KEY)
-    except Exception:  # noqa: BLE001 - an unavailable cache must not hide legal links
-        keys = None
-    if keys is None:
-        found = set(legal_articles(Article.objects.filter(is_published=True)).values_list("_translation_key", flat=True))
-        keys = [key for key in LEGAL_KEYS if key in found]
-        try:
-            cache.set(LINKS_CACHE_KEY, keys, LINKS_CACHE_SECONDS)
-        except Exception:  # noqa: BLE001
-            pass
-    return keys
-
-
-def forget_links():
-    try:
-        cache.delete(LINKS_CACHE_KEY)
-    except Exception:  # noqa: BLE001
-        pass
+def legal_links():
+    """Links shown on every page; a setting decides, so rendering needs no query."""
+    if not settings.VORNEQ_LEGAL_LINKS_ENABLED:
+        return []
+    names = {"impressum": gettext("Legal notice"), "datenschutz": gettext("Privacy policy")}
+    return [{"key": key, "name": names[key], "url": reverse("legal_page", args=[key])} for key in LEGAL_KEYS]

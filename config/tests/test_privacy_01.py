@@ -7,7 +7,6 @@ from uuid import uuid4
 from axes.models import AccessAttempt, AccessLog
 from django.contrib.auth import get_user_model
 from django.contrib.sessions.models import Session
-from django.core.cache import cache
 from django.core.management import CommandError, call_command
 from django.db import DatabaseError
 from django.test import TestCase, override_settings
@@ -82,8 +81,6 @@ class PurgeTests(TestCase):
 
 class LegalTextTests(TestCase):
     def setUp(self):
-        cache.clear()
-        self.addCleanup(cache.clear)
         call_command("import_article_drafts", stdout=StringIO())
 
     def article(self, key):
@@ -93,13 +90,13 @@ class LegalTextTests(TestCase):
         article = self.article(key)
         article.content, article.is_published = "Vollständiger Text", True
         article.save()
-        cache.clear()
 
     def test_unpublished_texts_are_hidden_everywhere(self):
         for key in LEGAL_KEYS:
             self.assertEqual(self.client.get(f"/de/{key}/").status_code, 404)
         self.assertNotContains(self.client.get("/de/"), "vq-legal")
 
+    @override_settings(VORNEQ_LEGAL_LINKS_ENABLED=True)
     def test_published_texts_are_linked_and_open_in_every_language(self):
         for key in LEGAL_KEYS:
             self.publish(key)
@@ -107,6 +104,8 @@ class LegalTextTests(TestCase):
             response = self.client.get(path)
             for key in LEGAL_KEYS:
                 self.assertContains(response, f'href="{path[:4]}{key}/"')
+        with self.assertNumQueries(0):
+            self.client.get("/de/")
         response = self.client.get("/fa/impressum/", follow=True)
         self.assertEqual(response.redirect_chain, [("/fa/articles/impressum-de/", 302)])
         self.assertContains(response, "Vollständiger Text")

@@ -1,4 +1,4 @@
-{% load i18n legal_tags %}{% legal_links as LEGAL %}{% if LEGAL %}
+{% load i18n %}{% if vorneq_legal_links %}
 <nav class="vq-legal" aria-label="{% trans 'Legal information' %}">
-{% for item in LEGAL %}<a href="{{ item.url }}">{{ item.name }}</a>
+{% for item in vorneq_legal_links %}<a href="{{ item.url }}">{{ item.name }}</a>
 {% endfor %}</nav>{% endif %}

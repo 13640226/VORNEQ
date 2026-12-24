@@ -5,7 +5,7 @@ from django.urls import reverse
 from django.utils.translation import gettext_lazy as _
 
 from apps.content.languages import language_of, translation_key_of, versions_of
-from apps.content.legal import LEGAL_KEYS, forget_links, placeholders
+from apps.content.legal import LEGAL_KEYS, placeholders
 from apps.content.models import Article, Category, Tag
 
 
@@ -95,11 +95,3 @@ class ArticleAdmin(admin.ModelAdmin):
 
     def view_on_site(self, article):
         return reverse("article_detail", args=[article.slug])
-
-    def save_model(self, request, obj, form, change):
-        super().save_model(request, obj, form, change)
-        forget_links()
-
-    def delete_model(self, request, obj):
-        super().delete_model(request, obj)
-        forget_links()
