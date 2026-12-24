@@ -5,8 +5,9 @@ one ``translation_key``. Both are optional, so existing articles stay valid and 
 database change is needed.
 """
 from django.conf import settings
-from django.db.models import Q
+from django.db.models import Q, TextField
 from django.db.models.fields.json import KeyTextTransform
+from django.db.models.functions import Cast
 
 RTL = {"fa"}
 
@@ -21,10 +22,15 @@ def translation_key_of(article):
     return key if isinstance(key, str) else ""
 
 
+def _text(key):
+    # The cast makes comparisons plain text; without it SQLite parses the value as JSON.
+    return Cast(KeyTextTransform(key, "editorial_metadata"), TextField())
+
+
 def _keyed(queryset):
     return queryset.annotate(
-        _language=KeyTextTransform("language", "editorial_metadata"),
-        _translation_key=KeyTextTransform("translation_key", "editorial_metadata"),
+        _language=_text("language"),
+        _translation_key=_text("translation_key"),
     )
 
 
