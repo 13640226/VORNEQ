@@ -74,6 +74,14 @@ class MultiSourceRetriever(PublicWebRetriever):
             raise timeouts[0] if timeouts else errors[0]
         return tuple(collected[:MAX_PROVIDERS * self.max_results])
 
+    def article_text(self, source_key):
+        """Ask only the provider that owns the key ("web:<provider>:...")."""
+        name = source_key.split(":")[1] if isinstance(source_key, str) and source_key.count(":") == 3 else ""
+        for retriever in self.retrievers:
+            if retriever.name == name and hasattr(retriever, "article_text"):
+                return retriever.article_text(source_key)
+        raise RetrievalError("article text unavailable")
+
 
 def _host(url):
     from urllib.parse import urlsplit

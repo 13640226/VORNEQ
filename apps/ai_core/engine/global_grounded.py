@@ -8,6 +8,7 @@ always keeps verified=False.
 from __future__ import annotations
 
 import hashlib
+import logging
 import re
 from urllib.parse import urlsplit
 
@@ -22,6 +23,8 @@ from apps.ai_core.global_router import GENERAL_PUBLIC, OFFICIAL_VORNEQ, route_qu
 from apps.ai_core.providers.exceptions import ProviderInvalidResponse, ProviderUnavailable
 from apps.ai_core.sanitization import UnsafePrompt, screen_and_redact
 from apps.ai_core.web_retrieval import MAX_EXCERPT, MAX_RESULTS, MAX_TITLE, WebEvidence
+
+_log = logging.getLogger(__name__)
 
 
 class GlobalUnsupported(ValueError):
@@ -121,12 +124,15 @@ def search_text(query, language):
     return query
 
 
-def collect_sources(query, language, retriever, *, stage2=False, select=None):
+def collect_sources(query, language, retriever, *, stage2=False, select=None, deepen=None):
     """Retrieve, rank and authorize public sources: ``(sources, assessments)``.
 
-    ``select`` may only narrow the ranked ``(evidence, assessment)`` pairs.
+    ``select`` may only narrow the ranked ``(evidence, assessment)`` pairs. ``deepen`` may
+    replace the excerpt of the first one by another part of the same article.
     """
     result_limit, excerpt_limit = (5, 1500) if stage2 else (MAX_RESULTS, MAX_EXCERPT)
+    if deepen is not None:
+        excerpt_limit = 1500
     source_types = _source_types(retriever)
 
     def attempt(text):
@@ -136,6 +142,8 @@ def collect_sources(query, language, retriever, *, stage2=False, select=None):
         kept = list(zip(ranked, assessments))
         if select is not None:
             kept = select(kept)
+        if deepen is not None and kept:
+            kept = [(deepen(kept[0][0]), kept[0][1]), *kept[1:]]
         return (authorized_web_context(tuple(item for item, _ in kept), allowed_hosts=retriever.allowed_hosts,
                                        max_results=result_limit, max_excerpt=excerpt_limit),
                 [info for _, info in kept])
@@ -149,6 +157,15 @@ def collect_sources(query, language, retriever, *, stage2=False, select=None):
         if fallback_query is not None:
             sources, assessments = attempt(fallback_query)
     return sources, assessments
+
+
+def _log_unsourced(output, error):
+    """Why a found source is not shown: a fixed word, never question, answer or page text."""
+    if isinstance(output.get("sections"), list):
+        cited = any(section.get("passage_ids") for section in output["sections"])
+    else:
+        cited = bool(output.get("citations"))
+    _log.info("ai_sources_first unsourced reason=%s", type(error).__name__ if cited else "model_chose_none")
 
 
 def _unsourced(output, language, max_answer_chars):
@@ -248,10 +265,11 @@ def ask_global(question, fallback_language, *, actor, provider, retriever, enabl
                                         question=question,
                                         max_chars=(output_budget.answer_chars if output_budget else max_answer_chars),
                                         **({"output_budget": output_budget} if output_budget else {}))
-        except UNSUPPORTED_CLAIMS:
+        except UNSUPPORTED_CLAIMS as exc:
             unsourced = _unsourced(output, language, max_answer_chars) if found is not None else None
             if unsourced is None:
                 raise
+            _log_unsourced(output, exc)
             return unsourced
     else:
         output = provider.generate(question=safe_question,
@@ -265,10 +283,11 @@ def ask_global(question, fallback_language, *, actor, provider, retriever, enabl
             cited = [trusted[c["source_id"]]["excerpt"] for c in result["citations"]]
             if unsupported_numbers(result["answer"], cited, question):
                 raise UnsupportedNumericClaim("answer contains numbers absent from cited evidence")
-        except UNSUPPORTED_CLAIMS:
+        except UNSUPPORTED_CLAIMS as exc:
             unsourced = _unsourced(output, language, max_answer_chars) if found is not None else None
             if unsourced is None:
                 raise
+            _log_unsourced(output, exc)
             return unsourced
         for citation in result["citations"]:
             source = trusted[citation["source_id"]]

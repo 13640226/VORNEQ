@@ -173,7 +173,7 @@ _PERSIAN_WRITING_INSTRUCTIONS = (
 # asked ("Why are there seasons?"). The server shows an answer without citations as unsourced.
 _FALLBACK_RULE = (
     "FINAL RULE, overrides the rules above: decide first whether the excerpts really answer the question. "
-    "If they do, follow the rules above. If they do not contain the requested explanation, do NOT "
+    "If they do, even briefly, follow the rules above and cite them. If they do not contain the requested explanation, do NOT "
     "describe what the source says or lacks. Answer the question itself, completely and accurately, "
     "from general knowledge, with no citation, URL, source name or mention of excerpts, and {empty}. "
     "Never cite a source for a statement that its excerpt does not contain."

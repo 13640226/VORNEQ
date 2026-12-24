@@ -15,13 +15,13 @@ from __future__ import annotations
 
 import logging
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from django.conf import settings
 
 from apps.ai_core.engine.evidence_ranking import (_FOLLOWUP_PRONOUNS, _fa_evidence_forms, _matches, normalize_text,
                                                   search_keywords, terms)
-from apps.ai_core.web_retrieval import RetrievalError, RetrievalRateLimited
+from apps.ai_core.web_retrieval import RetrievalError, RetrievalRateLimited, clean_text
 
 _log = logging.getLogger(__name__)
 
@@ -140,6 +140,30 @@ def _selector(query: str, language: str):
     return select
 
 
+def _deepener(question, query, language, retriever):
+    """CHAT-SOURCES-04: for how/why questions, put the explaining passage before the introduction."""
+    from apps.ai_core.engine.explanations import OMISSION, explaining_passage, kind
+    from apps.ai_core.sanitization import UnsafePrompt, screen_and_redact
+    asked = kind(question, language)
+    if asked is None or not hasattr(retriever, "article_text"):
+        return None
+
+    def deepen(item):
+        try:
+            passage = clean_text(explaining_passage(retriever.article_text(item.source_key), subject=query,
+                                                    language=language, asked=asked), 1000)
+            if len(passage) < 80 or passage[:80] in item.excerpt:
+                return item
+            excerpt = passage + OMISSION + clean_text(item.excerpt, 400)
+            if screen_and_redact(excerpt, limit=1500) != excerpt:
+                return item
+        except (RetrievalError, UnsafePrompt, ValueError):
+            return item         # the introduction is still a usable source
+        return replace(item, excerpt=excerpt)
+
+    return deepen
+
+
 def lookup(question: str, language: str, *, retriever_factory, stage2=False, has_history=False,
            search_question=None):
     """``(outcome, FoundSources | None)``; never raises for a search problem."""
@@ -154,8 +178,10 @@ def lookup(question: str, language: str, *, retriever_factory, stage2=False, has
         if any("[REDACTED_" in screen_and_redact(part, limit=1000) for part in (question, text)):
             return "unavailable", None
         query = subject(text, language)
-        sources, assessments = collect_sources(query, language, retriever_factory(), stage2=stage2,
-                                               select=_selector(query, language))
+        retriever = retriever_factory()
+        sources, assessments = collect_sources(query, language, retriever, stage2=stage2,
+                                               select=_selector(query, language),
+                                               deepen=_deepener(search_question or question, query, language, retriever))
         if sources and stage2:
             from apps.ai_core.engine.passages import split
             if not split(sources):
