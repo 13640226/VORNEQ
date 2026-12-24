@@ -72,8 +72,34 @@ class PublicSourcesTests(TestCase):
         self.assertNotContains(page, "/wiki/P3")
         self.assertIn("no-store", page["Cache-Control"])
 
+    def test_page_that_only_mentions_the_word_is_not_a_result(self):
+        """Recorded on staging, 2026-12-24."""
+        def found(query, page_language, *pairs):
+            cache.clear()
+            items = [article(title, text, str(n)) for n, (title, text) in enumerate(pairs, 1)]
+            with patch(RETRIEVER, Retriever(items)):
+                return [item["title"] for item in public_sources.lookup(query, page_language)[1]]
+        self.assertEqual(found(
+            "خورشید", "fa",
+            ("خورشید", "خورشید تنها ستارهٔ سامانهٔ خورشیدی است و در مرکز آن جای دارد."),
+            ("منظومه شمسی", "منظومهٔ شمسی یا سامانهٔ خورشیدی سامانه‌ای گرانشی است که دربرگیرندهٔ یک ستاره است."),
+            ("لادن مستوفی", "لادن مستوفی بازیگر اهل ایران است. " * 6 + "او در فیلم خورشید بازی کرد.")),
+            ["خورشید", "منظومه شمسی"])
+        filler = "Er wurde in einer kleinen Stadt geboren und lebte dort viele Jahre als Maler. " * 3
+        self.assertEqual(found(
+            "Regenbögen", "de",
+            ("Regenbogen", "Der Regenbogen ist ein Phänomen am Himmel, das bei Regen und Sonne erscheint."),
+            ("Hans Beispiel", filler + "Er malte Regenbögen.")), ["Regenbogen"])
+        self.assertEqual(found(
+            "Zelle", "de", ("Solarzelle", "Eine Solarzelle wandelt Licht direkt in elektrische Energie um.")), ["Solarzelle"])
+        self.assertEqual(found(
+            "Albert Einstein", "en",
+            ("Albert Einstein", "Albert Einstein was a theoretical physicist known for relativity."),
+            ("Albert, Prince Consort", "Prince Albert was the husband of Queen Victoria in the United Kingdom.")),
+            ["Albert Einstein"])
+
     def test_article_text_is_escaped(self):
-        page = self.ask(Retriever([article("<b>Sun</b>", "<script>alert(1)</script> " * 4)]))
+        page = self.ask(Retriever([article("<b>Sun</b>", "Sun <script>alert(1)</script> " * 4)]))
         self.assertNotContains(page, "<script>alert(1)")
         self.assertNotContains(page, "<b>Sun</b>")
 
