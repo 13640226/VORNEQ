@@ -12,6 +12,7 @@ from django.urls import reverse
 from django.utils.translation import get_language
 
 from apps.content.languages import prefer_language
+from apps.content.legal import without_legal
 from apps.content.models import Article
 from apps.core.benchmark_visibility import (
     public_articles, public_library_items, public_media_assets,
@@ -111,7 +112,7 @@ class ArticleAdapter(SearchAdapter):
         if category:
             qs = qs.filter(category__slug=category)
         # ARTICLES-01: one entry per article, in the reader's language where it exists.
-        return prefer_language(qs, get_language() or "en")
+        return prefer_language(without_legal(qs), get_language() or "en")
 
     def global_time_expression(self):
         return Coalesce("published_at", "created_at")

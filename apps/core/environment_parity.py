@@ -77,6 +77,8 @@ CATALOG: tuple[Var, ...] = (
     _v("DJANGO_LOG_LEVEL", "config", parity="informational"),
     _v("VORNEQ_PUBLIC_DOMAIN", "host"),
     _v("VORNEQ_DEFAULT_LANGUAGE", "config"),
+    # PRIVACY-01: missing means closed on hosted environments.
+    _v("VORNEQ_SIGNUP_OPEN", "flag", parity="staging_first"),
     _v("ALLAUTH_TRUSTED_PROXY_COUNT", "config"),
     _v("ALLAUTH_TRUSTED_CLIENT_IP_HEADER", "config"),
     _v("ACCOUNT_EMAIL_VERIFICATION", "config"),

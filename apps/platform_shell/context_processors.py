@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.utils.functional import SimpleLazyObject
 
 from .presentation.snapshot import LazySnapshot, manifest_navigation
@@ -10,6 +11,7 @@ def platform_shell(request):
     from apps.ai_core.presentation import navigation_context
     from apps.memory import flags as memory_flags
     return {
+        "vorneq_signup_open": settings.VORNEQ_SIGNUP_OPEN,
         # MEMORY-02: settings-only gate (no query); the page itself checks it again.
         "vorneq_memory_page_enabled": memory_flags.enabled(),
         "platform_apps": registry.all(),

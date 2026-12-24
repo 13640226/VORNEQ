@@ -92,10 +92,12 @@
         <ul class="vq-nav" data-vq-nav>
             {% block sidebar_items %}{% include "shell/_workspace_sidebar.html" %}{% endblock %}
         </ul>
+        {% include "partials/_legal_links.html" %}
     </nav>
 
     <main id="vq-main" class="vq-main" tabindex="-1">
         {% block content %}{% endblock %}
+        {% if not chat_shell_active %}{% include "partials/_legal_links.html" %}{% endif %}
     </main>
 
     <nav class="vq-bottomnav" aria-label="{% trans 'Quick navigation' %}">

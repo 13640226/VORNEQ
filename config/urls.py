@@ -8,13 +8,13 @@ from django.conf.urls.static import static
 from django.contrib import admin
 from django.contrib.staticfiles.storage import staticfiles_storage
 from django.http import HttpResponseRedirect
-from django.urls import include, path
+from django.urls import include, path, re_path
 from django.views.generic import RedirectView, TemplateView
 
 from apps.platform_shell.diagnostics import diagnostics_urlpatterns
 from apps.platform_shell.registry import registry as platform_registry
 from apps.memory.page import memory_page
-from config.article_views import article_detail
+from config.article_views import article_detail, legal_page
 from config.account_views import AccountEmailView
 from config.health import health_check, liveness
 from config.language_views import set_language
@@ -66,6 +66,7 @@ urlpatterns += i18n_patterns(
     path("admin/", admin.site.urls),
     path("", home, name="home"),
     path("discover/", discover, name="discover"),
+    re_path(r"^(?P<key>impressum|datenschutz)/$", legal_page, name="legal_page"),
     path("articles/<slug:slug>/", article_detail, name="article_detail"),
     path("orientation/", orientation, name="orientation"),
     path("platform-report/", TemplateView.as_view(template_name="reports/platform_review.html"), name="platform_report"),

@@ -7,6 +7,7 @@ from django.utils.translation import get_language, override
 from django.views.decorators.http import require_safe
 
 from apps.content.languages import RTL, language_of, versions_of
+from apps.content.legal import find_legal
 from apps.content.models import Article
 from apps.content.rendering import render_article
 from apps.core.benchmark_visibility import public_articles
@@ -57,3 +58,14 @@ def article_detail(request, slug):
     if draft:
         response["Cache-Control"] = "private, no-store"
     return response
+
+
+@require_safe
+def legal_page(request, key):
+    """Stable address of a legal text; it leads to the published article."""
+    article = find_legal(key, published_articles(), get_language())
+    if article is None and request.user.is_staff and request.user.has_perm("content.view_article"):
+        article = find_legal(key, Article.objects.all(), get_language())
+    if article is None:
+        raise Http404("legal text not published")
+    return redirect(article_path(article, get_language()))

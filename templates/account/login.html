@@ -80,10 +80,10 @@
 
           <button type="submit" class="account-form__button account-form__button--primary account-form__button--login">{% trans "Sign In" %}</button>
 
-          <p class="account-form__signup">
+          {% if vorneq_signup_open %}<p class="account-form__signup">
             {% trans "New to VORNEQ?" %}
             <a href="{% url 'account_signup' %}" class="account-form__link">{% trans "Create an account" %}</a>
-          </p>
+          </p>{% endif %}
         </form>
       {% endif %}
 

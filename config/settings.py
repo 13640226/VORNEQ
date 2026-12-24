@@ -270,6 +270,11 @@ ACCOUNT_EMAIL_VERIFICATION = os.environ.get(
 ACCOUNT_PREVENT_ENUMERATION = True
 ACCOUNT_SESSION_REMEMBER = True
 ACCOUNT_LOGIN_ON_EMAIL_CONFIRMATION = False
+ACCOUNT_ADAPTER = "apps.core.account_adapter.AccountAdapter"
+# PRIVACY-01: hosted registration stays closed until the privacy policy is published.
+VORNEQ_SIGNUP_OPEN = env_bool("VORNEQ_SIGNUP_OPEN", VORNEQ_ENV == "development")
+# Sign-in records (user name, IP address, browser) are deleted after this many days.
+VORNEQ_LOGIN_RECORD_DAYS = 90
 
 ACCOUNT_RATE_LIMITS = {
     "login": "20/m/ip",
