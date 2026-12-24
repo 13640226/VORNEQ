@@ -169,6 +169,20 @@ _PERSIAN_WRITING_INSTRUCTIONS = (
 )
 
 
+# CHAT-SOURCES-03. An article can be about the right subject and still not explain what was
+# asked ("Why are there seasons?"). The server shows an answer without citations as unsourced.
+_FALLBACK_RULE = (
+    "FINAL RULE, overrides the rules above: decide first whether the excerpts really answer the question. "
+    "If they do, follow the rules above. If they do not contain the requested explanation, do NOT "
+    "describe what the source says or lacks. Answer the question itself, completely and accurately, "
+    "from general knowledge, with no citation, URL, source name or mention of excerpts, and {empty}. "
+    "Never cite a source for a statement that its excerpt does not contain."
+)
+_FALLBACK_GROUNDED = _FALLBACK_RULE.format(empty="return citations=[]")
+_FALLBACK_SECTIONED = _FALLBACK_RULE.format(
+    empty="return one or two kind='answer' sections, each with passage_ids=[], and no kind='gap' section")
+
+
 def _instructions_for_language(base_instructions: str, language: str) -> str:
     """Append bounded Persian prose guidance without modifying evidence contracts."""
     if language == "fa":
@@ -228,6 +242,7 @@ class OpenAIResponsesProvider:
         self.last_usage = None
         self.response_v3_enabled = response_v3_enabled is True
         self.response_stage2_enabled = response_stage2_enabled is True
+        self.unsourced_fallback = False
 
     def instructions_for(self, question: str, language: str, *, mode="grounded") -> str:
         """Exactly the effective prompt string reserved and sent to the SDK."""
@@ -257,7 +272,13 @@ class OpenAIResponsesProvider:
                 "Prefer fewer complete sections over incomplete output. "
                 "Never add unsupported claims, numbers, links or executable HTML."
             )
+        if self.unsourced_fallback:
+            result += " " + (_FALLBACK_SECTIONED if mode == "sectioned" else _FALLBACK_GROUNDED)
         return result
+
+    def allow_unsourced_fallback(self):
+        """Sources-first requests only: an answer the excerpts cannot give comes uncited."""
+        self.unsourced_fallback = True
 
     def knowledge_instructions(self, language):
         if language not in ("fa", "de", "en"):

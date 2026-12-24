@@ -217,3 +217,24 @@ class ChatPageIntegrationTests(TestCase):
         response = self.client.get(reverse("ai_core:chat") + "?lang=de&c=" + cid)
         self.assertContains(response, 'data-vq-chat-language-next', count=3)
         self.assertContains(response, f'value="{reverse("ai_core:chat")}?lang=fa&amp;c={cid}"')
+
+
+class PhoneLayoutTests(SimpleTestCase):
+    """CHAT-UI-03: the conversation gets the screen; nothing becomes unreachable."""
+
+    PHONE = CSS[CSS.index("/* CHAT-UI-03"):]
+
+    def test_rules_apply_to_phones_only(self):
+        head, rules = self.PHONE.split("@media (max-width: 719px) {", 1)
+        self.assertNotIn("@media", rules)
+        self.assertEqual(head.count("{"), 1)  # only the default-hidden phone parts
+
+    def test_keyboard_never_covers_the_answer(self):
+        template = (Path(settings.BASE_DIR) / "apps/ai_core/templates/ai_core/chat.html").read_text(encoding="utf-8")
+        self.assertIn("interactive-widget=resizes-content", template)
+        self.assertIn('matchMedia("(pointer: coarse)").matches)) input.focus({ preventScroll: true })', JS)
+
+    def test_short_notice_exists_in_every_language(self):
+        from apps.ai_core.chat_strings import UI_LABELS
+        for language in ("fa", "de", "en"):
+            self.assertLessEqual(len(UI_LABELS[language]["warning_short"]), 60)
