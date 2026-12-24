@@ -4065,3 +4065,55 @@ msgstr "Anmelden und KI fragen"
 
 msgid "The AI chat needs an account with access. You return to this search afterwards."
 msgstr "Der KI-Chat braucht ein Konto mit Zugang. Danach kehren Sie zu dieser Suche zurück."
+
+#: apps/search/topics.py (DISCOVER-01)
+msgid "Nature"
+msgstr "Natur"
+
+msgid "History and culture"
+msgstr "Geschichte und Kultur"
+
+msgid "Sun"
+msgstr "Sonne"
+
+msgid "Earthquake"
+msgstr "Erdbeben"
+
+msgid "Rainbow"
+msgstr "Regenbogen"
+
+msgid "Solar cell"
+msgstr "Solarzelle"
+
+msgid "Heat pump"
+msgstr "Wärmepumpe"
+
+msgid "Photosynthesis"
+msgstr "Photosynthese"
+
+msgid "Black hole"
+msgstr "Schwarzes Loch"
+
+msgid "Gravity"
+msgstr "Gravitation"
+
+msgid "Avicenna"
+msgstr "Avicenna"
+
+msgid "Hafez"
+msgstr "Hafis"
+
+msgid "Silk Road"
+msgstr "Seidenstraße"
+
+msgid "Start with a topic"
+msgstr "Mit einem Thema beginnen"
+
+msgid "Each topic opens the search. There you choose public sources or the AI chat."
+msgstr "Jedes Thema öffnet die Suche. Dort wählen Sie öffentliche Quellen oder den KI-Chat."
+
+msgid "VORNEQ has no published entries here yet. New ones will appear above the topics."
+msgstr "VORNEQ hat hier noch keine veröffentlichten Einträge. Neue erscheinen über den Themen."
+
+msgid "Search also reaches public sources such as Wikipedia, if you ask for them."
+msgstr "Die Suche erreicht auf Wunsch auch öffentliche Quellen wie Wikipedia."

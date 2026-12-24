@@ -28,3 +28,34 @@
 .knowledge-topics {display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-block:20px;}
 .knowledge-topics a {padding:24px 16px;border:1px solid var(--vq-border);border-radius:16px;background:var(--vq-surface);color:var(--vq-text);font-weight:600;text-align:center;}
 .knowledge-topics a:hover {border-color:var(--vq-accent);}
+
+/* DISCOVER-01: starting topics; lists in named groups, not another wall of cards. */
+.discover-page .discover-topics { margin-block-start:28px; }
+.discover-topics h2 { margin:0 0 6px; font-size:1.35rem; }
+.discover-topics > p, .discover-page .discover-empty-note { margin:0; max-width:62ch; color:var(--vq-text-2); line-height:1.6; }
+.discover-page .discover-empty-note { margin-block-start:24px; font-size:.9rem; }
+.discover-topics__groups { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:24px; margin-block-start:20px; }
+.discover-topics h3 { margin:0; padding-block-end:8px; border-block-end:2px solid var(--vq-accent); font-size:.95rem; }
+.discover-topics ul { margin:0; padding:0; list-style:none; }
+.discover-topics li { border-block-end:1px solid var(--vq-border); }
+.discover-page .discover-topics a { display:flex; align-items:center; min-height:var(--vq-target); padding:8px 2px; color:var(--vq-text); font-weight:600; text-decoration:none; overflow-wrap:anywhere; }
+.discover-page .discover-topics a:hover { color:var(--color-accent-text,var(--vq-accent)); text-decoration:underline; text-underline-offset:4px; }
+.discover-page .discover-topics a:focus-visible { outline:2px solid var(--vq-focus); outline-offset:2px; }
+@media (max-width:820px) { .discover-topics__groups { grid-template-columns:repeat(2,minmax(0,1fr)); gap:24px 20px; } }
+/* The controls keep the theme colours (white on pale grey was unreadable in light themes),
+   labels for screen readers stay hidden, and the phone input has one line again. */
+.discover-page .sr-only { position:absolute; inline-size:1px; block-size:1px; margin:-1px; padding:0; overflow:hidden; clip-path:inset(50%); white-space:nowrap; border:0; }
+.discover-page .discover-controls { border-radius:16px; color:var(--vq-text); }
+.discover-page .discover-controls .discover-search input { background:var(--vq-elevated); color:var(--vq-text); border:1px solid var(--color-border-strong,var(--vq-border)); }
+.discover-page .discover-controls .discover-search input::placeholder { color:var(--vq-text-2); }
+.discover-page .discover-controls :is(.discover-search input,.discover-search button,.discover-filters a):focus-visible { outline-color:var(--vq-focus); }
+.discover-page .discover-controls .discover-search input:focus-visible { border-color:var(--vq-focus); }
+.discover-page .discover-controls .discover-filters a:not([aria-current="page"]) { background:var(--vq-elevated); color:var(--vq-text); border-color:var(--vq-border); }
+.discover-page .discover-controls .discover-filters a:not([aria-current="page"]):hover { background:var(--vq-hover); }
+.discover-page .discover-hero a { color:var(--color-accent-text,var(--vq-accent)); }
+@media (max-width:640px) {
+  .discover-page .discover-search { flex-flow:row nowrap; }
+  .discover-page .discover-search input { flex:1 1 0; min-width:0; min-height:50px; }
+  .discover-page .discover-search button { width:auto; min-height:50px; padding-inline:18px; }
+  .discover-page { padding-block-start:20px; }
+}

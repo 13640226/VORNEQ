@@ -221,8 +221,11 @@ class DiscoverV1ATests(TestCase):
 
         self.assertEqual(response.status_code, 200)
         search.assert_called_once()
-        self.assertContains(response, "Recently added")
-        self.assertContains(response, "No connected results found.")
+        # DISCOVER-01: an empty start offers topics instead of "no results".
+        self.assertNotContains(response, "No connected results found.")
+        self.assertContains(response, "Start with a topic")
+        self.assertContains(response, "VORNEQ has no published entries here yet.")
+        self.assertContains(response, 'href="/en/search/?q=Solar%20cell"')
 
     @patch.object(UnifiedSearch, "search", return_value=EMPTY_SEARCH_PAYLOAD)
     def test_discover_domain_uses_verified_type_mapping(self, search):
@@ -247,7 +250,7 @@ class DiscoverV1ATests(TestCase):
     @patch.object(UnifiedSearch, "search", return_value=EMPTY_SEARCH_PAYLOAD)
     def test_discover_exposes_existing_structural_accessibility_contracts(self, search):
         with override("en"):
-            response = self.client.get(reverse("discover"))
+            response = self.client.get(reverse("discover"), {"q": "sun"})
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, '<main id="vq-main"')
         self.assertContains(response, 'href="#vq-main"')

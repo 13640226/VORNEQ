@@ -17,3 +17,9 @@ Grenzen: 40 Anfragen je Minute für alle zusammen, damit der Chat genug vom Wiki
 10 Minuten im Cache, unter einem Hash der Suchwörter. Kein Modellaufruf, keine Kosten.
 
 Abschalten ohne Release: `VORNEQ_SEARCH_PUBLIC_SOURCES_ENABLED=false`.
+
+# DISCOVER-01 – Themen statt leerer Seiten
+
+„Entdecken“ und „Wissen“ zeigten in Production nur „keine Ergebnisse“. Ohne Suchwort und Filter stehen dort jetzt
+zwölf feste Themen in vier Gruppen. Jedes öffnet die Suche; erst dort entscheidet die Person über öffentliche Quellen
+oder den KI-Chat. Eigene Einträge stehen immer darüber. Die Liste liegt in `apps/search/topics.py`.
