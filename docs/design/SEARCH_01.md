@@ -10,6 +10,9 @@ Production hat noch keine öffentlichen Einträge. Die große Suche der Startsei
   erreichen den Server so nicht. Gesendet wird nichts automatisch. Gäste melden sich zuerst an.
 - **Darstellung:** Symbole statt „?“ bei Raster und Liste (nur mit Ergebnissen), „Filter anwenden“ steht bei den Filtern.
 
+Gezeigt wird ein Artikel nur, wenn Titel oder Anfang die Suchwörter nennen (SEARCH-02). Seiten, die ein Wort nur
+irgendwo erwähnen, entfallen; dann können es auch weniger als drei sein.
+
 Grenzen: 40 Anfragen je Minute für alle zusammen, damit der Chat genug vom Wikimedia-Limit behält. Treffer liegen
 10 Minuten im Cache, unter einem Hash der Suchwörter. Kein Modellaufruf, keine Kosten.
 
