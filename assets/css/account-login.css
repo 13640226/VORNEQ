@@ -64,3 +64,6 @@
   .account-login__intro { padding: var(--space-4); }
   .account-card--login { padding: var(--space-4); }
 }
+/* PRIVACY-01: long German words stay inside the card. */
+.account-login__headline { hyphens: auto; overflow-wrap: anywhere; }
+@media (min-width: 960px) { .account-login__headline { font-size: clamp(1.8rem, 2.6vw, 2.6rem); } }

@@ -5,6 +5,7 @@ from django.urls import reverse
 from django.utils.translation import gettext_lazy as _
 
 from apps.content.languages import language_of, translation_key_of, versions_of
+from apps.content.legal import LEGAL_KEYS, placeholders
 from apps.content.models import Article, Category, Tag
 
 
@@ -55,6 +56,9 @@ class ArticleForm(forms.ModelForm):
             others = versions_of(probe, Article.objects.exclude(pk=self.instance.pk))
             if language in others:
                 self.add_error("language", _("This translation group already has a version in this language."))
+        if key in LEGAL_KEYS and data.get("is_published") and placeholders(
+                data.get("title"), data.get("summary"), data.get("content")):
+            self.add_error("is_published", _("Fill in every [open point] before publishing this legal text."))
         return data
 
     def save(self, commit=True):

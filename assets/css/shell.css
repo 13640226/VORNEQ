@@ -280,3 +280,11 @@ body.vq-scroll-locked { overflow: hidden; }
 }
 .vq-card h2 { margin: 0 0 6px; font-size: 16px; }
 .vq-card p { margin: 0; color: var(--vq-text-2); }
+
+/* PRIVACY-01: links to legal notice and privacy policy */
+.vq-legal { display: flex; flex-wrap: wrap; gap: 0 20px; padding: 8px 12px; border-block-start: 1px solid var(--vq-border); }
+.vq-main > .vq-legal { max-width: 1200px; margin: 40px auto 0; }
+.vq-sidebar > .vq-legal { margin-block-start: 12px; }
+.vq-legal a { display: inline-flex; align-items: center; min-height: var(--vq-target); color: var(--vq-text-2); font-size: .9rem; text-underline-offset: 4px; }
+.vq-legal a:hover { color: var(--vq-text); }
+.vq-legal a:focus-visible { outline: 2px solid var(--vq-focus); outline-offset: 2px; }

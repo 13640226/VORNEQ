@@ -1,7 +1,7 @@
 """ARTICLES-01: a small, safe subset of Markdown for article texts.
 
 Supported: ``##``/``###`` headings, ``-`` lists, ``|`` tables, paragraphs,
-``**bold**`` and ``[text](address)``. Everything is escaped first, so HTML in the
+``**bold**``, ``[text](address)`` and a line break after ``\\``. Everything is escaped first, so HTML in the
 text is shown as text; links only lead to https addresses or pages of this site.
 """
 import re
@@ -26,6 +26,18 @@ def _inline(text):
             parts.append(escape(match[0]))
         position = match.end()
     parts.append(escape(text[position:]))
+    return mark_safe("".join(parts))  # every part is escaped above
+
+
+def _paragraph(lines):
+    """Join lines; a backslash at the end of a line keeps the line break."""
+    parts = []
+    for index, line in enumerate(lines):
+        last = index == len(lines) - 1
+        if line.endswith("\\") and not last:
+            parts.append(format_html("{}<br>", _inline(line[:-1].rstrip())))
+        else:
+            parts.append(format_html("{}{}", _inline(line), "" if last else " "))
     return mark_safe("".join(parts))  # every part is escaped above
 
 
@@ -82,5 +94,5 @@ def render_article(text):
         elif kind == "table":
             html.append(_table(lines))
         else:
-            html.append(format_html("<p>{}</p>", _inline(" ".join(lines))))
+            html.append(format_html("<p>{}</p>", _paragraph(lines)))
     return mark_safe("\n".join(html))  # built from escaped parts only

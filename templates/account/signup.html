@@ -45,6 +45,7 @@
         {% endfor %}
       </div>
 
+      {% include "partials/_legal_links.html" %}
       <button type="submit" class="account-form__button account-form__button--primary">{% trans "Sign Up" %}</button>
       <div class="account-form__links account-form__links--center">
         <a href="{% url 'account_login' %}" class="account-form__link">{% trans "Already have an account? Sign in" %}</a>

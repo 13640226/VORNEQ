@@ -17,9 +17,9 @@
     <li><a class="vq-ix10-action vq-ix-tone-1" href="{% url 'account_login' %}">
       <span class="vq-ix10-icontile"><svg class="vq-icon" aria-hidden="true" focusable="false"><use href="#vq-i-user"></use></svg></span>
       <span class="vq-ix10-action__label">{% trans "Sign in" %}</span></a></li>
-    <li><a class="vq-ix10-action vq-ix-tone-2" href="{% url 'account_signup' %}">
+    {% if vorneq_signup_open %}<li><a class="vq-ix10-action vq-ix-tone-2" href="{% url 'account_signup' %}">
       <span class="vq-ix10-icontile"><svg class="vq-icon" aria-hidden="true" focusable="false"><use href="#vq-ix-sparkle"></use></svg></span>
-      <span class="vq-ix10-action__label">{% trans "Create an account" %}</span></a></li>
+      <span class="vq-ix10-action__label">{% trans "Create an account" %}</span></a></li>{% endif %}
     {% endif %}
   </ul>
 </section>

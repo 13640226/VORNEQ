@@ -4145,3 +4145,15 @@ msgstr "زبان این نسخه را انتخاب کنید."
 
 msgid "This translation group already has a version in this language."
 msgstr "این گروه ترجمه از قبل نسخه‌ای به این زبان دارد."
+
+msgid "Legal information"
+msgstr "اطلاعات حقوقی"
+
+msgid "Legal notice"
+msgstr "مشخصات ناشر (Impressum)"
+
+msgid "Privacy policy"
+msgstr "حریم خصوصی"
+
+msgid "Fill in every [open point] before publishing this legal text."
+msgstr "پیش از انتشار این متن حقوقی، همهٔ [جاهای خالی] را پر کنید."

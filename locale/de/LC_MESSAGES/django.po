@@ -4148,3 +4148,15 @@ msgstr "Wählen Sie die Sprache dieser Fassung."
 
 msgid "This translation group already has a version in this language."
 msgstr "Diese Übersetzungsgruppe hat bereits eine Fassung in dieser Sprache."
+
+msgid "Legal information"
+msgstr "Rechtliche Hinweise"
+
+msgid "Legal notice"
+msgstr "Impressum"
+
+msgid "Privacy policy"
+msgstr "Datenschutz"
+
+msgid "Fill in every [open point] before publishing this legal text."
+msgstr "Füllen Sie jeden [offenen Punkt] aus, bevor Sie diesen Rechtstext veröffentlichen."

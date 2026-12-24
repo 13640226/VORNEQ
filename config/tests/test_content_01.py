@@ -18,21 +18,21 @@ class ArticleDraftTests(TestCase):
         return out.getvalue()
 
     def test_creates_only_unpublished_drafts(self):
-        self.assertIn("created=6", self.load())
-        self.assertEqual(set(Article.objects.values_list("slug", flat=True)), SLUGS)
+        self.assertIn("created=8", self.load())
+        self.assertEqual(set(Article.objects.values_list("slug", flat=True)), SLUGS | {"impressum-de", "datenschutz-de"})
         self.assertFalse(Article.objects.filter(is_published=True).exists())
         for slug in SLUGS:
             self.assertEqual(self.client.get(f"/en/articles/{slug}/").status_code, 404)
 
     def test_dry_run_writes_nothing(self):
-        self.assertIn("dry_run=6", self.load("--dry-run"))
+        self.assertIn("dry_run=8", self.load("--dry-run"))
         self.assertFalse(Article.objects.exists())
 
     def test_second_run_keeps_an_edited_article(self):
         self.load()
         Article.objects.filter(slug="what-is-vorneq-fa").update(content="edited", slug="renamed", is_published=True)
         self.assertIn("created=0", self.load())
-        self.assertEqual(Article.objects.count(), 6)
+        self.assertEqual(Article.objects.count(), 8)
         self.assertEqual(Article.objects.get(slug="renamed").content, "edited")
 
     def test_editor_reads_drafts_and_published_versions_are_linked(self):
@@ -40,7 +40,7 @@ class ArticleDraftTests(TestCase):
         self.client.force_login(get_user_model().objects.create_superuser("editor"))
         self.assertContains(self.client.get("/fa/articles/what-is-vorneq-fa/"), "noindex,nofollow")
         self.client.logout()
-        for article in Article.objects.all():
+        for article in Article.objects.filter(slug__in=SLUGS):
             article.is_published = True
             article.save()
         for slug in SLUGS:
