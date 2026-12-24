@@ -1,5 +1,5 @@
 from django.contrib.auth import get_user_model
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.urls import reverse
 
 from apps.platform_shell.registry import AppManifest, registry
@@ -37,6 +37,7 @@ class LauncherTests(TestCase):
         response = self.client.get(launcher_url)
         self.assertRedirects(response, f"{login_url}?next={launcher_url}")
 
+    @override_settings(LANGUAGE_CODE="en")  # I18N-01: checks the English wording
     def test_launcher_renders_registered_app_and_resolved_launch_url(self):
         response = self.client.get(reverse("platform_shell:app_launcher"))
         self.assertEqual(response.status_code, 200)
@@ -61,6 +62,7 @@ class LauncherTests(TestCase):
             content.index("Launcher Test App"),
         )
 
+    @override_settings(LANGUAGE_CODE="en")  # I18N-01: checks the English wording
     def test_launcher_marks_unresolvable_app_as_unavailable(self):
         registry.register(
             AppManifest(

@@ -1,7 +1,7 @@
 from django.contrib.auth import get_user_model
 from django.contrib.contenttypes.models import ContentType
 from django.template.loader import render_to_string
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone, translation
 
@@ -231,6 +231,7 @@ class PublicReputationTests(TestCase):
             ],
         )
 
+    @override_settings(LANGUAGE_CODE="en")  # I18N-01: checks the English wording
     def test_public_widget_displays_contexts_as_separate_items(self):
         user = User.objects.create_user(username="widget-context-verifier", password="x")
         marketplace_method = VerificationMethod.objects.create(

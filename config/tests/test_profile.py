@@ -1,5 +1,5 @@
 from django.contrib.auth import get_user_model
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.urls import reverse
 
 
@@ -37,6 +37,7 @@ class ProfileViewTests(TestCase):
         self.assertNotContains(response, "VORNEQ Plus")
         self.assertNotContains(response, "Friends' activity")
 
+    @override_settings(LANGUAGE_CODE="en")  # I18N-01: checks the English wording
     def test_profile_preserves_contextual_reputation_semantics(self):
         self.client.force_login(self.user)
         response = self.client.get(reverse("profile"))

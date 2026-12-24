@@ -15,6 +15,7 @@ MAX_PASSAGES = 24
 MAX_SOURCES = 5
 MIN_CHARS = 80
 MAX_CHARS = 300
+OMITTED = "[…]"  # joins two parts of one article (CHAT-SOURCES-04); never part of a quote
 
 
 @dataclass(frozen=True)
@@ -50,8 +51,13 @@ def split(sources) -> tuple[Passage, ...]:
                 start += 1
             if start >= len(excerpt):
                 break
-            end = min(start + MAX_CHARS, len(excerpt))
-            if end < len(excerpt):
+            if excerpt.startswith(OMITTED, start):
+                start += len(OMITTED)
+                continue
+            marker = excerpt.find(OMITTED, start)
+            part_end = len(excerpt) if marker < 0 else marker
+            end = min(start + MAX_CHARS, part_end)
+            if end < part_end:
                 # Prefer the last natural separator in the latter half;
                 # preserve the original characters and offset exactly.
                 candidates = [i + 1 for i in range(start + MIN_CHARS, end)
@@ -66,9 +72,11 @@ def split(sources) -> tuple[Passage, ...]:
             if end <= start:
                 break
             if end - start < MIN_CHARS:
-                if positions and end - positions[-1][0] <= MAX_CHARS:
+                if (positions and end - positions[-1][0] <= MAX_CHARS
+                        and OMITTED not in excerpt[positions[-1][0]:end]):
                     positions[-1] = (positions[-1][0], end)
-                break
+                start = part_end
+                continue
             positions.append((start, end))
             start = end
         for n, (a, b) in enumerate(positions, start=1):

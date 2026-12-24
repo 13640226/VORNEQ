@@ -1,6 +1,6 @@
 from django.contrib.auth import get_user_model
 from django.contrib.contenttypes.models import ContentType
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.urls import reverse
 
 from apps.evidence.models import Claim, Evidence, EvidenceRelation
@@ -114,6 +114,7 @@ class ProductDetailEvidenceIntegrationTests(TestCase):
             {str(first_claim.pk), str(second_claim.pk)},
         )
 
+    @override_settings(LANGUAGE_CODE="en")  # I18N-01: checks the English wording
     def test_product_detail_displays_public_evidence(self):
         claim, result = self._create_result("Visible UI claim")
         evidence, relation, _ = self._link_evidence(
@@ -133,6 +134,7 @@ class ProductDetailEvidenceIntegrationTests(TestCase):
         self.assertNotContains(response, "PUBLIC RAW CONTENT MUST NOT LEAK")
         self.assertNotContains(response, "Visible UI claim")
 
+    @override_settings(LANGUAGE_CODE="en")  # I18N-01: checks the English wording
     def test_product_detail_does_not_display_private_evidence(self):
         claim, result = self._create_result("Private UI claim")
         private_evidence, _, _ = self._link_evidence(
@@ -149,6 +151,7 @@ class ProductDetailEvidenceIntegrationTests(TestCase):
         self.assertNotContains(response, str(private_evidence.pk))
         self.assertNotContains(response, "PRIVATE UI CONTENT")
 
+    @override_settings(LANGUAGE_CODE="en")  # I18N-01: checks the English wording
     def test_product_detail_empty_state_is_neutral(self):
         response = self._get_detail()
 

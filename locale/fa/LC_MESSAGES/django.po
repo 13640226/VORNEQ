@@ -3340,3 +3340,681 @@ msgstr "گفت‌وگوهای ذخیره‌شدهٔ شما."
 #: templates/shell/_workspace_sidebar.html (NAV-01)
 msgid "My work"
 msgstr "کارهای من"
+
+# I18N-01: every text marked for translation now has one.
+msgid "Save"
+msgstr "ذخیره"
+
+msgid "Documents — VORNEQ"
+msgstr "اسناد — VORNEQ"
+
+msgid "Audio playback failed."
+msgstr "پخش صدا انجام نشد."
+
+msgid "Audio request failed. Check the file, connection and storage limit."
+msgstr "درخواست صدا انجام نشد. فایل، اتصال و سقف فضای ذخیره‌سازی را بررسی کنید."
+
+msgid "Delete audio"
+msgstr "حذف صدا"
+
+msgid "Download WAV"
+msgstr "دانلود WAV"
+
+msgid "Import PCM WAV up to three minutes. Rights are unverified; private storage only."
+msgstr "فایل PCM WAV تا سه دقیقه وارد کنید. حقوق اثر بررسی نمی‌شود؛ فقط در فضای خصوصی ذخیره می‌شود."
+
+msgid "No saved audio files."
+msgstr "فایل صوتی ذخیره‌شده‌ای وجود ندارد."
+
+msgid "Permanently delete this audio file?"
+msgstr "این فایل صوتی برای همیشه حذف شود؟"
+
+msgid "Play saved audio"
+msgstr "پخش صدای ذخیره‌شده"
+
+msgid "Private audio library"
+msgstr "کتابخانهٔ صوتی خصوصی"
+
+msgid "Saved audio is also deleted."
+msgstr "صدای ذخیره‌شده هم حذف می‌شود."
+
+msgid "Select a supported WAV within the size limit."
+msgstr "یک فایل WAV پشتیبانی‌شده در محدودهٔ حجم مجاز انتخاب کنید."
+
+msgid "Upload WAV"
+msgstr "بارگذاری WAV"
+
+msgid "Uploading and playback require JavaScript."
+msgstr "بارگذاری و پخش به JavaScript نیاز دارد."
+
+msgid "Uploading audio…"
+msgstr "در حال بارگذاری صدا…"
+
+msgid "WAV file"
+msgstr "فایل WAV"
+
+#, python-format
+msgid "%(counter)s capability"
+msgid_plural "%(counter)s capabilities"
+msgstr[0] "%(counter)s قابلیت"
+msgstr[1] "%(counter)s قابلیت"
+
+msgid "Apps — VORNEQ"
+msgstr "برنامه‌ها — VORNEQ"
+
+msgid "Discover and launch installed VORNEQ apps."
+msgstr "برنامه‌های نصب‌شدهٔ VORNEQ را پیدا و اجرا کنید."
+
+msgid "Launch"
+msgstr "اجرا"
+
+msgid "Launch unavailable"
+msgstr "اجرا در دسترس نیست"
+
+msgid "No apps are installed."
+msgstr "هیچ برنامه‌ای نصب نشده است."
+
+msgid "No installed apps match your search."
+msgstr "هیچ برنامهٔ نصب‌شده‌ای با جست‌وجوی شما مطابقت ندارد."
+
+msgid "Search by name or slug…"
+msgstr "جست‌وجو با نام یا شناسه…"
+
+msgid "Search installed apps"
+msgstr "جست‌وجو در برنامه‌های نصب‌شده"
+
+msgid "All Documents"
+msgstr "همهٔ اسناد"
+
+msgid "Continue your knowledge work"
+msgstr "کار دانشی خود را ادامه دهید"
+
+#, python-format
+msgid "Created %(created)s"
+msgstr "ساخته‌شده در %(created)s"
+
+msgid "Documents you view will appear here."
+msgstr "اسنادی که باز می‌کنید اینجا نمایش داده می‌شوند."
+
+msgid "No readable documents yet."
+msgstr "هنوز سند قابل خواندنی وجود ندارد."
+
+msgid "Open document"
+msgstr "باز کردن سند"
+
+msgid "Personal Home"
+msgstr "خانهٔ شخصی"
+
+msgid "Pick up recent documents or return to something you viewed."
+msgstr "اسناد اخیر را ادامه دهید یا به چیزی که قبلاً دیده‌اید برگردید."
+
+msgid "Recent Documents"
+msgstr "اسناد اخیر"
+
+msgid "Recently Viewed"
+msgstr "به‌تازگی دیده‌شده"
+
+msgid "Your Home"
+msgstr "خانهٔ شما"
+
+msgid "Active namespaces"
+msgstr "فضاهای نام فعال"
+
+msgid "App does not have a launchable URL."
+msgstr "این برنامه نشانی قابل اجرا ندارد."
+
+msgid "Back to Workspace"
+msgstr "بازگشت به فضای کار"
+
+msgid "Open App"
+msgstr "باز کردن برنامه"
+
+msgid "Order"
+msgstr "ترتیب"
+
+msgid "Route prefix"
+msgstr "پیشوند مسیر"
+
+msgid "Slug"
+msgstr "شناسهٔ نشانی"
+
+msgid "Open an installed app in a dedicated workspace context."
+msgstr "یک برنامهٔ نصب‌شده را در فضای کار جداگانه باز کنید."
+
+msgid "Workspace — VORNEQ"
+msgstr "فضای کار — VORNEQ"
+
+msgid "Your profile was updated."
+msgstr "نمایه شما به‌روزرسانی شد."
+
+msgid "No inspectable artifact found yet."
+msgstr "هنوز مصنوع قابل بررسی‌ای پیدا نشد."
+
+msgid "Add another address and verify it before using it for account recovery."
+msgstr "نشانی دیگری اضافه کنید و پیش از استفاده برای بازیابی حساب، آن را تأیید کنید."
+
+msgid "Choose an address to manage its primary, verification, or removal actions."
+msgstr "یک نشانی را انتخاب کنید تا آن را اصلی کنید، تأیید کنید یا حذف کنید."
+
+msgid "Email addresses"
+msgstr "نشانی‌های ایمیل"
+
+msgid "End this session"
+msgstr "پایان این نشست"
+
+msgid "You can sign in again at any time with your account credentials."
+msgstr "هر زمان بخواهید می‌توانید با اطلاعات حساب خود دوباره وارد شوید."
+
+msgid "Password"
+msgstr "رمز عبور"
+
+msgid "Use a strong, unique password for your VORNEQ account."
+msgstr "برای حساب VORNEQ خود رمز عبوری قوی و منحصربه‌فرد انتخاب کنید."
+
+msgid "Site administration"
+msgstr "مدیریت سایت"
+
+msgid "No public evidence relationships are available for this artifact."
+msgstr "برای این مصنوع هیچ پیوند شواهد عمومی در دسترس نیست."
+
+msgid "Enter a VORNEQ URL, artifact ID, or title to inspect existing public context. This does not create new claims, evidence, or artifacts."
+msgstr "یک نشانی VORNEQ، شناسهٔ مصنوع یا عنوان وارد کنید تا زمینهٔ عمومی موجود را بررسی کنید. این کار ادعا، شاهد یا مصنوع تازه‌ای نمی‌سازد."
+
+msgid "Inspect"
+msgstr "بررسی"
+
+msgid "Inspect Context V1 currently supports public Products and Library items only."
+msgstr "Inspect Context V1 فعلاً فقط از محصولات عمومی و موارد کتابخانه پشتیبانی می‌کند."
+
+msgid "Inspect information"
+msgstr "بررسی اطلاعات"
+
+msgid "Inspect the public context already recorded for a VORNEQ artifact."
+msgstr "زمینهٔ عمومی ثبت‌شده برای یک مصنوع VORNEQ را بررسی کنید."
+
+msgid "Paste a VORNEQ URL or enter a title"
+msgstr "یک نشانی VORNEQ جای‌گذاری کنید یا عنوانی بنویسید"
+
+msgid "URL, artifact ID, or title"
+msgstr "نشانی، شناسهٔ مصنوع یا عنوان"
+
+#, python-format
+msgid "%(counter)s completed verification"
+msgid_plural "%(counter)s completed verifications"
+msgstr[0] "%(counter)s راستی‌آزمایی انجام‌شده"
+msgstr[1] "%(counter)s راستی‌آزمایی انجام‌شده"
+
+msgid "Average reported confidence"
+msgstr "میانگین اطمینان گزارش‌شده"
+
+msgid "Canonical identity"
+msgstr "هویت مرجع"
+
+msgid "Fail"
+msgstr "رد شده"
+
+msgid "Inconclusive"
+msgstr "بی‌نتیجه"
+
+msgid "Kind"
+msgstr "نوع"
+
+msgid "Outcomes"
+msgstr "نتیجه‌ها"
+
+msgid "Partial"
+msgstr "ناقص"
+
+msgid "Pass"
+msgstr "تأیید شده"
+
+msgid "Public evidence references"
+msgstr "ارجاع‌های شواهد عمومی"
+
+msgid "Verification summary"
+msgstr "خلاصهٔ راستی‌آزمایی‌ها"
+
+msgid "Filtered library"
+msgstr "کتابخانهٔ فیلترشده"
+
+msgid "Library discovery controls"
+msgstr "ابزارهای جست‌وجوی کتابخانه"
+
+msgid "Library items"
+msgstr "موارد کتابخانه"
+
+#, python-format
+msgid "Results for “%(search)s”"
+msgstr "نتایج برای «%(search)s»"
+
+msgid "Claim ID"
+msgstr "شناسهٔ ادعا"
+
+msgid "Latest verification"
+msgstr "آخرین راستی‌آزمایی"
+
+msgid "No completed verification yet"
+msgstr "هنوز راستی‌آزمایی‌ای انجام نشده است"
+
+msgid "No public evidence available"
+msgstr "شواهد عمومی در دسترس نیست"
+
+msgid "Public Evidence"
+msgstr "شواهد عمومی"
+
+msgid "Total public evidence"
+msgstr "مجموع شواهد عمومی"
+
+msgid "How it works"
+msgstr "روش کار"
+
+msgid "Section navigation"
+msgstr "پیمایش بخش‌ها"
+
+msgid "Contextual reputation"
+msgstr "اعتبار زمینه‌ای"
+
+msgid "Last event"
+msgstr "آخرین رویداد"
+
+msgid "Policy version"
+msgstr "نسخهٔ سیاست"
+
+msgid "Sample depth"
+msgstr "اندازهٔ نمونه"
+
+msgid "Samples"
+msgstr "نمونه‌ها"
+
+msgid "Score"
+msgstr "امتیاز"
+
+msgid "These scores are contextual projections, not global trust scores or truth claims."
+msgstr "این امتیازها برآوردهایی وابسته به زمینه‌اند، نه امتیاز اعتماد کلی یا ادعای درستی."
+
+#, python-format
+msgid "%(age)s ago"
+msgstr "%(age)s پیش"
+
+#, python-format
+msgid "%(total)s completed verification"
+msgid_plural "%(total)s completed verifications"
+msgstr[0] "%(total)s راستی‌آزمایی انجام‌شده"
+msgstr[1] "%(total)s راستی‌آزمایی انجام‌شده"
+
+#, python-format
+msgid "%(total)s method"
+msgid_plural "%(total)s methods"
+msgstr[0] "%(total)s روش"
+msgstr[1] "%(total)s روش"
+
+#, python-format
+msgid "%(total)s public link"
+msgid_plural "%(total)s public links"
+msgstr[0] "%(total)s پیوند عمومی"
+msgstr[1] "%(total)s پیوند عمومی"
+
+msgid "Descriptive verification context only; not a trust score or truth claim."
+msgstr "فقط توصیف راستی‌آزمایی‌هاست؛ نه امتیاز اعتماد و نه ادعای درستی."
+
+msgid "Last verification"
+msgstr "آخرین راستی‌آزمایی"
+
+msgid "Public evidence"
+msgstr "شواهد عمومی"
+
+msgid "Trust context"
+msgstr "زمینهٔ اعتماد"
+
+msgid "Access"
+msgstr "دسترسی"
+
+#, python-format
+msgid "Access until %(date)s"
+msgstr "دسترسی تا %(date)s"
+
+msgid "Accessible products"
+msgstr "محصولات در دسترس"
+
+msgid "Account Information"
+msgstr "اطلاعات حساب"
+
+msgid "Account controls"
+msgstr "تنظیمات حساب"
+
+msgid "Account summary"
+msgstr "خلاصهٔ حساب"
+
+msgid "Account workspace"
+msgstr "فضای کار حساب"
+
+msgid "Active access"
+msgstr "دسترسی فعال"
+
+msgid "Active product access currently available to this account."
+msgstr "محصولاتی که این حساب اکنون به آن‌ها دسترسی دارد."
+
+msgid "Activity"
+msgstr "فعالیت"
+
+msgid "Blue"
+msgstr "آبی"
+
+msgid "Browse marketplace"
+msgstr "دیدن بازارچه"
+
+msgid "Choose a color system for this device, or follow your operating system."
+msgstr "رنگ‌بندی این دستگاه را انتخاب کنید یا از تنظیم سیستم‌عامل پیروی کنید."
+
+msgid "Choose how VORNEQ is displayed on this device."
+msgstr "انتخاب کنید VORNEQ روی این دستگاه چگونه نمایش داده شود."
+
+msgid "Choose the interface language."
+msgstr "زبان رابط کاربری را انتخاب کنید."
+
+msgid "Context-specific reputation records, never a global trust score."
+msgstr "سابقهٔ اعتبار در هر زمینه؛ هرگز یک امتیاز اعتماد کلی نیست."
+
+msgid "Dark"
+msgstr "تیره"
+
+msgid "Discover, organize, and build with the account context you already have in VORNEQ."
+msgstr "با همین حساب VORNEQ کشف کنید، مرتب کنید و بسازید."
+
+msgid "Display name"
+msgstr "نام نمایشی"
+
+msgid "Domain"
+msgstr "حوزه"
+
+msgid "Download"
+msgstr "دانلود"
+
+msgid "Edit profile"
+msgstr "ویرایش نمایه"
+
+msgid "Email settings"
+msgstr "تنظیمات ایمیل"
+
+msgid "Emerald"
+msgstr "زمردی"
+
+msgid "End the current authenticated session."
+msgstr "پایان دادن به نشست فعلی."
+
+msgid "Experience"
+msgstr "تجربهٔ کاربری"
+
+msgid "Explore marketplace"
+msgstr "گشتن در بازارچه"
+
+msgid "Gold"
+msgstr "طلایی"
+
+msgid "Language and appearance"
+msgstr "زبان و ظاهر"
+
+msgid "Last activity"
+msgstr "آخرین فعالیت"
+
+msgid "Light"
+msgstr "روشن"
+
+msgid "Manage email addresses connected to your account."
+msgstr "نشانی‌های ایمیل متصل به حساب خود را مدیریت کنید."
+
+msgid "Manage how your profile appears and keep your account access up to date."
+msgstr "نمایش نمایه خود را مدیریت کنید و دسترسی حسابتان را به‌روز نگه دارید."
+
+msgid "Manage products you publish in the marketplace."
+msgstr "محصولاتی را که در بازارچه منتشر می‌کنید مدیریت کنید."
+
+msgid "Manage verified email addresses for your account."
+msgstr "نشانی‌های ایمیل تأییدشدهٔ حساب خود را مدیریت کنید."
+
+msgid "Manage your account, access, marketplace activity, and contextual reputation."
+msgstr "حساب، دسترسی‌ها، فعالیت بازارچه و اعتبار زمینه‌ای خود را مدیریت کنید."
+
+msgid "Marketplace products"
+msgstr "محصولات بازارچه"
+
+msgid "Member since"
+msgstr "عضویت از"
+
+msgid "My Profile"
+msgstr "نمایه من"
+
+msgid "My library"
+msgstr "کتابخانهٔ من"
+
+msgid "Navy"
+msgstr "سرمه‌ای"
+
+msgid "No contextual reputation has been recorded yet."
+msgstr "هنوز هیچ اعتبار زمینه‌ای ثبت نشده است."
+
+msgid "No verification activity yet."
+msgstr "هنوز فعالیت راستی‌آزمایی وجود ندارد."
+
+msgid "Password & security"
+msgstr "رمز عبور و امنیت"
+
+msgid "Products created by this account in the VORNEQ marketplace."
+msgstr "محصولاتی که این حساب در بازارچهٔ VORNEQ ساخته است."
+
+msgid "Products created by this account in the marketplace."
+msgstr "محصولاتی که این حساب در بازارچه ساخته است."
+
+msgid "Products this account can currently access through the existing library mechanism."
+msgstr "محصولاتی که این حساب اکنون از راه کتابخانه به آن‌ها دسترسی دارد."
+
+msgid "Profile navigation"
+msgstr "پیمایش نمایه"
+
+msgid "Profile sections"
+msgstr "بخش‌های نمایه"
+
+msgid "Public profile"
+msgstr "نمایه عمومی"
+
+msgid "Purple"
+msgstr "بنفش"
+
+msgid "Quick Actions"
+msgstr "کارهای سریع"
+
+msgid "Reputation"
+msgstr "اعتبار"
+
+msgid "Reputation contexts"
+msgstr "زمینه‌های اعتبار"
+
+msgid "Review your current product access."
+msgstr "دسترسی‌های فعلی خود به محصولات را ببینید."
+
+msgid "Seller dashboard"
+msgstr "پیشخوان فروشنده"
+
+msgid "Shortcuts"
+msgstr "میان‌برها"
+
+msgid "System"
+msgstr "سیستم"
+
+msgid "Theme preference"
+msgstr "رنگ‌بندی دلخواه"
+
+msgid "These scores are context-specific projections. They are not a global trust score and do not represent truth."
+msgstr "این امتیازها برآوردهایی وابسته به زمینه‌اند؛ امتیاز اعتماد کلی نیستند و درستی چیزی را نشان نمی‌دهند."
+
+msgid "Unavailable artifact"
+msgstr "مصنوع در دسترس نیست"
+
+msgid "Update security, language, and appearance."
+msgstr "امنیت، زبان و ظاهر را به‌روز کنید."
+
+msgid "Update your account password."
+msgstr "رمز عبور حساب خود را به‌روز کنید."
+
+msgid "Update your name, biography, website, and profile photo."
+msgstr "نام، معرفی، وب‌سایت و عکس نمایه خود را به‌روز کنید."
+
+msgid "Verification Activity"
+msgstr "فعالیت راستی‌آزمایی"
+
+msgid "Verification activity"
+msgstr "فعالیت راستی‌آزمایی"
+
+#, python-format
+msgid "Welcome back, %(name)s"
+msgstr "خوش آمدید، %(name)s"
+
+msgid "You do not have any active product access yet."
+msgstr "هنوز به هیچ محصولی دسترسی فعال ندارید."
+
+msgid "You have not created any marketplace products yet."
+msgstr "هنوز محصولی در بازارچه نساخته‌اید."
+
+msgid "Back to profile"
+msgstr "بازگشت به نمایه"
+
+msgid "Bio"
+msgstr "معرفی"
+
+msgid "Choose a new photo"
+msgstr "انتخاب عکس تازه"
+
+msgid "Could not load the profile photo. Please try again."
+msgstr "عکس نمایه بارگذاری نشد. لطفاً دوباره امتحان کنید."
+
+msgid "Current photo refreshed"
+msgstr "عکس فعلی دوباره بارگذاری شد"
+
+msgid "First name"
+msgstr "نام"
+
+msgid "JPG, PNG or WebP. Maximum 5 MB and 4096 × 4096 pixels."
+msgstr "JPG، PNG یا WebP. حداکثر ۵ مگابایت و ۴۰۹۶ × ۴۰۹۶ پیکسل."
+
+msgid "Last name"
+msgstr "نام خانوادگی"
+
+msgid "No new photo selected"
+msgstr "عکس تازه‌ای انتخاب نشده است"
+
+msgid "Photo changes reset"
+msgstr "تغییرات عکس بازگردانده شد"
+
+msgid "Photo will be removed after saving"
+msgstr "عکس پس از ذخیره حذف می‌شود"
+
+msgid "Previewing selected photo"
+msgstr "پیش‌نمایش عکس انتخاب‌شده"
+
+msgid "Profile details"
+msgstr "مشخصات نمایه"
+
+msgid "Profile photo"
+msgstr "عکس نمایه"
+
+msgid "Refresh photo"
+msgstr "بارگذاری دوبارهٔ عکس"
+
+msgid "Refreshing current photo"
+msgstr "در حال بارگذاری دوبارهٔ عکس فعلی"
+
+msgid "Remove current photo"
+msgstr "حذف عکس فعلی"
+
+msgid "Reset photo changes"
+msgstr "بازگرداندن تغییرات عکس"
+
+msgid "Save changes"
+msgstr "ذخیرهٔ تغییرات"
+
+msgid "Saving profile changes"
+msgstr "در حال ذخیرهٔ تغییرات نمایه"
+
+msgid "Up to 500 characters."
+msgstr "حداکثر ۵۰۰ نویسه."
+
+msgid "Update the public presentation of your account. This does not change your VORNEQ Identity or reputation history."
+msgstr "نمایش عمومی حساب خود را تغییر دهید. هویت VORNEQ و سابقهٔ اعتبار شما تغییر نمی‌کند."
+
+msgid "Website"
+msgstr "وب‌سایت"
+
+msgid "Your username and email are managed separately for account security."
+msgstr "نام کاربری و ایمیل برای امنیت حساب جداگانه مدیریت می‌شوند."
+
+msgid "Advanced search filters"
+msgstr "فیلترهای پیشرفتهٔ جست‌وجو"
+
+msgid "All types"
+msgstr "همهٔ نوع‌ها"
+
+msgid "Any library type"
+msgstr "همهٔ نوع‌های کتابخانه"
+
+msgid "Apply filters"
+msgstr "اعمال فیلترها"
+
+msgid "Browse by type"
+msgstr "مرور بر اساس نوع"
+
+msgid "Close filters"
+msgstr "بستن فیلترها"
+
+msgid "Content type"
+msgstr "نوع محتوا"
+
+msgid "Discover knowledge"
+msgstr "کشف دانش"
+
+msgid "Filter public knowledge and marketplace metadata across supported content types."
+msgstr "دانش عمومی و اطلاعات بازارچه را بر اساس نوع محتوا فیلتر کنید."
+
+msgid "Library item type"
+msgstr "نوع مورد کتابخانه"
+
+msgid "Max price"
+msgstr "حداکثر قیمت"
+
+msgid "Maximum price"
+msgstr "حداکثر قیمت"
+
+msgid "Min price"
+msgstr "حداقل قیمت"
+
+msgid "Minimum price"
+msgstr "حداقل قیمت"
+
+msgid "Results"
+msgstr "نتایج"
+
+msgid "Search VORNEQ…"
+msgstr "جست‌وجو در VORNEQ…"
+
+msgid "Search filters"
+msgstr "فیلترهای جست‌وجو"
+
+msgid "Search query"
+msgstr "عبارت جست‌وجو"
+
+msgid "Show filters"
+msgstr "نمایش فیلترها"
+
+msgid "Try adjusting your keywords or filters."
+msgstr "واژه‌ها یا فیلترهای خود را تغییر دهید."
+
+#. identity kind, translated as a variable
+msgid "Human"
+msgstr "انسان"
+
+#. identity kind, translated as a variable
+msgid "Organization"
+msgstr "سازمان"
+
+#. identity kind, translated as a variable
+msgid "Agent"
+msgstr "عامل هوش مصنوعی"

@@ -1,6 +1,6 @@
 from django.contrib.auth import get_user_model
 from django.contrib.contenttypes.models import ContentType
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils.translation import override
 from unittest.mock import patch
@@ -82,6 +82,7 @@ class InspectContextV1Tests(TestCase):
         self.assertNotIn("score", context)
         self.assertNotIn("trust_score", context)
 
+    @override_settings(LANGUAGE_CODE="en")  # I18N-01: checks the English wording
     def test_context_page_is_linkable_by_artifact_uuid(self):
         response = self.client.get(
             reverse("context_view", kwargs={"artifact_id": self.artifact.id})

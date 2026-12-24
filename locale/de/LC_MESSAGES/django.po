@@ -3639,3 +3639,385 @@ msgstr "Ihre gespeicherten Gespräche."
 #: templates/shell/_workspace_sidebar.html (NAV-01)
 msgid "My work"
 msgstr "Meine Arbeit"
+
+# I18N-01: every text marked for translation now has one.
+msgid "Save"
+msgstr "Speichern"
+
+msgid "Documents — VORNEQ"
+msgstr "Dokumente — VORNEQ"
+
+msgid "Audio playback failed."
+msgstr "Die Audiowiedergabe ist fehlgeschlagen."
+
+msgid "Audio request failed. Check the file, connection and storage limit."
+msgstr "Die Audioanfrage ist fehlgeschlagen. Prüfen Sie Datei, Verbindung und Speicherlimit."
+
+msgid "Delete audio"
+msgstr "Audio löschen"
+
+msgid "Download WAV"
+msgstr "WAV herunterladen"
+
+msgid "Import PCM WAV up to three minutes. Rights are unverified; private storage only."
+msgstr "PCM-WAV mit höchstens drei Minuten importieren. Rechte werden nicht geprüft; nur privater Speicher."
+
+msgid "No saved audio files."
+msgstr "Keine gespeicherten Audiodateien."
+
+msgid "Permanently delete this audio file?"
+msgstr "Diese Audiodatei endgültig löschen?"
+
+msgid "Play saved audio"
+msgstr "Gespeichertes Audio abspielen"
+
+msgid "Private audio library"
+msgstr "Private Audiobibliothek"
+
+msgid "Saved audio is also deleted."
+msgstr "Gespeichertes Audio wird ebenfalls gelöscht."
+
+msgid "Select a supported WAV within the size limit."
+msgstr "Wählen Sie eine unterstützte WAV-Datei innerhalb des Größenlimits."
+
+msgid "Upload WAV"
+msgstr "WAV hochladen"
+
+msgid "Uploading and playback require JavaScript."
+msgstr "Hochladen und Wiedergabe benötigen JavaScript."
+
+msgid "Uploading audio…"
+msgstr "Audio wird hochgeladen…"
+
+msgid "WAV file"
+msgstr "WAV-Datei"
+
+#, python-format
+msgid "%(counter)s capability"
+msgid_plural "%(counter)s capabilities"
+msgstr[0] "%(counter)s Funktion"
+msgstr[1] "%(counter)s Funktionen"
+
+msgid "Apps — VORNEQ"
+msgstr "Apps — VORNEQ"
+
+msgid "Discover and launch installed VORNEQ apps."
+msgstr "Installierte VORNEQ-Apps entdecken und starten."
+
+msgid "Launch"
+msgstr "Starten"
+
+msgid "Launch unavailable"
+msgstr "Start nicht verfügbar"
+
+msgid "No apps are installed."
+msgstr "Es sind keine Apps installiert."
+
+msgid "No installed apps match your search."
+msgstr "Keine installierte App entspricht Ihrer Suche."
+
+msgid "Search by name or slug…"
+msgstr "Nach Name oder Kürzel suchen…"
+
+msgid "Search installed apps"
+msgstr "Installierte Apps durchsuchen"
+
+msgid "All Documents"
+msgstr "Alle Dokumente"
+
+msgid "Continue your knowledge work"
+msgstr "Setzen Sie Ihre Wissensarbeit fort"
+
+#, python-format
+msgid "Created %(created)s"
+msgstr "Erstellt %(created)s"
+
+msgid "Documents you view will appear here."
+msgstr "Hier erscheinen Dokumente, die Sie ansehen."
+
+msgid "No readable documents yet."
+msgstr "Noch keine lesbaren Dokumente."
+
+msgid "Open document"
+msgstr "Dokument öffnen"
+
+msgid "Personal Home"
+msgstr "Persönliche Startseite"
+
+msgid "Pick up recent documents or return to something you viewed."
+msgstr "Öffnen Sie aktuelle Dokumente oder kehren Sie zu bereits angesehenen zurück."
+
+msgid "Recent Documents"
+msgstr "Aktuelle Dokumente"
+
+msgid "Recently Viewed"
+msgstr "Zuletzt angesehen"
+
+msgid "Your Home"
+msgstr "Ihre Startseite"
+
+msgid "Active namespaces"
+msgstr "Aktive Namensräume"
+
+msgid "App does not have a launchable URL."
+msgstr "Für diese App gibt es keine Startadresse."
+
+msgid "Back to Workspace"
+msgstr "Zurück zum Arbeitsbereich"
+
+msgid "Open App"
+msgstr "App öffnen"
+
+msgid "Order"
+msgstr "Reihenfolge"
+
+msgid "Route prefix"
+msgstr "Routenpräfix"
+
+msgid "Open an installed app in a dedicated workspace context."
+msgstr "Eine installierte App in einem eigenen Arbeitsbereich öffnen."
+
+msgid "Workspace — VORNEQ"
+msgstr "Arbeitsbereich — VORNEQ"
+
+msgid "Your profile was updated."
+msgstr "Ihr Profil wurde aktualisiert."
+
+msgid "No inspectable artifact found yet."
+msgstr "Noch kein prüfbares Artefakt gefunden."
+
+msgid "Add another address and verify it before using it for account recovery."
+msgstr "Fügen Sie eine weitere Adresse hinzu und bestätigen Sie sie, bevor Sie sie zur Kontowiederherstellung verwenden."
+
+msgid "Choose an address to manage its primary, verification, or removal actions."
+msgstr "Wählen Sie eine Adresse, um sie als primär festzulegen, zu bestätigen oder zu entfernen."
+
+msgid "End this session"
+msgstr "Diese Sitzung beenden"
+
+msgid "You can sign in again at any time with your account credentials."
+msgstr "Sie können sich jederzeit mit Ihren Zugangsdaten wieder anmelden."
+
+msgid "Password"
+msgstr "Passwort"
+
+msgid "Use a strong, unique password for your VORNEQ account."
+msgstr "Verwenden Sie für Ihr VORNEQ-Konto ein starkes, einmaliges Passwort."
+
+msgid "Site administration"
+msgstr "Website-Verwaltung"
+
+msgid "No public evidence relationships are available for this artifact."
+msgstr "Für dieses Artefakt sind keine öffentlichen Evidenzbeziehungen verfügbar."
+
+#, python-format
+msgid "%(counter)s completed verification"
+msgid_plural "%(counter)s completed verifications"
+msgstr[0] "%(counter)s abgeschlossene Verifizierung"
+msgstr[1] "%(counter)s abgeschlossene Verifizierungen"
+
+msgid "Average reported confidence"
+msgstr "Durchschnittlich angegebene Sicherheit"
+
+msgid "Canonical identity"
+msgstr "Kanonische Identität"
+
+msgid "Fail"
+msgstr "Nicht bestanden"
+
+msgid "Inconclusive"
+msgstr "Ohne eindeutiges Ergebnis"
+
+msgid "Kind"
+msgstr "Art"
+
+msgid "Outcomes"
+msgstr "Ergebnisse"
+
+msgid "Partial"
+msgstr "Teilweise"
+
+msgid "Pass"
+msgstr "Bestanden"
+
+msgid "Public evidence references"
+msgstr "Öffentliche Evidenzverweise"
+
+msgid "Verification summary"
+msgstr "Zusammenfassung der Verifizierungen"
+
+msgid "Filtered library"
+msgstr "Gefilterte Bibliothek"
+
+msgid "Library discovery controls"
+msgstr "Such- und Filteroptionen der Bibliothek"
+
+msgid "Library items"
+msgstr "Bibliothekseinträge"
+
+#, python-format
+msgid "Results for “%(search)s”"
+msgstr "Ergebnisse für „%(search)s“"
+
+msgid "Claim ID"
+msgstr "Kennung der Aussage"
+
+msgid "Latest verification"
+msgstr "Letzte Verifizierung"
+
+msgid "No completed verification yet"
+msgstr "Noch keine abgeschlossene Verifizierung"
+
+msgid "No public evidence available"
+msgstr "Keine öffentliche Evidenz verfügbar"
+
+msgid "Public Evidence"
+msgstr "Öffentliche Evidenz"
+
+msgid "Total public evidence"
+msgstr "Öffentliche Evidenz insgesamt"
+
+msgid "Last event"
+msgstr "Letztes Ereignis"
+
+msgid "Policy version"
+msgstr "Version der Richtlinie"
+
+msgid "Sample depth"
+msgstr "Stichprobenumfang"
+
+msgid "These scores are contextual projections, not global trust scores or truth claims."
+msgstr "Diese Werte sind kontextbezogene Projektionen, keine globalen Vertrauenswerte oder Wahrheitsaussagen."
+
+#, python-format
+msgid "%(age)s ago"
+msgstr "vor %(age)s"
+
+#, python-format
+msgid "%(total)s completed verification"
+msgid_plural "%(total)s completed verifications"
+msgstr[0] "%(total)s abgeschlossene Verifizierung"
+msgstr[1] "%(total)s abgeschlossene Verifizierungen"
+
+#, python-format
+msgid "%(total)s method"
+msgid_plural "%(total)s methods"
+msgstr[0] "%(total)s Methode"
+msgstr[1] "%(total)s Methoden"
+
+#, python-format
+msgid "%(total)s public link"
+msgid_plural "%(total)s public links"
+msgstr[0] "%(total)s öffentlicher Verweis"
+msgstr[1] "%(total)s öffentliche Verweise"
+
+msgid "Descriptive verification context only; not a trust score or truth claim."
+msgstr "Nur beschreibender Verifizierungskontext; kein Vertrauenswert und keine Wahrheitsaussage."
+
+msgid "Last verification"
+msgstr "Letzte Verifizierung"
+
+msgid "Public evidence"
+msgstr "Öffentliche Evidenz"
+
+msgid "Trust context"
+msgstr "Vertrauenskontext"
+
+msgid "Navy"
+msgstr "Marineblau"
+
+msgid "No verification activity yet."
+msgstr "Noch keine Verifizierungsaktivität."
+
+msgid "Unavailable artifact"
+msgstr "Nicht verfügbares Artefakt"
+
+msgid "Verification Activity"
+msgstr "Verifizierungsaktivität"
+
+msgid "Verification activity"
+msgstr "Verifizierungsaktivität"
+
+msgid "Back to profile"
+msgstr "Zurück zum Profil"
+
+msgid "Bio"
+msgstr "Über mich"
+
+msgid "Choose a new photo"
+msgstr "Neues Foto auswählen"
+
+msgid "Could not load the profile photo. Please try again."
+msgstr "Das Profilfoto konnte nicht geladen werden. Bitte versuchen Sie es erneut."
+
+msgid "Current photo refreshed"
+msgstr "Aktuelles Foto neu geladen"
+
+msgid "First name"
+msgstr "Vorname"
+
+msgid "JPG, PNG or WebP. Maximum 5 MB and 4096 × 4096 pixels."
+msgstr "JPG, PNG oder WebP. Höchstens 5 MB und 4096 × 4096 Pixel."
+
+msgid "Last name"
+msgstr "Nachname"
+
+msgid "No new photo selected"
+msgstr "Kein neues Foto ausgewählt"
+
+msgid "Photo changes reset"
+msgstr "Fotoänderungen zurückgesetzt"
+
+msgid "Photo will be removed after saving"
+msgstr "Das Foto wird beim Speichern entfernt"
+
+msgid "Previewing selected photo"
+msgstr "Vorschau des ausgewählten Fotos"
+
+msgid "Profile details"
+msgstr "Profilangaben"
+
+msgid "Profile photo"
+msgstr "Profilfoto"
+
+msgid "Refresh photo"
+msgstr "Foto neu laden"
+
+msgid "Refreshing current photo"
+msgstr "Aktuelles Foto wird neu geladen"
+
+msgid "Remove current photo"
+msgstr "Aktuelles Foto entfernen"
+
+msgid "Reset photo changes"
+msgstr "Fotoänderungen zurücksetzen"
+
+msgid "Save changes"
+msgstr "Änderungen speichern"
+
+msgid "Saving profile changes"
+msgstr "Profiländerungen werden gespeichert"
+
+msgid "Up to 500 characters."
+msgstr "Höchstens 500 Zeichen."
+
+msgid "Update the public presentation of your account. This does not change your VORNEQ Identity or reputation history."
+msgstr "Ändern Sie die öffentliche Darstellung Ihres Kontos. Ihre VORNEQ-Identität und Ihr Reputationsverlauf bleiben unverändert."
+
+msgid "Website"
+msgstr "Website"
+
+msgid "Your username and email are managed separately for account security."
+msgstr "Benutzername und E-Mail werden aus Sicherheitsgründen getrennt verwaltet."
+
+#. identity kind, translated as a variable
+msgid "Human"
+msgstr "Mensch"
+
+#. identity kind, translated as a variable
+msgid "Organization"
+msgstr "Organisation"
+
+#. identity kind, translated as a variable
+msgid "Agent"
+msgstr "KI-Agent"

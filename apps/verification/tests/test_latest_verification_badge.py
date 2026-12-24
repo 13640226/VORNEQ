@@ -2,7 +2,7 @@ from datetime import timedelta
 
 from django.contrib.auth import get_user_model
 from django.contrib.contenttypes.models import ContentType
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.translation import override
@@ -156,6 +156,7 @@ class LatestVerificationBadgeTests(TestCase):
         self.assertContains(detail_response, self.method.name)
         self.assertNotContains(detail_response, "Verified True")
 
+    @override_settings(LANGUAGE_CODE="en")  # I18N-01: checks the English wording
     def test_product_detail_has_neutral_empty_state(self):
         response = self.client.get(
             reverse("marketplace:detail", args=[self.product.slug])

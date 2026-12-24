@@ -342,7 +342,10 @@ class GlobalStagingTests(NoNetworkMixin, TestCase):
                                     content_type="application/json")
 
     def test_unmetered_trial_does_not_unlimit_global_ai(self):
-        with override_settings(VORNEQ_GLOBAL_AI_QUOTA={"per_minute": 2}):
+        # Fixed clock: three real requests can cross the end of a minute and reset the count.
+        with override_settings(VORNEQ_GLOBAL_AI_QUOTA={"per_minute": 2}), \
+                patch("apps.ai_core.global_budget.datetime") as clock:
+            clock.now.return_value = datetime(2026, 1, 1, 12, 0, tzinfo=timezone.utc)
             codes = [self.post(self.owner).status_code for _ in range(3)]
         self.assertEqual(codes, [200, 200, 429])
 
