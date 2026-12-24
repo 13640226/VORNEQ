@@ -51,7 +51,8 @@ class EnvironmentWordingTests(SimpleTestCase):
     def test_staging_and_development_keep_their_own_wording(self):
         self.assertIn("staging", chat_labels("en", "staging")["warning"].lower())
         self.assertIn("Development preview", chat_labels("en", "development")["warning"])
-        self.assertIn("Authorized staging trial", render_page("en", "staging"))
+        self.assertIn("Test environment", render_page("en", "staging"))
+        self.assertIn("Testumgebung", render_page("de", "staging"))
 
     def test_default_environment_comes_from_settings(self):
         with override_settings(VORNEQ_ENV="production"):
