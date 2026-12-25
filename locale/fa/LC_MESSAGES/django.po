@@ -4169,3 +4169,84 @@ msgstr "ثبت‌نام جدید فعلاً بسته است. حساب‌های �
 
 msgid "Nothing has been published here yet."
 msgstr "هنوز چیزی اینجا منتشر نشده است."
+
+msgid "Delete account"
+msgstr "حذف حساب"
+
+msgid "Close your account and delete your data."
+msgstr "بستن حساب و پاک کردن داده‌های شما."
+
+msgid "Too many attempts. Please wait a few minutes."
+msgstr "تعداد تلاش‌ها زیاد بود. لطفاً چند دقیقه صبر کنید."
+
+msgid "This password is not correct."
+msgstr "این رمز درست نیست."
+
+msgid "This is not your username."
+msgstr "این نام کاربری شما نیست."
+
+#, python-format
+msgid "Your account is closed at once. Your data is deleted for good after %(days)s days."
+msgstr "حساب شما همان لحظه بسته می‌شود. داده‌هایتان بعد از %(days)s روز برای همیشه پاک می‌شود."
+
+msgid "This account cannot be deleted here yet"
+msgstr "این حساب فعلاً از اینجا حذف نمی‌شود"
+
+msgid "Accounts with administration rights are not deleted on this page, so that nobody loses access to the platform by mistake."
+msgstr "حساب‌های مدیر از این صفحه حذف نمی‌شوند تا کسی اشتباهی دسترسی به پلتفرم را از دست ندهد."
+
+msgid "One of your products is published, or somebody else has access to it. The product has to be taken off the marketplace first."
+msgstr "یکی از محصولات شما منتشر شده یا شخص دیگری به آن دسترسی دارد. اول باید محصول از بازارچه برداشته شود."
+
+msgid "Immediately"
+msgstr "همان لحظه"
+
+msgid "You are signed out everywhere and can no longer sign in."
+msgstr "از همه‌جا خارج می‌شوید و دیگر نمی‌توانید وارد شوید."
+
+msgid "Your profile photo and the files of unpublished products are deleted. They cannot be restored."
+msgstr "عکس پروفایل و فایل‌های محصولات منتشرنشده پاک می‌شوند و برنمی‌گردند."
+
+#, python-format
+msgid "After %(days)s days"
+msgstr "بعد از %(days)s روز"
+
+msgid "Name, email address, profile and sign-in records"
+msgstr "نام، ایمیل، پروفایل و سابقهٔ ورود"
+
+msgid "AI conversations, AI images and the memory of the assistant"
+msgstr "گفت‌وگوها و تصویرهای هوش مصنوعی و حافظهٔ دستیار"
+
+msgid "Documents, notes, music projects and unpublished products"
+msgstr "سندها، یادداشت‌ها، پروژه‌های موسیقی و محصولات منتشرنشده"
+
+msgid "Documents that you shared are deleted for the other people too."
+msgstr "سندهایی که به اشتراک گذاشته‌اید برای دیگران هم پاک می‌شوند."
+
+msgid "What stays, without your name"
+msgstr "آنچه بدون نام شما می‌ماند"
+
+msgid "Technical history of documents and ratings, public evidence entries and records of AI costs."
+msgstr "سابقهٔ فنی سندها و امتیازها، ثبت‌های عمومی شواهد و ثبت هزینه‌های هوش مصنوعی."
+
+msgid "Changed your mind? Until the final deletion, the operator of VORNEQ can restore your account."
+msgstr "نظرتان عوض شد؟ تا قبل از پاک شدن نهایی، مدیر VORNEQ می‌تواند حساب را برگرداند."
+
+msgid "Your password"
+msgstr "رمز شما"
+
+msgid "Your username"
+msgstr "نام کاربری شما"
+
+msgid "Delete my account"
+msgstr "حساب من را حذف کن"
+
+msgid "Your account is closed"
+msgstr "حساب شما بسته شد"
+
+#, python-format
+msgid "Your data will be deleted for good after %(date)s. Until then, the operator of VORNEQ can restore your account."
+msgstr "داده‌های شما بعد از %(date)s برای همیشه پاک می‌شود. تا آن زمان مدیر VORNEQ می‌تواند حساب را برگرداند."
+
+msgid "Go to the home page"
+msgstr "رفتن به صفحهٔ خانه"

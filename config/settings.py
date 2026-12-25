@@ -277,6 +277,8 @@ VORNEQ_SIGNUP_OPEN = env_bool("VORNEQ_SIGNUP_OPEN", VORNEQ_ENV == "development")
 VORNEQ_LEGAL_LINKS_ENABLED = env_bool("VORNEQ_LEGAL_LINKS_ENABLED", False)
 # Sign-in records (user name, IP address, browser) are deleted after this many days.
 VORNEQ_LOGIN_RECORD_DAYS = 90
+# ACCOUNT-01: page for deleting the own account. Accepted requests are carried out even when off.
+VORNEQ_ACCOUNT_DELETION_ENABLED = env_bool("VORNEQ_ACCOUNT_DELETION_ENABLED", False)
 
 ACCOUNT_RATE_LIMITS = {
     "login": "20/m/ip",

@@ -1,0 +1,65 @@
+{% extends "shell/app_base.html" %}
+{% load static i18n %}
+
+{% block title %}{% trans "Delete account" %} — VORNEQ{% endblock %}
+
+{% block extra_head %}
+<link rel="stylesheet" href="{% static 'css/account-workspace-v8.css' %}">
+<link rel="stylesheet" href="{% static 'css/account-system.css' %}">
+<link rel="stylesheet" href="{% static 'css/account-delete.css' %}">
+{% endblock %}
+
+{% block body_class %}vq-account-workspace{% endblock %}
+
+{% block content %}
+<div class="account-experience account-experience--compact account-delete">
+  <header class="account-experience__header">
+    <h1 class="account-experience__title">{% trans "Delete account" %}</h1>
+    {% if not blocked %}<p class="account-experience__subtitle">{% blocktrans with days=grace_days %}Your account is closed at once. Your data is deleted for good after {{ days }} days.{% endblocktrans %}</p>{% endif %}
+  </header>
+
+  {% if blocked %}
+  <section class="account-panel" role="status">
+    <h2 class="account-panel__title">{% trans "This account cannot be deleted here yet" %}</h2>
+    <p class="account-panel__description">{% if blocked == "staff" %}{% trans "Accounts with administration rights are not deleted on this page, so that nobody loses access to the platform by mistake." %}{% else %}{% trans "One of your products is published, or somebody else has access to it. The product has to be taken off the marketplace first." %}{% endif %}</p>
+    <div class="account-system-actions"><a href="{% url 'profile' %}" class="account-system-button account-system-button--secondary">{% trans "Back to profile" %}</a></div>
+  </section>
+  {% else %}
+  <section class="account-panel" aria-labelledby="delete-now">
+    <h2 id="delete-now" class="account-panel__title">{% trans "Immediately" %}</h2>
+    <ul class="account-delete__list">
+      <li>{% trans "You are signed out everywhere and can no longer sign in." %}</li>
+      <li>{% trans "Your profile photo and the files of unpublished products are deleted. They cannot be restored." %}</li>
+    </ul>
+    <h2 class="account-panel__title">{% blocktrans with days=grace_days %}After {{ days }} days{% endblocktrans %}</h2>
+    <ul class="account-delete__list">
+      <li>{% trans "Name, email address, profile and sign-in records" %}</li>
+      <li>{% trans "AI conversations, AI images and the memory of the assistant" %}</li>
+      <li>{% trans "Documents, notes, music projects and unpublished products" %}</li>
+    </ul>
+    <p class="account-panel__description">{% trans "Documents that you shared are deleted for the other people too." %}</p>
+    <h2 class="account-panel__title">{% trans "What stays, without your name" %}</h2>
+    <p class="account-panel__description">{% trans "Technical history of documents and ratings, public evidence entries and records of AI costs." %}</p>
+    <p class="account-panel__description">{% trans "Changed your mind? Until the final deletion, the operator of VORNEQ can restore your account." %}</p>
+  </section>
+
+  <section class="account-panel" aria-labelledby="delete-confirm">
+    <h2 id="delete-confirm" class="account-panel__title">{% trans "Confirm" %}</h2>
+    <form method="post" class="account-system-form">
+      {% csrf_token %}
+      <div class="account-system-form__fields">
+        <div class="account-system-field">
+          <label for="delete-confirmation">{% if by_password %}{% trans "Your password" %}{% else %}{% trans "Your username" %}: <bdi dir="ltr">{{ request.user.get_username }}</bdi>{% endif %}</label>
+          <input id="delete-confirmation" name="confirmation" type="{% if by_password %}password{% else %}text{% endif %}" autocomplete="{% if by_password %}current-password{% else %}off{% endif %}" dir="ltr" required{% if error %} aria-invalid="true" aria-describedby="delete-error" autofocus{% endif %}>
+          <div class="account-system-message">{% if error %}<span id="delete-error" class="account-system-message--error" role="alert">{{ error }}</span>{% endif %}</div>
+        </div>
+      </div>
+      <div class="account-system-actions">
+        <button type="submit" class="account-system-button account-system-button--danger">{% trans "Delete my account" %}</button>
+        <a href="{% url 'profile' %}" class="account-system-button account-system-button--secondary">{% trans "Cancel" %}</a>
+      </div>
+    </form>
+  </section>
+  {% endif %}
+</div>
+{% endblock %}

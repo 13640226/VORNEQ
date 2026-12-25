@@ -4,6 +4,24 @@ from .models import AuditEvent
 
 
 EVENT_SCHEMAS = {
+    "account.deletion.requested": {
+        "required_keys": {"grace_days"},
+        "allowed_keys": {"grace_days": int},
+        "reason_codes": {"ACCOUNT_HOLDER"},
+        "outcomes": {AuditEvent.Outcome.CHANGED},
+    },
+    "account.deletion.cancelled": {
+        "required_keys": {"erased"},
+        "allowed_keys": {"erased": bool},
+        "reason_codes": {"ACCOUNT_REACTIVATED"},
+        "outcomes": {AuditEvent.Outcome.REVOKED},
+    },
+    "account.deletion.completed": {
+        "required_keys": {"erased"},
+        "allowed_keys": {"erased": bool},
+        "reason_codes": {"PERIOD_ENDED"},
+        "outcomes": {AuditEvent.Outcome.SUCCEEDED},
+    },
     "identity.provisioning.succeeded": {
         "required_keys": {"created"},
         "allowed_keys": {"created": bool},

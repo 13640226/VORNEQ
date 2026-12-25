@@ -4172,3 +4172,84 @@ msgstr "Neue Registrierungen sind derzeit geschlossen. Bestehende Konten können
 
 msgid "Nothing has been published here yet."
 msgstr "Hier wurde noch nichts veröffentlicht."
+
+msgid "Delete account"
+msgstr "Konto löschen"
+
+msgid "Close your account and delete your data."
+msgstr "Konto schließen und Ihre Daten löschen."
+
+msgid "Too many attempts. Please wait a few minutes."
+msgstr "Zu viele Versuche. Bitte warten Sie einige Minuten."
+
+msgid "This password is not correct."
+msgstr "Dieses Passwort ist nicht richtig."
+
+msgid "This is not your username."
+msgstr "Das ist nicht Ihr Benutzername."
+
+#, python-format
+msgid "Your account is closed at once. Your data is deleted for good after %(days)s days."
+msgstr "Ihr Konto wird sofort geschlossen. Ihre Daten werden nach %(days)s Tagen endgültig gelöscht."
+
+msgid "This account cannot be deleted here yet"
+msgstr "Dieses Konto kann hier noch nicht gelöscht werden"
+
+msgid "Accounts with administration rights are not deleted on this page, so that nobody loses access to the platform by mistake."
+msgstr "Konten mit Verwaltungsrechten werden auf dieser Seite nicht gelöscht, damit niemand versehentlich den Zugang zur Plattform verliert."
+
+msgid "One of your products is published, or somebody else has access to it. The product has to be taken off the marketplace first."
+msgstr "Eines Ihrer Produkte ist veröffentlicht, oder jemand anderes hat Zugriff darauf. Das Produkt muss zuerst vom Marktplatz genommen werden."
+
+msgid "Immediately"
+msgstr "Sofort"
+
+msgid "You are signed out everywhere and can no longer sign in."
+msgstr "Sie werden überall abgemeldet und können sich nicht mehr anmelden."
+
+msgid "Your profile photo and the files of unpublished products are deleted. They cannot be restored."
+msgstr "Ihr Profilfoto und die Dateien unveröffentlichter Produkte werden gelöscht. Sie lassen sich nicht wiederherstellen."
+
+#, python-format
+msgid "After %(days)s days"
+msgstr "Nach %(days)s Tagen"
+
+msgid "Name, email address, profile and sign-in records"
+msgstr "Name, E-Mail-Adresse, Profil und Anmeldeprotokolle"
+
+msgid "AI conversations, AI images and the memory of the assistant"
+msgstr "KI-Gespräche, KI-Bilder und das Gedächtnis des Assistenten"
+
+msgid "Documents, notes, music projects and unpublished products"
+msgstr "Dokumente, Notizen, Musikprojekte und unveröffentlichte Produkte"
+
+msgid "Documents that you shared are deleted for the other people too."
+msgstr "Dokumente, die Sie geteilt haben, werden auch für die anderen Personen gelöscht."
+
+msgid "What stays, without your name"
+msgstr "Was ohne Ihren Namen bleibt"
+
+msgid "Technical history of documents and ratings, public evidence entries and records of AI costs."
+msgstr "Technischer Verlauf von Dokumenten und Bewertungen, öffentliche Nachweiseinträge und Belege über KI-Kosten."
+
+msgid "Changed your mind? Until the final deletion, the operator of VORNEQ can restore your account."
+msgstr "Doch anders überlegt? Bis zur endgültigen Löschung kann der Betreiber von VORNEQ Ihr Konto wiederherstellen."
+
+msgid "Your password"
+msgstr "Ihr Passwort"
+
+msgid "Your username"
+msgstr "Ihr Benutzername"
+
+msgid "Delete my account"
+msgstr "Mein Konto löschen"
+
+msgid "Your account is closed"
+msgstr "Ihr Konto ist geschlossen"
+
+#, python-format
+msgid "Your data will be deleted for good after %(date)s. Until then, the operator of VORNEQ can restore your account."
+msgstr "Ihre Daten werden nach dem %(date)s endgültig gelöscht. Bis dahin kann der Betreiber von VORNEQ Ihr Konto wiederherstellen."
+
+msgid "Go to the home page"
+msgstr "Zur Startseite"
