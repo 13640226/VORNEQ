@@ -1,6 +1,6 @@
 """Retention purge for MEMORY-01 (expired rows and trash past retention).
 
-Not scheduled by this PR. Prints counts only, never content.
+Also a step of the daily ``privacy_purge``. Prints counts only, never content.
 """
 from django.core.management.base import BaseCommand
 

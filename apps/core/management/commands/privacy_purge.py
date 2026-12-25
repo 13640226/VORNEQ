@@ -15,10 +15,12 @@ from django.utils import timezone
 from apps.ai_core.conversations.service import purge_expired
 from apps.ai_core.models import AIConversation
 from apps.core.account_deletion import due_account_ids, purge_due_accounts
+from apps.memory import services as memory_services
+from config.health import release_identifier
 
 
 class Command(BaseCommand):
-    help = "Delete expired trash conversations, old sign-in records, expired sessions and closed accounts"
+    help = "Delete expired trash conversations and memories, old sign-in records, expired sessions and closed accounts"
 
     def add_arguments(self, parser):
         parser.add_argument("--dry-run", action="store_true", help="Only count, delete nothing")
@@ -32,6 +34,10 @@ class Command(BaseCommand):
             if dry_run:
                 return AIConversation.objects.filter(deleted_at__isnull=False, deleted_at__lt=trash_before).count()
             return purge_expired(now=now)
+
+        def memories():
+            # PRIV-03: independent of the memory switch, like every other step.
+            return sum(memory_services.purge(now=now, dry_run=dry_run).values())
 
         def sign_in_records():
             total = 0
@@ -54,7 +60,9 @@ class Command(BaseCommand):
                 failed.append("accounts")
             return erased
 
-        for step in (conversations, sign_in_records, sessions, accounts):
+        # DEP-02: the cron job is deployed separately; its log shows which code ran.
+        self.stdout.write(f"PRIVACY_PURGE release={release_identifier()}")
+        for step in (conversations, memories, sign_in_records, sessions, accounts):
             try:
                 self.stdout.write(f"PRIVACY_PURGE{'_DRY_RUN' if dry_run else ''} {step.__name__}={step()}")
             except DatabaseError:

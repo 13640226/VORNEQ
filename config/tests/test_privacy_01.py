@@ -68,6 +68,33 @@ class PurgeTests(TestCase):
         self.assertEqual(set(AccessLog.objects.values_list("username", flat=True)), {"new"})
         self.assertEqual(list(Session.objects.values_list("session_key", flat=True)), ["b"])
 
+    def memories(self):
+        from apps.memory.models import MemoryRecord
+        from apps.memory.policy import content_hash
+        owner = get_user_model().objects.create_user("memory-owner")
+        now = timezone.now()
+        for content, extra in (("trash", {"deleted_at": now - timedelta(days=31)}),
+                               ("expired", {"expires_at": now - timedelta(minutes=1)}),
+                               ("both", {"deleted_at": now - timedelta(days=31), "expires_at": now - timedelta(days=1)}),
+                               ("fresh trash", {"deleted_at": now - timedelta(days=1)}),
+                               ("keep", {})):
+            MemoryRecord.objects.create(owner=owner, content=content, content_hash=content_hash(content), **extra)
+        return MemoryRecord.objects
+
+    def test_memories_are_deleted_even_while_the_feature_is_off(self):
+        rows = self.memories()
+        with override_settings(VORNEQ_MEMORY_ENABLED=False):
+            self.assertIn("PRIVACY_PURGE_DRY_RUN memories=3", self.run_purge("--dry-run"))
+            self.assertEqual(rows.count(), 5)
+            output = self.run_purge()
+        self.assertIn("PRIVACY_PURGE memories=3", output)
+        self.assertNotIn("trash", output)
+        self.assertEqual(set(rows.values_list("content", flat=True)), {"fresh trash", "keep"})
+
+    def test_the_log_names_the_running_code(self):
+        with mock.patch.dict("os.environ", {"RENDER_GIT_COMMIT": "c" * 40, "VORNEQ_RELEASE": ""}):
+            self.assertEqual(self.run_purge("--dry-run").splitlines()[0], "PRIVACY_PURGE release=" + "c" * 40)
+
     def test_dry_run_deletes_nothing(self):
         self.assertIn("DRY_RUN sign_in_records=2", self.run_purge("--dry-run"))
         self.assertEqual((AccessAttempt.objects.count(), AccessLog.objects.count(), Session.objects.count()), (2, 2, 2))

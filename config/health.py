@@ -8,7 +8,7 @@ from django.core.files.storage import default_storage
 from django.db import connection
 from django.http import JsonResponse
 
-from config.schema_health import check_schema
+from config.schema_health import check_all_apps, check_schema
 
 
 logger = structlog.get_logger(__name__)
@@ -108,6 +108,9 @@ def health_check(request):
     payload = {
         "status": "ok" if healthy else "degraded",
         "checks": checks,
+        # DB-01: information only. It never changes the status, so a gap in an app
+        # nobody uses cannot take the site down or stop a deploy.
+        "schema_all_apps": check_all_apps() if checks["database"] == "ok" else "unavailable",
         "duration_ms": duration_ms,
         "release": release_identifier(),
         "database": database_identity() if checks["database"] == "ok" else {
