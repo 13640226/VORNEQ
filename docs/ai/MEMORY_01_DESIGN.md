@@ -52,7 +52,7 @@ Keine Migration auf Staging/Production, kein Deploy, keine bezahlten Aufrufe.
   Es gibt in MEMORY-01 keinen Suchindex, keine Embeddings, keinen Cache und keine Jobs,
   die Kopien halten.
 * `manage.py memory_purge` entfernt abgelaufene Eintraege und Papierkorb nach
-  30 Tagen (konfigurierbar). Laeuft unabhaengig von Feature-Flags. Nicht geplant/aktiviert.
+  30 Tagen (konfigurierbar). Laeuft unabhaengig von Feature-Flags. Seit PRIV-03 auch ein Schritt von `privacy_purge` (täglicher Cron Job).
 * Loeschen aus der aktiven Datenbank ist **keine** sofortige Loeschung aus Backups,
   WAL oder Speichermedien. Eine Backup-Retention-Richtlinie ist separat zu dokumentieren.
 

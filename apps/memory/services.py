@@ -356,7 +356,7 @@ def export_memories(actor):
     return {"format": "vorneq-memory-export", "version": 1, "consent": consent_status(actor), "memories": rows}
 
 
-def purge(*, now=None):
+def purge(*, now=None, dry_run=False):
     """Retention: hard-delete expired rows and trash past its retention window.
 
     Independent of feature flags: retention must keep working when memory is off.
@@ -369,9 +369,10 @@ def purge(*, now=None):
     with transaction.atomic():
         for reason, qs in (("EXPIRED", MemoryRecord.objects.filter(expires_at__isnull=False, expires_at__lte=now)),
                            ("TRASH_RETENTION", MemoryRecord.objects.filter(deleted_at__isnull=False,
-                                                                            deleted_at__lt=cutoff))):
+                                                                            deleted_at__lt=cutoff)
+                            .exclude(expires_at__isnull=False, expires_at__lte=now))):
             count = qs.count()
-            if count:
+            if count and not dry_run:
                 qs.delete()
                 audit.record("memory.records.purged", actor=system, target=store, reason=reason, row_count=count)
             counts[reason] = count

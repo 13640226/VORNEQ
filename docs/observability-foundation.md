@@ -40,6 +40,9 @@ Production ingress should restrict `/metrics` to the monitoring network or an au
 - database connectivity using `SELECT 1`
 - default storage reachability using `exists()`
 - cache reachability using `get()`
+- `schema`: tables, columns and migrations of `ai_core`, `memory` and `music_studio`
+
+`schema_all_apps` runs the same schema check for every app of the application database. It is information only: it never changes the HTTP status and is read at most every ten minutes per process. Values: `ok`, `pending_migration`, `missing_table`, `missing_column`, `unavailable`, `wrong_alias`, `contract_error`, `contract_missing`. The AI ledger database is not included.
 
 The response also includes total check duration and `VORNEQ_RELEASE` when provided by the deployment environment. Failures return HTTP 503 without exposing exception details to clients.
 

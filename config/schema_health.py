@@ -3,6 +3,7 @@
 This is a runtime compatibility probe, not a financial authorization or full
 DDL/ACL attestation. Never query customer rows or return object names/errors.
 """
+import time
 from functools import lru_cache
 
 from django.apps import apps
@@ -11,6 +12,8 @@ from django.db.migrations.loader import MigrationLoader
 
 APP_LABELS = ("ai_core", "memory", "music_studio")
 LEDGER_LABELS = ("ai_ledger",)
+ALL_APPS_CACHE_SECONDS = 600
+_all_apps = {}
 
 
 def _models_for(labels, alias):
@@ -43,6 +46,12 @@ def _required_migrations(labels):
     return required
 
 
+def _all_labels():
+    """DB-01: every installed app with migrations in the application database."""
+    loader = MigrationLoader(None, ignore_no_migrations=True)
+    return tuple(sorted(loader.migrated_apps - set(LEDGER_LABELS)))
+
+
 def _catalog(cursor, db, tables):
     if db.vendor == "postgresql":
         cursor.execute(
@@ -70,15 +79,20 @@ def _catalog(cursor, db, tables):
     raise ValueError("unsupported schema probe backend")
 
 
-def check_schema(alias="default"):
-    """Return a finite, non-sensitive status code; never run migrations."""
+def check_schema(alias="default", *, all_apps=False):
+    """Return a finite, non-sensitive status code; never run migrations.
+
+    ``all_apps`` covers every app of the application database, not only the
+    ones the chat needs. The ledger has its own database and its own alias.
+    """
     if alias not in ("default", "ai_ledger"):
         return "wrong_alias"
     labels = APP_LABELS if alias == "default" else LEDGER_LABELS
     try:
         # The old Production release may not install music_studio; contracts
         # are derived from the exact running release's installed apps.
-        labels = tuple(label for label in labels if apps.is_installed("apps." + label))
+        labels = _all_labels() if all_apps and alias == "default" else tuple(
+            label for label in labels if apps.is_installed("apps." + label))
         if not labels or (alias == "default" and "ai_core" not in labels):
             return "contract_missing"
         expected = _models_for(labels, alias)
@@ -109,3 +123,16 @@ def check_schema(alias="default"):
         return "ok"
     except Exception:
         return "unavailable"
+
+
+def check_all_apps():
+    """DB-01: the wider check for /health/, read at most every ten minutes per process.
+
+    A new release starts new processes, so the cache cannot hide its result.
+    """
+    if _all_apps.get("until", 0) <= time.monotonic():
+        status = check_schema(all_apps=True)
+        # A short outage must not be reported for ten minutes.
+        seconds = 30 if status == "unavailable" else ALL_APPS_CACHE_SECONDS
+        _all_apps.update(status=status, until=time.monotonic() + seconds)
+    return _all_apps["status"]
