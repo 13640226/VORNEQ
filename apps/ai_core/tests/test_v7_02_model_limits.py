@@ -408,7 +408,7 @@ class ErrorContractTests(SimpleTestCase):
                          {"error": "invalid_input", "reason": INPUT_TOO_LARGE, "limit_chars": 5})
         self.assertEqual(input_too_large("x", limit_chars=True, limit_bytes=-1), {"error": "x", "reason": INPUT_TOO_LARGE})
         self.assertIn(CONTEXT_LIMIT_EXCEEDED, REASONS)
-        self.assertEqual(len(REASONS), 10)
+        self.assertEqual(len(REASONS), 9)
 
 
 class ReportAndGuardTests(ModelEnvMixin, SimpleTestCase):

@@ -181,9 +181,6 @@ CATALOG: tuple[Var, ...] = (
     _v("VORNEQ_AI_PRODUCTION_APPROVED_MODEL", "config", "production"),
     _v("VORNEQ_AI_PRODUCTION_ALLOWED_USER_IDS", "allowlist", "production"),
     _v("VORNEQ_AI_PRODUCTION_ACTOR_POLICY", "config", "production"),
-    # LED-01: missing means 1 USD in total and 0.50 USD per user and UTC day.
-    _v("VORNEQ_AI_PRODUCTION_DAILY_CAP_MICROUSD", "config", "production"),
-    _v("VORNEQ_AI_PRODUCTION_USER_DAILY_CAP_MICROUSD", "config", "production"),
     # Bild
     _v("VORNEQ_AI_IMAGE_ENABLED", "flag", parity="staging_first"),
     _v("VORNEQ_AI_IMAGE_PROVIDER", "config", parity="staging_first"),

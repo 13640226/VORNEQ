@@ -130,7 +130,7 @@ Bestehende Felder und HTTP-Status bleiben gleich; ergänzt wird nur `reason`:
 | Eingabe zu lang | 400 `{"error":"invalid_input","reason":"INPUT_TOO_LARGE","limit_chars":N}` |
 | Request zu groß | 413 `{"error":"request_too_large","reason":"INPUT_TOO_LARGE","limit_bytes":N}` |
 | Kontext zu klein | 413 `{"error":"context_limit_reached","reason":"CONTEXT_LIMIT_EXCEEDED"}` |
-| Ledger/Budget | 429 `{"error":"rate_limited","reason":"LEDGER_UNAVAILABLE"/"BUDGET_REFUSED"/"DAILY_LIMIT_REACHED"/"EMERGENCY_STOP_ACTIVE"}` |
+| Ledger/Budget | 429 `{"error":"rate_limited","reason":"LEDGER_UNAVAILABLE"/"BUDGET_REFUSED"/"EMERGENCY_STOP_ACTIVE"}` |
 
 Weitere feste Gründe (`OUTPUT_LIMIT_INVALID`, `MODEL_UNAVAILABLE`, `MODEL_DISABLED`,
 `INVALID_CONFIGURATION`) sind in `apps/ai_core/error_contracts.py` definiert.

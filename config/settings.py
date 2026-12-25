@@ -445,21 +445,6 @@ def _staging_int(name):
     return int(value) if value.isascii() and value.isdecimal() and len(value) <= 9 else 0
 
 
-def _production_cap(value, default):
-    """Missing uses the approved default; 0 or an unreadable value stops new questions."""
-    value = value.strip()
-    if not value:
-        return default
-    return int(value) if value.isascii() and value.isdecimal() and len(value) <= 9 else 0
-
-
-# LED-01: PRODUCTION money ceilings per UTC day in micro-USD (1_000_000 = 1 USD),
-# enforced inside the locked ledger reservation. Owner decision 2026-12-25.
-VORNEQ_AI_PRODUCTION_DAILY_CAP_MICROUSD = _production_cap(
-    os.environ.get("VORNEQ_AI_PRODUCTION_DAILY_CAP_MICROUSD", ""), 1_000_000)
-VORNEQ_AI_PRODUCTION_USER_DAILY_CAP_MICROUSD = _production_cap(
-    os.environ.get("VORNEQ_AI_PRODUCTION_USER_DAILY_CAP_MICROUSD", ""), 500_000)
-
 VORNEQ_AI_STAGING_DAILY_CAP_MICROUSD = _staging_int("VORNEQ_AI_STAGING_DAILY_CAP_MICROUSD")
 VORNEQ_AI_STAGING_RESERVE_MICROUSD = _staging_int("VORNEQ_AI_STAGING_RESERVE_MICROUSD")
 VORNEQ_AI_STAGING_MAX_DAILY_REQUESTS = _staging_int("VORNEQ_AI_STAGING_MAX_DAILY_REQUESTS")
