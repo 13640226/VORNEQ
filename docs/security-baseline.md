@@ -38,6 +38,10 @@ Client IP detection is security-sensitive. VORNEQ trusts zero proxies by default
 - `ALLAUTH_TRUSTED_PROXY_COUNT`
 - `ALLAUTH_TRUSTED_CLIENT_IP_HEADER`
 
+The django-axes lockout uses the same address (`apps/core/client_ip.py`). If the trusted header is missing or malformed, axes falls back to `REMOTE_ADDR`; allauth refuses the request. Without either setting, every visitor behind the same proxy shares one address, so five wrong passwords can lock a user name for everyone.
+
+Check after a change: enter one wrong password, then compare the address of the newest entry under Access attempts in the admin with the visitor's own public address. A made-up `X-Forwarded-For` value must not appear there.
+
 Do not trust `X-Forwarded-For` generically without matching the real proxy chain.
 
 ## Dependency audit

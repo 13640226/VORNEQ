@@ -104,6 +104,31 @@ class PublicReputationTests(TestCase):
         ):
             self.assertNotIn(private_value, raw)
 
+    def test_public_api_never_names_the_account(self):
+        for name, args in (
+            ("core:public-reputation-list", [self.verifier.pk]),
+            ("core:public-reputation-context", [self.verifier.pk, "security", "public-manual"]),
+        ):
+            response = self.client.get(reverse(name, args=args))
+            self.assertEqual(response.json()["user"], {"id": self.verifier.pk})
+            self.assertNotIn(self.verifier.username, response.content.decode())
+
+    def test_unrated_inactive_and_unknown_accounts_look_the_same(self):
+        closed = self.verifier
+        closed.is_active = False
+        closed.save(update_fields=["is_active"])
+        answers = {
+            (r.status_code, r.content)
+            for r in (
+                self.client.get(reverse("core:public-reputation-list", args=[pk]))
+                for pk in (self.assessor.pk, closed.pk, 999999)
+            )
+        }
+        self.assertEqual(len(answers), 1)
+        self.assertEqual(answers.pop()[0], 404)
+        context = reverse("core:public-reputation-context", args=[closed.pk, "security", "public-manual"])
+        self.assertEqual(self.client.get(context).status_code, 404)
+
     def test_context_endpoint_filters_domain_and_method(self):
         response = self.client.get(
             reverse(

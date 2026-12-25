@@ -341,6 +341,8 @@ AXES_ENABLED = True
 AXES_FAILURE_LIMIT = 5
 AXES_COOLOFF_TIME = 1
 AXES_LOCKOUT_PARAMETERS = [["username", "ip_address"]]
+# SEC-02: same client address as allauth (see ALLAUTH_TRUSTED_* above).
+AXES_CLIENT_IP_CALLABLE = "apps.core.client_ip.axes_client_ip"
 AXES_RESET_ON_SUCCESS = True
 AXES_ENABLE_ADMIN = True
 AXES_VERBOSE = DEBUG

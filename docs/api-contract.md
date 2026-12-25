@@ -13,8 +13,8 @@ This baseline therefore uses a repository-owned OpenAPI 3.1 document (`docs/open
 | `/api/search/` | GET | Public | Stable V1 discovery | Retrieval only. Search does not imply verification or trust. |
 | `/api/verification/product/{id}/` | GET | Public | Stable V1 | Public-safe verification summary for published/approved products. |
 | `/api/verification/library/{id}/` | GET | Public | Stable V1 | Public-safe verification summary for published library items. |
-| `/api/reputation/user/{id}/` | GET | Public | Stable V1 | Public contextual reputation projection; not a composite trust score. |
-| `/api/reputation/user/{id}/{domain}/{method_code}/` | GET | Public | Stable V1 | Context-specific public reputation projection. |
+| `/api/reputation/user/{id}/` | GET | Public | Stable V1 | Public contextual reputation projection; not a composite trust score. Contains the user id only, never the user name. 404 when the account is unknown, inactive or has no public reputation. |
+| `/api/reputation/user/{id}/{domain}/{method_code}/` | GET | Public | Stable V1 | Context-specific public reputation projection. Same rules for user name and 404. |
 | `/api/reputation/{id}/` | GET | Authenticated (self-access only) | Internal V1 | Authenticated user's own internal reputation snapshot; cross-user access is forbidden. Not advertised as a public integration contract. |
 | `/api/media/search/text/` | POST | Public route, development-backed | Experimental | Discovery-only. Production returns 503 until a production embedding provider exists. |
 | `/api/media/search/image/` | POST | Public route, development-backed | Experimental | Discovery-only. Production returns 503 until a production embedding provider exists. |
