@@ -5,6 +5,8 @@ from django.db.models import CharField, Count, F, QuerySet, Window
 from django.db.models.functions import Cast
 from django.urls import reverse
 
+from apps.core.services.public_names import public_name
+
 
 def supports_narrow_cte() -> bool:
     """Return whether the current backend is supported by the narrow CTE path."""
@@ -59,12 +61,12 @@ def _cte_outer_bits(adapter, model) -> tuple[str, str]:
     if isinstance(adapter, ProductAdapter):
         field = model._meta.get_field("seller")
         related = field.remote_field.model
-        username_field = related._meta.get_field(related.USERNAME_FIELD)
         related_table = qn(related._meta.db_table)
         related_pk = qn(related._meta.pk.column)
         fk_column = qn(field.column)
-        username_column = qn(username_field.column)
-        select_sql = f', search_rel.{username_column} AS "_search_seller_username"'
+        first, last = (qn(related._meta.get_field(name).column) for name in ("first_name", "last_name"))
+        select_sql = (f', search_rel.{first} AS "_search_seller_first"'
+                      f', search_rel.{last} AS "_search_seller_last"')
         join_sql = (
             f" LEFT JOIN {related_table} AS search_rel"
             f" ON search_rel.{related_pk} = {base_alias}.{fk_column}"
@@ -134,7 +136,7 @@ def _serialize_cte(adapter, instance, *, language: str):
             description=instance.short_description or instance.description,
             url=reverse("marketplace:detail", kwargs={"slug": instance.slug}),
             image_url=instance.image.url if instance.image else None,
-            source=getattr(instance, "_search_seller_username", ""),
+            source=public_name(instance._search_seller_first or "", instance._search_seller_last or ""),
             published_at=instance.published_at or instance.created_at,
             price=instance.price,
             category=instance.category,

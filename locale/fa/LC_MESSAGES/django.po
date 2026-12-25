@@ -4250,3 +4250,9 @@ msgstr "داده‌های شما بعد از %(date)s برای همیشه پاک
 
 msgid "Go to the home page"
 msgstr "رفتن به صفحهٔ خانه"
+
+msgid "VORNEQ member"
+msgstr "عضو VORNEQ"
+
+msgid "This name is public on products you publish. Without a name, visitors see “VORNEQ member”."
+msgstr "این نام در محصولاتی که منتشر می‌کنید برای همه دیده می‌شود. اگر نامی ننویسید، بازدیدکنندگان «عضو VORNEQ» را می‌بینند."

@@ -44,7 +44,7 @@
         </div>
 
         <h1 class="mkt-detail__title" dir="auto"><bdi>{{ product.title }}</bdi></h1>
-        <p class="mkt-card__seller">{% trans "By" %} <bdi>{{ product.seller.get_username }}</bdi></p>
+        <p class="mkt-card__seller">{% trans "By" %} <bdi>{{ product.seller_name }}</bdi></p>
         {% canonical_identity product.seller as seller_identity %}
         {% if seller_identity %}
           <p class="marketplace-detail__identity-badge">

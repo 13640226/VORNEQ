@@ -95,7 +95,11 @@ def index(request):
             )
 
             | Q(
-                seller__username__icontains=query,
+                seller__first_name__icontains=query,
+            )
+
+            | Q(
+                seller__last_name__icontains=query,
             )
         )
 

@@ -4253,3 +4253,9 @@ msgstr "Ihre Daten werden nach dem %(date)s endgültig gelöscht. Bis dahin kann
 
 msgid "Go to the home page"
 msgstr "Zur Startseite"
+
+msgid "VORNEQ member"
+msgstr "VORNEQ-Mitglied"
+
+msgid "This name is public on products you publish. Without a name, visitors see “VORNEQ member”."
+msgstr "Dieser Name ist bei Ihren veröffentlichten Produkten für alle sichtbar. Ohne Namen sehen Besucher „VORNEQ-Mitglied“."

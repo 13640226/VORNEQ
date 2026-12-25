@@ -53,5 +53,6 @@ playwright-report/
 *.ps1~
 
 db.sqlite3
+ai_ledger.sqlite3
 
 staticfiles/
