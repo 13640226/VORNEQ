@@ -63,12 +63,14 @@ class ErrorStateTests(SimpleTestCase):
         for language in ("fa", "de", "en"):
             labels = chat_labels(language, "production")
             html = render_page(language)
-            texts = [labels[key] for key in ("unavailable", "limitReached", "serverTimeout", "blocked")]
-            self.assertEqual(len(set(texts + [labels["error"]])), 5)
+            texts = [labels[key] for key in ("unavailable", "limitReached", "dailyLimit", "serverTimeout", "blocked")]
+            self.assertEqual(len(set(texts + [labels["error"]])), 6)
             for text in texts:
                 self.assertIn(text, html)
         for code in ("provider_unavailable", "rate_limited", "provider_timeout"):
             self.assertIn(f'data.error === "{code}"', JS)
+        # The daily limit also arrives as rate_limited, so its reason must be read first.
+        self.assertLess(JS.index('data.reason === "DAILY_LIMIT_REACHED"'), JS.index('data.error === "rate_limited"'))
 
     def test_paused_sending_is_explained_and_not_lifted_silently(self):
         self.assertIn("blockedBar.hidden = busy || !recoveryBlocked", JS)
