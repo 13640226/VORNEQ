@@ -72,6 +72,13 @@ class Product(models.Model):
         verbose_name=_("Seller"),
     )
 
+    @property
+    def seller_name(self):
+        """What visitors see; never the user name (SEC-01)."""
+        from apps.core.services.public_names import public_user_name
+
+        return public_user_name(self.seller)
+
 
     # --------------------------------------------------------
     # Identity

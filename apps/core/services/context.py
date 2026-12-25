@@ -9,6 +9,7 @@ from django.utils import timezone
 
 from apps.core.models import Artifact, ArtifactBinding, ArtifactIdentityRole
 from apps.core.benchmark_visibility import is_public_library_item, public_library_items
+from apps.core.services.public_names import public_identity_name
 from apps.evidence.models import ProvenanceStep
 from apps.verification.public import (
     get_public_evidence_projection,
@@ -183,13 +184,13 @@ def _attribution_projection(artifact):
             valid_from__lte=now,
         )
         .filter(Q(valid_until__isnull=True) | Q(valid_until__gt=now))
-        .select_related("identity")
+        .select_related("identity__user_binding__user")
         .order_by("-is_primary", "role", "identity__display_name")
     )
     return [
         {
             "identity_id": str(role.identity_id),
-            "display_name": role.identity.display_name,
+            "display_name": public_identity_name(role.identity),
             "identity_kind": role.identity.kind,
             "role": role.role,
             "role_label": role.get_role_display(),

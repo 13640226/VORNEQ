@@ -166,7 +166,7 @@ class ProductAdapter(SearchAdapter):
             description=product.short_description or product.description,
             url=product.get_absolute_url(),
             image_url=product.image.url if product.image else None,
-            source=product.seller.get_username(),
+            source=product.seller_name,
             published_at=product.published_at or product.created_at,
             price=product.price,
             category=product.category,

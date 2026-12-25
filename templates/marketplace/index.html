@@ -120,7 +120,7 @@
                   <a href="{% url 'marketplace:detail' product.slug %}" class="mkt-card__link"><bdi>{{ product.title }}</bdi></a>
                 </h2>
 
-                <p class="mkt-card__seller">{% trans "By" %} <bdi>{{ product.seller.get_username }}</bdi></p>
+                <p class="mkt-card__seller">{% trans "By" %} <bdi>{{ product.seller_name }}</bdi></p>
 
                 {% if product.short_description %}
                   <p class="mkt-card__description" dir="auto">{{ product.short_description|striptags|truncatechars:160 }}</p>

@@ -8,6 +8,7 @@ from django.db.models.functions import Cast
 from django.urls import reverse
 from django.utils.translation import get_language
 
+from apps.core.services.public_names import public_name
 from apps.search.services import (
     ArticleAdapter,
     ProductAdapter,
@@ -114,12 +115,12 @@ class NarrowWindowPoC:
         if isinstance(adapter, ProductAdapter):
             field = model._meta.get_field("seller")
             related = field.remote_field.model
-            username_field = related._meta.get_field(related.USERNAME_FIELD)
             related_table = qn(related._meta.db_table)
             related_pk = qn(related._meta.pk.column)
             fk_column = qn(field.column)
-            username_column = qn(username_field.column)
-            select_sql = f', poc_rel.{username_column} AS "_poc_seller_username"'
+            first, last = (qn(related._meta.get_field(name).column) for name in ("first_name", "last_name"))
+            select_sql = (f', poc_rel.{first} AS "_poc_seller_first"'
+                          f', poc_rel.{last} AS "_poc_seller_last"')
             join_sql = (
                 f" LEFT JOIN {related_table} AS poc_rel"
                 f" ON poc_rel.{related_pk} = {base_alias}.{fk_column}"
@@ -190,7 +191,7 @@ class NarrowWindowPoC:
                 description=instance.short_description or instance.description,
                 url=reverse("marketplace:detail", kwargs={"slug": instance.slug}),
                 image_url=instance.image.url if instance.image else None,
-                source=getattr(instance, "_poc_seller_username", ""),
+                source=public_name(instance._poc_seller_first or "", instance._poc_seller_last or ""),
                 published_at=instance.published_at or instance.created_at,
                 price=instance.price,
                 category=instance.category,

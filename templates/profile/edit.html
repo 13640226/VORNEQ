@@ -95,6 +95,7 @@
           <div class="profile-field__message">{% if form.last_name.errors %}<div class="profile-form-errors" role="alert">{{ form.last_name.errors }}</div>{% endif %}</div>
         </div>
       </div>
+      <div class="profile-field"><small>{% trans "This name is public on products you publish. Without a name, visitors see “VORNEQ member”." %}</small></div>
 
       <div class="profile-field">
         <label for="{{ form.bio.id_for_label }}">{% trans "Bio" %}</label>
