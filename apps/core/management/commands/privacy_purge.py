@@ -14,10 +14,11 @@ from django.utils import timezone
 
 from apps.ai_core.conversations.service import purge_expired
 from apps.ai_core.models import AIConversation
+from apps.core.account_deletion import due_account_ids, purge_due_accounts
 
 
 class Command(BaseCommand):
-    help = "Delete expired trash conversations, old sign-in records and expired sessions"
+    help = "Delete expired trash conversations, old sign-in records, expired sessions and closed accounts"
 
     def add_arguments(self, parser):
         parser.add_argument("--dry-run", action="store_true", help="Only count, delete nothing")
@@ -43,7 +44,17 @@ class Command(BaseCommand):
             rows = Session.objects.filter(expire_date__lt=now)
             return rows.count() if dry_run else rows.delete()[0]
 
-        for step in (conversations, sign_in_records, sessions):
+        def accounts():
+            if dry_run:
+                return len(due_account_ids(now))
+            erased, held, not_done = purge_due_accounts(now)
+            if held:
+                self.stdout.write(f"PRIVACY_PURGE accounts_held={held}")
+            if not_done:
+                failed.append("accounts")
+            return erased
+
+        for step in (conversations, sign_in_records, sessions, accounts):
             try:
                 self.stdout.write(f"PRIVACY_PURGE{'_DRY_RUN' if dry_run else ''} {step.__name__}={step()}")
             except DatabaseError:

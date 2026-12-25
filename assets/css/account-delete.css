@@ -1,0 +1,5 @@
+/* ACCOUNT-01: page for deleting the own account. */
+.account-delete__list { margin:0 0 24px; padding-inline-start:1.3em; line-height:1.7; }
+.account-delete__list li + li { margin-block-start:6px; }
+.account-delete .account-panel__description + .account-panel__title { margin-block-start:24px; }
+.account-delete .account-panel__description + .account-panel__description { margin-block-start:12px; }

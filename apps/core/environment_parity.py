@@ -80,6 +80,7 @@ CATALOG: tuple[Var, ...] = (
     # PRIVACY-01: missing means closed on hosted environments.
     _v("VORNEQ_SIGNUP_OPEN", "flag", parity="staging_first"),
     _v("VORNEQ_LEGAL_LINKS_ENABLED", "flag", parity="staging_first"),
+    _v("VORNEQ_ACCOUNT_DELETION_ENABLED", "flag", parity="staging_first"),
     _v("ALLAUTH_TRUSTED_PROXY_COUNT", "config"),
     _v("ALLAUTH_TRUSTED_CLIENT_IP_HEADER", "config"),
     _v("ACCOUNT_EMAIL_VERIFICATION", "config"),
