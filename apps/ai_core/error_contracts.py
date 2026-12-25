@@ -13,23 +13,26 @@ MODEL_UNAVAILABLE = "MODEL_UNAVAILABLE"
 MODEL_DISABLED = "MODEL_DISABLED"
 INVALID_CONFIGURATION = "INVALID_CONFIGURATION"
 BUDGET_REFUSED = "BUDGET_REFUSED"
+DAILY_LIMIT_REACHED = "DAILY_LIMIT_REACHED"
 LEDGER_UNAVAILABLE = "LEDGER_UNAVAILABLE"
 EMERGENCY_STOP_ACTIVE = "EMERGENCY_STOP_ACTIVE"
 
 REASONS = frozenset({
     INPUT_TOO_LARGE, CONTEXT_LIMIT_EXCEEDED, OUTPUT_LIMIT_INVALID, MODEL_UNAVAILABLE,
     MODEL_DISABLED, INVALID_CONFIGURATION, BUDGET_REFUSED, LEDGER_UNAVAILABLE,
-    EMERGENCY_STOP_ACTIVE,
+    EMERGENCY_STOP_ACTIVE, DAILY_LIMIT_REACHED,
 })
 
 
 def budget_reason(exc):
     """Fester Grund für eine Ledger-/Budget-Ablehnung; unbekannt -> BUDGET_REFUSED."""
-    from apps.ai_ledger.service import EmergencyStop, LedgerUnavailable
+    from apps.ai_ledger.service import DailyCapReached, EmergencyStop, LedgerUnavailable
     if isinstance(exc, EmergencyStop):
         return EMERGENCY_STOP_ACTIVE
     if isinstance(exc, LedgerUnavailable):
         return LEDGER_UNAVAILABLE
+    if isinstance(exc, DailyCapReached):
+        return DAILY_LIMIT_REACHED
     return BUDGET_REFUSED
 
 

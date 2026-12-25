@@ -52,8 +52,16 @@ class EmergencyStop(BudgetExceeded):
     """Kill switch active (environment or ledger)."""
 
 
-class StagingDailyCapReached(BudgetExhausted):
+class DailyCapReached(BudgetExhausted):
+    """Daily ceiling reached; new requests are possible from the next UTC day."""
+
+
+class StagingDailyCapReached(DailyCapReached):
     """Independent STAGING daily ceiling (paid model calls or money) reached."""
+
+
+class ProductionDailyCapReached(DailyCapReached):
+    """PRODUCTION daily money ceiling (all users or one user) reached."""
 
 
 @dataclass(frozen=True)
@@ -79,21 +87,55 @@ def staging_daily_limit() -> StagingDailyLimit:
     return StagingDailyLimit(max_requests, cap_micro)
 
 
+MAX_PRODUCTION_DAILY_CAP_MICRO = 50_000_000     # 50 USD per day: typo guard
+
+
+@dataclass(frozen=True)
+class ProductionDailyLimit:
+    """LED-01: per-UTC-day money ceilings for PRODUCTION, for everybody and per user."""
+    cap_micro: int
+    user_cap_micro: int
+
+
+def production_daily_limit() -> ProductionDailyLimit:
+    """Read the production ceilings; an invalid value fails closed."""
+    caps = (getattr(settings, "VORNEQ_AI_PRODUCTION_DAILY_CAP_MICROUSD", 0),
+            getattr(settings, "VORNEQ_AI_PRODUCTION_USER_DAILY_CAP_MICROUSD", 0))
+    if any(type(cap) is not int or not 1 <= cap <= MAX_PRODUCTION_DAILY_CAP_MICRO for cap in caps):
+        raise LedgerUnavailable("production daily ceiling not configured")
+    return ProductionDailyLimit(*caps)
+
+
 def _utc_day_start(now=None):
     now = (now or timezone.now()).astimezone(dt_timezone.utc)
     return datetime.combine(now.date(), dt_time.min, tzinfo=dt_timezone.utc)
 
 
-def _staging_usage_today(account):
-    """(count, committed_micro) of today's staging reservations for this account."""
+def _usage_today(account, environment, **filters):
+    """(count, committed_micro): FINALIZED at observed cost, everything else in full."""
     from apps.ai_ledger.models import BudgetReservation
 
     agg = (BudgetReservation.objects.using(LEDGER_ALIAS)
-           .filter(account=account, environment="staging", created_at__gte=_utc_day_start())
+           .filter(account=account, environment=environment, created_at__gte=_utc_day_start(), **filters)
            .aggregate(n=Count("pk"),
                       held=Sum("reserved_micro", filter=~Q(status=BudgetReservation.FINALIZED)),
                       spent=Sum("observed_micro", filter=Q(status=BudgetReservation.FINALIZED))))
     return agg["n"] or 0, (agg["held"] or 0) + (agg["spent"] or 0)
+
+
+def _staging_usage_today(account):
+    """(count, committed_micro) of today's staging reservations for this account."""
+    return _usage_today(account, "staging")
+
+
+def _enforce_production_day(account, limit, actor_id, amount):
+    """Call only while the account row is locked: serialized with every reservation."""
+    for kind, cap, filters in (("total", limit.cap_micro, {}),
+                               ("user", limit.user_cap_micro, {"actor_id": actor_id})):
+        _count, committed = _usage_today(account, "production", **filters)
+        if committed + amount > cap:
+            _logger.warning("ai_ledger_production_daily_cap_reached kind=%s", kind)
+            raise ProductionDailyCapReached("production daily ceiling reached")
 
 
 @dataclass(frozen=True)
@@ -193,7 +235,8 @@ def reserve(*, actor_id: int, model: str, input_bytes: int, max_output_tokens: i
         raise EmergencyStop("emergency stop (environment)")
     environment = getattr(settings, "VORNEQ_ENV", "")
     # Staging always carries its own daily ceiling, independent of the shared
-    # allowance and of every request-quota or "unmetered" flag. Production is unchanged.
+    # allowance and of every request-quota or "unmetered" flag. The production
+    # ceilings are read in reserve_with_config, so no production caller can skip them.
     staging_daily = None
     if environment == "staging":
         if getattr(settings, "VORNEQ_AI_CHAT_STAGING_PREPAID_ONLY", False) is True:
@@ -343,6 +386,7 @@ def reserve_with_config(config: LedgerConfig, *, environment, service_id, git_sh
     if staging_daily is not None and (environment != "staging"
                                       or not isinstance(staging_daily, StagingDailyLimit)):
         raise LedgerUnavailable("staging daily ceiling misapplied")
+    production_daily = production_daily_limit() if environment == "production" else None
     try:
         with transaction.atomic(using=LEDGER_ALIAS):
             _verify_identity(config.expected_db_name)
@@ -398,6 +442,8 @@ def reserve_with_config(config: LedgerConfig, *, environment, service_id, git_sh
                 if committed + amount > staging_daily.cap_micro:
                     _logger.warning("ai_ledger_staging_daily_cap_reached kind=amount")
                     raise StagingDailyCapReached("staging daily amount ceiling reached")
+            if production_daily is not None:
+                _enforce_production_day(account, production_daily, actor_id, amount)
             BudgetAccount.objects.using(LEDGER_ALIAS).filter(pk=account.pk).update(
                 reserved_micro=F("reserved_micro") + amount)
             reservation = BudgetReservation.objects.using(LEDGER_ALIAS).create(

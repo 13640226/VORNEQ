@@ -23,7 +23,7 @@ from apps.ai_core.providers.openai_responses import OpenAIResponsesProvider
 from apps.ai_core.tests.ledger_fakes import fake_reservation, start_fake_ledger
 from apps.ai_core.tests.test_ai_staging_trial import STAGING_SETTINGS, TEST_ENV
 from apps.ai_core.tests.test_global_ai_api import FakeRetriever, NoNetworkMixin, evidence, good_output
-from apps.ai_ledger.service import BudgetExhausted, EmergencyStop, LedgerUnavailable, StagingDailyCapReached
+from apps.ai_ledger.service import BudgetExhausted, EmergencyStop, LedgerUnavailable, ProductionDailyCapReached, StagingDailyCapReached
 
 CHAT = {**STAGING_SETTINGS, "VORNEQ_GLOBAL_AI_ENABLED": True}
 QUESTION = {"question": "What is quantum computing?", "language": "en"}
@@ -137,12 +137,14 @@ class WithLedgerTests(HostedPaidPathMixin, TestCase):
         self.addCleanup(quota.stop)
 
     def test_04_insufficient_budget_never_calls_provider(self):
-        for refusal in (BudgetExhausted("synthetic"), StagingDailyCapReached("synthetic")):
+        for refusal, reason in ((BudgetExhausted("synthetic"), "BUDGET_REFUSED"),
+                                (StagingDailyCapReached("synthetic"), "DAILY_LIMIT_REACHED"),
+                                (ProductionDailyCapReached("synthetic"), "DAILY_LIMIT_REACHED")):
             with self.subTest(refusal=type(refusal).__name__):
                 self.reserve.side_effect = refusal
                 response = self.chat()
                 self.assertEqual((response.status_code, response.json()),
-                                 (429, {"error": "rate_limited", "reason": "BUDGET_REFUSED"}))
+                                 (429, {"error": "rate_limited", "reason": reason}))
         self.generate.assert_not_called()
         self.settle.assert_not_called()
 

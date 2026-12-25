@@ -42,6 +42,7 @@
       timeout: root.dataset.vqTimeout,
       unavailable: root.dataset.vqUnavailable,
       limitReached: root.dataset.vqLimitReached,
+      dailyLimit: root.dataset.vqDailyLimit,
       serverTimeout: root.dataset.vqServerTimeout,
       recoveryChecking: root.dataset.vqRecoveryChecking,
       recoveryUncertain: root.dataset.vqRecoveryUncertain,
@@ -618,6 +619,7 @@
       if (data.error === "provider_unavailable" || data.error === "search_unavailable") {
         return labels.unavailable || labels.error || "Request failed";
       }
+      if (data.reason === "DAILY_LIMIT_REACHED") return labels.dailyLimit || labels.limitReached || labels.error;
       if (data.error === "rate_limited") return labels.limitReached || labels.error || "Request failed";
       if (data.error === "provider_timeout" || data.error === "search_timeout") {
         return labels.serverTimeout || labels.error || "Request failed";
