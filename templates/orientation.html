@@ -1,4 +1,4 @@
-{% extends "base.html" %}
+{% extends "shell/app_base.html" %}
 {% load static i18n %}
 
 {% block title %}{% trans "Evidence vocabulary" %} — VORNEQ{% endblock %}
@@ -9,6 +9,8 @@
 <link rel="stylesheet" href="{% static 'css/orientation.css' %}">
 {% endblock %}
 
+{% block sidebar_items %}{% include "shell/_workspace_sidebar.html" with discover_active=True %}{% endblock %}
+{% block bottomnav_items %}{% include "shell/_workspace_bottomnav.html" with discover_active=True %}{% endblock %}
 {% block content %}
 <div class="orientation-page" aria-labelledby="orientation-title">
   <header class="orientation-hero">

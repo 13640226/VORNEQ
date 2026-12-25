@@ -19,7 +19,7 @@
       <ul class="standalone-nav__list">
         {% for item in platform_navigation %}
         <li class="standalone-nav__item">
-          <a href="{{ item.url }}"
+          <a href="{% if item.manifest.slug == 'discover' %}{% url 'discover' %}{% else %}{{ item.url }}{% endif %}"
              class="standalone-nav__link {% if item.active %}is-active{% endif %}"
              {% if item.active %}aria-current="page"{% endif %}>
             {{ item.manifest.label }}

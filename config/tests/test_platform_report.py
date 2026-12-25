@@ -3,7 +3,7 @@ from django.urls import reverse
 from django.utils.translation import override
 
 
-@override_settings(ALLOWED_HOSTS=["testserver"])
+@override_settings(ALLOWED_HOSTS=["testserver"], VORNEQ_ENV="development")
 class PlatformReportTests(SimpleTestCase):
     def test_localized_report_renders_three_documents(self):
         for lang in ("fa", "de", "en"):

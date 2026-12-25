@@ -1,4 +1,4 @@
-{% extends "base.html" %}
+{% extends "shell/app_base.html" %}
 {% load static i18n %}
 
 {% block title %}{% trans "Evidence graph" %} — VORNEQ{% endblock %}
@@ -11,6 +11,8 @@
 <link rel="stylesheet" href="{% static 'css/public-graph.css' %}">
 {% endblock %}
 
+{% block sidebar_items %}{% include "shell/_workspace_sidebar.html" with discover_active=True %}{% endblock %}
+{% block bottomnav_items %}{% include "shell/_workspace_bottomnav.html" with discover_active=True %}{% endblock %}
 {% block content %}
 <div class="public-graph-page" aria-labelledby="public-graph-title">
   <header class="public-graph-header">

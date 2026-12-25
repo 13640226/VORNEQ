@@ -4160,3 +4160,15 @@ msgstr "Datenschutz"
 
 msgid "Fill in every [open point] before publishing this legal text."
 msgstr "Füllen Sie jeden [offenen Punkt] aus, bevor Sie diesen Rechtstext veröffentlichen."
+
+msgid "Not open yet"
+msgstr "Noch nicht offen"
+
+msgid "Areas that are still being built or tested."
+msgstr "Bereiche, die noch gebaut oder getestet werden."
+
+msgid "New registrations are closed at the moment. Existing accounts can submit products."
+msgstr "Neue Registrierungen sind derzeit geschlossen. Bestehende Konten können Produkte einreichen."
+
+msgid "Nothing has been published here yet."
+msgstr "Hier wurde noch nichts veröffentlicht."

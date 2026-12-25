@@ -78,7 +78,8 @@ class IndexV10Tests(NoProviderMixin, TestCase):
         for tag in re.findall(r"<(?:a|div) class=\"vq-ix10-app vq-ix10-app--off[^\"]*\"[^>]*>", html):
             self.assertTrue(tag.startswith("<div"))
             self.assertNotIn("href", tag)
-        self.assertEqual(html.count('class="vq-ix10-group"'), 4)
+        self.assertEqual(html.count('class="vq-ix10-group"'), 2)
+        self.assertIn('data-workspace="closed"', html)
 
     def test_recent_work_is_owner_service_output_and_escaped(self):
         self.client.force_login(self.user)
