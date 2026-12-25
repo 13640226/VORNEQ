@@ -36,7 +36,7 @@
       "get": {
         "summary": "Public contextual reputation list",
         "parameters": [{"name": "id", "in": "path", "required": true, "schema": {"type": "integer"}}],
-        "responses": {"200": {"description": "Public contextual reputation projection"}, "404": {"description": "User not found"}}
+        "responses": {"200": {"description": "Public contextual reputation projection"}, "404": {"description": "User unknown, inactive or without public reputation"}}
       }
     },
     "/api/reputation/user/{id}/{domain}/{method_code}/": {
