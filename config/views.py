@@ -139,17 +139,19 @@ def home(request):
     """Product-first workspace (V6-02): Search composer, gated AI links, own recent work."""
     from apps.ai_core.presentation import navigation_context
     from apps.platform_shell.presentation.snapshot import get_snapshot
-    from config.index_composition import compose_index
+    from config.index_composition import compose_index, split_open
 
     navigation = navigation_context(request)
     groups, core_foundation, studio_foundation = compose_index(
         get_snapshot(request), navigation,
         authenticated=request.user.is_authenticated is True,
     )
+    groups, closed_cards = split_open(groups)
     recent_documents, recent_notes = _recent_work_for(request.user)
     return render(request, "index.html", {
         **navigation,
         "index_groups": groups,
+        "index_closed_cards": closed_cards,
         "index_core_foundation": core_foundation,
         "index_studio_foundation": studio_foundation,
         "recent_documents": recent_documents,
@@ -395,10 +397,20 @@ def shell_preview_allowed(request):
     return bool(user is not None and user.is_authenticated and user.is_staff)
 
 
-def shell_test_view(request):
+def _internal_page(request, template):
+    """Render an internal page for staff only (404 for everyone else when hosted)."""
     if not shell_preview_allowed(request):
         raise Http404
-    response = render(request, "shell/_test_page.html")
+    response = render(request, template)
     response["X-Robots-Tag"] = "noindex, nofollow"
     response["Cache-Control"] = "private, no-store"
     return response
+
+
+def shell_test_view(request):
+    return _internal_page(request, "shell/_test_page.html")
+
+
+def platform_report(request):
+    """Historical report of 2026-11-07: internal, no longer public."""
+    return _internal_page(request, "reports/platform_review.html")

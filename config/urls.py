@@ -9,7 +9,7 @@ from django.contrib import admin
 from django.contrib.staticfiles.storage import staticfiles_storage
 from django.http import HttpResponseRedirect
 from django.urls import include, path, re_path
-from django.views.generic import RedirectView, TemplateView
+from django.views.generic import RedirectView
 
 from apps.platform_shell.diagnostics import diagnostics_urlpatterns
 from apps.platform_shell.registry import registry as platform_registry
@@ -26,6 +26,7 @@ from config.views import (
     knowledge,
     home,
     orientation,
+    platform_report,
     profile,
     robots_txt,
     search_page,
@@ -69,7 +70,7 @@ urlpatterns += i18n_patterns(
     re_path(r"^(?P<key>impressum|datenschutz)/$", legal_page, name="legal_page"),
     path("articles/<slug:slug>/", article_detail, name="article_detail"),
     path("orientation/", orientation, name="orientation"),
-    path("platform-report/", TemplateView.as_view(template_name="reports/platform_review.html"), name="platform_report"),
+    path("platform-report/", platform_report, name="platform_report"),
     path("knowledge/", knowledge, name="knowledge"),
     path("discover/knowledge/", knowledge, name="discover_knowledge"),
     path("discover/media/", discover, {"domain": "media"}, name="discover_media"),

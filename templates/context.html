@@ -1,5 +1,5 @@
-{% extends "base.html" %}
-{% load i18n %}
+{% extends "shell/app_base.html" %}
+{% load static i18n %}
 
 {% block title %}{{ source.title }} — {% trans "Inspect Context" %} — VORNEQ{% endblock %}
 
@@ -9,8 +9,11 @@
 <meta property="og:type" content="article">
 {% endblock %}
 
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/record-page.css' %}">{% endblock %}
+{% block sidebar_items %}{% include "shell/_workspace_sidebar.html" with discover_active=True %}{% endblock %}
+{% block bottomnav_items %}{% include "shell/_workspace_bottomnav.html" with discover_active=True %}{% endblock %}
 {% block content %}
-<div class="container" aria-labelledby="context-title">
+<div class="record-page" aria-labelledby="context-title">
   <header>
     <p>{% trans "Inspect Context" %}</p>
     <h1 id="context-title">{{ source.title }}</h1>

@@ -10,20 +10,19 @@
         {% if group.summary %}<p class="vq-ix13-group__summary">{{ group.summary }}</p>{% endif %}
       </div>
       <ul class="vq-ix10-group__list">
-        {% for card in group.cards %}
-        <li{% if card.key == 'music-foundation' %} class="vq-ix13-wide"{% endif %}>{% if card.key == "music-foundation" %}
-          {% include "home/v10/_music_foundation.html" %}
-        {% else %}
-          {% if card.href %}<a class="vq-ix10-app vq-ix-tone-{{ card.tone }}" data-state="{{ card.state }}" data-vq-index-card="{{ card.key }}"{% if card.history %} data-vq-workspace-history{% endif %} href="{{ card.href }}">{% else %}<div class="vq-ix10-app vq-ix10-app--off vq-ix-tone-{{ card.tone }}" data-state="{{ card.state }}" data-vq-index-card="{{ card.key }}" aria-disabled="true">{% endif %}
-            <span class="vq-ix10-icontile"><svg class="vq-icon" aria-hidden="true" focusable="false"><use href="#{{ card.icon }}"></use></svg></span>
-            <span class="vq-ix10-app__name">{{ card.title }}</span>
-            <span class="vq-ix10-app__desc">{{ card.description }}</span>
-            <span class="vq-ix10-status{% if card.state == 'AVAILABLE' %} vq-ix10-status--on{% endif %}">{{ card.status }}</span>
-          {% if card.href %}</a>{% else %}</div>{% endif %}
-        {% endif %}</li>
+        {% for card in group.cards %}{% include "home/v10/_app_card.html" %}
         {% endfor %}
       </ul>
     </section>
     {% endfor %}
   </div>
+  {% if index_closed_cards %}
+  <details class="vq-ix13-closed" data-workspace="closed">
+    <summary><span class="vq-ix13-closed__title">{% trans "Not open yet" %}</span> <span class="vq-ix13-closed__note">{% trans "Areas that are still being built or tested." %}</span></summary>
+    <ul class="vq-ix10-group__list">
+      {% for card in index_closed_cards %}{% include "home/v10/_app_card.html" %}
+      {% endfor %}
+    </ul>
+  </details>
+  {% endif %}
 </section>

@@ -1,5 +1,5 @@
-{% extends "base.html" %}
-{% load i18n %}
+{% extends "shell/app_base.html" %}
+{% load static i18n %}
 
 {% block title %}{% trans "Inspect information" %} — VORNEQ{% endblock %}
 
@@ -8,23 +8,14 @@
 {% endblock %}
 
 {% block extra_head %}
-{{ block.super }}
-<style>
-  .inspect-form__fields { display: flex; flex-wrap: wrap; align-items: stretch; gap: 0.75rem; margin-block: 0.75rem; }
-  .inspect-form__input { flex: 1 1 18rem; min-width: 0; width: 100%; box-sizing: border-box; }
-  .inspect-form__submit { flex: 0 0 auto; white-space: normal; }
-  .inspect-form__input:focus-visible, .inspect-form__submit:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
-  @media (max-width: 40rem) {
-    .inspect-form__fields { flex-direction: column; }
-    .inspect-form__input, .inspect-form__submit { flex: 0 0 auto; width: 100%; max-width: 100%; }
-  }
-</style>
+<link rel="stylesheet" href="{% static 'css/record-page.css' %}">
 {% endblock %}
 
+{% block sidebar_items %}{% include "shell/_workspace_sidebar.html" with discover_active=True %}{% endblock %}
+{% block bottomnav_items %}{% include "shell/_workspace_bottomnav.html" with discover_active=True %}{% endblock %}
 {% block content %}
-<div class="container">
+<div class="record-page">
   <section aria-labelledby="inspect-title">
-    <p>{% trans "Context, not Score" %}</p>
     <h1 id="inspect-title">{% trans "Inspect information" %}</h1>
     <p>{% trans "Enter a VORNEQ URL, artifact ID, or title to inspect existing public context. This does not create new claims, evidence, or artifacts." %}</p>
 
@@ -48,7 +39,7 @@
     </form>
 
     {% if inspect_error %}
-      <p role="status">{{ inspect_error }}</p>
+      <p class="record-page__status" role="status">{{ inspect_error }}</p>
     {% endif %}
 
     <p>{% trans "Inspect Context V1 currently supports public Products and Library items only." %}</p>

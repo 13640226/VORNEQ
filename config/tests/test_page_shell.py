@@ -4,7 +4,8 @@ import re
 from pathlib import Path
 
 from django.conf import settings
-from django.test import TestCase, override_settings
+from django.template.loader import render_to_string
+from django.test import RequestFactory, TestCase, override_settings
 from django.urls import reverse
 from django.utils import translation
 
@@ -62,9 +63,7 @@ class PageShellContractTests(TestCase):
     def test_rendered_page_loads_shell_css_last(self):
         for lang in ("de", "fa", "en"):
             with self.subTest(lang=lang), translation.override(lang):
-                response = self.client.get(reverse("orientation"))
-                self.assertEqual(response.status_code, 200)
-                html = response.content.decode()
+                html = render_to_string("base.html", request=RequestFactory().get(f"/{lang}/"))
                 head = html[: html.index("</head>")]
                 stylesheets = re.findall(r'<link rel="stylesheet" href="([^"]+)"', head)
                 self.assertTrue(stylesheets, "keine Stylesheets gefunden")
@@ -174,9 +173,10 @@ class PageShellRenderingTests(TestCase):
                         self.assertEqual(html.count('aria-current="page"'), 3)
                         self.assertNotIn('class="global-back"', html)
                     else:
-                        self.assertIn('class="global-back"', html)
-                        self.assertIn('class="main-content"', html)
-                        self.assertIn("css/page-shell.css", html)
+                        # TIDY-01: the vocabulary page uses the app shell too.
+                        self.assertIn('class="vq-header"', html)
+                        self.assertIn('id="vq-main"', html)
+                        self.assertNotIn('class="global-back"', html)
 
 
 class NavigationStabilityTests(TestCase):

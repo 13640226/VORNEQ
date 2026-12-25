@@ -4157,3 +4157,15 @@ msgstr "حریم خصوصی"
 
 msgid "Fill in every [open point] before publishing this legal text."
 msgstr "پیش از انتشار این متن حقوقی، همهٔ [جاهای خالی] را پر کنید."
+
+msgid "Not open yet"
+msgstr "هنوز باز نیست"
+
+msgid "Areas that are still being built or tested."
+msgstr "بخش‌هایی که هنوز در حال ساخت یا آزمایش‌اند."
+
+msgid "New registrations are closed at the moment. Existing accounts can submit products."
+msgstr "ثبت‌نام جدید فعلاً بسته است. حساب‌های موجود می‌توانند محصول ثبت کنند."
+
+msgid "Nothing has been published here yet."
+msgstr "هنوز چیزی اینجا منتشر نشده است."

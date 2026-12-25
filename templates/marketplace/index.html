@@ -165,7 +165,11 @@
             <a href="{% url 'marketplace:index' %}" class="mkt-button mkt-button--quiet">{% trans "View all products" %}</a>
           {% else %}
             <h2 class="mkt-empty__title">{% trans "No products have been published yet." %}</h2>
+            {% if user.is_authenticated or vorneq_signup_open %}
             <p class="mkt-empty__message">{% trans "The marketplace is open for its first creators. Submitted products are reviewed before they become publicly available." %}</p>
+            {% else %}
+            <p class="mkt-empty__message">{% trans "New registrations are closed at the moment. Existing accounts can submit products." %}</p>
+            {% endif %}
             {% if user.is_authenticated %}
               <a href="{% url 'marketplace:product_create' %}" class="mkt-button mkt-button--primary">{% trans "Submit a new product" %}</a>
             {% else %}

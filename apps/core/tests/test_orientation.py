@@ -30,7 +30,7 @@ class PublicEvidenceOrientationV1Tests(TestCase):
             response = self.client.get(reverse("orientation"))
             expected_discover_url = reverse("discover")
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, 'id="main-content"')
+        self.assertContains(response, 'id="vq-main"')
         self.assertContains(response, 'aria-labelledby="orientation-title"')
         self.assertContains(response, 'id="orientation-title"')
         self.assertContains(response, "Artifact")

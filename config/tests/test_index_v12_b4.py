@@ -52,7 +52,7 @@ class IndexFinancialFoundationTests(NoProviderMixin, TestCase):
                     self.assertEqual(attrs.get("aria-disabled"), "true")
                     self.assertEqual(attrs["data-state"], "RESTRICTED")
                     self.assertNotIn("href", attrs)
-                    self.assertTrue(any(a.get("data-workspace") == "financial" for _, a in ancestors))
+                    self.assertTrue(any(a.get("data-workspace") == "closed" for _, a in ancestors))
                     for label in labels:
                         self.assertIn(label, html)
 

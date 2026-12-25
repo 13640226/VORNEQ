@@ -34,10 +34,11 @@ class DiscoverTopicsTests(TestCase):
         self.assertNotIn("no published entries", html)
 
     def test_a_search_or_filter_shows_its_own_answer(self):
-        for query in ({"q": "sun"}, {"type": "article"}):
+        for query, message in (({"q": "sun"}, "No connected results found."),
+                               ({"type": "article"}, "Nothing has been published here yet.")):
             page = self.page(**query)
             self.assertNotContains(page, "Start with a topic")
-            self.assertContains(page, "No connected results found.")
+            self.assertContains(page, message)
             self.assertContains(page, "Open Search")
 
     def test_other_domains_are_unchanged(self):

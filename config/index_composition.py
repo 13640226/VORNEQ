@@ -5,7 +5,7 @@ copy and icons belong to the Index, not AppManifest. The three information
 surfaces preserve their existing named public destinations. No adapter is
 evaluated here; no domain calls, I/O, cache or registration.
 """
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from django.urls import NoReverseMatch, reverse
 from django.utils.translation import get_language, gettext as _
@@ -88,7 +88,7 @@ def _ai_card(snapshot, navigation, authenticated, key, pid, title, description,
             return Card(key, title, description, tone, icon, "RESTRICTED",
                         _("Sign in required"), login)
     if history:
-        return Card(key, title, _("Not available yet"), tone, icon, "RESTRICTED", _("Restricted"))
+        return Card(key, title, _("Your saved conversations."), tone, icon, "RESTRICTED", _("Restricted"))
     status = _("Controlled testing") if (entry is not None
                 and entry.admission is Admission.DENIED and entry.reason is Reason.NOT_PERMITTED) else _("Restricted")
     return Card(key, title, description, tone, icon, "RESTRICTED", status)
@@ -111,7 +111,7 @@ def compose_index(snapshot, navigation, *, authenticated):
 
     Fixed product layout is not a capability registry. Discover's manifest
     deliberately targets home, whereas its card targets the public discover
-    route. Knowledge and Library share the same admitted surface. Evidence
+    route. The library is one filter of Knowledge. Evidence
     vocabulary is a standalone public information route, not an app.
     """
     search = _offered(_entry(snapshot, "ui.app.search", authenticated),
@@ -149,8 +149,6 @@ def compose_index(snapshot, navigation, *, authenticated):
             _public_card("discover", _("Discover"), _("Knowledge, media and products"), 4, "vq-i-compass",
                          _route("discover") if discover_home else None),
             _public_card("knowledge", _("Knowledge"), _("Articles, library items and audio."), 5, "vq-i-book", knowledge),
-            _public_card("library", _("Library"), _("Books, articles and other library items."), 6, "vq-ix-books",
-                         knowledge + "?type=libraryitem" if knowledge else None),
             _public_card("evidence", _("Evidence vocabulary"), _("A citation is not a guarantee of truth."),
                          5, "vq-ix-shield", _route("orientation")),
         ), _("Public articles, media and terms. No account needed.")),
@@ -162,3 +160,11 @@ def compose_index(snapshot, navigation, *, authenticated):
         ), _("Research and testing only.")),
     )
     return groups, core_foundation, studio_foundation
+
+
+def split_open(groups):
+    """Separate cards that lead somewhere from cards that are not open yet."""
+    closed = tuple(card for group in groups for card in group.cards if card.href is None)
+    opened = (replace(group, cards=tuple(card for card in group.cards if card.href))
+              for group in groups)
+    return tuple(group for group in opened if group.cards), closed

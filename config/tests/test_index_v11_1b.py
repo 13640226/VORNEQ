@@ -70,13 +70,15 @@ class IndexV111BTests(NoProviderMixin, TestCase):
             response = self.client.get(reverse("home"))
         self.assertEqual(response.status_code, 200)
         return response.content.decode()
-    def test_exact_three_workspaces_and_four_primary_blocks(self):
+    def test_open_workspaces_closed_area_and_four_primary_blocks(self):
         for signed_in in (False, True):
             if signed_in:
                 self.client.force_login(self.user)
             tree = Tree(home_fragment(self.page()))
             groups = [a["data-workspace"] for t,a,_ in tree.nodes if "data-workspace" in a]
-            self.assertEqual(groups, ["intelligence","creative","knowledge","financial"])
+            # TIDY-01: areas without an open entry are listed once, in the closed area.
+            self.assertEqual(groups, ["intelligence","knowledge","closed"] if signed_in
+                             else ["intelligence","creative","knowledge","closed"])
             blocks = [(t,a.get("class","")) for t,a,anc in tree.nodes if anc and "data-vq-index-v11" in anc[-1][1]]
             self.assertEqual(len(blocks),4)
             self.assertEqual([x[0] for x in blocks],["section","section","section","footer"])
@@ -85,11 +87,11 @@ class IndexV111BTests(NoProviderMixin, TestCase):
             apps, personal = (2, 1) if signed_in else (1, 2)
             self.assertIn("vq-ix10-apps",blocks[apps][1])
             self.assertIn("vq-ix11-personal",blocks[personal][1])
-    def test_music_foundation_is_inside_creative_not_a_link(self):
+    def test_music_foundation_is_in_the_closed_area_not_a_link(self):
         tree = Tree(home_fragment(self.page()))
         music = [(t,a,anc) for t,a,anc in tree.nodes if "data-vq-music-foundation" in a]
         self.assertEqual(len(music),1)
-        self.assertTrue(any(a.get("data-workspace")=="creative" for _,a in music[0][2]))
+        self.assertTrue(any(a.get("data-workspace")=="closed" for _,a in music[0][2]))
         descendants = [(t,a) for t,a,anc in tree.nodes if any("data-vq-music-foundation" in x for _,x in anc)]
         self.assertTrue(descendants)
         for t,a in descendants:
@@ -110,7 +112,7 @@ class IndexV111BTests(NoProviderMixin, TestCase):
             for settings in ({},DEV_AI):
                 tree=Tree(home_fragment(self.page(**settings)))
                 cards=[(t,a) for t,a,_ in tree.nodes if "data-state" in a]
-                self.assertEqual(len(cards),12)
+                self.assertEqual(len(cards),11)
                 for t,a in cards:
                     state=a["data-state"]
                     self.assertIn(state,{"AVAILABLE","RESTRICTED","FOUNDATION","COMING"})
@@ -164,8 +166,8 @@ class IndexV111BTests(NoProviderMixin, TestCase):
         assert_navigation_only(self, home_fragment(html))
 
     def test_v12_b2_exact_card_identity_order_and_destinations(self):
-        expected = ["chat", "search", "history", "image", "music-core",
-                    "music-studio", "voice", "discover", "knowledge", "library", "evidence", "financial-research"]
+        expected = ["chat", "search", "image", "discover", "knowledge", "evidence",
+                    "history", "music-core", "music-studio", "voice", "financial-research"]
         for lang in ("en", "de", "fa"):
             with self.subTest(lang=lang), translation.override(lang):
                 tree = Tree(home_fragment(self.page(lang)))
@@ -176,7 +178,6 @@ class IndexV111BTests(NoProviderMixin, TestCase):
                     ("search", reverse("search_page")),
                     ("discover", reverse("discover")),
                     ("knowledge", reverse("discover_knowledge")),
-                    ("library", reverse("discover_knowledge") + "?type=libraryitem"),
                     ("evidence", reverse("orientation")),
                 ):
                     tag, attrs = by_key[key]
@@ -196,7 +197,7 @@ class IndexV111BTests(NoProviderMixin, TestCase):
         build.assert_called_once()
         cards = {a["data-vq-index-card"]: (t, a)
                  for t, a, _ in Tree(home_fragment(html)).nodes if "data-vq-index-card" in a}
-        self.assertEqual(len(cards), 12)
+        self.assertEqual(len(cards), 11)
         for key, (tag, attrs) in cards.items():
             if key == "evidence":  # independent named information route
                 self.assertEqual(tag, "a")
@@ -248,7 +249,7 @@ class IndexV111BTests(NoProviderMixin, TestCase):
         groups, _, _ = compose_index(snapshot, {}, authenticated=False)
         cards = {card.key: card for group in groups for card in group.cards}
         self.assertIsNone(cards["search"].href)  # mismatched admitted destination
-        self.assertEqual(cards["library"].href, reverse("discover_knowledge") + "?type=libraryitem")
+        self.assertEqual(cards["knowledge"].href, reverse("discover_knowledge"))
         groups, _, _ = compose_index(snapshot, {}, authenticated=True)
         self.assertTrue(all(card.href is None for group in groups for card in group.cards
                             if card.key != "evidence"))  # no reuse across actor classes

@@ -1,0 +1,11 @@
+{% load i18n %}
+<li{% if card.key == 'music-foundation' %} class="vq-ix13-wide"{% endif %}>{% if card.key == "music-foundation" %}
+  {% include "home/v10/_music_foundation.html" %}
+{% else %}
+  {% if card.href %}<a class="vq-ix10-app vq-ix-tone-{{ card.tone }}" data-state="{{ card.state }}" data-vq-index-card="{{ card.key }}"{% if card.history %} data-vq-workspace-history{% endif %} href="{{ card.href }}">{% else %}<div class="vq-ix10-app vq-ix10-app--off vq-ix-tone-{{ card.tone }}" data-state="{{ card.state }}" data-vq-index-card="{{ card.key }}" aria-disabled="true">{% endif %}
+    <span class="vq-ix10-icontile"><svg class="vq-icon" aria-hidden="true" focusable="false"><use href="#{{ card.icon }}"></use></svg></span>
+    <span class="vq-ix10-app__name">{{ card.title }}</span>
+    <span class="vq-ix10-app__desc">{{ card.description }}</span>
+    <span class="vq-ix10-status{% if card.state == 'AVAILABLE' %} vq-ix10-status--on{% endif %}">{{ card.status }}</span>
+  {% if card.href %}</a>{% else %}</div>{% endif %}
+{% endif %}</li>
