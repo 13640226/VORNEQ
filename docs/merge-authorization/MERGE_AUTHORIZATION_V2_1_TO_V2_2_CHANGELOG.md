@@ -41,4 +41,4 @@
 
 ## Scope
 
-New V2.2 design documents, self-review, changelog, residual risk register, acceptance criteria and test planning only. No implementation, migration, workflow, config, test execution, merge, deploy or release. No claim that V2.2 is qualified.
+New V2.2 design documents, self-review, changelog, residual risk register, acceptance criteria and test planning only. No implementation, migration, workflow, config, or manual test-case execution. Automatic PR checks are disclosed in the PR and are not LAB qualification. No merge, deploy or release. No claim that V2.2 is qualified.
