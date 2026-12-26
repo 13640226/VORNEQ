@@ -33,3 +33,12 @@ A separate branch-protection endpoint read returned HTTP 403 (resource not acces
 ## Runtime integration requirements
 
 Re-read PR head/base, target branch, ruleset and required-check state at evaluation and immediately before CONSUME. Bind evidence to exact SHAs. Reject changed head, stale base under Queue-OFF policy, missing check, wrong integration, pending/failing check, unavailable API, or mismatch. GitHub API observations are not proof that the proposed external ledger or cryptographic protocol is implemented.
+
+## Additional fail-closed integration cases (design requirements)
+
+- Closed PR: reject if PR state is not OPEN both during evaluation and final pre-submit readback; no merge API request may be issued for a closed PR (MA-T74).
+- Pagination completeness: every paginated status/check response must be exhausted and internally consistent. Missing/duplicate cursor, incomplete page, API truncation or inconsistent totals means evidence is incomplete and no consume is permitted (MA-T75).
+- Malformed authorization envelope/header: reject ambiguous or malformed framing deterministically; no permissive fallback parser (MA-T76).
+- Delayed stale SUCCESS: bind each result to evaluator run identity, exact generation, exact head/base and freshness; reject results from superseded evaluator runs or changed policy/target (MA-T77).
+- Ledger read consistency: authorization/consume decisions must use the authoritative primary/linearizable ledger read path; stale replica evidence is never acceptable (MA-T78).
+- API 403, permission loss, app identity UNKNOWN, or incomplete branch/ruleset evidence remains UNKNOWN/fail-closed; do not infer enforcement from partial integration metadata.
