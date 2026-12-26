@@ -26,7 +26,7 @@
 - [ ] PR description states NOT_QUALIFIED and no implementation authorization.
 - [ ] All 13 required checks are green when GitHub reports them; this PR author does not trigger or rerun them manually.
 - [ ] Owner issues SHA-bound authorization for merge.
-- [ ] Independent human reviewer (not ChatGPT or DeepSeek) completes review.
+- [ ] Owner decision waiving an independent human reviewer for this V2.2 proposal is recorded; this waiver does not waive evidence verification, mandatory controls, or separate governance gates.
 - [ ] Current base/head/ruleset are re-read immediately before any later merge decision.
 
 ## Governance blockers
