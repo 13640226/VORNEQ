@@ -22,7 +22,9 @@ Only an explicit Owner action may issue an authorization. An authorization is si
 - `MERGE_FAILED`: terminal failed-attempt state.
 - `REVOKED`, `EXPIRED`, `SUPERSEDED`, `QUARANTINED`: non-consumable states.
 
-A retry after `MERGE_FAILED` is prohibited on the same authorization. The Owner must issue a new authorization with generation incremented. See the state-machine document for precedence and terminality.
+A retry after `MERGE_FAILED` is prohibited on the same authorization. The Owner must issue a new authorization with generation incremented. See the state-machine and concurrency documents for precedence, idempotency identity and terminality.
+
+The durable commit of `CONSUMED` is the linearization point: a revocation committed before it blocks consumption; a later revocation is a cancellation request/audit event and cannot be represented as guaranteed cancellation of a GitHub API call already in flight. The worker must check for cancellation immediately before submission, reconcile ambiguous outcomes without blind replay, and preserve the documented external-boundary residual risk.
 
 ## 4. Fail-closed requirements
 
