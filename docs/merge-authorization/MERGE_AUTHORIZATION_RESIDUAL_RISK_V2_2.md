@@ -1,0 +1,22 @@
+# Merge Authorization Residual Risk Register V2.2
+
+**Status: DESIGN ONLY**
+
+| ID | Risk | Treatment | Residual status |
+|---|---|---|---|
+| RR-01 | App-specific ruleset binding not fully evidenced | Resolve integration_id 15368 to authoritative App identity and verify enforcement | UNKNOWN |
+| RR-02 | Owner compromise defeats Owner-authorized controls | Out-of-band identity recovery, quarantine, backup key; second verifier is not mitigation | OPEN |
+| RR-03 | Anchor outage prevents authorization | Disable authorization and block merge | Accepted fail-closed availability risk |
+| RR-04 | Anchor rollback/equivocation | Checkpoints, external receipts, quarantine and Owner recovery | OPEN until recovery independently verified |
+| RR-05 | 1M-event chain walk-back cost | Checkpoint every 1,000 events | Design proposal; performance unmeasured |
+| RR-06 | Owner unavailable during quarantine | Keep quarantine; require Owner recovery | Accepted operational dependency |
+| RR-07 | Base SHA changes frequently with Queue OFF | Require fresh authorization; Owner may later choose Auto-Reauth | Accepted operational cost |
+| RR-08 | Millisecond race between final API read and merge | Expected-head/precondition checks and exact outcome reconciliation | Accepted residual |
+| RR-09 | RFC 8785 implementation divergence | Published vectors and independent implementations | Unverified until tested |
+| RR-10 | Common-mode verifier/credential compromise | Independent administration and credentials | OPEN |
+| RR-11 | Backup key and Owner key both compromised | Out-of-band re-enrollment and quarantine | Residual high-impact risk |
+| RR-12 | GitHub API access does not expose branch protection to integration | Obtain authorized Admin readback | UNKNOWN |
+
+## Governance
+
+No risk in this register is a waiver of C02 or SC_07. OPEN_CRITICAL remains open. Accepted operational trade-offs are not equivalent to qualification.

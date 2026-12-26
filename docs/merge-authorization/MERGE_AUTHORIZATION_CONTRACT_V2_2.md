@@ -1,0 +1,41 @@
+# Merge Authorization Contract V2.2
+
+**Status: DESIGN PROPOSAL — NOT IMPLEMENTED — NOT QUALIFIED**
+
+## 1. Purpose and non-goals
+
+This document specifies proposed owner-bound, SHA-bound authorization for a single GitHub pull-request merge. It is not executable policy, code, or proof that GitHub currently enforces the described controls. V2.2 resolves the supplied V2.1 findings C-01, C-05 and SR-01. It does not close C02 or SC_07.
+
+## 2. Authorization target
+
+An authorization binds, at minimum: canonical repository identity; PR number; immutable PR head SHA; observed base SHA; target branch; owner identity; generation; issued-at and expiry; nonce/idempotency key; allowed merge method; policy version; and the cryptographic key identifier. Any material target or policy change invalidates the authorization.
+
+A base change before consumption requires re-evaluation and, under the current Queue-OFF proposal, a new authorization. The accepted millisecond race between final readback and GitHub merge remains a residual risk; the integration must use GitHub's expected-head/precondition facilities where available and fail closed on mismatch.
+
+## 3. Authorization lifecycle
+
+Only an explicit Owner action may issue an authorization. An authorization is single-use. The system must not infer authorization from a PR comment, label, successful CI, reviewer approval, or an earlier authorization.
+
+- `ACTIVE`: eligible for evaluation while unexpired and not superseded/revoked.
+- `CONSUMED`: atomically reserved for one merge attempt.
+- `MERGED`: terminal success state.
+- `MERGE_FAILED`: terminal failed-attempt state.
+- `REVOKED`, `EXPIRED`, `SUPERSEDED`, `QUARANTINED`: non-consumable states.
+
+A retry after `MERGE_FAILED` is prohibited on the same authorization. The Owner must issue a new authorization with generation incremented. See the state-machine document for precedence and terminality.
+
+## 4. Fail-closed requirements
+
+Missing, stale, ambiguous, conflicting, unverifiable, or unavailable evidence means no authorization. Anchor publishing disabled/unavailable means authorization is disabled. A failed anchor re-check immediately before CONSUME blocks consumption. A verifier timeout is not a pass.
+
+## 5. GitHub evidence classification
+
+Ruleset evidence is classified as OBSERVED only to the exact API fields returned. The observed ruleset contains 13 required status-check contexts, each with `integration_id=15368`. The app identity and app-specific enforcement claim remain UNKNOWN until the integration identity and enforcement semantics are independently established. Do not label the app_id constraint VERIFIED based only on the presence of integration_id.
+
+## 6. Qualification
+
+`QUALIFIED` requires all mandatory controls to be independently verified against a fixed candidate SHA, with no OPEN_CRITICAL finding. OPEN_CRITICAL is never equivalent to closed, waived, accepted, or qualified. V2.2 remains NOT_QUALIFIED until independent review and required evidence pass.
+
+## 7. Governance
+
+Documentation-only proposal. `LIVE_RELEASE_HOLD=PRESERVED`; `MERGE_AUTHORIZATION=NOT_QUALIFIED`; `C02=OPEN_CRITICAL`; `SC_07=OPEN_CRITICAL`; `MERGE_GO=NO`; `DEPLOY_GO=NO`; `MIGRATION_GO=NO`. No implementation, tests, merge or deployment is authorized.

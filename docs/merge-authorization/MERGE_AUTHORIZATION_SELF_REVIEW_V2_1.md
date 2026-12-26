@@ -1,0 +1,47 @@
+# V2.1 Self-Review Record
+
+**Status:** retrospective design record; not an implementation or qualification claim.  
+**Baseline reported by requester:** V2.1 comprised D01–D10. The underlying D01–D10 source documents were not present in the inspected main tree at baseline `75d60bc2aebd4a01e35fa02826d59a5f3ca973ce`; therefore this record captures the supplied review findings and does not claim a line-by-line source audit.
+
+## Contradictions recorded
+
+| ID | Finding | V2.2 disposition |
+|---|---|---|
+| C-01 | App-specific required-check constraint asserted without supporting citation | Mark app identity / enforcement semantics UNKNOWN until independently verified. |
+| C-02 | Competing sequence allocation methods | One serialized allocator: lock the authorization-sequence registry row; retain UNIQUE event constraints. |
+| C-03 | Fencing-token monotonicity implicit | Strictly increasing per authorization; never reset or reuse. |
+| C-04 | MERGED terminality unstated | MERGED is terminal; later revocation is audit-only. |
+| C-05 | MERGE_FAILED retry semantics unstated | MERGE_FAILED terminal; retry requires a new owner authorization and incremented generation. |
+| C-06 | Event chronology and sequence ordering conflict | State is derived from highest valid sequence_number, not commit timestamp/order. |
+| C-07 | Idempotency isolation requirement omitted | SERIALIZABLE is mandatory for idempotency transactions; serialization failures retry the entire transaction. |
+
+## Gap register
+
+| ID | Severity | Disposition |
+|---|---|---|
+| SR-01 | HIGH | New authorization required after MERGE_FAILED. |
+| SR-02 | MEDIUM | Checkpoint anchor every 1,000 events; each checkpoint is externally anchored. |
+| SR-03 | HIGH | App-specific classification remains UNKNOWN pending verification protocol. |
+| SR-04 | MEDIUM | Second verifier mitigates non-Owner compromise only; not Owner compromise or collusion. |
+| SR-05 | MEDIUM | Fencing token monotonically increases and never resets. |
+| SR-06 | HIGH | SERIALIZABLE required; retry whole transaction on serialization failure. |
+| SR-07 | HIGH | Highest sequence_number resolves state; transaction serialization protects concurrent transitions. |
+| SR-08 | LOW / accepted | QUARANTINE requires Owner recovery; Owner unavailability can prolong the lock. |
+| SR-09 | MEDIUM / accepted | If anchor publishing/verification is unavailable, authorization is disabled and merge is blocked. |
+| SR-10 | HIGH | MERGED terminal; post-merge revoke is audit-only. |
+| SR-11 | LOW / accepted | Millisecond base-SHA race is residual; immediately re-read base/head before consume and rely on GitHub merge preconditions. |
+| SR-12 | HIGH | Compromised old key cannot authorize its own replacement; use backup-key signature or out-of-band enrollment. |
+| SR-13 | LOW | Require RFC 8785 test vectors and cross-implementation verification before implementation qualification. |
+| SR-14 | MEDIUM / accepted trade-off | Queue OFF causes more re-authorization as base changes; Owner retains the policy choice. |
+| SR-15 | Duplicate of C-07 / SR-06 | Consolidated; no separate control. |
+| SR-16 | HIGH | Re-check anchor immediately before CONSUME; fail closed if stale or unavailable. |
+| SR-17 | HIGH | At most one active authorization per (repository, PR, target SHA); replacement supersedes prior generation atomically. |
+| SR-18 | MEDIUM | Anchor rollback triggers Owner notification and quarantine of all recent affected authorizations pending recovery. |
+
+## Evidence boundary
+
+The GitHub API read at this review confirmed main SHA, ruleset identity and 13 required status-check entries. It returned an `integration_id` for each check; this alone does not establish the asserted app_id semantics or independently prove enforcement behavior. Branch-protection API read was denied to the connected integration. No test, code, migration, workflow, runtime or deployment was executed or changed.
+
+## Review conclusion
+
+V2.1 design is **not qualified**. This record is transparency documentation only. All critical governance states remain open; this self-review does not close C02 or SC_07 and does not authorize implementation, test execution, merge or deployment.

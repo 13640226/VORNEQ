@@ -1,0 +1,33 @@
+# LAB Test Plan — Merge Authorization V2.2
+
+**Status: PLANNING ONLY. Execution is NOT AUTHORIZED.**
+
+## Scope and preconditions
+
+This plan covers MA-T01..MA-T60 in `TEST_MATRIX_V2_2.md`. Use synthetic repositories, synthetic identities and synthetic keys only. No production credentials, live merge endpoint, Render, production database, real Owner key or external release authority may be used.
+
+Before any future run:
+1. Reconcile MA-T01..MA-T50 against the authoritative V2.1 test matrix; this source was not present in the baseline tree reviewed for this PR.
+2. Freeze candidate commit SHA and document exact test code/fixture identities.
+3. Obtain separate Owner LAB authorization bound to candidate SHA, runner, scope, time window and synthetic-only restrictions.
+4. Confirm isolation, network egress policy, disposable database and cleanup evidence.
+5. Confirm test harness cannot call production GitHub merge, deploy, migration or secret endpoints.
+6. Pre-register expected outcomes, evidence schema, log retention and independent reviewer.
+7. Abort on any real credential, non-synthetic target, unexpected network access or environment ambiguity.
+
+## Execution sequence (future only)
+
+- Phase A: schema/payload and cryptographic vectors (MA-T01..T12).
+- Phase B: replay/idempotency/sequence/generation/fencing (MA-T13..T19, MA-T51, MA-T55..T56).
+- Phase C: GitHub checks/ruleset evidence (MA-T20..T25) using fixtures only.
+- Phase D: revocation, anchor and crash recovery (MA-T26..T30, MA-T34..T39, MA-T57..T59).
+- Phase E: merge outcome and terminal states (MA-T31..T33, MA-T49, MA-T52..T54).
+- Phase F: backup, key lifecycle, verifier and Owner availability (MA-T40..T48, MA-T50, MA-T60).
+
+## Evidence and exit criteria
+
+For each case capture: test ID, candidate SHA, fixture IDs, preconditions, command/tool identity, start/end timestamps, exit status, expected/actual result, sanitized logs, evidence digest and reviewer. Any mismatch is FAIL/INCONCLUSIVE, never silently skipped. A test pass does not qualify the system by itself.
+
+## Current status
+
+No tests executed. No LAB authorization granted by this document. No production or staging actions permitted. `LIVE_RELEASE_HOLD=PRESERVED`.

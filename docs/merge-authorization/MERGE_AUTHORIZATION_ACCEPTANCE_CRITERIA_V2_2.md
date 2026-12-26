@@ -1,0 +1,35 @@
+# Merge Authorization V2.2 Acceptance Criteria
+
+**Status: DESIGN ACCEPTANCE ONLY — NOT QUALIFIED**
+
+## Design completeness
+
+- [ ] C-01..C-07 each mapped to an unambiguous V2.2 rule.
+- [ ] SR-01..SR-18 each resolved or explicitly recorded as accepted residual risk.
+- [ ] One sequence allocation algorithm specified.
+- [ ] Sequence ordering, terminal states, generation uniqueness and monotonic fencing are consistent across documents.
+- [ ] SERIALIZABLE isolation and whole-transaction retry are mandatory for idempotency and state-changing operations.
+- [ ] Anchor checkpoint, pre-CONSUME re-check and rollback recovery are specified.
+- [ ] Key compromise recovery does not trust a compromised old key.
+- [ ] Second verifier limitation under Owner compromise is explicit.
+- [ ] App-specific enforcement is UNKNOWN until authoritative verification.
+- [ ] Test matrix has 60 cases and LAB plan; no claim of execution.
+
+## Repository/PR acceptance (separate from design qualification)
+
+- [ ] Diff is documentation-only under `docs/merge-authorization/`.
+- [ ] No code, SQL, migration, workflow, test implementation, config, Ruleset, Render or Secret changes.
+- [ ] No tests executed by this documentation PR.
+- [ ] PR description states NOT_QUALIFIED and no implementation authorization.
+- [ ] All 13 required checks are green when GitHub reports them; this PR author does not trigger or rerun them manually.
+- [ ] Owner issues SHA-bound authorization for merge.
+- [ ] Independent human reviewer (not ChatGPT or DeepSeek) completes review.
+- [ ] Current base/head/ruleset are re-read immediately before any later merge decision.
+
+## Governance blockers
+
+C02 and SC_07 remain OPEN_CRITICAL. Their closure requires separate evidence and decision records. A documentation PR cannot close them. Failure of any criterion means do not merge this PR.
+
+## Explicit non-authorization
+
+This checklist does not authorize implementation, test execution, database migration, deployment, merge, or release. `LIVE_RELEASE_HOLD=PRESERVED`; `MERGE_AUTHORIZATION=NOT_QUALIFIED`; `MERGE_GO=NO`; `DEPLOY_GO=NO`; `MIGRATION_GO=NO`.
