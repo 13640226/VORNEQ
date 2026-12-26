@@ -22,7 +22,7 @@
 
 - [ ] Diff is documentation-only under `docs/merge-authorization/`.
 - [ ] No code, SQL, migration, workflow, test implementation, config, Ruleset, Render or Secret changes.
-- [ ] No tests executed by this documentation PR.
+- [ ] No tests manually dispatched by this documentation task; any automatic PR checks are explicitly disclosed and are not treated as LAB qualification.
 - [ ] PR description states NOT_QUALIFIED and no implementation authorization.
 - [ ] All 13 required checks are green when GitHub reports them; this PR author does not trigger or rerun them manually.
 - [ ] Owner issues SHA-bound authorization for merge.
