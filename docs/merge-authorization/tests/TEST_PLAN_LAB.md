@@ -12,7 +12,7 @@ Before any future run:
 3. Obtain separate Owner LAB authorization bound to candidate SHA, runner, scope, time window and synthetic-only restrictions.
 4. Confirm isolation, network egress policy, disposable database and cleanup evidence.
 5. Confirm test harness cannot call production GitHub merge, deploy, migration or secret endpoints.
-6. Pre-register expected outcomes, evidence schema, log retention and independent reviewer.
+6. Pre-register expected outcomes, evidence schema, log retention and the designated evidence reviewer/recorder. The Owner's waiver of an independent human reviewer for this V2.2 proposal does not waive evidence provenance or review.
 7. Abort on any real credential, non-synthetic target, unexpected network access or environment ambiguity.
 
 ## Execution sequence (future only)
