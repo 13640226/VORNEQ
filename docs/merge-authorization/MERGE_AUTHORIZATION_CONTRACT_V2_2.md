@@ -28,7 +28,7 @@ The durable commit of `CONSUMED` is the linearization point: a revocation commit
 
 ## 4. Fail-closed requirements
 
-Missing, stale, ambiguous, conflicting, unverifiable, or unavailable evidence means no authorization. Anchor publishing disabled/unavailable means authorization is disabled. A failed anchor re-check immediately before CONSUME blocks consumption. A verifier timeout is not a pass.
+Missing, stale, ambiguous, conflicting, unverifiable, or unavailable evidence means no authorization. Anchor publishing disabled/unavailable means authorization is disabled. A failed pre-CONSUME anchor check blocks consumption. After CONSUME commits, a second external anchor covering the exact post-CONSUME ledger tip (including the CONSUME event) is mandatory before any GitHub merge API request. If that anchor cannot be verified, no GitHub request may be sent; quarantine the consumed authorization and never replay it. A verifier timeout is not a pass.
 
 ## 5. GitHub evidence classification
 
