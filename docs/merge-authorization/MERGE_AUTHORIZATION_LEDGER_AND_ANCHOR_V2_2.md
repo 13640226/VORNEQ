@@ -18,7 +18,19 @@ Checkpointing is an optimization, not a trust shortcut. A missing, stale, malfor
 
 ## Anchor publishing and consumption
 
-Anchor publishing and verification are mandatory dependencies. If the anchor service is disabled, unreachable, or cannot prove freshness, authorization is disabled and merge is blocked (SR-09). Immediately before CONSUME, re-read and verify the external anchor against the latest ledger sequence/digest. If it changed, rolled back, or is unavailable, abort consumption (SR-16).
+Anchor publishing and verification are mandatory dependencies. If the anchor service is disabled, unreachable, or cannot prove freshness, authorization is disabled and merge is blocked (SR-09).
+
+The 1,000-event cadence is a periodic checkpoint/retention optimization only; it is not a freshness guarantee for CONSUME. Every CONSUME requires a fresh, externally acknowledged anchor covering the exact current ledger tip, even when fewer than 1,000 events have elapsed since the previous periodic checkpoint.
+
+The consume protocol is serialized per authorization stream:
+
+1. Acquire the stream's exclusive append/consume gate with a unique, monotonically increasing fencing token and a bounded lease/operation deadline. All appenders, including REVOKE, SUPERSEDE, key-status and quarantine events, must acquire the same gate. A gate timeout, lease loss or stale fencing token fails closed.
+2. While holding the gate, read the exact latest committed ledger sequence and canonical digest. Construct a consume checkpoint that commits the complete chain through that exact tip and its prior trusted checkpoint ancestry.
+3. Publish that checkpoint to the independent anchor and obtain a verifiable receipt binding the stream ID, exact terminal sequence, digest, checkpoint ID, publication nonce and anchor identity. A receipt for an earlier sequence, a merely queued publication, or an unverified response is insufficient.
+4. Still holding the gate, verify the anchor receipt and re-read the ledger tip. The sequence and digest must be byte-for-byte identical to the checkpoint just anchored. No event may be appended between this read and the atomic CONSUME commit because every writer is excluded by the same gate.
+5. Commit CONSUME with the same stream gate/fencing token and exact anchored sequence/digest. Release the gate only after commit or abort.
+
+If the anchor publisher is unavailable, the receipt is stale/ambiguous, the gate expires, the ledger tip changes, or any verification fails, abort CONSUME and quarantine when integrity is uncertain. Do not fall back to the last periodic checkpoint. An implementation may use a bounded lease plus fencing rather than a long-running database transaction, but must prove that every writer is excluded for the entire publish–verify–consume interval and that lease loss invalidates the attempt. This protocol is a design requirement, not evidence that the current system implements it.
 
 ## Rollback recovery
 
