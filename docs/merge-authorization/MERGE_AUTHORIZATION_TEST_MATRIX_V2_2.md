@@ -2,7 +2,7 @@
 
 **Status: TEST DESIGN ONLY — NONE OF THESE TESTS WERE EXECUTED.**
 
-This matrix defines MA-T01..MA-T60 as proposed cases. MA-T01..MA-T50 are baseline contract coverage to be reconciled against the authoritative V2.1 matrix before execution; the V2.1 source matrix was not present in the inspected baseline tree. MA-T51..MA-T60 are the ten V2.2 additions. Every test requires isolated synthetic data, no production credentials, and an authorized LAB plan.
+This matrix defines MA-T01..MA-T71 as proposed cases. MA-T01..MA-T50 are baseline contract coverage to be reconciled against the authoritative V2.1 matrix before execution; the V2.1 source matrix was not present in the inspected baseline tree. MA-T51..MA-T60 are the initial ten V2.2 additions; MA-T61..MA-T71 add adversarial coverage for F-01, F-02 and F-03. Every test requires isolated synthetic data, no production credentials, and an authorized LAB plan.
 
 | ID | Preconditions | Expected result |
 |---|---|---|
