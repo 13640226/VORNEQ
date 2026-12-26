@@ -208,3 +208,8 @@ Phase 0 is **PARTIAL**, not complete. The project must remain fail-closed until 
 Earlier conversations contain a 2026-10-27 read-only inspection summary reporting `vorneq_production_db_user`, `CAN_CREATE_IN_PUBLIC=True`, and 80 of 80 tables owned by that role. The raw transcript was not preserved, and this result predates the current Render metadata's databaseUser label `vorneq_prod_app_rot_20261225`. A separate user-provided 2026-11-16 Render Shell snapshot reported a read-only transaction and zero AI migration/table counts for a narrow C02 check; it did not perform a migration or full catalog inventory.
 
 These historical results are **REPORTED only**. They are not current evidence and must not be used to claim that the current role still owns all tables or retains create privileges. They make fresh role/ownership/grant verification more important. G01 and G02 remain BLOCKED.
+
+
+## PR #930 merge-authorization status
+
+The latest observed head status includes `merge-authorization=failure`. The current PR remains Draft, and the checked-in `scripts/merge_authorization.py` explicitly writes a failure status when a PR is Draft (`draft PR is not merge-ready`) before it evaluates an owner SHA-bound authorization comment. This is expected fail-closed behavior for a Draft PR, not evidence of an application test failure. The PR remains unmerged and must remain Draft until the owner decides otherwise.
