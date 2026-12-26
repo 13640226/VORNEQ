@@ -19,6 +19,9 @@
 | MA-T58 | Anchor rollback: Owner notification and quarantine of recent affected authorizations |
 | MA-T59 | Anchor changes after initial evaluation: final pre-CONSUME re-check blocks |
 | MA-T60 | Compromised old signing key: replacement requires backup-key signature or out-of-band enrollment |
+| MA-T61–MA-T63 | Fresh exact-tip anchor before CONSUME; concurrent writer gate; stale/ambiguous anchor receipt fails closed |
+| MA-T64–MA-T66 | REVOKE/CONSUME linearization, post-consume cancellation request, unavoidable GitHub API race |
+| MA-T67–MA-T71 | Scoped idempotency tuple, payload digest replay/conflict, serialization retry and exhaustion |
 
 ## Gate
 
