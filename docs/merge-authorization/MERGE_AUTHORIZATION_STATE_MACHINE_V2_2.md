@@ -24,7 +24,7 @@ Generation and fencing token never decrease, reset, wrap, or get reused. A new a
 
 - ACTIVE: owner signature, target binding, expiry, generation uniqueness and anchor verification all valid.
 - CONSUMED: fresh base/head/ruleset/status evidence; no pre-consume revoke/supersede/quarantine; exact-tip external anchor receipt under the shared stream gate; atomic idempotency reservation. The durable CONSUMED commit is the REVOKE/CONSUME linearization point.
-- Before GitHub submission: re-read cancellation requests, LIVE_RELEASE_HOLD, generation/fencing and exact PR/head/policy. If any cancellation or mismatch is observed, do not submit; after the final readback, the unavoidable race with GitHub acceptance remains an explicit residual.
+- Before GitHub submission: verify a second external anchor receipt covering the exact post-CONSUME ledger tip including the CONSUME event; then re-read cancellation requests, LIVE_RELEASE_HOLD, generation/fencing and exact PR/head/policy. If the receipt, lease or readback is uncertain, or any cancellation/mismatch is observed, do not submit and quarantine; after the final readback, the unavoidable race with GitHub acceptance remains an explicit residual.
 - MERGED: GitHub confirms the exact authorized PR/head was merged; record immutable outcome.
 - MERGE_FAILED: definitive failed attempt; no same-authorization retry.
 - QUARANTINED: evidence integrity or anchor rollback concern; only explicit Owner recovery may release it.
