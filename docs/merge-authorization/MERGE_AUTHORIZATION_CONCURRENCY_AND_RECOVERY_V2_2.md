@@ -16,7 +16,7 @@ For every request, compute and persist a payload digest over the complete semant
 
 On reuse of an idempotency tuple:
 - Same tuple and same canonical payload digest: return the original durable outcome; do not append a second event, reserve a second consume, or repeat the external side effect.
-- Same tuple but a different payload digest: reject with an idempotency-conflict result (HTTP 409 at an API boundary), append a security/audit event under a distinct conflict-event identity, and do not mutate authorization state.
+- Same tuple but a different payload digest: reject with an idempotency-conflict result (HTTP 409 at an API boundary), append a security/audit event under a server-generated unique conflict-event UUID (not the colliding client tuple), and do not mutate authorization state.
 - Same client_request_id under a different tuple: it is a distinct scoped identity; it must not alias or overwrite the other operation.
 
 The transaction first locks the sequence registry row, resolves the exact idempotency tuple, validates the payload digest, generation/fencing and expected prior state, then writes the event and idempotency outcome atomically. Concurrent duplicates must resolve to one durable outcome. On serialization failure, retry the entire transaction from the beginning with the identical tuple and byte-identical semantic payload; never retry only the final statement or mint a new client_request_id for a retry. Bound retries and fail closed after exhaustion. A retry with changed payload is a new request and must use a new client_request_id after fresh authorization/evaluation.
