@@ -1,4 +1,4 @@
-# Test Matrix V2.2 — MA-T01..MA-T60
+# Test Matrix V2.2 — MA-T01..MA-T71
 
 **Canonical detailed cases:** `../MERGE_AUTHORIZATION_TEST_MATRIX_V2_2.md`. This index confirms the 60-case range and coverage groups. It is a plan, not execution evidence.
 
