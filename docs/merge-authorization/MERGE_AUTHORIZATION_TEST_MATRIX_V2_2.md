@@ -66,6 +66,17 @@ This matrix defines MA-T01..MA-T60 as proposed cases. MA-T01..MA-T50 are baselin
 | MA-T58 | Anchor rollback after checkpoint | Notify Owner; quarantine all recent affected authorizations |
 | MA-T59 | Anchor changes after initial check but before CONSUME | Immediate re-check detects change; consume blocked |
 | MA-T60 | Owner key compromised during rotation | Old key cannot authorize replacement; backup-key or out-of-band recovery required |
+| MA-T61 | Fewer than 1,000 events since periodic checkpoint; CONSUME requested | Force a fresh anchor receipt for the exact current ledger tip |
+| MA-T62 | Event appended/revocation attempted during anchor publish | Shared stream gate serializes writer; anchored tip must equal tip at CONSUME commit |
+| MA-T63 | Anchor receipt covers an earlier sequence or publisher response is ambiguous | Abort CONSUME; fail closed/quarantine as appropriate |
+| MA-T64 | REVOKE commits before CONSUME commit | REVOKE wins; CONSUME rejected |
+| MA-T65 | REVOKE arrives after CONSUME commit but before final GitHub submission readback | Record cancellation request; worker does not submit if observed |
+| MA-T66 | REVOKE races after final readback and before GitHub accepts request | Record unavoidable external-boundary residual; never claim guaranteed cancellation |
+| MA-T67 | Same idempotency tuple and same payload digest retried | Return original durable outcome; no duplicate event or side effect |
+| MA-T68 | Same idempotency tuple reused with different payload digest | Reject conflict; no state mutation; audit conflict |
+| MA-T69 | Same client_request_id used for different repository/PR/authorization scope | Distinct scoped identities; no aliasing |
+| MA-T70 | Serialization failure followed by retry | Retry whole transaction with identical tuple and payload digest |
+| MA-T71 | Retry exhaustion | Fail closed; preserve idempotency record and evidence; no new consume |
 
 ## Execution gate
 
