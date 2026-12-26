@@ -16,6 +16,7 @@
 | RR-10 | Common-mode verifier/credential compromise | Independent administration and credentials | OPEN |
 | RR-11 | Backup key and Owner key both compromised | Out-of-band re-enrollment and quarantine | Residual high-impact risk |
 | RR-12 | GitHub API access does not expose branch protection to integration | Obtain authorized Admin readback | UNKNOWN |
+| RR-13 | Anchor service fails after CONSUME commit but before GitHub submission | Require post-CONSUME anchor; do not submit; quarantine consumed authorization and never replay | OPEN availability/recovery risk; Owner recovery required |
 
 ## Governance
 
