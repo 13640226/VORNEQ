@@ -49,3 +49,13 @@ The previously reported PE-B01–PE-B13 items remain REPORTED/UNKNOWN until each
 ## Evidence integrity
 
 No production credentials, API keys or environment-variable values were read. No SQL was executed. No database or Render settings were changed. No deployment, migration, test or provider call was initiated for this discovery.
+
+
+## Historical database evidence from prior conversations — not current verification
+
+| ID | Historical source / date | Previously reported observation | Status / limitation |
+|---|---|---|---|
+| E-025 | Prior read-only Django/psql inspection, 2026-10-27 | Reported database `vorneq_production_db`, role `vorneq_production_db_user`, `CAN_CREATE_IN_PUBLIC=True`, `OWNED_TABLES=80`, `TOTAL_TABLES=80` | REPORTED — raw transcript not preserved; stale; no current SHA or role inventory |
+| E-026 | User-provided Render Shell output, 2026-11-16 | `C02_DB` reported `vorneq_production_db`, `transaction_read_only=on`, `C02_AI_MIGRATIONS=[]`, `C02_AI_TABLE_COUNT=0`, `C02_MIGRATION_GO=False`; no SQL/migration executed | REPORTED historical snapshot — narrow C02 check, not a full schema/role/RLS inventory |
+
+Render metadata in the current discovery lists Production database user `vorneq_prod_app_rot_20261225`. This is a Render resource metadata field, not a `pg_roles` query and not proof of effective application privileges. The historical October role name must not be treated as the current role. The historical evidence increases the priority of current role/ownership verification but does not close G01.
