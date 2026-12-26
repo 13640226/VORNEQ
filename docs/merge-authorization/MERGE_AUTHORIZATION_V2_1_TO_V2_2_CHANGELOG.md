@@ -35,7 +35,7 @@
 
 ## Post-review corrections (F-01..F-03)
 
-- F-01: periodic 1,000-event checkpoints are not a CONSUME freshness guarantee. Every CONSUME now requires a fresh external receipt for the exact ledger tip while a shared per-stream writer/consumer gate prevents intervening events; lease/fencing loss fails closed.
+- F-01: periodic 1,000-event checkpoints are not a CONSUME freshness guarantee. Every CONSUME requires a fresh exact-tip pre-consume anchor and a second verified post-consume anchor covering the CONSUME event before GitHub submission. Shared gate/fencing checks reject lease loss or tip drift; post-consume anchor failure quarantines the consumed authorization and prohibits submission/replay.
 - F-02: the durable CONSUMED commit is the REVOKE/CONSUME linearization point. A revoke before it blocks consume; after it is a cancellation request/audit event, with a candid residual for the race between final pre-submit readback and GitHub accepting the request. No claim of atomic external cancellation is made.
 - F-03: idempotency is scoped by repository ID, PR number, authorization ID, generation, operation type and client request ID. RFC 8785 + SHA-256 payload digest is persisted; same tuple/same digest returns the original outcome, while same tuple/different digest is rejected and audited. Whole-transaction retries reuse identical tuple and payload.
 
