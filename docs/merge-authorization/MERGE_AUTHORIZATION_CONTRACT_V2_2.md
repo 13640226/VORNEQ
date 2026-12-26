@@ -17,14 +17,14 @@ A base change before consumption requires re-evaluation and, under the current Q
 Only an explicit Owner action may issue an authorization. An authorization is single-use. The system must not infer authorization from a PR comment, label, successful CI, reviewer approval, or an earlier authorization.
 
 - `ACTIVE`: eligible for evaluation while unexpired and not superseded/revoked.
-- `CONSUMED`: atomically reserved for one merge attempt.
+- `CONSUMED`: the atomic, durable single-use claim for one merge attempt. V2.2 has no separate `RESERVED` authorization state and no authorization-reservation TTL. The term “reserved” elsewhere means only that the single-use authorization has been consumed/claimed; it does not denote a pre-consume state.
 - `MERGED`: terminal success state.
 - `MERGE_FAILED`: terminal failed-attempt state.
 - `REVOKED`, `EXPIRED`, `SUPERSEDED`, `QUARANTINED`: non-consumable states.
 
 A retry after `MERGE_FAILED` is prohibited on the same authorization. The Owner must issue a new authorization with generation incremented. See the state-machine and concurrency documents for precedence, idempotency identity and terminality.
 
-The durable commit of `CONSUMED` is the linearization point: a revocation committed before it blocks consumption; a later revocation is a cancellation request/audit event and cannot be represented as guaranteed cancellation of a GitHub API call already in flight. The worker must check for cancellation immediately before submission, reconcile ambiguous outcomes without blind replay, and preserve the documented external-boundary residual risk.
+The durable commit of `CONSUMED` is the linearization point and the only atomic single-use claim (not a transition from a separate RESERVED state): a revocation committed before it blocks consumption; a later revocation is a cancellation request/audit event and cannot be represented as guaranteed cancellation of a GitHub API call already in flight. The worker must check for cancellation immediately before submission, reconcile ambiguous outcomes without blind replay, and preserve the documented external-boundary residual risk.
 
 ## 4. Fail-closed requirements
 
@@ -41,3 +41,4 @@ Ruleset evidence is classified as OBSERVED only to the exact API fields returned
 ## 7. Governance
 
 Documentation-only proposal. `LIVE_RELEASE_HOLD=PRESERVED`; `MERGE_AUTHORIZATION=NOT_QUALIFIED`; `C02=OPEN_CRITICAL`; `SC_07=OPEN_CRITICAL`; `MERGE_GO=NO`; `DEPLOY_GO=NO`; `MIGRATION_GO=NO`. No implementation, tests, merge or deployment is authorized.
+\n## 8. Explicit absence of a RESERVED state\n\nV2.2 intentionally has no authorization state named `RESERVED`, no authorization reservation TTL, and no “release then re-reserve” transition. The authorization is either `ACTIVE` and eligible for guarded consumption, or durably `CONSUMED` and unavailable for replay. A gate lease used to serialize ledger/anchor publication is a separate concurrency primitive: lease expiry aborts that attempt and fencing prevents the expired holder from continuing; it does not create or release an authorization reservation. See MA-T80.\n
