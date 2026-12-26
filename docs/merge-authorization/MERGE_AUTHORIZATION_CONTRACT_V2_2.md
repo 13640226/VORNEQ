@@ -36,7 +36,7 @@ Ruleset evidence is classified as OBSERVED only to the exact API fields returned
 
 ## 6. Qualification
 
-`QUALIFIED` requires all mandatory controls to be independently verified against a fixed candidate SHA, with no OPEN_CRITICAL finding. OPEN_CRITICAL is never equivalent to closed, waived, accepted, or qualified. V2.2 remains NOT_QUALIFIED until independent review and required evidence pass.
+`QUALIFIED` requires all mandatory controls to be verified against a fixed candidate SHA using traceable evidence and the applicable acceptance decisions, with no OPEN_CRITICAL finding. The Owner has waived the independent-human-review requirement for this V2.2 proposal only. This waiver does not waive independent verification of evidence, any mandatory control, or any separate governance gate. OPEN_CRITICAL is never equivalent to closed, waived, accepted, or qualified. V2.2 remains NOT_QUALIFIED until required evidence and acceptance criteria pass.
 
 ## 7. Governance
 
