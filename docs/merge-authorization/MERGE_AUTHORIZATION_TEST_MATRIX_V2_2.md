@@ -2,7 +2,7 @@
 
 **Status: TEST DESIGN ONLY — NONE OF THESE TESTS WERE EXECUTED.**
 
-This matrix defines MA-T01..MA-T72 as proposed cases. MA-T01..MA-T50 are baseline contract coverage to be reconciled against the authoritative V2.1 matrix before execution; the V2.1 source matrix was not present in the inspected baseline tree. MA-T51..MA-T60 are the initial ten V2.2 additions; MA-T61..MA-T72 add adversarial coverage for F-01, F-02 and F-03. Every test requires isolated synthetic data, no production credentials, and an authorized LAB plan.
+This matrix defines MA-T01..MA-T80 as proposed test cases, plus MA-T66 as a documented external-boundary residual scenario (not an executable pass/fail test). MA-T01..MA-T50 have been reconciled against the Owner-supplied V2.1 D08 verbatim transcript in `V2_1_TO_V2_2_MA_T01_MA_T50_CROSSWALK.md`; original repository provenance and official V2.1 baseline adoption remain UNKNOWN. MA-T51..MA-T72 cover V2.2 additions and F-01..F-03. MA-T73..MA-T80 add the eight explicit matrix-coverage cases identified by adversarial review. Every executable test requires isolated synthetic data, no production credentials, and separate LAB authorization.
 
 | ID | Preconditions | Expected result |
 |---|---|---|
@@ -53,14 +53,14 @@ This matrix defines MA-T01..MA-T72 as proposed cases. MA-T01..MA-T50 are baselin
 | MA-T45 | Key rotation signed only by compromised old key | Reject |
 | MA-T46 | Backup-key recovery evidence valid | Permit recovery workflow only |
 | MA-T47 | Second verifier unavailable | Fail closed |
-| MA-T48 | Verifiers share compromised credential | Detect common-mode limitation; no false assurance |
+| MA-T48 | Two verifier identities unexpectedly share the same compromised credential/key custody root | Emit `COMMON_MODE_DEPENDENCY_DETECTED`; block qualification and remain fail-closed; do not claim independent verification |
 | MA-T49 | PR merged but receipt delayed | Reconcile exact GitHub outcome |
-| MA-T50 | Owner unavailable during quarantine | Remain quarantined |
+| MA-T50 | Owner unavailable during quarantine; operator, evaluator and timeout paths attempt release | Quarantine remains; every non-Owner/self-release attempt is denied and audited; no automatic timeout release |
 | MA-T51 | Two ACTIVE authorizations for same target tuple | Second issuance atomically supersedes prior generation; never two ACTIVE |
 | MA-T52 | MERGE_FAILED authorization retried | Reject; require new authorization with generation +1 |
 | MA-T53 | REVOKE event arrives after MERGED | State remains MERGED; append audit-only event |
 | MA-T54 | Events commit/arrive out of chronological order | Highest valid sequence_number determines state |
-| MA-T55 | Concurrent idempotency race under READ COMMITTED | Configuration/policy rejects this isolation level |
+| MA-T55 | Isolation-policy negative test: a state-changing/idempotency operation is configured to run under READ COMMITTED | Reject before mutation with `ISOLATION_LEVEL_NOT_ALLOWED`; assert no ledger event, idempotency row or side effect. Classified as a configuration-policy test, not a concurrency race |
 | MA-T56 | Same race under SERIALIZABLE | One durable outcome; loser retries whole transaction |
 | MA-T57 | 1,000-event checkpoint boundary | Checkpoint digest and external anchor verify |
 | MA-T58 | Anchor rollback after checkpoint | Notify Owner; quarantine all recent affected authorizations |
@@ -71,14 +71,22 @@ This matrix defines MA-T01..MA-T72 as proposed cases. MA-T01..MA-T50 are baselin
 | MA-T63 | Anchor receipt covers an earlier sequence or publisher response is ambiguous | Abort CONSUME; fail closed/quarantine as appropriate |
 | MA-T64 | REVOKE commits before CONSUME commit | REVOKE wins; CONSUME rejected |
 | MA-T65 | REVOKE arrives after CONSUME commit but before final GitHub submission readback | Record cancellation request; worker does not submit if observed |
-| MA-T66 | REVOKE races after final readback and before GitHub accepts request | Record unavoidable external-boundary residual; never claim guaranteed cancellation |
+| MA-T66 | DOCUMENTED RESIDUAL ONLY — REVOKE races after final readback and before GitHub accepts request | Not an executable pass/fail test. Record RR-08, the exact external API boundary, and the absence of an atomic GitHub-side cancellation/fencing primitive. Do not count as a test execution case |
 | MA-T67 | Same idempotency tuple and same payload digest retried | Return original durable outcome; no duplicate event or side effect |
 | MA-T68 | Same idempotency tuple reused with different payload digest | Reject conflict; no state mutation; audit conflict |
 | MA-T69 | Same client_request_id used for different repository/PR/authorization scope | Distinct scoped identities; no aliasing |
 | MA-T70 | Serialization failure followed by retry | Retry whole transaction with identical tuple and payload digest |
 | MA-T71 | Retry exhaustion | Fail closed; preserve idempotency record and evidence; no new consume |
 | MA-T72 | Post-CONSUME anchor unavailable/stale or fails to cover CONSUME event | Do not call GitHub; quarantine consumed authorization; never replay |
+| MA-T73 | SHA input is abbreviated, too short, malformed, non-hex, or has invalid length | Reject before authorization lookup/consume; no network side effect and no state mutation |
+| MA-T74 | PR is closed (including closed between evaluation and final submission readback) | Reject/no GitHub merge request; record exact PR state and fail closed |
+| MA-T75 | Required-check/status pagination is truncated, has a missing next-page response, duplicate cursor, or inconsistent total | Treat evidence as incomplete; reject/no consume; never infer all checks passed |
+| MA-T76 | Authorization envelope/header is malformed, duplicated, ambiguously encoded, or contains invalid field framing | Reject parser input deterministically; no fallback parsing, no authorization lookup side effect, no consume |
+| MA-T77 | A delayed SUCCESS from an older evaluator/generation arrives after a newer evaluation or policy/head change | Reject stale result using evaluator run identity, generation, head/base and freshness binding; no state mutation |
+| MA-T78 | Read path is served from a stale replica while authoritative primary tip is newer | Consumer must use authoritative primary/linearizable read path; stale replica evidence is rejected; no consume |
+| MA-T79 | External anchor presents two conflicting valid-looking descendants/forks or broken checkpoint ancestry | Detect equivocation/ancestry failure; stop authorization, preserve both receipts, quarantine affected range and require Owner recovery |
+| MA-T80 | Gate lease expires during anchor publication; a new worker attempts to reacquire and continue | Old fencing token is rejected; new gate lease gets a strictly greater token; old attempt aborts; fresh exact-tip anchor and full re-evaluation are required. No RESERVED authorization state is created |
 
 ## Execution gate
 
-No execution is authorized by this document. Before LAB execution, reconcile MA-T01..MA-T50 against the original V2.1 matrix, approve test identities and fixtures, isolate all credentials, bind the plan to a candidate SHA, and obtain separate LAB authorization.
+No execution is authorized by this document. The 50-case crosswalk is a transcript-based design reconciliation, not provenance verification. Before any LAB execution, approve test identities and fixtures, isolate all credentials, bind the plan to a candidate SHA, and obtain separate LAB authorization. MA-T66 is a documented residual scenario, not an executable test. No test in this matrix is PASS until actually executed with evidence.
