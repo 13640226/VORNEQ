@@ -16,7 +16,7 @@
 - [ ] Key compromise recovery does not trust a compromised old key.
 - [ ] Second verifier limitation under Owner compromise is explicit.
 - [ ] App-specific enforcement is UNKNOWN until authoritative verification.
-- [ ] Test matrix has 60 cases and LAB plan; no claim of execution.
+- [ ] Test matrix has 71 cases and LAB plan; no claim of execution.
 
 ## Repository/PR acceptance (separate from design qualification)
 
