@@ -42,3 +42,11 @@
 ## Scope
 
 New V2.2 design documents, self-review, changelog, residual risk register, acceptance criteria and test planning only. No implementation, migration, workflow, config, or manual test-case execution. Automatic PR checks are disclosed in the PR and are not LAB qualification. No merge, deploy or release. No claim that V2.2 is qualified.
+
+## Follow-up after V2.1 transcript recovery and adversarial crosswalk (2026-12-26)
+
+- Added `V2_1_TO_V2_2_MA_T01_MA_T50_CROSSWALK.md`, comparing all 50 recovered D08 cases with the original 72-case V2.2 matrix. Classification totals: 27 PRESERVED, 11 PARTIAL, 4 REDEFINED, 8 MISSING_CONFIRMED, 0 UNRESOLVED. This is transcript-based comparison only; original V2.1 repository provenance, original blob/SHA-256 and official adoption remain UNKNOWN.
+- Added MA-T73..MA-T80 for SHA parser boundaries, closed PR, incomplete pagination, malformed authorization header, delayed stale SUCCESS, stale replica reads, anchor fork/equivocation and gate-lease expiry/fencing.
+- MA-T66 is explicitly a documented external-boundary residual, not an executable pass/fail test. MA-T55 is an isolation-policy negative test; MA-T56 is the actual SERIALIZABLE concurrency race. MA-T48 and MA-T50 now have deterministic fail-closed expected outcomes.
+- Clarified that V2.2 has no `RESERVED` authorization state or authorization-reservation TTL. `CONSUMED` is the atomic single-use claim. Gate lease expiry is a separate concurrency event that invalidates the old fencing token.
+- Updated the LAB plan and acceptance criteria. These changes remain design/documentation only; no tests were executed and no LAB authorization is granted.
