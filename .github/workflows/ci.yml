@@ -44,15 +44,16 @@ jobs:
           fi
           base="${{ github.event.pull_request.base.sha }}"
           head="${{ github.event.pull_request.head.sha }}"
-          git diff --name-only "${base}...${head}" > "$RUNNER_TEMP/changed-files"
-          if grep -Ev '^(docs/|.*\.md$)' "$RUNNER_TEMP/changed-files" >/dev/null; then
+          git diff --no-renames --name-only "${base}...${head}" > "$RUNNER_TEMP/changed-files"
+          if [[ ! -s "$RUNNER_TEMP/changed-files" ]] || grep -Ev '^(docs/.*\.md|[^/]+\.md)$' "$RUNNER_TEMP/changed-files" >/dev/null || grep -E '^docs/governance/' "$RUNNER_TEMP/changed-files" >/dev/null; then
             echo "run_heavy=true" >> "$GITHUB_OUTPUT"
           else
             echo "run_heavy=false" >> "$GITHUB_OUTPUT"
           fi
   test:
     needs: change-scope
-    if: ${{ always() && (needs.change-scope.result != 'success' || needs.change-scope.outputs.run_heavy == 'true') }}
+    # Steps carry the condition, so the required matrix check names are always reported.
+    if: ${{ !cancelled() }}
     name: test (${{ matrix.python-version }})
     runs-on: ubuntu-latest
     strategy:
@@ -66,9 +67,11 @@ jobs:
             image: python:3.14.3-bookworm@sha256:084a6aca614be8c886f856f671010adeb3658b1bf64b76bbcb81eeca28bf46e0
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        if: ${{ needs.change-scope.result != 'success' || needs.change-scope.outputs.run_heavy == 'true' }}
         with:
           persist-credentials: false
       - name: Download hash-pinned wheels (network; no project code runs)
+        if: ${{ needs.change-scope.result != 'success' || needs.change-scope.outputs.run_heavy == 'true' }}
         run: |
           mkdir -p "$RUNNER_TEMP/wheels"
           chmod 0777 "$RUNNER_TEMP/wheels"
@@ -79,6 +82,7 @@ jobs:
             "${{ matrix.image }}" \
             python -m pip download --no-cache-dir --only-binary=:all: --require-hashes -r /lock -r /file-lock -d /w
       - name: Run checks and tests without network (CI-02)
+        if: ${{ needs.change-scope.result != 'success' || needs.change-scope.outputs.run_heavy == 'true' }}
         run: |
           docker run --rm --network none --user 1001:1001 \
             --cap-drop ALL --security-opt no-new-privileges \
@@ -96,7 +100,8 @@ jobs:
 
   test-postgres:
     needs: change-scope
-    if: ${{ always() && (needs.change-scope.result != 'success' || needs.change-scope.outputs.run_heavy == 'true') }}
+    # Steps carry the condition, so the required matrix check names are always reported.
+    if: ${{ !cancelled() }}
     name: test-postgres (${{ matrix.python-version }})
     runs-on: ubuntu-latest
     strategy:
@@ -110,9 +115,11 @@ jobs:
             image: python:3.14.3-bookworm@sha256:084a6aca614be8c886f856f671010adeb3658b1bf64b76bbcb81eeca28bf46e0
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        if: ${{ needs.change-scope.result != 'success' || needs.change-scope.outputs.run_heavy == 'true' }}
         with:
           persist-credentials: false
       - name: Download hash-pinned wheels (network; no project code runs)
+        if: ${{ needs.change-scope.result != 'success' || needs.change-scope.outputs.run_heavy == 'true' }}
         run: |
           mkdir -p "$RUNNER_TEMP/wheels"
           chmod 0777 "$RUNNER_TEMP/wheels"
@@ -123,6 +130,7 @@ jobs:
             "${{ matrix.image }}" \
             python -m pip download --no-cache-dir --only-binary=:all: --require-hashes -r /lock -r /file-lock -d /w
       - name: Start disposable PostgreSQL on an internal network
+        if: ${{ needs.change-scope.result != 'success' || needs.change-scope.outputs.run_heavy == 'true' }}
         run: |
           docker network create --internal ci-db
           docker run -d --name ci-postgres --network ci-db --network-alias postgres \
@@ -135,6 +143,7 @@ jobs:
           done
           test "$(docker inspect -f '{{.State.Health.Status}}' ci-postgres)" = "healthy"
       - name: Run checks and tests without internet (CI-02)
+        if: ${{ needs.change-scope.result != 'success' || needs.change-scope.outputs.run_heavy == 'true' }}
         run: |
           docker run --rm --network ci-db --user 1001:1001 \
             --cap-drop ALL --security-opt no-new-privileges \
@@ -150,7 +159,7 @@ jobs:
             -v "$GITHUB_WORKSPACE/requirements-ci.lock:/lock:ro" \
             "${{ matrix.image }}" sh /src/scripts/ci_offline_tests.sh
       - name: Remove disposable PostgreSQL
-        if: always()
+        if: ${{ always() && (needs.change-scope.result != 'success' || needs.change-scope.outputs.run_heavy == 'true') }}
         run: |
           docker rm -f ci-postgres || true
           docker network rm ci-db || true
@@ -162,7 +171,8 @@ jobs:
   # its authorized merge. Live branch protection is a separate owner decision.
   test-postgres-18:
     needs: change-scope
-    if: ${{ always() && (needs.change-scope.result != 'success' || needs.change-scope.outputs.run_heavy == 'true') }}
+    # Steps carry the condition, so the required matrix check names are always reported.
+    if: ${{ !cancelled() }}
     name: test-postgres-18 (${{ matrix.python-version }})
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -184,9 +194,11 @@ jobs:
       PG18_IMAGE: postgres:18.7-bookworm@sha256:e742a2668255221388004f3a42b6150a2103f5054ab3a4a93ae9e4f01e551c35
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        if: ${{ needs.change-scope.result != 'success' || needs.change-scope.outputs.run_heavy == 'true' }}
         with:
           persist-credentials: false
       - name: Download hash-pinned wheels (network; no project code runs)
+        if: ${{ needs.change-scope.result != 'success' || needs.change-scope.outputs.run_heavy == 'true' }}
         run: |
           mkdir -p "$RUNNER_TEMP/wheels"
           chmod 0777 "$RUNNER_TEMP/wheels"
@@ -197,6 +209,7 @@ jobs:
             "${{ matrix.image }}" \
             python -m pip download --no-cache-dir --only-binary=:all: --require-hashes -r /lock -r /file-lock -d /w
       - name: Start disposable PostgreSQL 18 on an internal network
+        if: ${{ needs.change-scope.result != 'success' || needs.change-scope.outputs.run_heavy == 'true' }}
         run: |
           docker network create --internal ci-db
           docker run -d --name ci-postgres --network ci-db --network-alias postgres \
@@ -213,6 +226,7 @@ jobs:
           case "$num" in ''|*[!0-9]*) echo "invalid server_version_num"; exit 1 ;; esac
           test "$((num / 10000))" -eq 18
       - name: Run checks and tests without internet (CI-02)
+        if: ${{ needs.change-scope.result != 'success' || needs.change-scope.outputs.run_heavy == 'true' }}
         run: |
           manifest_args=()
           if [ "$R3_MANIFEST_ENABLED" = "true" ]; then
@@ -236,14 +250,14 @@ jobs:
             -v "$GITHUB_WORKSPACE/requirements-ci.lock:/lock:ro" \
             "${{ matrix.image }}" sh /src/scripts/ci_offline_tests.sh
       - name: Validate and hash test manifest
-        if: always() && env.R3_MANIFEST_ENABLED == 'true'
+        if: ${{ always() && env.R3_MANIFEST_ENABLED == 'true' && (needs.change-scope.result != 'success' || needs.change-scope.outputs.run_heavy == 'true') }}
         env:
           CANDIDATE_SHA: ${{ github.event.pull_request.head.sha }}
           MATRIX_PYTHON: ${{ matrix.python-version }}
         run: |
           python3 scripts/ci_test_manifest.py "$RUNNER_TEMP/pg18-test-manifest-input/events.jsonl" "$RUNNER_TEMP/pg18-test-manifest"
       - name: Publish test manifest
-        if: always() && env.R3_MANIFEST_ENABLED == 'true'
+        if: ${{ always() && env.R3_MANIFEST_ENABLED == 'true' && (needs.change-scope.result != 'success' || needs.change-scope.outputs.run_heavy == 'true') }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: pg18-test-manifest-${{ matrix.python-version }}-${{ github.run_id }}-${{ github.run_attempt }}
@@ -253,14 +267,14 @@ jobs:
             ${{ runner.temp }}/pg18-test-manifest/SHA256SUMS
           if-no-files-found: error
       - name: Remove disposable PostgreSQL 18
-        if: always()
+        if: ${{ always() && (needs.change-scope.result != 'success' || needs.change-scope.outputs.run_heavy == 'true') }}
         run: |
           docker rm -f ci-postgres || true
           docker network rm ci-db || true
 
   worker-dependencies:
     needs: change-scope
-    if: ${{ always() && (needs.change-scope.result != 'success' || needs.change-scope.outputs.run_heavy == 'true') }}
+    if: ${{ !cancelled() && (needs.change-scope.result != 'success' || needs.change-scope.outputs.run_heavy == 'true') }}
     name: worker-dependencies (3.14)
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -291,7 +305,7 @@ jobs:
   # No project code executes on the runner or in the networked download step.
   worker-hosted-integration:
     needs: change-scope
-    if: ${{ always() && (needs.change-scope.result != 'success' || needs.change-scope.outputs.run_heavy == 'true') }}
+    if: ${{ !cancelled() && (needs.change-scope.result != 'success' || needs.change-scope.outputs.run_heavy == 'true') }}
     name: worker-hosted-integration (3.14)
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -438,7 +452,7 @@ jobs:
   chat-recovery-27a-r3-targeted:
     needs: change-scope
     name: Chat recovery R3D and R3E (PG18.7 / 3.12)
-    if: ${{ always() && (needs.change-scope.result != 'success' || needs.change-scope.outputs.run_heavy == 'true') && github.event_name == 'push' && github.ref == 'refs/heads/test/recovery-27a-r1p-r3' }}
+    if: ${{ !cancelled() && (needs.change-scope.result != 'success' || needs.change-scope.outputs.run_heavy == 'true') && github.event_name == 'push' && github.ref == 'refs/heads/test/recovery-27a-r1p-r3' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:

@@ -36,15 +36,15 @@ jobs:
           fi
           base="${{ github.event.pull_request.base.sha }}"
           head="${{ github.event.pull_request.head.sha }}"
-          git diff --name-only "${base}...${head}" > "$RUNNER_TEMP/changed-files"
-          if grep -Ev '^(docs/|.*\.md$)' "$RUNNER_TEMP/changed-files" >/dev/null; then
+          git diff --no-renames --name-only "${base}...${head}" > "$RUNNER_TEMP/changed-files"
+          if [[ ! -s "$RUNNER_TEMP/changed-files" ]] || grep -Ev '^(docs/.*\.md|[^/]+\.md)$' "$RUNNER_TEMP/changed-files" >/dev/null || grep -E '^docs/governance/' "$RUNNER_TEMP/changed-files" >/dev/null; then
             echo "run_heavy=true" >> "$GITHUB_OUTPUT"
           else
             echo "run_heavy=false" >> "$GITHUB_OUTPUT"
           fi
   dependencies:
     needs: change-scope
-    if: ${{ always() && (needs.change-scope.result != 'success' || needs.change-scope.outputs.run_heavy == 'true') }}
+    if: ${{ !cancelled() && (needs.change-scope.result != 'success' || needs.change-scope.outputs.run_heavy == 'true') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
