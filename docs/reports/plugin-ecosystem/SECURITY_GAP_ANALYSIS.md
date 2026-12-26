@@ -149,3 +149,12 @@ The cause of the mismatch is UNKNOWN. It may reflect manual invocations or a sch
 ## 9. Recommendation
 
 Do not implement plugins, connect real OAuth accounts, add remote MCP endpoints or create database migrations. First obtain authorized live database catalog evidence through an already approved internal route, investigate the cron execution anomaly and reconcile the existing high-priority governance gates.
+
+
+## Historical database risk context — REPORTED
+
+A prior 2026-10-27 conversation summary reported that the Production connection role `vorneq_production_db_user` could create in public and owned all 80/80 then-counted tables. The raw transcript is not preserved and the observation is stale. Render metadata now lists a different Production databaseUser label, `vorneq_prod_app_rot_20261225`, but that metadata is not a PostgreSQL role inventory. Do not treat either name as proof of the current role or privileges.
+
+A separate 2026-11-16 user-provided Render Shell snapshot reported `transaction_read_only=on` and zero AI migration/table counts for a narrow C02 check; no migration was executed. This does not establish current schema state.
+
+These are historical REPORTED signals only. G01/G02 remain BLOCKED pending current catalog and effective-role evidence.
