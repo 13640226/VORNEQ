@@ -4,7 +4,7 @@
 
 ## Scope and preconditions
 
-This plan covers MA-T01..MA-T60 in `TEST_MATRIX_V2_2.md`. Use synthetic repositories, synthetic identities and synthetic keys only. No production credentials, live merge endpoint, Render, production database, real Owner key or external release authority may be used.
+This plan covers MA-T01..MA-T71 in `TEST_MATRIX_V2_2.md`. Use synthetic repositories, synthetic identities and synthetic keys only. No production credentials, live merge endpoint, Render, production database, real Owner key or external release authority may be used.
 
 Before any future run:
 1. Reconcile MA-T01..MA-T50 against the authoritative V2.1 test matrix; this source was not present in the baseline tree reviewed for this PR.
