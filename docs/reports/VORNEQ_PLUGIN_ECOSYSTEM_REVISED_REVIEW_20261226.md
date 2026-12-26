@@ -108,7 +108,7 @@ The following remain **UNKNOWN/BLOCKED**, not VERIFIED absent:
 - backup/restore performance and measured RTO/RPO;
 - external trust anchors and evidence durability.
 
-No database, Render, production runtime, logs, secrets or credential stores were accessed. No tests were executed in this review.
+At the initial review point, no database, Render, production runtime, logs, secrets or credential stores had been accessed. The follow-on Phase 0 pass later inspected Render service/deploy metadata, events, metrics and selected logs read-only; it did not inspect secrets/environment values or production process state. Read-only SQL attempts against Production, Staging and AI Ledger were blocked by empty database IP allowlists; no SQL executed and no allowlist change occurred. No tests were executed by this review.
 
 ## 4. Review corrections to the original proposal
 
@@ -427,3 +427,44 @@ The next engineering action is to complete the source-level AI Core call-path tr
 ## Appendix B — Change classification
 
 This revision is documentation-only. It does not assert that the seven Phase 0 deliverables have been completed, does not create implementation artifacts, and does not authorize any operation listed as prohibited above.
+
+
+---
+
+## 14. Follow-on Phase 0 evidence update — 2026-12-26
+
+This section supersedes the earlier statement that Render had not been inspected. The seven discovery deliverables were created under `docs/reports/plugin-ecosystem/`. Their status is evidence-bounded; Phase 0 remains PARTIAL because live PostgreSQL catalog inspection is blocked.
+
+### Seven discovery deliverables
+
+1. `docs/reports/plugin-ecosystem/REPOSITORY_DISCOVERY.md`
+2. `docs/reports/plugin-ecosystem/CURRENT_ARCHITECTURE.md`
+3. `docs/reports/plugin-ecosystem/PLUGIN_GAP_ANALYSIS.md`
+4. `docs/reports/plugin-ecosystem/SECURITY_GAP_ANALYSIS.md`
+5. `docs/reports/plugin-ecosystem/DEPENDENCY_MAP.md`
+6. `docs/reports/plugin-ecosystem/EVIDENCE_REGISTER.md`
+7. `docs/reports/plugin-ecosystem/PHASE_0_FINAL_REPORT.md`
+
+### New verified Render observations
+
+- Staging Web and Production Web are deployed LIVE on `c999077fd3d563b1d20c6d404c217f1f7b908fdd`.
+- Image Worker is deployed LIVE on `579856048e86c8fe462f3fccac185f8c83262309`.
+- Privacy Purge Cron is deployed on `49ef2953776714a19498c5ba87c41d51ffc470e7`.
+- Auto Deploy was OFF for the four inspected services.
+- Production had a failed deploy on 2026-12-25 20:15 UTC (non-zero exit), followed by a successful deployment on 2026-12-26 05:27 UTC.
+- Cron metadata reports `17 3 * * *`; sampled events/logs show repeated successful invocations around 05:37, 05:42, 05:48 and 05:55 UTC. Sampled purge counters were zero. Cause remains UNKNOWN and requires owner operations review.
+
+### Database access outcome
+
+Read-only SQL attempts against Production, Staging and AI Ledger were rejected because each database has an empty IP allowlist. No SQL ran. No Render networking configuration was changed. Live roles, ownership, grants, RLS, catalog counts and migration history remain BLOCKED.
+
+### Current decision
+
+`PHASE_0 = PARTIAL`  
+`PHASE_1 = CONDITIONAL_GO_DOCUMENTATION_ONLY`  
+`PHASE_2 = NO_GO_NOT_AUTHORIZED`  
+`DATABASE_GO = NO`  
+`MIGRATION_GO = NO`  
+`LIVE_RELEASE_HOLD = PRESERVED`
+
+The detailed evidence, source blob identities, Render resource observations, security gate matrix and remaining work are in the seven deliverables above. This follow-on discovery does not authorize implementation, migration, merge, configuration change or deployment.
