@@ -41,3 +41,4 @@ If the Owner is unavailable, quarantine remains in force. No operator, evaluator
 4. Generation and fencing token are monotonic.
 5. Every transition is append-only and uniquely sequenced.
 6. Ambiguity or evidence loss fails closed.
+\n## Explicit absence of RESERVED\n\nThere is no `RESERVED` authorization state in V2.2. `CONSUMED` is the durable, single-use claim and linearization point. Do not add a reservation TTL or release/re-reserve transition to the authorization state machine. The ledger stream-gate lease is not an authorization state: lease expiry aborts the current attempt, invalidates its fencing token, and requires a fresh gate acquisition with a strictly greater token plus full re-evaluation and exact-tip anchoring. `QUARANTINED` can be released only by an explicit, evidenced Owner recovery decision; no operator, evaluator, timeout or automated path may self-release it.\n
