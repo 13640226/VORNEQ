@@ -59,3 +59,6 @@ No production credentials, API keys or environment-variable values were read. No
 | E-026 | User-provided Render Shell output, 2026-11-16 | `C02_DB` reported `vorneq_production_db`, `transaction_read_only=on`, `C02_AI_MIGRATIONS=[]`, `C02_AI_TABLE_COUNT=0`, `C02_MIGRATION_GO=False`; no SQL/migration executed | REPORTED historical snapshot — narrow C02 check, not a full schema/role/RLS inventory |
 
 Render metadata in the current discovery lists Production database user `vorneq_prod_app_rot_20261225`. This is a Render resource metadata field, not a `pg_roles` query and not proof of effective application privileges. The historical October role name must not be treated as the current role. The historical evidence increases the priority of current role/ownership verification but does not close G01.
+
+
+| E-027 | Latest PR head status and `scripts/merge_authorization.py` | Head `9fe183c0e6518fa67409b4c9a5707f92484dbdba`; commit status context `merge-authorization=failure`; PR remains Draft | VERIFIED — the checked-in gate explicitly publishes failure for a Draft PR before evaluating owner comment authorization. This is expected fail-closed behavior, not a CI test failure. Do not change Draft state without owner direction. |
