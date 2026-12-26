@@ -40,3 +40,7 @@ On detected anchor rollback or equivocation: stop new authorization and consumpt
 ## Retention and audit
 
 Events are append-only. Corrections are compensating events, never UPDATE/DELETE. Preserve raw anchor receipts, checkpoint manifests, verification results and key identifiers. Retention and backup policy must be set before implementation qualification.
+
+## Fork/equivocation and ancestry validation
+
+Every externally anchored checkpoint must identify one predecessor checkpoint digest and one contiguous event interval. Verification must reject (a) two different checkpoint digests claiming the same stream and terminal sequence, (b) a checkpoint whose predecessor is not the previously trusted checkpoint, (c) skipped/overlapping event ranges, and (d) a receipt whose stream, sequence, digest, checkpoint ID, nonce or anchor identity does not match the requested publication. Preserve both conflicting receipts and all relevant manifests; stop new CONSUME operations, quarantine the affected range and require explicit Owner recovery. Never select one fork by timestamp or “latest response”. MA-T79 is the design-level negative case. No fallback to the last periodic checkpoint may authorize CONSUME when an exact-tip anchor is unavailable.
