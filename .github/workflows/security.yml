@@ -36,7 +36,7 @@ jobs:
           fi
           base="${{ github.event.pull_request.base.sha }}"
           head="${{ github.event.pull_request.head.sha }}"
-          git diff --name-only --diff-filter=ACMRT "${base}...${head}" > "$RUNNER_TEMP/changed-files"
+          git diff --name-only "${base}...${head}" > "$RUNNER_TEMP/changed-files"
           if grep -Ev '^(docs/|.*\.md$)' "$RUNNER_TEMP/changed-files" >/dev/null; then
             echo "run_heavy=true" >> "$GITHUB_OUTPUT"
           else
