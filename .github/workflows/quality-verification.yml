@@ -15,7 +15,39 @@ permissions:
 # without internet. Chromium is preinstalled in the digest-pinned Playwright image.
 
 jobs:
+  change-scope:
+    name: change-scope
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    outputs:
+      run_heavy: ${{ steps.scope.outputs.run_heavy }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - id: scope
+        name: Detect whether a pull request changes executable or configuration files
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "${GITHUB_EVENT_NAME}" != "pull_request" ]]; then
+            echo "run_heavy=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          base="${{ github.event.pull_request.base.sha }}"
+          head="${{ github.event.pull_request.head.sha }}"
+          git diff --name-only --diff-filter=ACMRT "${base}...${head}" > "$RUNNER_TEMP/changed-files"
+          if grep -Ev '^(docs/|.*\\.md$)' "$RUNNER_TEMP/changed-files" >/dev/null; then
+            echo "run_heavy=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "run_heavy=false" >> "$GITHUB_OUTPUT"
+          fi
   quality-verification:
+    needs: change-scope
+    if: ${{ always() && (needs.change-scope.result != 'success' || needs.change-scope.outputs.run_heavy == 'true') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
