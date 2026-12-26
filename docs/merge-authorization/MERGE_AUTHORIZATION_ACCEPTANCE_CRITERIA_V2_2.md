@@ -9,7 +9,7 @@
 - [ ] One sequence allocation algorithm specified.
 - [ ] Sequence ordering, terminal states, generation uniqueness and monotonic fencing are consistent across documents.
 - [ ] SERIALIZABLE isolation and whole-transaction retry are mandatory for idempotency and state-changing operations.
-- [ ] Periodic checkpoint cadence is explicitly separate from freshness; every CONSUME forces an exact-tip externally acknowledged anchor while a shared writer/consumer gate prevents intervening events.
+- [ ] Periodic checkpoint cadence is explicitly separate from freshness; every CONSUME requires an exact-tip pre-consume anchor, and a second verified post-consume anchor covering the CONSUME event before any GitHub merge API request, with gate/fencing validation at both boundaries.
 - [ ] REVOKE/CONSUME linearization point is the durable CONSUMED commit; post-CONSUME cancellation limitations at the GitHub API boundary are explicit.
 - [ ] Idempotency tuple, payload digest, same-payload replay and different-payload conflict behavior are exact and versioned.
 - [ ] Anchor checkpoint, pre-CONSUME re-check and rollback recovery are specified.
