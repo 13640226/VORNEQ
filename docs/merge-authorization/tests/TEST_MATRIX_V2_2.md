@@ -1,6 +1,6 @@
-# Test Matrix V2.2 — MA-T01..MA-T72
+# Test Matrix V2.2 — MA-T01..MA-T80
 
-**Canonical detailed cases:** `../MERGE_AUTHORIZATION_TEST_MATRIX_V2_2.md`. This index confirms the 72-case range and coverage groups. It is a plan, not execution evidence.
+**Canonical detailed cases:** `../MERGE_AUTHORIZATION_TEST_MATRIX_V2_2.md`. This index covers MA-T01..MA-T80; MA-T66 is a documented residual scenario, not an executable test. It is a plan, not execution evidence.
 
 | IDs | Coverage |
 |---|---|
@@ -23,7 +23,8 @@
 | MA-T64–MA-T66 | REVOKE/CONSUME linearization, post-consume cancellation request, unavoidable GitHub API race |
 | MA-T67–MA-T71 | Scoped idempotency tuple, payload digest replay/conflict, serialization retry and exhaustion |
 | MA-T72 | Post-CONSUME anchor failure: do not call GitHub; quarantine consumed authorization; never replay |
+| MA-T73–MA-T80 | SHA parser boundaries; closed PR; incomplete pagination; malformed header; delayed stale SUCCESS; stale replica read; anchor fork/equivocation; expired gate lease and fenced reacquisition |
 
 ## Gate
 
-No case has been run. Reconcile MA-T01..MA-T50 against the original V2.1 matrix before any future LAB authorization.
+No case has been run. The MA-T01..MA-T50 crosswalk is based on the recovered D08 transcript; original repository provenance remains UNKNOWN. Obtain separate LAB authorization before any execution. MA-T66 is residual documentation only.
