@@ -23,6 +23,9 @@ Before any future run:
 - Phase D: revocation, anchor and crash recovery (MA-T26..T30, MA-T34..T39, MA-T57..T59).
 - Phase E: merge outcome and terminal states (MA-T31..T33, MA-T49, MA-T52..T54).
 - Phase F: backup, key lifecycle, verifier and Owner availability (MA-T40..T48, MA-T50, MA-T60).
+- Phase G: exact-tip anchor publication and gate fencing (MA-T61..MA-T63).
+- Phase H: revoke/consume linearization and GitHub API boundary race (MA-T64..MA-T66).
+- Phase I: idempotency tuple/payload conflict and serializable retry semantics (MA-T67..MA-T71).
 
 ## Evidence and exit criteria
 
