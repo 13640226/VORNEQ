@@ -1,6 +1,6 @@
-# Test Matrix V2.2 — MA-T01..MA-T71
+# Test Matrix V2.2 — MA-T01..MA-T72
 
-**Canonical detailed cases:** `../MERGE_AUTHORIZATION_TEST_MATRIX_V2_2.md`. This index confirms the 71-case range and coverage groups. It is a plan, not execution evidence.
+**Canonical detailed cases:** `../MERGE_AUTHORIZATION_TEST_MATRIX_V2_2.md`. This index confirms the 72-case range and coverage groups. It is a plan, not execution evidence.
 
 | IDs | Coverage |
 |---|---|
@@ -22,6 +22,7 @@
 | MA-T61–MA-T63 | Fresh exact-tip anchor before CONSUME; concurrent writer gate; stale/ambiguous anchor receipt fails closed |
 | MA-T64–MA-T66 | REVOKE/CONSUME linearization, post-consume cancellation request, unavoidable GitHub API race |
 | MA-T67–MA-T71 | Scoped idempotency tuple, payload digest replay/conflict, serialization retry and exhaustion |
+| MA-T72 | Post-CONSUME anchor failure: do not call GitHub; quarantine consumed authorization; never replay |
 
 ## Gate
 
