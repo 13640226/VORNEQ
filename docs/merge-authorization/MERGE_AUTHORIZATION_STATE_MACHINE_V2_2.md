@@ -8,7 +8,7 @@
 `ACTIVE → REVOKED | EXPIRED | SUPERSEDED | QUARANTINED`  
 `CONSUMED → MERGED | MERGE_FAILED | QUARANTINED`
 
-`MERGED` and `MERGE_FAILED` are terminal. No transition may reopen either state. A post-MERGED revocation request appends an audit event but does not mutate state or reverse a GitHub merge. A MERGE_FAILED retry requires a new authorization, a new generation and a fresh evaluation.
+`MERGED` and `MERGE_FAILED` are terminal. No transition may reopen either state. A revoke committed before the durable CONSUMED commit blocks consumption. A revoke after CONSUMED is recorded as `REVOKE_REQUESTED_AFTER_CONSUME` (a cancellation request/audit event), not as an effective transition to REVOKED; it cannot guarantee cancellation of a GitHub API request already in flight. A post-MERGED revocation request is audit-only and cannot reverse a GitHub merge. A MERGE_FAILED retry requires a new authorization, a new generation and a fresh evaluation.
 
 ## Ordering and state resolution
 
@@ -23,7 +23,8 @@ Generation and fencing token never decrease, reset, wrap, or get reused. A new a
 ## Transition guards
 
 - ACTIVE: owner signature, target binding, expiry, generation uniqueness and anchor verification all valid.
-- CONSUMED: fresh base/head/ruleset/status evidence; no revoke/supersede/quarantine; final anchor re-check immediately before consumption; atomic idempotency reservation.
+- CONSUMED: fresh base/head/ruleset/status evidence; no pre-consume revoke/supersede/quarantine; exact-tip external anchor receipt under the shared stream gate; atomic idempotency reservation. The durable CONSUMED commit is the REVOKE/CONSUME linearization point.
+- Before GitHub submission: re-read cancellation requests, LIVE_RELEASE_HOLD, generation/fencing and exact PR/head/policy. If any cancellation or mismatch is observed, do not submit; after the final readback, the unavoidable race with GitHub acceptance remains an explicit residual.
 - MERGED: GitHub confirms the exact authorized PR/head was merged; record immutable outcome.
 - MERGE_FAILED: definitive failed attempt; no same-authorization retry.
 - QUARANTINED: evidence integrity or anchor rollback concern; only explicit Owner recovery may release it.
