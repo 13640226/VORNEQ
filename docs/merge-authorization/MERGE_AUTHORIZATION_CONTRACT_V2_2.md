@@ -41,4 +41,7 @@ Ruleset evidence is classified as OBSERVED only to the exact API fields returned
 ## 7. Governance
 
 Documentation-only proposal. `LIVE_RELEASE_HOLD=PRESERVED`; `MERGE_AUTHORIZATION=NOT_QUALIFIED`; `C02=OPEN_CRITICAL`; `SC_07=OPEN_CRITICAL`; `MERGE_GO=NO`; `DEPLOY_GO=NO`; `MIGRATION_GO=NO`. No implementation, tests, merge or deployment is authorized.
-\n## 8. Explicit absence of a RESERVED state\n\nV2.2 intentionally has no authorization state named `RESERVED`, no authorization reservation TTL, and no “release then re-reserve” transition. The authorization is either `ACTIVE` and eligible for guarded consumption, or durably `CONSUMED` and unavailable for replay. A gate lease used to serialize ledger/anchor publication is a separate concurrency primitive: lease expiry aborts that attempt and fencing prevents the expired holder from continuing; it does not create or release an authorization reservation. See MA-T80.\n
+
+## 8. Explicit absence of a RESERVED state
+
+V2.2 intentionally has no authorization state named `RESERVED`, no authorization reservation TTL, and no “release then re-reserve” transition. The authorization is either `ACTIVE` and eligible for guarded consumption, or durably `CONSUMED` and unavailable for replay. A gate lease used to serialize ledger/anchor publication is a separate concurrency primitive: lease expiry aborts that attempt and fencing prevents the expired holder from continuing; it does not create or release an authorization reservation. See MA-T80.
