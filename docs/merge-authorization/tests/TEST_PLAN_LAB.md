@@ -26,7 +26,10 @@ Before any future run:
 - Phase G: exact-tip anchor publication and gate fencing (MA-T61..MA-T63).
 - Phase H: revoke/consume linearization and GitHub API boundary race (MA-T64..MA-T66).
 - Phase I: idempotency tuple/payload conflict and serializable retry semantics (MA-T67..MA-T71).
-- Phase J: post-CONSUME anchor receipt failure and no-submit quarantine behavior (MA-T72).\n- Phase K: parser/API/ledger/anchor adversarial regressions (MA-T73..MA-T79).\n- Phase L: gate lease expiry and fencing-safe reacquisition (MA-T80).\n- MA-T66 is retained only in the residual-risk register; it is not an executable test phase.
+- Phase J: post-CONSUME anchor receipt failure and no-submit quarantine behavior (MA-T72).
+- Phase K: parser/API/ledger/anchor adversarial regressions (MA-T73..MA-T79).
+- Phase L: gate lease expiry and fencing-safe reacquisition (MA-T80).
+- MA-T66 is retained only in the residual-risk register; it is not an executable test phase.
 
 ## Evidence and exit criteria
 
