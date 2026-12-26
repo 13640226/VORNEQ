@@ -45,7 +45,7 @@ jobs:
           base="${{ github.event.pull_request.base.sha }}"
           head="${{ github.event.pull_request.head.sha }}"
           git diff --name-only --diff-filter=ACMRT "${base}...${head}" > "$RUNNER_TEMP/changed-files"
-          if grep -Ev '^(docs/|.*\\.md$)' "$RUNNER_TEMP/changed-files" >/dev/null; then
+          if grep -Ev '^(docs/|.*\.md$)' "$RUNNER_TEMP/changed-files" >/dev/null; then
             echo "run_heavy=true" >> "$GITHUB_OUTPUT"
           else
             echo "run_heavy=false" >> "$GITHUB_OUTPUT"
@@ -437,9 +437,8 @@ jobs:
 
   chat-recovery-27a-r3-targeted:
     needs: change-scope
-    if: ${{ always() && (needs.change-scope.result != 'success' || needs.change-scope.outputs.run_heavy == 'true') }}
     name: Chat recovery R3D and R3E (PG18.7 / 3.12)
-    if: github.event_name == 'push' && github.ref == 'refs/heads/test/recovery-27a-r1p-r3'
+    if: ${{ always() && (needs.change-scope.result != 'success' || needs.change-scope.outputs.run_heavy == 'true') && github.event_name == 'push' && github.ref == 'refs/heads/test/recovery-27a-r1p-r3' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
