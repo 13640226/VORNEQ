@@ -1,7 +1,7 @@
 # V2.1 Self-Review Record
 
 **Status:** retrospective design record; not an implementation or qualification claim.  
-**Baseline reported by requester:** V2.1 comprised D01–D10. The underlying D01–D10 source documents were not present in the inspected main tree at baseline `75d60bc2aebd4a01e35fa02826d59a5f3ca973ce`; therefore this record captures the supplied review findings and does not claim a line-by-line source audit.
+**Baseline reported by requester:** V2.1 comprised D01–D10. The underlying D01–D10 source documents were not present in the inspected main tree at baseline `75d60bc2aebd4a01e35fa02826d59a5f3ca973ce`; therefore this record captures the supplied review findings and does not claim a line-by-line source audit. On 2026-12-26 the Owner supplied the MA-T01..MA-T50 D08 text from a verbatim DeepSeek conversation transcript, classified `RECOVERED_FROM_VERBATIM_TRANSCRIPT`. This recovers the text for comparison only; the original repository artifact/blob/SHA-256 and official baseline adoption remain UNKNOWN. The corresponding 50-row comparison is in `V2_1_TO_V2_2_MA_T01_MA_T50_CROSSWALK.md`.
 
 ## Contradictions recorded
 
@@ -45,3 +45,7 @@ The GitHub API read at this review confirmed main SHA, ruleset identity and 13 r
 ## Review conclusion
 
 V2.1 design is **not qualified**. This record is transparency documentation only. All critical governance states remain open; this self-review does not close C02 or SC_07 and does not authorize implementation, test execution, merge or deployment.
+
+## Transcript recovery boundary (2026-12-26)
+
+The D08 MA-T01..MA-T50 summary was supplied by the Owner from a verbatim DeepSeek conversation transcript. This is not an original repository checkout, Git object, independently verified source hash, or proof of official adoption. The crosswalk records the recovered text and its comparison with V2.2; it must not be described as proof that the original file never existed or was never committed by any actor. No original SHA-256 is available in the supplied evidence.
