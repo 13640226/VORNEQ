@@ -12,6 +12,8 @@ import re
 import sys
 import urllib.error
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
 from merge_authorization import (
     DEFAULT_OWNER_LOGIN,
     GitHubClient,
