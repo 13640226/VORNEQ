@@ -153,6 +153,41 @@ class MergeGroupEvaluatorTests(TestCase):
         self.assertEqual(graphql.call_count, 2)
         self.assertEqual(graphql.call_args_list[1].args[1]["after"], "cursor-1")
 
+    def test_graphql_target_state_change_during_pagination_fails_closed(self):
+        client = sys.modules["merge_authorization"].GitHubClient("token", "owner/repo")
+
+        def page(target_state, node_state, position, number, has_next, cursor):
+            return {"repository": {"pullRequest": {"mergeQueueEntry": {
+                "position": 2, "solo": False, "state": target_state,
+                "mergeQueue": {"entries": {
+                    "nodes": [{
+                        "position": position, "solo": False, "state": node_state,
+                        "pullRequest": {
+                            "number": number, "state": "OPEN", "isDraft": False,
+                            "headRefOid": HEAD if number == PR else "c" * 40,
+                            "baseRefName": "main", "baseRefOid": BASE,
+                        },
+                    }],
+                    "pageInfo": {"hasNextPage": has_next, "endCursor": cursor},
+                }},
+            }}}}
+
+        with mock.patch.object(client, "_graphql", side_effect=[
+            page("QUEUED", "QUEUED", 1, PR + 1, True, "cursor-1"),
+            page("MERGEABLE", "MERGEABLE", 2, PR, False, None),
+        ]):
+            with self.assertRaisesRegex(RuntimeError, "target state changed during pagination"):
+                client.merge_queue_members(PR)
+
+    def test_all_documented_nonterminal_queue_states_are_accepted(self):
+        for state in ("AWAITING_CHECKS", "QUEUED", "MERGEABLE"):
+            with self.subTest(queue_state=state):
+                client = self.client()
+                member = queue_member(queue_state=state)
+                client.merge_queue_members.side_effect = [[member], [member]]
+                sha, _ = mg.evaluate(event(), client)
+                self.assertEqual(sha, GROUP)
+
     def test_graphql_unknown_or_ineligible_entry_state_fails_closed(self):
         client = sys.modules["merge_authorization"].GitHubClient("token", "owner/repo")
         payload = {
