@@ -22,6 +22,7 @@ from merge_authorization import (
 )
 
 _SHA_RE = re.compile(r"[0-9a-f]{40}")
+_QUEUE_REF_RE = re.compile(r"(?:refs/heads/)?gh-readonly-queue/main/pr-([1-9][0-9]*)(?:-([0-9a-f]{7,40}))?")
 
 
 def _valid_sha(value: object) -> bool:
@@ -42,19 +43,33 @@ def evaluate(event: dict, client: GitHubClient, owner_login: str = DEFAULT_OWNER
     if group.get("base_ref") not in ("refs/heads/main", "main"):
         raise RuntimeError("merge group does not target main")
 
-    members = group.get("pull_requests")
+    head_ref = group.get("head_ref")
+    queue_ref = _QUEUE_REF_RE.fullmatch(head_ref) if isinstance(head_ref, str) else None
+    if queue_ref is None:
+        raise RuntimeError("merge-group head_ref is missing or not a main queue ref")
+    target_number = int(queue_ref.group(1))
+    target_head_prefix = queue_ref.group(2)
+
+    # The webhook payload does not enumerate member PRs. Resolve the queue
+    # entries through the target PR's GraphQL MergeQueueEntry and include every
+    # preceding entry represented in this merge group.
+    members = client.merge_queue_members(target_number)
     if not isinstance(members, list) or not members:
-        raise RuntimeError("merge group contains no pull requests")
+        raise RuntimeError("merge-queue member inventory unavailable or empty")
 
     snapshots: list[tuple[int, str, str]] = []
     seen: set[int] = set()
     for member in members:
         number = member.get("number") if isinstance(member, dict) else None
-        payload_head = ((member.get("head") or {}).get("sha")
-                        if isinstance(member, dict) else None)
+        payload_head = member.get("head_sha") if isinstance(member, dict) else None
+        member_base = member.get("base_sha") if isinstance(member, dict) else None
         if not isinstance(number, int) or number <= 0 or number in seen:
-            raise RuntimeError("invalid or duplicate PR in merge group")
+            raise RuntimeError("invalid or duplicate PR in merge-queue inventory")
         seen.add(number)
+        if (member.get("state") != "OPEN" or member.get("draft") is not False
+                or member.get("base_ref") != "main"
+                or not _valid_sha(payload_head) or member_base != base_sha):
+            raise RuntimeError(f"PR #{number} queue entry is stale or ineligible")
 
         pr = client.pull_request(number)
         head = (pr.get("head") or {}).get("sha")
@@ -71,6 +86,11 @@ def evaluate(event: dict, client: GitHubClient, owner_login: str = DEFAULT_OWNER
         if not decision.allowed:
             raise RuntimeError(f"PR #{number} authorization denied: {decision.reason}")
         snapshots.append((number, head, pr_base_sha))
+
+    if snapshots[-1][0] != target_number:
+        raise RuntimeError("queue-ref target PR does not match final queue entry")
+    if target_head_prefix and not snapshots[-1][1].startswith(target_head_prefix):
+        raise RuntimeError("queue-ref target head prefix does not match live PR head SHA")
 
     # Final PR readback: refresh state, head, base and owner authorization.
     for number, expected_head, expected_base in snapshots:
