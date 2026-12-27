@@ -32,6 +32,7 @@ DEFAULT_OWNER_LOGIN = "13640226"
 _AUTH_RE = re.compile(
     r"OWNER-AUTH-MERGE\s+(?P<auth_id>[A-Za-z0-9][A-Za-z0-9._-]{2,79})"
     r"\s+PR\s+#(?P<pr>\d+)\s+@\s+(?P<sha>[0-9a-f]{40})"
+    r"\s+BASE\s+@\s+(?P<base_sha>[0-9a-f]{40})"
 )
 _REVOKE_RE = re.compile(r"OWNER-AUTH-REVOKE\s+PR\s+#(?P<pr>\d+)")
 _SHA_RE = re.compile(r"[0-9a-f]{40}")
@@ -66,7 +67,7 @@ def decide(
     Rules (all must hold, otherwise DENY):
       1. author is the owner account with author_association OWNER
       2. the PR number in the comment equals this PR
-      3. the SHA in the comment equals the current head SHA (40 hex chars)
+      3. head and base SHAs in the comment equal the current PR values
       4. the comment was never edited (created_at == updated_at)
       5. no owner revoke comment for this PR was posted after it
     """
