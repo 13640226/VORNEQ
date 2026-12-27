@@ -1,0 +1,146 @@
+"""Mocked acceptance tests for the fail-closed merge-group evaluator."""
+import importlib.util
+import sys
+from pathlib import Path
+from unittest import TestCase, mock
+
+ROOT = Path(__file__).resolve().parents[1]
+SCRIPTS = ROOT / "scripts"
+sys.path.insert(0, str(SCRIPTS))
+
+for name in ("merge_authorization", "merge_authorization_merge_group"):
+    spec = importlib.util.spec_from_file_location(name, SCRIPTS / f"{name}.py")
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[name] = module
+    spec.loader.exec_module(module)
+
+mg = sys.modules["merge_authorization_merge_group"]
+OWNER = "13640226"
+PR = 701
+HEAD = "a" * 40
+BASE = "b" * 40
+GROUP = "d" * 40
+T0 = "2026-12-01T00:00:00Z"
+
+
+def authorization():
+    return [{
+        "id": 1,
+        "body": f"OWNER-AUTH-MERGE TEST-MG-01 PR #{PR} @ {HEAD} BASE @ {BASE}",
+        "user": {"login": OWNER, "type": "User"},
+        "author_association": "OWNER",
+        "created_at": T0,
+        "updated_at": T0,
+    }]
+
+
+def event():
+    return {
+        "action": "checks_requested",
+        "merge_group": {
+            "head_sha": GROUP,
+            "base_sha": BASE,
+            "base_ref": "refs/heads/main",
+            "pull_requests": [{"number": PR, "head": {"sha": HEAD}}],
+        },
+    }
+
+
+def pr(head=HEAD, base=BASE, state="open", draft=False):
+    return {
+        "number": PR, "state": state, "draft": draft,
+        "head": {"sha": head}, "base": {"ref": "main", "sha": base},
+    }
+
+
+def inventory(head=HEAD, number=PR):
+    return [{"number": number, "state": "open", "head": {"sha": head},
+             "base": {"ref": "main", "sha": BASE}}]
+
+
+class MergeGroupEvaluatorTests(TestCase):
+    def client(self):
+        client = mock.Mock()
+        client.pull_request.return_value = pr()
+        client.issue_comments.return_value = authorization()
+        client.open_pulls.return_value = inventory()
+        return client
+
+    def test_valid_group_passes_and_returns_synthetic_sha(self):
+        client = self.client()
+        sha, reason = mg.evaluate(event(), client)
+        self.assertEqual(sha, GROUP)
+        self.assertIn("1 PR", reason)
+        self.assertEqual(client.pull_request.call_count, 3)
+        self.assertEqual(client.open_pulls.call_count, 1)
+        self.assertEqual(client.issue_comments.call_count, 3)
+
+    def test_invalid_action_fails_closed(self):
+        with self.assertRaises(RuntimeError):
+            mg.evaluate({"action": "completed", "merge_group": {}}, self.client())
+
+    def test_non_main_group_fails_closed(self):
+        payload = event()
+        payload["merge_group"]["base_ref"] = "refs/heads/release"
+        with self.assertRaises(RuntimeError):
+            mg.evaluate(payload, self.client())
+
+    def test_group_base_mismatch_fails_closed(self):
+        client = self.client()
+        client.pull_request.return_value = pr(base="c" * 40)
+        with self.assertRaises(RuntimeError):
+            mg.evaluate(event(), client)
+
+    def test_shared_head_in_final_inventory_fails_closed(self):
+        client = self.client()
+        client.open_pulls.return_value = inventory() + [
+            {"number": PR + 1, "state": "open", "head": {"sha": HEAD},
+             "base": {"ref": "develop", "sha": BASE}}
+        ]
+        with self.assertRaisesRegex(RuntimeError, "final uniqueness"):
+            mg.evaluate(event(), client)
+
+    def test_pr_head_changes_after_final_inventory_fails_closed(self):
+        client = self.client()
+        client.pull_request.side_effect = [pr(), pr(), pr(head="e" * 40)]
+        with self.assertRaisesRegex(RuntimeError, "changed after final inventory"):
+            mg.evaluate(event(), client)
+
+    def test_owner_revocation_at_final_gate_fails_closed(self):
+        client = self.client()
+        revoke = [{
+            "id": 2,
+            "body": f"OWNER-AUTH-REVOKE PR #{PR}",
+            "user": {"login": OWNER, "type": "User"},
+            "author_association": "OWNER",
+            "created_at": "2026-12-01T00:01:00Z",
+            "updated_at": "2026-12-01T00:01:00Z",
+        }]
+        client.issue_comments.side_effect = [authorization(), authorization(), revoke]
+        with self.assertRaisesRegex(RuntimeError, "authorization changed at final gate"):
+            mg.evaluate(event(), client)
+
+    def test_draft_member_fails_closed(self):
+        client = self.client()
+        client.pull_request.return_value = pr(draft=True)
+        with self.assertRaisesRegex(RuntimeError, "not eligible"):
+            mg.evaluate(event(), client)
+
+    def test_duplicate_member_number_fails_closed(self):
+        payload = event()
+        payload["merge_group"]["pull_requests"].append(
+            {"number": PR, "head": {"sha": HEAD}}
+        )
+        with self.assertRaisesRegex(RuntimeError, "duplicate PR"):
+            mg.evaluate(payload, self.client())
+
+    def test_incomplete_inventory_fails_closed(self):
+        client = self.client()
+        client.open_pulls.return_value = [{"number": PR, "state": "open", "head": None}]
+        with self.assertRaisesRegex(RuntimeError, "final uniqueness"):
+            mg.evaluate(event(), client)
+
+
+if __name__ == "__main__":
+    import unittest
+    unittest.main()
