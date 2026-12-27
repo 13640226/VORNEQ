@@ -65,7 +65,7 @@ Required work:
 
 Acceptance:
 
-- Crosswalk row 46 is not MISSING_CONFIRMED if the architecture decision is accepted; it is explicitly REDEFINED/NOT_APPLICABLE with rationale.
+- Crosswalk row 46 is explicitly REDEFINED/NOT_APPLICABLE under the V2.2 design decision, with rationale; this classification is not Owner acceptance of a residual risk.
 - No document equates MA-T80 with reservation TTL.
 - No document claims all eight original gaps are covered by T73..T80 without qualifying the MA-T46 redefinition.
 - No RESERVED authorization state or release/re-reserve transition is reintroduced accidentally.
