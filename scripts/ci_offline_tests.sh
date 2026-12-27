@@ -171,3 +171,13 @@ if [ -n "${DATABASE_URL:-}" ]; then
     python manage.py test apps.core.tests.test_identity_lifecycle_cil03.ConcurrentVerificationTests apps.core.tests.test_identity_lifecycle.IdentityConcurrencyTests --verbosity 2
   fi
 fi
+
+# These governance regression modules live outside INSTALLED_APPS, so Django's
+# default discovery does not find them. Invoke the security-critical labels explicitly.
+echo "VORNEQ_GOVERNANCE_REGRESSION_TESTS_START"
+python manage.py test \
+  config.test_merge_authorization \
+  config.test_merge_authorization_merge_group \
+  config.tests.test_governance_technical_controls \
+  --verbosity 2
+echo "VORNEQ_GOVERNANCE_REGRESSION_TESTS_PASS"
