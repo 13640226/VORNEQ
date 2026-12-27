@@ -17,6 +17,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from merge_authorization import (
     DEFAULT_OWNER_LOGIN,
     GitHubClient,
+    MERGE_QUEUE_ENTRY_ALLOWED_STATES,
     decide,
     require_unique_open_head,
 )
@@ -57,16 +58,18 @@ def evaluate(event: dict, client: GitHubClient, owner_login: str = DEFAULT_OWNER
     if not isinstance(members, list) or not members:
         raise RuntimeError("merge-queue member inventory unavailable or empty")
 
-    snapshots: list[tuple[int, str, str]] = []
+    snapshots: list[tuple[int, str, str, str]] = []
     seen: set[int] = set()
     for member in members:
         number = member.get("number") if isinstance(member, dict) else None
         payload_head = member.get("head_sha") if isinstance(member, dict) else None
         member_base = member.get("base_sha") if isinstance(member, dict) else None
+        queue_state = member.get("queue_state") if isinstance(member, dict) else None
         if not isinstance(number, int) or number <= 0 or number in seen:
             raise RuntimeError("invalid or duplicate PR in merge-queue inventory")
         seen.add(number)
         if (member.get("state") != "OPEN" or member.get("draft") is not False
+                or queue_state not in MERGE_QUEUE_ENTRY_ALLOWED_STATES
                 or member.get("base_ref") != "main"
                 or not _valid_sha(payload_head) or member_base != base_sha):
             raise RuntimeError(f"PR #{number} queue entry is stale or ineligible")
@@ -85,7 +88,7 @@ def evaluate(event: dict, client: GitHubClient, owner_login: str = DEFAULT_OWNER
                           client.issue_comments(number), owner_login)
         if not decision.allowed:
             raise RuntimeError(f"PR #{number} authorization denied: {decision.reason}")
-        snapshots.append((number, head, pr_base_sha))
+        snapshots.append((number, head, pr_base_sha, queue_state))
 
     if snapshots[-1][0] != target_number:
         raise RuntimeError("queue-ref target PR does not match final queue entry")
@@ -93,7 +96,7 @@ def evaluate(event: dict, client: GitHubClient, owner_login: str = DEFAULT_OWNER
         raise RuntimeError("queue-ref target head prefix does not match live PR head SHA")
 
     # Final PR readback: refresh state, head, base and owner authorization.
-    for number, expected_head, expected_base in snapshots:
+    for number, expected_head, expected_base, _ in snapshots:
         latest = client.pull_request(number)
         base = latest.get("base") or {}
         if (latest.get("state") != "open" or latest.get("draft")
@@ -109,7 +112,7 @@ def evaluate(event: dict, client: GitHubClient, owner_login: str = DEFAULT_OWNER
     # every member again. Any API or pagination error raises and fails closed.
     final_members = client.merge_queue_members(target_number)
     final_signature = [
-        (item.get("number"), item.get("head_sha"), item.get("base_sha"))
+        (item.get("number"), item.get("head_sha"), item.get("base_sha"), item.get("queue_state"))
         for item in final_members
     ]
     expected_signature = list(snapshots)
@@ -117,14 +120,14 @@ def evaluate(event: dict, client: GitHubClient, owner_login: str = DEFAULT_OWNER
         raise RuntimeError("merge-queue membership changed during final readback")
 
     final_inventory = client.open_pulls()
-    for number, expected_head, _ in snapshots:
+    for number, expected_head, _, _ in snapshots:
         unique = require_unique_open_head(number, expected_head, final_inventory)
         if not unique.allowed:
             raise RuntimeError(f"PR #{number} final uniqueness denied: {unique.reason}")
 
     # One last per-PR readback after inventory validation, immediately before
     # the caller publishes the synthetic merge-group status.
-    for number, expected_head, expected_base in snapshots:
+    for number, expected_head, expected_base, _ in snapshots:
         latest = client.pull_request(number)
         base = latest.get("base") or {}
         if (latest.get("state") != "open" or latest.get("draft")
