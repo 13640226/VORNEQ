@@ -3,7 +3,7 @@
 A pull request may only be merged into main when the repository owner has
 posted a comment that binds an explicit authorization to the exact head SHA:
 
-    OWNER-AUTH-MERGE <AUTH-ID> PR #<number> @ <40-hex head sha>
+    OWNER-AUTH-MERGE <AUTH-ID> PR #<number> @ <40-hex head sha> BASE @ <40-hex base sha>
 
 An authorization is withdrawn by a later owner comment:
 
@@ -57,6 +57,7 @@ def _is_owner(comment: dict, owner_login: str) -> bool:
 def decide(
     pr_number: int,
     head_sha: str,
+    base_sha: str,
     comments: list[dict],
     owner_login: str = DEFAULT_OWNER_LOGIN,
 ) -> Decision:
@@ -73,6 +74,8 @@ def decide(
         return Decision(False, "invalid pull request number")
     if not isinstance(head_sha, str) or not _SHA_RE.fullmatch(head_sha):
         return Decision(False, "invalid head sha")
+    if not isinstance(base_sha, str) or not _SHA_RE.fullmatch(base_sha):
+        return Decision(False, "invalid base sha")
     if not isinstance(comments, list):
         return Decision(False, "comment list unavailable")
 
@@ -97,7 +100,7 @@ def decide(
             continue
         if int(match.group("pr")) != pr_number:
             continue
-        if match.group("sha") != head_sha:
+        if match.group("sha") != head_sha or match.group("base_sha") != base_sha:
             continue
         if comment.get("updated_at") != comment.get("created_at"):
             continue
@@ -228,13 +231,14 @@ def main() -> int:
         client = GitHubClient(token, repository)
         pr = client.pull_request(pr_number)
         head_sha = pr["head"]["sha"]
+        base_sha = pr.get("base", {}).get("sha")
         if pr.get("state") != "open":
             # A closed or merged PR can no longer be merged; no status is written.
             print(f"SKIP: PR #{pr_number} is {pr.get('state')}")
             return 0
         # MA-02: retargeting away from main must invalidate any stale success.
         # The workflow has no base-branch event filter and subscribes to "edited".
-        if pr.get("base", {}).get("ref") != "main":
+        if pr.get("base", {}).get("ref") != "main" or not isinstance(base_sha, str) or not _SHA_RE.fullmatch(base_sha):
             client.set_status(head_sha, "failure", "PR does not target main")
             print("DENY: base branch is not main")
             return 0
@@ -243,7 +247,7 @@ def main() -> int:
             print("DENY: PR is draft")
             return 0
 
-        decision = decide(pr_number, head_sha, client.issue_comments(pr_number), owner_login)
+        decision = decide(pr_number, head_sha, base_sha, client.issue_comments(pr_number), owner_login)
         if decision.allowed:
             # MA-01: commit status is SHA-scoped; block duplicate open PR heads.
             uniqueness = require_unique_open_head(pr_number, head_sha, client.open_pulls())
@@ -253,10 +257,14 @@ def main() -> int:
                 # MA-02: re-read right before publishing success so a changed
                 # head/base/state/draft does not use stale metadata.
                 latest = client.pull_request(pr_number)
-                if (
+                final_uniqueness = require_unique_open_head(pr_number, head_sha, client.open_pulls())
+                if not final_uniqueness.allowed:
+                    decision = final_uniqueness
+                elif (
                     latest.get("state") != "open"
                     or latest.get("head", {}).get("sha") != head_sha
                     or latest.get("base", {}).get("ref") != "main"
+                    or latest.get("base", {}).get("sha") != base_sha
                     or latest.get("draft")
                 ):
                     decision = Decision(False, "PR head, base, draft or state changed during evaluation")
