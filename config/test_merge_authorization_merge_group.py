@@ -80,7 +80,8 @@ class MergeGroupEvaluatorTests(TestCase):
         self.assertEqual(client.pull_request.call_count, 3)
         self.assertEqual(client.open_pulls.call_count, 1)
         self.assertEqual(client.issue_comments.call_count, 3)
-        client.merge_queue_members.assert_called_once_with(PR)
+        self.assertEqual(client.merge_queue_members.call_count, 2)
+        client.merge_queue_members.assert_called_with(PR)
 
     def test_graphql_queue_membership_is_complete_and_ordered(self):
         client = sys.modules["merge_authorization"].GitHubClient("token", "owner/repo")
@@ -136,6 +137,16 @@ class MergeGroupEvaluatorTests(TestCase):
         client = self.client()
         client.pull_request.return_value = pr(base="c" * 40)
         with self.assertRaises(RuntimeError):
+            mg.evaluate(event(), client)
+
+    def test_queue_membership_change_at_final_readback_fails_closed(self):
+        client = self.client()
+        extra = queue_member(head="e" * 40, number=PR + 1)
+        extra["position"] = 1
+        target = queue_member()
+        target["position"] = 2
+        client.merge_queue_members.side_effect = [[queue_member()], [extra, target]]
+        with self.assertRaisesRegex(RuntimeError, "membership changed"):
             mg.evaluate(event(), client)
 
     def test_shared_head_in_final_inventory_fails_closed(self):
