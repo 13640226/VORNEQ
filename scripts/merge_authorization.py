@@ -36,6 +36,7 @@ _AUTH_RE = re.compile(
 )
 _REVOKE_RE = re.compile(r"OWNER-AUTH-REVOKE\s+PR\s+#(?P<pr>\d+)")
 _SHA_RE = re.compile(r"[0-9a-f]{40}")
+MERGE_QUEUE_ENTRY_ALLOWED_STATES = frozenset({"AWAITING_CHECKS", "QUEUED", "MERGEABLE"})
 
 
 @dataclass(frozen=True)
@@ -252,11 +253,13 @@ class GitHubClient:
               mergeQueueEntry {
                 position
                 solo
+                state
                 mergeQueue {
                   entries(first: 100, after: $after) {
                     nodes {
                       position
                       solo
+                      state
                       pullRequest {
                         number
                         state
@@ -289,6 +292,9 @@ class GitHubClient:
             position = target_entry.get("position")
             if not isinstance(position, int) or position <= 0:
                 raise RuntimeError("invalid merge-queue target position")
+            target_queue_state = target_entry.get("state")
+            if target_queue_state not in MERGE_QUEUE_ENTRY_ALLOWED_STATES:
+                raise RuntimeError("target merge-queue entry state unavailable or ineligible")
             if target_position is None:
                 target_position = position
             elif target_position != position:
@@ -310,6 +316,7 @@ class GitHubClient:
                     entries.append({
                         "position": entry_position,
                         "solo": node.get("solo"),
+                        "queue_state": node.get("state"),
                         "number": pull.get("number"),
                         "state": pull.get("state"),
                         "draft": pull.get("isDraft"),
@@ -332,6 +339,10 @@ class GitHubClient:
             raise RuntimeError("merge-queue membership is incomplete or ambiguous")
         if any(item.get("solo") is not False for item in entries):
             raise RuntimeError("solo or unknown merge-queue entry cannot be grouped safely")
+        if any(item.get("queue_state") not in MERGE_QUEUE_ENTRY_ALLOWED_STATES for item in entries):
+            raise RuntimeError("merge-queue entry state unavailable or ineligible")
+        if entries[-1].get("queue_state") != target_queue_state:
+            raise RuntimeError("target merge-queue entry state changed during readback")
         if entries[-1].get("number") != target_number:
             raise RuntimeError("target PR is not the final entry in its merge group")
         return entries
