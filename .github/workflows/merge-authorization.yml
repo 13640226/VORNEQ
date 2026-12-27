@@ -2,11 +2,12 @@ name: Merge Authorization
 
 # GOV_BREACH_01 control: publishes the commit status "merge-authorization" on the
 # PR head SHA. Success only when the owner posted
-#   OWNER-AUTH-MERGE <AUTH-ID> PR #<n> @ <40-hex head sha>
+#   OWNER-AUTH-MERGE <AUTH-ID> PR #<n> @ <40-hex head sha> BASE @ <40-hex base sha>
 # Both triggers run the trusted workflow file on the default branch, never
 # from the pull-request head. No pull-request code is checked out or executed.
 # MA-01: duplicate open head SHAs fail closed; MA-02: retarget edits re-evaluated.
-# Residual: SHA-scoped commit status cannot guarantee PR-specific atomicity.
+# Merge Group checks are evaluated from trusted main code; PR code is never checked out.
+# Residual: GitHub commit statuses are not an atomic PR-specific lock.
 
 on:
   pull_request_target:
@@ -14,11 +15,13 @@ on:
     types: [opened, synchronize, reopened, ready_for_review, edited, converted_to_draft]
   issue_comment:
     types: [created, edited, deleted]
+  merge_group:
+    types: [checks_requested]
 
 permissions: {}
 
 concurrency:
-  group: merge-authorization-${{ github.event.pull_request.number || github.event.issue.number }}
+  group: merge-authorization-${{ github.event.pull_request.number || github.event.issue.number || github.event.merge_group.head_sha }}
   cancel-in-progress: false
 
 jobs:
@@ -48,3 +51,27 @@ jobs:
           GITHUB_REPOSITORY: ${{ github.repository }}
           PR_NUMBER: ${{ github.event.pull_request.number || github.event.issue.number }}
         run: python3 -I scripts/merge_authorization.py
+
+  evaluate_merge_group:
+    name: merge-authorization-merge-group
+    if: github.event_name == 'merge_group'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+      statuses: write
+    steps:
+      - name: Checkout trusted evaluator from main only
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: main
+          persist-credentials: false
+          sparse-checkout: scripts/merge_authorization.py scripts/merge_authorization_merge_group.py
+          sparse-checkout-cone-mode: false
+      - name: Evaluate merge group
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          MERGE_AUTH_OWNER_LOGIN: ${{ vars.MERGE_AUTH_OWNER_LOGIN || '13640226' }}
+        run: python3 -I scripts/merge_authorization_merge_group.py
