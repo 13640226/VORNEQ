@@ -225,4 +225,5 @@ class GovernanceRegressionDiscoveryTests(SimpleTestCase):
         ):
             with self.subTest(module=module):
                 self.assertIn(module, runner)
+        self.assertIn("VORNEQ_QUARANTINE_CI_DB_TEST_MODE=DISPOSABLE_DJANGO_TEST_ONLY python manage.py test", runner)
         self.assertIn("VORNEQ_GOVERNANCE_REGRESSION_TESTS_PASS", runner)
