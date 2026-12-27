@@ -134,13 +134,14 @@ class DbTargetGuardFailClosedTests(SimpleTestCase):
 
 class MergeAuthorizationOwnerBindingTests(SimpleTestCase):
     SHA = "a" * 40
+    BASE_SHA = "c" * 40
 
     def _comment(self, login: str, association: str) -> dict:
         return {
             "id": 1,
             "user": {"login": login, "type": "User"},
             "author_association": association,
-            "body": f"OWNER-AUTH-MERGE TEST-01 PR #1 @ {self.SHA}",
+            "body": f"OWNER-AUTH-MERGE TEST-01 PR #1 @ {self.SHA} BASE @ {self.BASE_SHA}",
             "created_at": "2026-11-15T00:00:00Z",
             "updated_at": "2026-11-15T00:00:00Z",
         }
@@ -152,14 +153,15 @@ class MergeAuthorizationOwnerBindingTests(SimpleTestCase):
         decision = merge_authorization.decide(
             pr_number=1,
             head_sha=self.SHA,
+            base_sha=self.BASE_SHA,
             comments=[self._comment("hamidrezaasadian7-boop", "COLLABORATOR")],
         )
         self.assertFalse(decision.allowed)
 
     def test_owner_authorization_is_sha_bound(self):
         comments = [self._comment(OWNER_LOGIN, "OWNER")]
-        self.assertTrue(merge_authorization.decide(pr_number=1, head_sha=self.SHA, comments=comments).allowed)
-        self.assertFalse(merge_authorization.decide(pr_number=1, head_sha="b" * 40, comments=comments).allowed)
+        self.assertTrue(merge_authorization.decide(pr_number=1, head_sha=self.SHA, base_sha=self.BASE_SHA, comments=comments).allowed)
+        self.assertFalse(merge_authorization.decide(pr_number=1, head_sha="b" * 40, base_sha=self.BASE_SHA, comments=comments).allowed)
 
 
 class CodeOwnersTests(SimpleTestCase):
