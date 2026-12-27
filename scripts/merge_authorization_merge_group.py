@@ -143,6 +143,9 @@ def main() -> int:
             event = json.load(stream)
         group = event.get("merge_group", {}) if isinstance(event, dict) else {}
         group_sha = group.get("head_sha") if isinstance(group, dict) else None
+        workflow_sha = os.environ.get("GITHUB_SHA", "")
+        if not _valid_sha(group_sha) or workflow_sha != group_sha:
+            raise RuntimeError("event merge-group SHA does not match GITHUB_SHA")
         client = GitHubClient(token, repository)
         sha, reason = evaluate(event, client, owner)
         client.set_status(sha, "success", reason)
