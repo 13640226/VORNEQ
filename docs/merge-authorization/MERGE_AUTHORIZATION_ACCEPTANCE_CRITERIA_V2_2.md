@@ -5,7 +5,7 @@
 ## Design completeness
 
 - [ ] C-01..C-07 each mapped to an unambiguous V2.2 rule.
-- [ ] One authoritative C/SR resolution matrix records every C-01..C-07 and SR-01..SR-18 exactly once, with controlled status, evidence class, dependency and closure criterion; no residual is RESIDUAL_ACCEPTED_BY_OWNER without a separate Owner decision record.
+- [ ] One authoritative C/SR resolution matrix (`MERGE_AUTHORIZATION_C_SR_RESOLUTION_MATRIX_V2_2.md`) records every C-01..C-07 and SR-01..SR-18 exactly once, with controlled status, evidence class, dependency and closure criterion; no residual is RESIDUAL_ACCEPTED_BY_OWNER without a separate Owner decision record.
 - [ ] One sequence allocation algorithm specified.
 - [ ] Sequence ordering, terminal states, generation uniqueness and monotonic fencing are consistent across documents.
 - [ ] SERIALIZABLE isolation and whole-transaction retry are mandatory for idempotency and state-changing operations.
