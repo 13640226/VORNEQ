@@ -214,3 +214,15 @@ class AIEmergencyStopIndependenceTests(SimpleTestCase):
         )
         self.assertIn("VORNEQ_AI_EMERGENCY_STOP", text)
         self.assertRegex(text, re.compile(r"db_target_guard\.py`? fail-closed", re.I))
+
+class GovernanceRegressionDiscoveryTests(SimpleTestCase):
+    def test_ci_explicitly_runs_security_critical_config_test_modules(self):
+        runner = (ROOT / "scripts" / "ci_offline_tests.sh").read_text(encoding="utf-8")
+        for module in (
+            "config.test_merge_authorization",
+            "config.test_merge_authorization_merge_group",
+            "config.tests.test_governance_technical_controls",
+        ):
+            with self.subTest(module=module):
+                self.assertIn(module, runner)
+        self.assertIn("VORNEQ_GOVERNANCE_REGRESSION_TESTS_PASS", runner)
