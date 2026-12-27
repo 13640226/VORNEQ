@@ -3,7 +3,7 @@
 A pull request may only be merged into main when the repository owner has
 posted a comment that binds an explicit authorization to the exact head SHA:
 
-    OWNER-AUTH-MERGE <AUTH-ID> PR #<number> @ <40-hex head sha>
+    OWNER-AUTH-MERGE <AUTH-ID> PR #<number> @ <40-hex head sha> BASE @ <40-hex base sha>
 
 An authorization is withdrawn by a later owner comment:
 
