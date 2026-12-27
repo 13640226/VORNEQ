@@ -3,7 +3,7 @@ name: Merge Authorization
 # GOV_BREACH_01 control: publishes the commit status "merge-authorization" on the
 # PR head SHA. Success only when the owner posted
 #   OWNER-AUTH-MERGE <AUTH-ID> PR #<n> @ <40-hex head sha> BASE @ <40-hex base sha>
-# Both triggers run the trusted workflow file on the default branch, never
+# All triggers run the trusted workflow file from the default branch, never
 # from the pull-request head. No pull-request code is checked out or executed.
 # MA-01: duplicate open head SHAs fail closed; MA-02: retarget edits re-evaluated.
 # Merge Group checks are evaluated from trusted main code; PR code is never checked out.
