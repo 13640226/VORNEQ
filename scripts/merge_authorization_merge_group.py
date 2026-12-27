@@ -100,6 +100,10 @@ def evaluate(event: dict, client: GitHubClient, owner_login: str = DEFAULT_OWNER
                 or (latest.get("head") or {}).get("sha") != expected_head
                 or base.get("ref") != "main" or base.get("sha") != expected_base):
             raise RuntimeError(f"PR #{number} changed after final inventory readback")
+        final_decision = decide(number, expected_head, expected_base,
+                                client.issue_comments(number), owner_login)
+        if not final_decision.allowed:
+            raise RuntimeError(f"PR #{number} authorization changed at final gate: {final_decision.reason}")
     return group_sha, f"authorized merge group with {len(snapshots)} PR(s)"
 
 
