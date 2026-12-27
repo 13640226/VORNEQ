@@ -198,7 +198,7 @@ Required work:
 - Replace any statement that all MA-T01..MA-T80 are executable with an exact statement separating IDs from executable cases.
 - MA-T66 remains a documented external-boundary residual, not an executable test.
 - MA-T48 is also residual/non-executable unless R-04 defines and validates a deterministic attestation mechanism.
-- Recalculate the executable/residual counts after the final matrix IDs are fixed. If MA-T48 and MA-T66 remain residual and MA-T81/MA-T82 are added, the provisional count is 80 executable cases and two residual scenarios; this count must be regenerated from the final matrix, not copied blindly.
+- Recalculate the executable/residual counts after the final matrix IDs are fixed. In the current candidate, MA-T48 is NON_EXECUTABLE/RESIDUAL, MA-T66 and MA-T83 are residual-only, and MA-T81/MA-T82 are defined executable design cases: 80 executable, 1 non-executable, 2 residual. All remain NOT_TESTED; regenerate these counts if the matrix changes.
 - State clearly that no LAB authorization or execution is implied.
 
 Acceptance:
