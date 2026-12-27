@@ -82,6 +82,46 @@ class MergeGroupEvaluatorTests(TestCase):
         self.assertEqual(client.issue_comments.call_count, 3)
         client.merge_queue_members.assert_called_once_with(PR)
 
+    def test_graphql_queue_membership_is_complete_and_ordered(self):
+        client = sys.modules["merge_authorization"].GitHubClient("token", "owner/repo")
+        payload = {
+            "repository": {
+                "pullRequest": {
+                    "mergeQueueEntry": {
+                        "position": 1,
+                        "solo": False,
+                        "mergeQueue": {
+                            "entries": {
+                                "nodes": [{
+                                    "position": 1,
+                                    "solo": False,
+                                    "pullRequest": {
+                                        "number": PR,
+                                        "state": "OPEN",
+                                        "isDraft": False,
+                                        "headRefOid": HEAD,
+                                        "baseRefName": "main",
+                                        "baseRefOid": BASE,
+                                    },
+                                }],
+                                "pageInfo": {"hasNextPage": False, "endCursor": None},
+                            }
+                        },
+                    }
+                }
+            }
+        }
+        with mock.patch.object(client, "_graphql", return_value=payload):
+            members = client.merge_queue_members(PR)
+        self.assertEqual([item["number"] for item in members], [PR])
+        self.assertEqual(members[0]["head_sha"], HEAD)
+
+    def test_graphql_missing_queue_entry_fails_closed(self):
+        client = sys.modules["merge_authorization"].GitHubClient("token", "owner/repo")
+        with mock.patch.object(client, "_graphql", return_value={"repository": {"pullRequest": {"mergeQueueEntry": None}}}):
+            with self.assertRaisesRegex(RuntimeError, "no readable merge-queue entry"):
+                client.merge_queue_members(PR)
+
     def test_invalid_action_fails_closed(self):
         with self.assertRaises(RuntimeError):
             mg.evaluate({"action": "completed", "merge_group": {}}, self.client())
