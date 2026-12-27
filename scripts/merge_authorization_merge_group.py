@@ -107,6 +107,15 @@ def evaluate(event: dict, client: GitHubClient, owner_login: str = DEFAULT_OWNER
 
     # Re-fetch the complete open-PR inventory at the final gate, then check
     # every member again. Any API or pagination error raises and fails closed.
+    final_members = client.merge_queue_members(target_number)
+    final_signature = [
+        (item.get("number"), item.get("head_sha"), item.get("base_sha"))
+        for item in final_members
+    ]
+    expected_signature = list(snapshots)
+    if final_signature != expected_signature:
+        raise RuntimeError("merge-queue membership changed during final readback")
+
     final_inventory = client.open_pulls()
     for number, expected_head, _ in snapshots:
         unique = require_unique_open_head(number, expected_head, final_inventory)
