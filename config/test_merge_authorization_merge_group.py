@@ -41,7 +41,7 @@ def event():
             "head_sha": GROUP,
             "base_sha": BASE,
             "base_ref": "refs/heads/main",
-            "pull_requests": [{"number": PR, "head": {"sha": HEAD}}],
+            "head_ref": f"refs/heads/gh-readonly-queue/main/pr-{PR}-{HEAD[:12]}",
         },
     }
 
@@ -51,6 +51,11 @@ def pr(head=HEAD, base=BASE, state="open", draft=False):
         "number": PR, "state": state, "draft": draft,
         "head": {"sha": head}, "base": {"ref": "main", "sha": base},
     }
+
+
+def queue_member(head=HEAD, number=PR):
+    return {"position": 1, "solo": False, "number": number, "state": "OPEN",
+            "draft": False, "head_sha": head, "base_ref": "main", "base_sha": BASE}
 
 
 def inventory(head=HEAD, number=PR):
@@ -64,6 +69,7 @@ class MergeGroupEvaluatorTests(TestCase):
         client.pull_request.return_value = pr()
         client.issue_comments.return_value = authorization()
         client.open_pulls.return_value = inventory()
+        client.merge_queue_members.return_value = [queue_member()]
         return client
 
     def test_valid_group_passes_and_returns_synthetic_sha(self):
@@ -74,6 +80,7 @@ class MergeGroupEvaluatorTests(TestCase):
         self.assertEqual(client.pull_request.call_count, 3)
         self.assertEqual(client.open_pulls.call_count, 1)
         self.assertEqual(client.issue_comments.call_count, 3)
+        client.merge_queue_members.assert_called_once_with(PR)
 
     def test_invalid_action_fails_closed(self):
         with self.assertRaises(RuntimeError):
@@ -127,12 +134,10 @@ class MergeGroupEvaluatorTests(TestCase):
             mg.evaluate(event(), client)
 
     def test_duplicate_member_number_fails_closed(self):
-        payload = event()
-        payload["merge_group"]["pull_requests"].append(
-            {"number": PR, "head": {"sha": HEAD}}
-        )
+        client = self.client()
+        client.merge_queue_members.return_value = [queue_member(), queue_member()]
         with self.assertRaisesRegex(RuntimeError, "duplicate PR"):
-            mg.evaluate(payload, self.client())
+            mg.evaluate(event(), client)
 
     def test_incomplete_inventory_fails_closed(self):
         client = self.client()
