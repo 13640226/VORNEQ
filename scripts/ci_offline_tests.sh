@@ -175,7 +175,7 @@ fi
 # These governance regression modules live outside INSTALLED_APPS, so Django's
 # default discovery does not find them. Invoke the security-critical labels explicitly.
 echo "VORNEQ_GOVERNANCE_REGRESSION_TESTS_START"
-python manage.py test \
+VORNEQ_QUARANTINE_CI_DB_TEST_MODE=DISPOSABLE_DJANGO_TEST_ONLY python manage.py test \
   config.test_merge_authorization \
   config.test_merge_authorization_merge_group \
   config.tests.test_governance_technical_controls \
