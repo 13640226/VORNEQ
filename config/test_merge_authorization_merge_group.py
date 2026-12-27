@@ -53,9 +53,10 @@ def pr(head=HEAD, base=BASE, state="open", draft=False):
     }
 
 
-def queue_member(head=HEAD, number=PR):
+def queue_member(head=HEAD, number=PR, queue_state="AWAITING_CHECKS"):
     return {"position": 1, "solo": False, "number": number, "state": "OPEN",
-            "draft": False, "head_sha": head, "base_ref": "main", "base_sha": BASE}
+            "queue_state": queue_state, "draft": False, "head_sha": head,
+            "base_ref": "main", "base_sha": BASE}
 
 
 def inventory(head=HEAD, number=PR):
@@ -91,11 +92,13 @@ class MergeGroupEvaluatorTests(TestCase):
                     "mergeQueueEntry": {
                         "position": 1,
                         "solo": False,
+                        "state": "AWAITING_CHECKS",
                         "mergeQueue": {
                             "entries": {
                                 "nodes": [{
                                     "position": 1,
                                     "solo": False,
+                                    "state": "AWAITING_CHECKS",
                                     "pullRequest": {
                                         "number": PR,
                                         "state": "OPEN",
@@ -116,6 +119,72 @@ class MergeGroupEvaluatorTests(TestCase):
             members = client.merge_queue_members(PR)
         self.assertEqual([item["number"] for item in members], [PR])
         self.assertEqual(members[0]["head_sha"], HEAD)
+        self.assertEqual(members[0]["queue_state"], "AWAITING_CHECKS")
+
+    def test_graphql_queue_pagination_and_entry_state_are_validated(self):
+        client = sys.modules["merge_authorization"].GitHubClient("token", "owner/repo")
+
+        def node(position, number, queue_state="QUEUED"):
+            return {
+                "position": position, "solo": False, "state": queue_state,
+                "pullRequest": {
+                    "number": number, "state": "OPEN", "isDraft": False,
+                    "headRefOid": HEAD if number == PR else "c" * 40,
+                    "baseRefName": "main", "baseRefOid": BASE,
+                },
+            }
+
+        def page(nodes, has_next, cursor):
+            return {"repository": {"pullRequest": {"mergeQueueEntry": {
+                "position": 2, "solo": False, "state": "QUEUED",
+                "mergeQueue": {"entries": {
+                    "nodes": nodes,
+                    "pageInfo": {"hasNextPage": has_next, "endCursor": cursor},
+                }},
+            }}}}
+
+        with mock.patch.object(client, "_graphql", side_effect=[
+            page([node(1, PR + 1)], True, "cursor-1"),
+            page([node(2, PR)], False, None),
+        ]) as graphql:
+            members = client.merge_queue_members(PR)
+        self.assertEqual([item["position"] for item in members], [1, 2])
+        self.assertEqual([item["queue_state"] for item in members], ["QUEUED", "QUEUED"])
+        self.assertEqual(graphql.call_count, 2)
+        self.assertEqual(graphql.call_args_list[1].args[1]["after"], "cursor-1")
+
+    def test_graphql_unknown_or_ineligible_entry_state_fails_closed(self):
+        client = sys.modules["merge_authorization"].GitHubClient("token", "owner/repo")
+        payload = {
+            "repository": {"pullRequest": {"mergeQueueEntry": {
+                "position": 1, "solo": False, "state": "QUEUED",
+                "mergeQueue": {"entries": {
+                    "nodes": [{
+                        "position": 1, "solo": False, "state": "LOCKED",
+                        "pullRequest": {
+                            "number": PR, "state": "OPEN", "isDraft": False,
+                            "headRefOid": HEAD, "baseRefName": "main", "baseRefOid": BASE,
+                        },
+                    }],
+                    "pageInfo": {"hasNextPage": False, "endCursor": None},
+                }},
+            }}}
+        }
+        with mock.patch.object(client, "_graphql", return_value=payload):
+            with self.assertRaisesRegex(RuntimeError, "entry state unavailable or ineligible"):
+                client.merge_queue_members(PR)
+
+    def test_graphql_missing_target_entry_state_fails_closed(self):
+        client = sys.modules["merge_authorization"].GitHubClient("token", "owner/repo")
+        payload = {"repository": {"pullRequest": {"mergeQueueEntry": {
+            "position": 1, "solo": False, "state": None,
+            "mergeQueue": {"entries": {
+                "nodes": [], "pageInfo": {"hasNextPage": False, "endCursor": None},
+            }},
+        }}}}
+        with mock.patch.object(client, "_graphql", return_value=payload):
+            with self.assertRaisesRegex(RuntimeError, "target merge-queue entry state"):
+                client.merge_queue_members(PR)
 
     def test_graphql_missing_queue_entry_fails_closed(self):
         client = sys.modules["merge_authorization"].GitHubClient("token", "owner/repo")
@@ -143,11 +212,21 @@ class MergeGroupEvaluatorTests(TestCase):
         client = self.client()
         extra = queue_member(head="e" * 40, number=PR + 1)
         extra["position"] = 1
-        target = queue_member()
+        target = queue_member(queue_state="MERGEABLE")
         target["position"] = 2
-        client.merge_queue_members.side_effect = [[queue_member()], [extra, target]]
+        client.merge_queue_members.side_effect = [
+            [queue_member()], [extra, target],
+        ]
         with self.assertRaisesRegex(RuntimeError, "membership changed"):
             mg.evaluate(event(), client)
+
+    def test_unknown_or_ineligible_queue_state_fails_closed(self):
+        for state in ("LOCKED", "UNMERGEABLE", "UNKNOWN", None):
+            with self.subTest(queue_state=state):
+                client = self.client()
+                client.merge_queue_members.return_value = [queue_member(queue_state=state)]
+                with self.assertRaisesRegex(RuntimeError, "queue entry is stale or ineligible"):
+                    mg.evaluate(event(), client)
 
     def test_shared_head_in_final_inventory_fails_closed(self):
         client = self.client()
