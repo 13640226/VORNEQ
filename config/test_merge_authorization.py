@@ -316,10 +316,14 @@ class MA01MA02HardeningTests(TestCase):
         ]
         client.open_pulls.side_effect = [self._client().open_pulls.return_value, duplicate]
         self._run(client)
+        self.assertEqual(client.open_pulls.call_count, 2)
         self.assertEqual(client.set_status.call_args.args[1], "failure")
         self.assertIn("shared", client.set_status.call_args.args[2])
 
     def test_ma01_final_uniqueness_readback_is_repeated(self):
-        # Final uniqueness is re-read before publishing; the GitHub status API still
-        # cannot provide an atomic PR-specific lock around the final POST.
-        self.assertEqual(ma.STATUS_CONTEXT, "merge-authorization")
+        # Assert the real evaluator performs both the initial and final inventory reads.
+        # The SHA-scoped status write is still not atomic with the final readback.
+        client = self._client()
+        self._run(client)
+        self.assertEqual(client.open_pulls.call_count, 2)
+        self.assertEqual(client.set_status.call_args.args[1], "success")
