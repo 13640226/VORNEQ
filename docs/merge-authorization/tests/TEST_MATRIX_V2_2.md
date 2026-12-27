@@ -7,8 +7,8 @@
 | MA-T01–MA-T10 | Signature verification, payload integrity, expiry, repository/PR/head/base/branch binding, Owner signature, key identity |
 | MA-T11–MA-T20 | Key revocation, replay, idempotency, concurrent duplicates, sequence uniqueness, generation, fencing |
 | MA-T21–MA-T30 | Required checks, integration identity, ruleset freshness, revocation ordering, anchor availability and integrity |
-| MA-T31–MA-T40 | Merge outcomes, ambiguous outcome reconciliation, crash points, ledger failures, serialization retries, invalid transitions |
-| MA-T41–MA-T50 | Sequence-vs-time ordering, event integrity, restore gaps, key rotation/recovery, verifier independence, Owner quarantine |
+| MA-T31–MA-T40 | Merge outcomes, ambiguous outcome reconciliation, crash points, ledger failures, serialization retries, invalid transitions (including exits from RECOVERY_CLOSED) |
+| MA-T41–MA-T50 | Sequence-vs-time ordering, event integrity, restore gaps, key rotation/recovery, verifier independence, Owner quarantine and closure to RECOVERY_CLOSED |
 | MA-T51 | Duplicate ACTIVE authorization for same target: atomically supersede prior generation |
 | MA-T52 | Retry after MERGE_FAILED: reject same authorization; require new authorization and generation +1 |
 | MA-T53 | REVOKE after MERGED: retain MERGED; append audit-only event |

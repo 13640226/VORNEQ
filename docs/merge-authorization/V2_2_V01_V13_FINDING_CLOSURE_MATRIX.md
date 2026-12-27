@@ -9,10 +9,10 @@
 
 | ID | Source location in reviewed PR #936 (path:line) | Corrected location in this branch (path:line) | Status | Closure evidence / limitation |
 |---|---|---|---|---|
-| V-01 | docs/merge-authorization/MERGE_AUTHORIZATION_CONTRACT_V2_2.md:13; MERGE_AUTHORIZATION_CONCURRENCY_AND_RECOVERY_V2_2.md:56; MERGE_AUTHORIZATION_STATE_MACHINE_V2_2.md:34; MERGE_AUTHORIZATION_RESIDUAL_RISK_V2_2.md:9,12,13; MERGE_AUTHORIZATION_V2_1_TO_V2_2_CHANGELOG.md:24,27; MERGE_AUTHORIZATION_SELF_REVIEW_V2_1.md:29-35 | Contract:13; Concurrency:58; State Machine:12; Residual Risk:9,12,13,20,21,25; Changelog:24,25,27,30; Self-Review:29,30,32,35 | FIXED_IN_DOCUMENTATION_CANDIDATE | All risk/dependency labels are OPEN / not Owner-accepted; no millisecond bound is measured, bounded or guaranteed. Any future acceptance requires a separate explicit decision record tied to risk ID and exact SHA. |
+| V-01 | docs/merge-authorization/MERGE_AUTHORIZATION_CONTRACT_V2_2.md:13; MERGE_AUTHORIZATION_CONCURRENCY_AND_RECOVERY_V2_2.md:56; MERGE_AUTHORIZATION_STATE_MACHINE_V2_2.md:34; MERGE_AUTHORIZATION_RESIDUAL_RISK_V2_2.md:9,12,13; MERGE_AUTHORIZATION_V2_1_TO_V2_2_CHANGELOG.md:24,27; MERGE_AUTHORIZATION_SELF_REVIEW_V2_1.md:29-35 | Contract:13; Concurrency:58; State Machine:35; Residual Risk:9,12,13,20,21,25; Changelog:24,25,27,30; Self-Review:29,30,32,35 | FIXED_IN_DOCUMENTATION_CANDIDATE | All risk/dependency labels are OPEN / not Owner-accepted; no millisecond bound is measured, bounded or guaranteed. Any future acceptance requires a separate explicit decision record tied to risk ID and exact SHA. |
 | V-02 | docs/merge-authorization/V2_2_ADVERSARIAL_REMEDIATION_PLAN.md:31-230 | V2_2_ADVERSARIAL_REMEDIATION_PLAN.md:233,348 (R-11 / F-07) | FIXED_IN_DOCUMENTATION_CANDIDATE | F-07 is separately tracked with required work and acceptance criteria; the source review remains the supplied report, not a new execution result. |
 | V-03 | MERGE_AUTHORIZATION_LEDGER_AND_ANCHOR_V2_2.md:32; MERGE_AUTHORIZATION_CONCURRENCY_AND_RECOVERY_V2_2.md:35; compared with MERGE_AUTHORIZATION_CONTRACT_V2_2.md:52 | Contract:52,54; Concurrency:69,71,73; Ledger and Anchor:34; State Machine:28 | FIXED_IN_DOCUMENTATION_CANDIDATE | One normative final-readback field set includes repository ID, PR number/state, head/base SHA, target, policy, hold, generation, fencing and cancellation state. Pre-readback mismatch means no submit (T81); post-readback base race remains OPEN (T83/RR-14). |
-| V-04 | V2_1_TO_V2_2_MA_T01_MA_T50_CROSSWALK.md:9,82 | V2_1_TO_V2_2_MA_T01_MA_T50_CROSSWALK.md:8,9,23,50,62,69,71 | FIXED_IN_DOCUMENTATION_CANDIDATE | Stale 72-case framing removed; crosswalk identifies MA-T01..MA-T83. It remains transcript-recovered design comparison, not provenance or execution evidence. |
+| V-04 | V2_1_TO_V2_2_MA_T01_MA_T50_CROSSWALK.md:9,82 | V2_1_TO_V2_2_MA_T01_MA_T50_CROSSWALK.md:8,9,23,50,62,69,71,82 | FIXED_IN_DOCUMENTATION_CANDIDATE | Stale 72-case framing removed; crosswalk identifies MA-T01..MA-T83. It remains transcript-recovered design comparison, not provenance or execution evidence. |
 | V-05 | MERGE_AUTHORIZATION_V2_1_TO_V2_2_CHANGELOG.md:36-40; MERGE_AUTHORIZATION_TEST_MATRIX_V2_2.md:5 | Changelog:36; Detailed Test Matrix:5 | FIXED_IN_DOCUMENTATION_CANDIDATE | Protocol corrections are PC-01..PC-03; DeepSeek source findings retain F-01..F-11. |
 | V-06 | MERGE_AUTHORIZATION_TEST_MATRIX_V2_2.md:31,71 | Same file:31,71 | FIXED_IN_DOCUMENTATION_CANDIDATE | MA-T23 and MA-T63 have explicit synthetic fixture IDs, input variants and fail-closed expected outcomes. Fixtures are design data only; none was run. |
 | V-07 | MERGE_AUTHORIZATION_STATE_MACHINE_V2_2.md:7-9,30 | State Machine:10,12,48; Contract:23 | FIXED_IN_DOCUMENTATION_CANDIDATE | QUARANTINED has only an Owner-authorized transition to terminal, non-consumable RECOVERY_CLOSED; old authorization cannot be reactivated or replayed. |
@@ -29,6 +29,14 @@
 - Crosswalk row 37 at line 50 records that sequence ordering does not remove the trusted-clock dependency for expiry MA-T03; RR-15 at Residual Risk line 21 records that dependency as OPEN.
 - Acceptance Criteria crosswalk totals are aligned at line 20. Changelog records updated totals and RR-15 at lines 57 and 62.
 - All counts are design classifications, not test results.
+
+## Follow-up corrections (X-01..X-08, review of ee62a178f85d90213066a0607ac7ebd365298da5)
+
+- X-01, X-06, X-07: restored the C/SR Resolution Matrix, Cryptographic Protocol, GitHub Integration and Threat Model documents.
+- X-02: removed the remaining 72-case wording. X-03: one normative readback field list in Concurrency.
+- X-04: MA-T23 and MA-T63 have one outcome per fixture variant. X-05: MA-T40 and MA-T50 cover RECOVERY_CLOSED; case counts are unchanged.
+- X-08: corrected the State Machine location for V-01.
+- All items are documentation changes only and remain NOT_TESTED and not independently verified.
 
 ## Verification boundary
 

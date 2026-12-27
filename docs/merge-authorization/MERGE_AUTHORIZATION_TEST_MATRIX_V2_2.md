@@ -28,7 +28,7 @@ This matrix defines MA-T01..MA-T82 as proposed test cases, plus MA-T66 and MA-T8
 | MA-T20 | Missing required check | Reject |
 | MA-T21 | Failing required check | Reject |
 | MA-T22 | Pending required check | Reject |
-| MA-T23 | Fixture `FIX-T23-CHECK-INTEGRATION`: expected synthetic integration ID 90001 for the required context; present ID 90002 (wrong), null, or missing identity in separate fixture variants | Reject/UNKNOWN before consume; retain raw fixture evidence; never infer app identity from context name alone |
+| MA-T23 | Fixture `FIX-T23-CHECK-INTEGRATION`: expected synthetic integration ID 90001 for the required context; variants present (a) ID 90002, (b) null, (c) missing identity | Reject before consume in every variant; reason `WRONG_INTEGRATION` for (a) and `UNKNOWN_INTEGRATION` for (b) and (c); retain raw fixture evidence; never infer app identity from context name alone |
 | MA-T24 | Ruleset unavailable | Fail closed |
 | MA-T25 | Ruleset changed after evaluation | Re-evaluate; reject stale evidence |
 | MA-T26 | Owner revoke before consume | Reject consume |
@@ -45,7 +45,7 @@ This matrix defines MA-T01..MA-T82 as proposed test cases, plus MA-T66 and MA-T8
 | MA-T37 | Ledger write fails | No consume |
 | MA-T38 | Serialization conflict | Retry whole transaction |
 | MA-T39 | Retry budget exhausted | Fail closed and alert |
-| MA-T40 | Invalid state transition | Reject |
+| MA-T40 | Invalid state transition, including variants from RECOVERY_CLOSED to ACTIVE or CONSUMED, from QUARANTINED to ACTIVE or CONSUMED, and replay of a closed authorization | Reject every variant; no state mutation |
 | MA-T41 | Event timestamp out of order | Sequence order remains authoritative |
 | MA-T42 | Event payload tampered | Digest/anchor verification fails |
 | MA-T43 | Backup restore missing events | Reconciliation detects gap |
@@ -55,7 +55,7 @@ This matrix defines MA-T01..MA-T82 as proposed test cases, plus MA-T66 and MA-T8
 | MA-T47 | Second verifier unavailable | Fail closed |
 | MA-T48 | Two verifier identities may share a compromised credential/key-custody root, but no observable attestation/custody-root mechanism is specified | NON_EXECUTABLE / RESIDUAL: do not claim `COMMON_MODE_DEPENDENCY_DETECTED`; exclude from executable denominator; verifier independence remains UNKNOWN pending a specified and independently verifiable mechanism |
 | MA-T49 | PR merged but receipt delayed | Reconcile exact GitHub outcome |
-| MA-T50 | Owner unavailable during quarantine; operator, evaluator and timeout paths attempt release | Quarantine remains; every non-Owner/self-release attempt is denied and audited; no automatic timeout release |
+| MA-T50 | Quarantined attempt: (a) Owner unavailable while operator, evaluator and timeout paths attempt release; (b) explicit evidenced Owner recovery decision | (a) Quarantine remains; every non-Owner/self-release attempt is denied and audited; no automatic timeout release. (b) Transition only to terminal, non-consumable RECOVERY_CLOSED |
 | MA-T51 | Two ACTIVE authorizations for same target tuple | Second issuance atomically supersedes prior generation; never two ACTIVE |
 | MA-T52 | MERGE_FAILED authorization retried | Reject; require new authorization with generation +1 |
 | MA-T53 | REVOKE event arrives after MERGED | State remains MERGED; append audit-only event |
@@ -68,7 +68,7 @@ This matrix defines MA-T01..MA-T82 as proposed test cases, plus MA-T66 and MA-T8
 | MA-T60 | Owner key compromised during rotation | Old key cannot authorize replacement; backup-key or out-of-band recovery required |
 | MA-T61 | Fewer than 1,000 events since periodic checkpoint; CONSUME requested | Force a fresh anchor receipt for the exact current ledger tip |
 | MA-T62 | Event appended/revocation attempted during anchor publish | Shared stream gate serializes writer; anchored tip must equal tip at CONSUME commit |
-| MA-T63 | Fixture `FIX-T63-ANCHOR-RECEIPT`: ledger tip is (stream S, sequence N+1, digest D2); receipt variants cover (S,N,D1), wrong stream, wrong digest, missing nonce, or ambiguous/queued-only publication | Abort CONSUME; no state mutation; preserve receipt/response; quarantine if integrity is uncertain |
+| MA-T63 | Fixture `FIX-T63-ANCHOR-RECEIPT`: ledger tip is (stream S, sequence N+1, digest D2); variants: (a) receipt for (S,N,D1), (b) missing nonce, (c) queued-only publication, (d) wrong stream, (e) (S,N+1) with a digest other than D2 | Abort CONSUME in every variant and preserve receipt/response. (a)-(c): authorization stays ACTIVE with no state mutation. (d)-(e): transition ACTIVE to QUARANTINED |
 | MA-T64 | REVOKE commits before CONSUME commit | REVOKE wins; CONSUME rejected |
 | MA-T65 | REVOKE arrives after CONSUME commit but before final GitHub submission readback | Record cancellation request; worker does not submit if observed |
 | MA-T66 | DOCUMENTED RESIDUAL ONLY — REVOKE races after final readback and before GitHub accepts request | Not an executable pass/fail test. Record RR-08, the exact external API boundary, and the absence of an atomic GitHub-side cancellation/fencing primitive. Do not count as a test execution case |

@@ -79,7 +79,7 @@ MA-T05, MA-T13, MA-T16, MA-T17, MA-T33, MA-T40 and MA-T44 map respectively to MA
 
 ## Important limits
 
-1. The counts above reproduce the DeepSeek adversarial review classification against the supplied D08 transcript and the 72-case V2.2 matrix. They are not independent source provenance.
+1. The counts above start from the DeepSeek adversarial review classification of the supplied D08 transcript against a prior V2.2 matrix revision, with rows 10 and 49 later reclassified as REDEFINED. Current mappings refer to MA-T01..MA-T83 (MA-T48 non-executable; MA-T66 and MA-T83 residual). The counts are not independent source provenance.
 2. A missing matrix case is a design/test-coverage gap, not proof that production code is vulnerable.
 3. No test was executed. No case is PASS.
 4. The recovered V2.1 transcript has no independently established original repository blob or SHA-256. Official adoption remains UNKNOWN.
