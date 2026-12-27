@@ -269,6 +269,13 @@ def main() -> int:
                     or latest.get("draft")
                 ):
                     decision = Decision(False, "PR head, base, draft or state changed during evaluation")
+                else:
+                    final_decision = decide(
+                        pr_number, head_sha, base_sha,
+                        client.issue_comments(pr_number), owner_login
+                    )
+                    if not final_decision.allowed:
+                        decision = final_decision
         state = "success" if decision.allowed else "failure"
         client.set_status(head_sha, state, decision.reason)
         print(f"{'ALLOW' if decision.allowed else 'DENY'} PR #{pr_number} @ {head_sha}: {decision.reason}")
