@@ -14,11 +14,13 @@ on:
     types: [opened, synchronize, reopened, ready_for_review, edited, converted_to_draft]
   issue_comment:
     types: [created, edited, deleted]
+  merge_group:
+    types: [checks_requested]
 
 permissions: {}
 
 concurrency:
-  group: merge-authorization-${{ github.event.pull_request.number || github.event.issue.number }}
+  group: merge-authorization-${{ github.event.pull_request.number || github.event.issue.number || github.event.merge_group.head_sha }}
   cancel-in-progress: false
 
 jobs:
@@ -48,3 +50,27 @@ jobs:
           GITHUB_REPOSITORY: ${{ github.repository }}
           PR_NUMBER: ${{ github.event.pull_request.number || github.event.issue.number }}
         run: python3 -I scripts/merge_authorization.py
+
+  evaluate_merge_group:
+    name: merge-authorization-merge-group
+    if: github.event_name == 'merge_group'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+      statuses: write
+    steps:
+      - name: Checkout trusted evaluator from main only
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: main
+          persist-credentials: false
+          sparse-checkout: scripts/merge_authorization.py scripts/merge_authorization_merge_group.py
+          sparse-checkout-cone-mode: false
+      - name: Evaluate merge queue group
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          MERGE_AUTH_OWNER_LOGIN: ${{ vars.MERGE_AUTH_OWNER_LOGIN || '13640226' }}
+        run: python3 -I scripts/merge_authorization_merge_group.py
