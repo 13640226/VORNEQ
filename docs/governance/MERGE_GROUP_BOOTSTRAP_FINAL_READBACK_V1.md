@@ -12,6 +12,8 @@ Proposed implementation in an independent Draft PR. This document does not autho
   - `scripts/merge_authorization.py`
   - `scripts/merge_authorization_merge_group.py`
 - The PR head is never checked out or executed by this privileged evaluator.
+- GitHub's `merge_group` webhook does not enumerate member PRs. The evaluator parses the target PR number from the queue `head_ref`, then resolves all queue entries through that PR's GraphQL `mergeQueueEntry.mergeQueue.entries` connection, including pagination and all entries up to the target position.
+- Missing GraphQL access, incomplete pagination, unknown queue-entry state, or `solo` entries fail closed. The token must be able to read the repository's merge-queue GraphQL fields; this permission must be qualified before activation.
 - This is a bootstrap change: the merge-group job cannot be considered operational until this workflow and both evaluator files are present on main. CI on this PR is not evidence of a real merge_group event.
 
 ## Owner authorization binding
@@ -25,13 +27,14 @@ Both SHAs must match the live PR metadata. A later owner revoke comment invalida
 ## Final readback
 
 For each merge-group member, the evaluator:
-1. Validates the event, group SHA, main base ref, base SHA, and member list.
-2. Reads live PR state, head SHA, base SHA, and draft status.
-3. Checks exact owner authorization.
-4. Re-reads each PR and authorization.
-5. Fetches the complete open-PR inventory and repeats unique-head validation for every member.
-6. Re-reads each PR and authorization again before returning success.
-7. Publishes success only on the synthetic merge-group head SHA.
+1. Validates the event, group SHA, main base ref, base SHA, and queue head ref.
+2. Resolves the exact queue members and all preceding entries through the target PR using GraphQL; validates complete ordered positions.
+3. Reads live PR state, head SHA, base SHA, and draft status.
+4. Checks exact owner authorization.
+5. Re-reads each PR and authorization.
+6. Fetches the complete open-PR inventory and repeats unique-head validation for every member.
+7. Re-reads each PR and authorization again before returning success.
+8. Publishes success only on the synthetic merge-group head SHA.
 
 The ordinary PR evaluator also repeats the unique-head inventory check and owner authorization check at its final gate.
 
