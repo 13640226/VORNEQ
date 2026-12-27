@@ -15,6 +15,7 @@ _SPEC.loader.exec_module(ma)
 OWNER = "13640226"
 PR = 600
 HEAD = "a" * 40
+BASE = "c" * 40
 OLD = "b" * 40
 T0 = "2026-11-05T01:00:00Z"
 T1 = "2026-11-05T01:05:00Z"
@@ -32,12 +33,12 @@ def comment(body, *, cid=1, login=OWNER, assoc="OWNER", created=T0, updated=None
 
 
 def auth(sha=HEAD, pr=PR, auth_id="OWNER-AUTH-MERGE-TEST-01"):
-    return f"OWNER-AUTH-MERGE {auth_id} PR #{pr} @ {sha}"
+    return f"OWNER-AUTH-MERGE {auth_id} PR #{pr} @ {sha} BASE @ {BASE}"
 
 
 class MergeAuthorizationDecisionTests(TestCase):
     def test_t1_no_authorization_denies(self):
-        d = ma.decide(PR, HEAD, [comment("LGTM")])
+        d = ma.decide(PR, HEAD, BASE, [comment("LGTM")])
         self.assertFalse(d.allowed)
 
     def test_t1_empty_comment_list_denies(self):
@@ -108,7 +109,7 @@ class MergeAuthorizationDecisionTests(TestCase):
 
     def test_t9_invalid_inputs_deny(self):
         self.assertFalse(ma.decide(0, HEAD, [comment(auth())]).allowed)
-        self.assertFalse(ma.decide(PR, "not-a-sha", [comment(auth())]).allowed)
+        self.assertFalse(ma.decide(PR, "not-a-sha", BASE, [comment(auth())]).allowed)
         self.assertFalse(ma.decide(PR, HEAD, None).allowed)
 
 
@@ -117,8 +118,8 @@ class MergeAuthorizationMainFailClosedTests(TestCase):
 
     def _client(self, comments=None, comments_error=None):
         client = mock.Mock()
-        client.pull_request.return_value = {"state": "open", "head": {"sha": HEAD}, "base": {"ref": "main"}, "draft": False}
-        client.open_pulls.return_value = [{"number": PR, "state": "open", "head": {"sha": HEAD}, "base": {"ref": "main"}}]
+        client.pull_request.return_value = {"state": "open", "head": {"sha": HEAD}, "base": {"ref": "main", "sha": BASE}, "draft": False}
+        client.open_pulls.return_value = [{"number": PR, "state": "open", "head": {"sha": HEAD}, "base": {"ref": "main", "sha": BASE}}]
         if comments_error:
             client.issue_comments.side_effect = comments_error
         else:
@@ -181,7 +182,7 @@ class MA01MA02HardeningTests(TestCase):
         client = mock.Mock()
         client.pull_request.return_value = {
             "state": "open", "number": PR, "head": {"sha": HEAD},
-            "base": {"ref": "main"}, "draft": False,
+            "base": {"ref": "main", "sha": BASE}, "draft": False,
         }
         client.issue_comments.return_value = [comment(auth())]
         client.open_pulls.return_value = [
@@ -202,7 +203,7 @@ class MA01MA02HardeningTests(TestCase):
         client = self._client()
         client.open_pulls.return_value.append({
             "state": "open", "number": PR + 1, "head": {"sha": HEAD},
-            "base": {"ref": "develop"},
+            "base": {"ref": "develop", "sha": BASE},
         })
         self.assertEqual(self._run(client), 0)
         client.set_status.assert_called_once()
@@ -305,7 +306,7 @@ class MA01MA02HardeningTests(TestCase):
         self.assertNotIn("    branches: [main]", workflow)
         self.assertIn("pull_request_target:", workflow)
 
-    def test_ma01_stale_success_race_is_unresolved(self):
-        # Document the fundamental limitation: two separate PRs with the same
-        # commit share the same commit-status context, even after this patch.
+    def test_ma01_final_uniqueness_readback_is_repeated(self):
+        # Final uniqueness is re-read before publishing; the GitHub status API still
+        # cannot provide an atomic PR-specific lock around the final POST.
         self.assertEqual(ma.STATUS_CONTEXT, "merge-authorization")
