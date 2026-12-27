@@ -122,8 +122,8 @@ def require_unique_open_head(pr_number: int, head_sha: str, open_pulls: list[dic
     """MA-01: DENY unless exactly one open PR in the repository uses this head SHA.
 
     Scope intentionally includes PRs targeting other branches. This is only a
-    mitigation: commit statuses remain keyed by SHA, not by PR number; the
-    inventory-to-status race requires stronger final enforcement.
+    mitigation: the final gate repeats this inventory check, but the subsequent
+    SHA-scoped status write is not atomic with the inventory read.
     """
     if not isinstance(open_pulls, list) or not open_pulls:
         return Decision(False, "open pull-request inventory unavailable or empty")
@@ -257,8 +257,9 @@ def main() -> int:
             else:
                 # MA-02: re-read right before publishing success so a changed
                 # head/base/state/draft does not use stale metadata.
+                final_inventory = client.open_pulls()
+                final_uniqueness = require_unique_open_head(pr_number, head_sha, final_inventory)
                 latest = client.pull_request(pr_number)
-                final_uniqueness = require_unique_open_head(pr_number, head_sha, client.open_pulls())
                 if not final_uniqueness.allowed:
                     decision = final_uniqueness
                 elif (
