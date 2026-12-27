@@ -31,12 +31,12 @@ Auswirkung auf Datenbanken: **UNKNOWN**. Dass die Merges keine Migration oder Sc
 
 ## 3. Kontrolle
 
-Ein verpflichtender Commit-Status `merge-authorization` auf dem Head-SHA jedes PR nach `main`.
+Ein verpflichtender Commit-Status `merge-authorization` auf dem Head-SHA jedes PR; Merge-Group-Erfolg wird auf dem synthetischen Group-Head-SHA veröffentlicht nach `main`.
 
 - **Autorisierung:** PR-Kommentar des Eigentümers in genau einer Zeile:
-  `OWNER-AUTH-MERGE <AUTH-ID> PR #<Nummer> @ <40-stelliger Head-SHA>`
+  `OWNER-AUTH-MERGE <AUTH-ID> PR #<Nummer> @ <40-stelliger Head-SHA> BASE @ <40-stelliger Base-SHA>`
 - **Widerruf:** `OWNER-AUTH-REVOKE PR #<Nummer>`
-- **Auswertung:** `.github/workflows/merge-authorization.yml` mit `pull_request_target` und `issue_comment`. Beide Trigger führen die Workflow-Datei aus `main` aus; der Evaluator wird per Sparse-Checkout aus `main` geladen. Kein Code des PR wird ausgecheckt oder ausgeführt, keine Secrets.
+- **Auswertung:** `.github/workflows/merge-authorization.yml` mit `pull_request_target`, `issue_comment` und `merge_group`. Der Merge-Group-Evaluator wird ausschließlich aus `main` geladen und prüft PR-Metadaten, Owner-Autorisierung und eindeutige Head-SHAs erneut im Final Readback. Beide Trigger führen die Workflow-Datei aus `main` aus; der Evaluator wird per Sparse-Checkout aus `main` geladen. Kein Code des PR wird ausgecheckt oder ausgeführt, keine Secrets.
 - **Berechtigungen:** `contents: read`, `pull-requests: read`, `statuses: write`.
 - **Entscheidungslogik:** `scripts/merge_authorization.py` (nur Standardbibliothek). Jeder Fehler ergibt `failure` (Fail-Closed).
 
