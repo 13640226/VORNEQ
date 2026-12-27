@@ -213,6 +213,129 @@ class GitHubClient:
                 return pulls
         raise RuntimeError("open PR inventory page limit exceeded")
 
+    def _graphql(self, query: str, variables: dict) -> dict:
+        data = json.dumps({"query": query, "variables": variables}).encode("utf-8")
+        req = urllib.request.Request(
+            "https://api.github.com/graphql",
+            data=data,
+            method="POST",
+            headers={
+                "Authorization": f"Bearer {self.token}",
+                "Accept": "application/vnd.github+json",
+                "X-GitHub-Api-Version": "2022-11-28",
+                "User-Agent": "vorneq-merge-authorization",
+                "Content-Type": "application/json",
+            },
+        )
+        with urllib.request.urlopen(req, timeout=30) as resp:
+            result = json.loads(resp.read().decode("utf-8"))
+        if not isinstance(result, dict) or result.get("errors"):
+            raise RuntimeError("GitHub GraphQL merge-queue query failed")
+        payload = result.get("data")
+        if not isinstance(payload, dict):
+            raise RuntimeError("GitHub GraphQL returned no data")
+        return payload
+
+    def merge_queue_members(self, target_number: int) -> list[dict]:
+        """Return every queued PR through the target entry, in queue order.
+
+        The merge_group webhook does not enumerate member PRs. Resolve them
+        through the target PR's MergeQueueEntry and the queue Entries
+        connection; any missing permission, pagination gap or malformed
+        response fails closed.
+        """
+        owner, name = self.repository.split("/", 1)
+        query = """
+        query($owner: String!, $name: String!, $number: Int!, $after: String) {
+          repository(owner: $owner, name: $name) {
+            pullRequest(number: $number) {
+              mergeQueueEntry {
+                position
+                solo
+                mergeQueue {
+                  entries(first: 100, after: $after) {
+                    nodes {
+                      position
+                      solo
+                      pullRequest {
+                        number
+                        state
+                        isDraft
+                        headRefOid
+                        baseRefName
+                        baseRefOid
+                      }
+                    }
+                    pageInfo { hasNextPage endCursor }
+                  }
+                }
+              }
+            }
+          }
+        }
+        """
+        after = None
+        target_position = None
+        entries: list[dict] = []
+        for _ in range(50):
+            data = self._graphql(query, {
+                "owner": owner, "name": name, "number": target_number, "after": after,
+            })
+            repository = data.get("repository") or {}
+            target_pr = repository.get("pullRequest") or {}
+            target_entry = target_pr.get("mergeQueueEntry")
+            if not isinstance(target_entry, dict):
+                raise RuntimeError("target PR has no readable merge-queue entry")
+            position = target_entry.get("position")
+            if not isinstance(position, int) or position <= 0:
+                raise RuntimeError("invalid merge-queue target position")
+            if target_position is None:
+                target_position = position
+            elif target_position != position:
+                raise RuntimeError("merge-queue target position changed during pagination")
+            queue = target_entry.get("mergeQueue") or {}
+            connection = queue.get("entries") or {}
+            nodes = connection.get("nodes")
+            page_info = connection.get("pageInfo") or {}
+            if not isinstance(nodes, list) or not isinstance(page_info.get("hasNextPage"), bool):
+                raise RuntimeError("malformed merge-queue entries connection")
+            for node in nodes:
+                if not isinstance(node, dict):
+                    raise RuntimeError("malformed merge-queue entry")
+                entry_position = node.get("position")
+                pull = node.get("pullRequest")
+                if not isinstance(entry_position, int) or not isinstance(pull, dict):
+                    raise RuntimeError("merge-queue entry missing position or PR")
+                if entry_position <= target_position:
+                    entries.append({
+                        "position": entry_position,
+                        "solo": node.get("solo"),
+                        "number": pull.get("number"),
+                        "state": pull.get("state"),
+                        "draft": pull.get("isDraft"),
+                        "head_sha": pull.get("headRefOid"),
+                        "base_ref": pull.get("baseRefName"),
+                        "base_sha": pull.get("baseRefOid"),
+                    })
+            if not page_info["hasNextPage"]:
+                break
+            cursor = page_info.get("endCursor")
+            if not isinstance(cursor, str) or not cursor or cursor == after:
+                raise RuntimeError("merge-queue pagination cursor invalid")
+            after = cursor
+        else:
+            raise RuntimeError("merge-queue pagination page limit exceeded")
+
+        entries.sort(key=lambda item: item["position"])
+        positions = [item["position"] for item in entries]
+        if target_position is None or positions != list(range(1, target_position + 1)):
+            raise RuntimeError("merge-queue membership is incomplete or ambiguous")
+        if any(item.get("solo") is not False for item in entries):
+            raise RuntimeError("solo or unknown merge-queue entry cannot be grouped safely")
+        if entries[-1].get("number") != target_number:
+            raise RuntimeError("target PR is not the final entry in its merge group")
+        return entries
+
     def set_status(self, sha: str, state: str, description: str) -> None:
         self._request(
             "POST",
