@@ -12,6 +12,12 @@ ma = importlib.util.module_from_spec(_SPEC)
 sys.modules[_SPEC.name] = ma
 _SPEC.loader.exec_module(ma)
 
+_MG_PATH = Path(__file__).resolve().parent.parent / "scripts" / "merge_authorization_merge_group.py"
+_MG_SPEC = importlib.util.spec_from_file_location("vorneq_merge_authorization_merge_group", _MG_PATH)
+mg = importlib.util.module_from_spec(_MG_SPEC)
+sys.modules[_MG_SPEC.name] = mg
+_MG_SPEC.loader.exec_module(mg)
+
 OWNER = "13640226"
 PR = 600
 HEAD = "a" * 40
@@ -315,3 +321,44 @@ class MA01MA02HardeningTests(TestCase):
         # Document the fundamental limitation: two separate PRs with the same
         # commit share the same commit-status context, even after this patch.
         self.assertEqual(ma.STATUS_CONTEXT, "merge-authorization")
+
+class MergeGroupAuthorizationTests(TestCase):
+    def _event(self):
+        return {
+            "action": "checks_requested",
+            "merge_group": {
+                "head_sha": "d" * 40,
+                "base_sha": BASE,
+                "base_ref": "refs/heads/main",
+                "pull_requests": [{"number": PR, "head": {"sha": HEAD}}],
+            },
+        }
+
+    def _client(self):
+        client = mock.Mock()
+        client.pull_request.return_value = {
+            "number": PR, "state": "open", "draft": False,
+            "head": {"sha": HEAD}, "base": {"ref": "main", "sha": BASE},
+        }
+        client.issue_comments.return_value = [comment(auth())]
+        client.open_pulls.return_value = [
+            {"number": PR, "state": "open", "head": {"sha": HEAD}},
+        ]
+        return client
+
+    def test_merge_group_success_requires_exact_pr_authorization(self):
+        sha, reason = mg.evaluate(self._event(), self._client())
+        self.assertEqual(sha, "d" * 40)
+        self.assertIn("1 PR", reason)
+
+    def test_merge_group_rejects_changed_base_sha(self):
+        client = self._client()
+        client.pull_request.return_value["base"]["sha"] = OLD
+        with self.assertRaises(RuntimeError):
+            mg.evaluate(self._event(), client)
+
+    def test_merge_group_rejects_non_main_target(self):
+        event = self._event()
+        event["merge_group"]["base_ref"] = "refs/heads/release"
+        with self.assertRaises(RuntimeError):
+            mg.evaluate(event, self._client())
