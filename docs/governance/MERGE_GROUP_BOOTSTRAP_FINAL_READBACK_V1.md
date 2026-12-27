@@ -13,7 +13,7 @@ Proposed implementation in an independent Draft PR. This document does not autho
   - `scripts/merge_authorization_merge_group.py`
 - The PR head is never checked out or executed by this privileged evaluator.
 - GitHub's `merge_group` webhook does not enumerate member PRs. The evaluator parses the target PR number from the queue `head_ref`, then resolves all queue entries through that PR's GraphQL `mergeQueueEntry.mergeQueue.entries` connection, including pagination and all entries up to the target position.
-- Missing GraphQL access, incomplete pagination, unknown queue-entry state, or `solo` entries fail closed. The token must be able to read the repository's merge-queue GraphQL fields; this permission must be qualified before activation.
+- Missing GraphQL access, incomplete pagination, unknown queue-entry state, or `solo` entries fail closed. The query reads the `MergeQueueEntry.state` field on both the target entry and every queue node. Only `AWAITING_CHECKS`, `QUEUED`, and `MERGEABLE` are accepted; missing, unknown, `LOCKED`, and `UNMERGEABLE` states are denied. The queue-entry state is included in the final queue-membership signature. The token must be able to read the repository's merge-queue GraphQL fields; this permission must be qualified before activation.
 - This is a bootstrap change: the merge-group job cannot be considered operational until this workflow and both evaluator files are present on main. CI on this PR is not evidence of a real merge_group event.
 
 ## Owner authorization binding
@@ -46,8 +46,9 @@ The GitHub commit-status API is SHA-scoped and does not provide an atomic transa
 
 ## Test and evidence requirements
 
-- Unit tests use mocked GitHub API responses only.
-- Required cases include duplicate member IDs, shared head SHA, changed head/base, draft/closed member, malformed inventory, API failure, owner revoke at final gate, and non-main base.
+- Unit tests use mocked GitHub API responses only. `scripts/ci_offline_tests.sh` explicitly invokes the three governance test modules under `config/`; they are not assumed to be found by default Django app discovery.
+- Required cases include duplicate member IDs, shared head SHA, changed head/base, draft/closed member, malformed inventory, API failure, owner revoke at final gate, non-main base, queue-entry state allow/deny, target/node state consistency, and multi-page GraphQL pagination.
+- The ordinary PR evaluator's final-uniqueness test asserts two actual inventory reads and verifies that a duplicate appearing only in the final readback denies authorization.
 - CI success on the PR head is necessary but insufficient.
 - After this change is merged through a separately authorized process, a real GitHub merge_group event must be observed and its synthetic SHA, workflow run, job logs, and required status read back.
 - No merge, deployment, migration, production mutation, or LAB execution is part of this proposal.
