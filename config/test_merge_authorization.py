@@ -122,7 +122,7 @@ class MergeAuthorizationMainFailClosedTests(TestCase):
     def _client(self, comments=None, comments_error=None):
         client = mock.Mock()
         client.pull_request.return_value = {"state": "open", "head": {"sha": HEAD}, "base": {"ref": "main", "sha": BASE}, "draft": False}
-        client.open_pulls.return_value = [{"number": PR, "state": "open", "head": {"sha": HEAD}, "base": {"ref": "main"}}]
+        client.open_pulls.return_value = [{"number": PR, "state": "open", "head": {"sha": HEAD}, "base": {"ref": "main", "sha": BASE}}]
         if comments_error:
             client.issue_comments.side_effect = comments_error
         else:
@@ -154,7 +154,7 @@ class MergeAuthorizationMainFailClosedTests(TestCase):
     def test_main_closed_pr_is_skipped_without_status(self):
         for state in ("closed", None):
             client = self._client(comments=[comment(auth())])
-            client.pull_request.return_value = {"state": state, "head": {"sha": HEAD}, "base": {"ref": "main"}}
+            client.pull_request.return_value = {"state": state, "head": {"sha": HEAD}, "base": {"ref": "main", "sha": BASE}}
             with mock.patch.dict("os.environ", self.ENV, clear=True), \
                     mock.patch.object(ma, "GitHubClient", return_value=client):
                 self.assertEqual(ma.main(), 0)
@@ -185,11 +185,11 @@ class MA01MA02HardeningTests(TestCase):
         client = mock.Mock()
         client.pull_request.return_value = {
             "state": "open", "number": PR, "head": {"sha": HEAD},
-            "base": {"ref": "main"}, "draft": False,
+            "base": {"ref": "main", "sha": BASE}, "draft": False,
         }
         client.issue_comments.return_value = [comment(auth())]
         client.open_pulls.return_value = [
-            {"state": "open", "number": PR, "head": {"sha": HEAD}, "base": {"ref": "main"}},
+            {"state": "open", "number": PR, "head": {"sha": HEAD}, "base": {"ref": "main", "sha": BASE}},
         ]
         return client
 
@@ -216,7 +216,7 @@ class MA01MA02HardeningTests(TestCase):
     def test_ma01_target_missing_from_inventory_denies(self):
         client = self._client()
         client.open_pulls.return_value = [
-            {"state": "open", "number": PR + 1, "head": {"sha": HEAD}, "base": {"ref": "main"}},
+            {"state": "open", "number": PR + 1, "head": {"sha": HEAD}, "base": {"ref": "main", "sha": BASE}},
         ]
         self._run(client)
         self.assertEqual(client.set_status.call_args.args[1], "failure")
