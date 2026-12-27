@@ -12,6 +12,8 @@ import re
 import sys
 import urllib.error
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
 from merge_authorization import DEFAULT_OWNER_LOGIN, GitHubClient, decide, require_unique_open_head
 
 _SHA_RE = re.compile(r"[0-9a-f]{40}")
