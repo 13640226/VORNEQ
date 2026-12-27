@@ -307,3 +307,36 @@ Standing state remains:
 ## 9. Review record
 
 This plan was prepared from the supplied adversarial report and direct GitHub source reads at the pinned PR #933 SHA, with the remediation branch based on Main commit `dc02ac2e053389e4508ab6a0df149e022651af78`. It is not an independent implementation audit. All statuses remain design/planning statuses until verified against subsequent exact-SHA source and evidence.
+
+
+## 6. Documentation remediation record — candidate PR
+
+**Implementation class:** documentation-only candidate; not implementation, test evidence, qualification, or authorization.  
+**Source baseline:** PR #933 head `0451faf99de48174ff203a630c99b89cbd80d3ff`.  
+**Branch base:** Main `dc02ac2e053389e4508ab6a0df149e022651af78`.  
+**Status vocabulary:** `DOCUMENTED_IN_CANDIDATE`; all items remain `NOT_TESTED` and `NOT_VERIFIED`.
+
+| Remediation | Candidate documentation disposition | Verification boundary |
+|---|---|---|
+| R-01 | Updated 50-row crosswalk: 34 PRESERVED / 11 PARTIAL / 5 REDEFINED / 0 MISSING_CONFIRMED / 0 UNRESOLVED. | Semantic design mapping only; original V2.1 provenance remains UNKNOWN. |
+| R-02 | V2.1 MA-T46 marked REDEFINED; MA-T80 explicitly remains a stream-gate lease/fencing case. | No authorization RESERVED state or reservation TTL is reintroduced. |
+| R-03 | MA-T81 specifies pre-readback base mismatch/no-submit; MA-T83 and RR-14 record post-readback race. | Official GitHub API docs expose sha as PR-head precondition only; no atomic base-SHA precondition is documented. |
+| R-04 | V2.2 MA-T48 marked NON_EXECUTABLE/RESIDUAL pending observable attestation/custody-root mechanism. | No detection capability is claimed without observable evidence. |
+| R-05 | V2.2 MA-T15 now specifies one durable idempotent outcome; no reservation terminology. | V2.1 and V2.2 MA-T15 namespaces remain distinct. |
+| R-06 | Contract says C-01 is addressed at design level but UNKNOWN_PENDING_EVIDENCE. | App identity/enforcement not independently verified. |
+| R-07 | Added authoritative C-01..C-07 / SR-01..SR-18 resolution matrix. | No VERIFIED_CLOSED or RESIDUAL_ACCEPTED_BY_OWNER status is asserted. |
+| R-08 | Ledger explicitly specifies pre-anchor N, CONSUME N+1, post-anchor N+1. | Design semantics only; no implementation/test evidence. |
+| R-09 | LAB plan reconciles 80 executable design cases, 1 non-executable case (T48), and 2 residuals (T66/T83). | All remain NOT_TESTED; separate LAB authorization still NOT_GRANTED. |
+| R-10 | MA-T82 specifies Queue-OFF/candidate-SHA policy; crosswalk V2.1 row 35 updated. | Actual GitHub event-path/runtime behavior remains unverified; V2.2 MA-T35 unchanged. |
+
+### New-finding dispositions
+
+- NF-01/NF-08: Acceptance Criteria no longer claims T73..T80 cover all eight gaps or that T80 covers T46.
+- NF-02/NF-07: Matrix and LAB Plan exclude T48 from executable counts; T66/T83 remain residual.
+- NF-03: V2.2 MA-T15 terminology corrected.
+- NF-04: C-01 resolution overstatement removed.
+- NF-05: Ledger N → N+1 sequence semantics made explicit.
+- NF-06/NF-10: GitHub's documented head-only sha precondition is distinguished from the base-SHA residual; no atomic base guard is claimed.
+- NF-09: `RESIDUAL_ACCEPTED_BY_OWNER` requires a separate Owner decision record; none is inferred or created by this PR.
+
+This record reports only that the documentation changes are included in the candidate branch. It does not claim independent review of the candidate SHA, successful tests, qualification, or closure of any gate.
