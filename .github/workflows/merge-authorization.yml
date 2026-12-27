@@ -67,7 +67,9 @@ jobs:
         with:
           ref: main
           persist-credentials: false
-          sparse-checkout: scripts/merge_authorization.py scripts/merge_authorization_merge_group.py
+          sparse-checkout: |
+            scripts/merge_authorization.py
+            scripts/merge_authorization_merge_group.py
           sparse-checkout-cone-mode: false
       - name: Evaluate merge group
         env:
