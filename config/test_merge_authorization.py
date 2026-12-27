@@ -305,6 +305,19 @@ class MA01MA02HardeningTests(TestCase):
         self.assertIn("converted_to_draft", workflow)
         self.assertNotIn("    branches: [main]", workflow)
         self.assertIn("pull_request_target:", workflow)
+        self.assertIn("merge_group:", workflow)
+        self.assertIn("evaluate_merge_group:", workflow)
+
+    def test_ma01_duplicate_appearing_at_final_readback_denies(self):
+        client = self._client()
+        duplicate = self._client().open_pulls.return_value + [
+            {"state": "open", "number": PR + 1, "head": {"sha": HEAD},
+             "base": {"ref": "release", "sha": BASE}},
+        ]
+        client.open_pulls.side_effect = [self._client().open_pulls.return_value, duplicate]
+        self._run(client)
+        self.assertEqual(client.set_status.call_args.args[1], "failure")
+        self.assertIn("shared", client.set_status.call_args.args[2])
 
     def test_ma01_final_uniqueness_readback_is_repeated(self):
         # Final uniqueness is re-read before publishing; the GitHub status API still
