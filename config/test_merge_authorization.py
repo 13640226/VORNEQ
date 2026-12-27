@@ -16,6 +16,7 @@ OWNER = "13640226"
 PR = 600
 HEAD = "a" * 40
 OLD = "b" * 40
+BASE = "c" * 40
 T0 = "2026-11-05T01:00:00Z"
 T1 = "2026-11-05T01:05:00Z"
 
@@ -32,12 +33,12 @@ def comment(body, *, cid=1, login=OWNER, assoc="OWNER", created=T0, updated=None
 
 
 def auth(sha=HEAD, pr=PR, auth_id="OWNER-AUTH-MERGE-TEST-01"):
-    return f"OWNER-AUTH-MERGE {auth_id} PR #{pr} @ {sha}"
+    return f"OWNER-AUTH-MERGE {auth_id} PR #{pr} @ {sha} BASE @ {BASE}"
 
 
 class MergeAuthorizationDecisionTests(TestCase):
     def test_t1_no_authorization_denies(self):
-        d = ma.decide(PR, HEAD, [comment("LGTM")])
+        d = ma.decide(PR, HEAD, BASE, [comment("LGTM")])
         self.assertFalse(d.allowed)
 
     def test_t1_empty_comment_list_denies(self):
@@ -47,6 +48,9 @@ class MergeAuthorizationDecisionTests(TestCase):
         d = ma.decide(PR, HEAD, [comment(auth())])
         self.assertTrue(d.allowed)
         self.assertEqual(d.auth_id, "OWNER-AUTH-MERGE-TEST-01")
+
+    def test_ma02_base_sha_mismatch_denies(self):
+        self.assertFalse(ma.decide(PR, HEAD, OLD, [comment(auth())]).allowed)
 
     def test_t3_authorization_for_old_sha_denies(self):
         self.assertFalse(ma.decide(PR, HEAD, [comment(auth(sha=OLD))]).allowed)
@@ -66,7 +70,7 @@ class MergeAuthorizationDecisionTests(TestCase):
         self.assertFalse(ma.decide(PR, HEAD, [comment(body)]).allowed)
 
     def test_t5_uppercase_sha_denies(self):
-        self.assertFalse(ma.decide(PR, "A" * 40, [comment(auth(sha="A" * 40))]).allowed)
+        self.assertFalse(ma.decide(PR, "A" * 40, BASE, [comment(auth(sha="A" * 40))]).allowed)
 
     def test_t5_extra_text_denies(self):
         self.assertFalse(ma.decide(PR, HEAD, [comment(auth() + " please merge")]).allowed)
@@ -107,9 +111,9 @@ class MergeAuthorizationDecisionTests(TestCase):
         self.assertFalse(ma.decide(PR, HEAD, [{"body": auth()}]).allowed)
 
     def test_t9_invalid_inputs_deny(self):
-        self.assertFalse(ma.decide(0, HEAD, [comment(auth())]).allowed)
-        self.assertFalse(ma.decide(PR, "not-a-sha", [comment(auth())]).allowed)
-        self.assertFalse(ma.decide(PR, HEAD, None).allowed)
+        self.assertFalse(ma.decide(0, HEAD, BASE, [comment(auth())]).allowed)
+        self.assertFalse(ma.decide(PR, "not-a-sha", BASE, [comment(auth())]).allowed)
+        self.assertFalse(ma.decide(PR, HEAD, BASE, None).allowed)
 
 
 class MergeAuthorizationMainFailClosedTests(TestCase):
@@ -117,7 +121,7 @@ class MergeAuthorizationMainFailClosedTests(TestCase):
 
     def _client(self, comments=None, comments_error=None):
         client = mock.Mock()
-        client.pull_request.return_value = {"state": "open", "head": {"sha": HEAD}, "base": {"ref": "main"}, "draft": False}
+        client.pull_request.return_value = {"state": "open", "head": {"sha": HEAD}, "base": {"ref": "main", "sha": BASE}, "draft": False}
         client.open_pulls.return_value = [{"number": PR, "state": "open", "head": {"sha": HEAD}, "base": {"ref": "main"}}]
         if comments_error:
             client.issue_comments.side_effect = comments_error
@@ -202,7 +206,7 @@ class MA01MA02HardeningTests(TestCase):
         client = self._client()
         client.open_pulls.return_value.append({
             "state": "open", "number": PR + 1, "head": {"sha": HEAD},
-            "base": {"ref": "develop"},
+            "base": {"ref": "develop", "sha": BASE},
         })
         self.assertEqual(self._run(client), 0)
         client.set_status.assert_called_once()
@@ -304,6 +308,8 @@ class MA01MA02HardeningTests(TestCase):
         self.assertIn("converted_to_draft", workflow)
         self.assertNotIn("    branches: [main]", workflow)
         self.assertIn("pull_request_target:", workflow)
+        self.assertIn("merge_group:", workflow)
+        self.assertIn("merge_authorization_merge_group.py", workflow)
 
     def test_ma01_stale_success_race_is_unresolved(self):
         # Document the fundamental limitation: two separate PRs with the same
