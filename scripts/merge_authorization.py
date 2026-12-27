@@ -279,6 +279,7 @@ class GitHubClient:
         """
         after = None
         target_position = None
+        target_queue_state_snapshot = None
         entries: list[dict] = []
         for _ in range(50):
             data = self._graphql(query, {
@@ -295,6 +296,10 @@ class GitHubClient:
             target_queue_state = target_entry.get("state")
             if target_queue_state not in MERGE_QUEUE_ENTRY_ALLOWED_STATES:
                 raise RuntimeError("target merge-queue entry state unavailable or ineligible")
+            if target_queue_state_snapshot is None:
+                target_queue_state_snapshot = target_queue_state
+            elif target_queue_state != target_queue_state_snapshot:
+                raise RuntimeError("merge-queue target state changed during pagination")
             if target_position is None:
                 target_position = position
             elif target_position != position:
