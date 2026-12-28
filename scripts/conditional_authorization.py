@@ -57,6 +57,8 @@ def _timestamp(value: object) -> datetime | None:
 
 def _owner(comment: dict, owner_login: str) -> bool:
     user = comment.get("user") or {}
+    if not isinstance(user, dict):
+        return False
     return (
         user.get("login") == owner_login
         and user.get("type", "User") == "User"
@@ -76,7 +78,9 @@ def _gate_evidence_valid(
     if verified_at is None or verified_at > activation_time:
         return False, "activation predates current gate evidence; fresh owner activation required"
     successful = evidence.get("successful_contexts")
-    if not isinstance(successful, (list, tuple, set, frozenset)) or not REQUIRED_CONTEXTS.issubset(set(successful)):
+    if (not isinstance(successful, (list, tuple, set, frozenset))
+            or any(not isinstance(item, str) for item in successful)
+            or not REQUIRED_CONTEXTS.issubset(set(successful))):
         return False, "not all 13 required contexts are successful"
     for field in ("findings_resolved", "readiness_approved", "final_readback", "ruleset_verified"):
         if evidence.get(field) is not True:
@@ -98,7 +102,7 @@ def evaluate(
     or before that immutable comment timestamp. Evidence arriving later never
     retroactively activates the earlier event.
     """
-    if not isinstance(pr_number, int) or pr_number <= 0:
+    if isinstance(pr_number, bool) or not isinstance(pr_number, int) or pr_number <= 0:
         return Decision("INVALID", False, "invalid pull request number")
     if not isinstance(head_sha, str) or not re.fullmatch(_SHA, head_sha):
         return Decision("INVALID", False, "invalid head sha")
@@ -171,9 +175,9 @@ def evaluate(
 
 def command(action: str, auth_id: str, pr_number: int, head_sha: str, base_sha: str) -> str:
     """Format one strict machine command; no free-form suffix is permitted."""
-    if action not in _PATTERNS or not isinstance(auth_id, str) or not re.fullmatch(_ID, auth_id):
+    if not isinstance(action, str) or action not in _PATTERNS or not isinstance(auth_id, str) or not re.fullmatch(_ID, auth_id):
         raise ValueError("invalid action or authorization id")
-    if not isinstance(pr_number, int) or pr_number <= 0:
+    if isinstance(pr_number, bool) or not isinstance(pr_number, int) or pr_number <= 0:
         raise ValueError("invalid pull request number")
     if not isinstance(head_sha, str) or not re.fullmatch(_SHA, head_sha):
         raise ValueError("invalid head sha")
