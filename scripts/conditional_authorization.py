@@ -119,6 +119,8 @@ def evaluate(
     ordered.sort(key=lambda item: (item[0], item[1]))
 
     active_auth = None
+    revoked_auth_ids = set()
+    activation_comment_id = None
     state = "NO_AUTHORIZATION"
     for created, comment_id, comment in ordered:
         if not _owner(comment, owner_login):
@@ -137,24 +139,31 @@ def evaluate(
                 break
             auth_id = fields["auth_id"]
             if action == "conditional":
-                active_auth = auth_id
-                state = "CONDITIONAL_RECORDED"
+                if auth_id not in revoked_auth_ids:
+                    active_auth = auth_id
+                    if state != "ACTIVATION_ACCEPTED_MODEL_ONLY" or active_auth != auth_id:
+                        state = "CONDITIONAL_RECORDED"
             elif action == "revoke" and active_auth == auth_id:
+                revoked_auth_ids.add(auth_id)
                 active_auth = None
+                activation_comment_id = None
                 state = "REVOKED"
-            elif action == "activate" and active_auth == auth_id:
+            elif action == "activate" and active_auth == auth_id and auth_id not in revoked_auth_ids:
                 valid, reason = _gate_evidence_valid(
                     gate_evidence, pr_number=pr_number, head_sha=head_sha,
                     base_sha=base_sha, activation_time=created,
                 )
                 if valid:
                     state = "ACTIVATION_ACCEPTED_MODEL_ONLY"
-                    return Decision(state, False, "accepted by isolated model only; live evaluator is not integrated", auth_id, comment_id)
-                state = "CONDITIONAL_RECORDED"
+                    activation_comment_id = comment_id
+                else:
+                    state = "CONDITIONAL_RECORDED"
             break
 
     if state == "REVOKED":
         return Decision(state, False, "authorization revoked")
+    if state == "ACTIVATION_ACCEPTED_MODEL_ONLY":
+        return Decision(state, False, "accepted by isolated model only; live evaluator is not integrated", active_auth, activation_comment_id)
     if state == "CONDITIONAL_RECORDED":
         return Decision(state, False, "conditional authorization is recorded but not executable", active_auth)
     return Decision("NO_AUTHORIZATION", False, "no valid conditional authorization")
