@@ -101,7 +101,7 @@ class ConditionalAuthorizationLifecycleTests(TestCase):
         self.assertEqual(result.state, "CONDITIONAL_RECORDED")
         self.assertFalse(result.executable)
 
-    def test_all_thirteen_contexts_are_required(self):
+    def test_all_pre_activation_contexts_are_required(self):
         for missing in ca.PRE_ACTIVATION_REQUIRED_CONTEXTS:
             contexts = set(ca.PRE_ACTIVATION_REQUIRED_CONTEXTS)
             contexts.remove(missing)
