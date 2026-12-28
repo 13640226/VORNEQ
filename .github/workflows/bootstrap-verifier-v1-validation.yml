@@ -1,0 +1,56 @@
+name: Bootstrap Verifier V1 — Isolated Validation
+
+on:
+  push:
+    branches: ["test/bootstrap-verifier-v1"]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: bootstrap-verifier-v1-\${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  unit-and-static-verification:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - name: Checkout trusted verifier branch
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: \${{ github.sha }}
+          persist-credentials: false
+
+      - name: Verify branch identity
+        env:
+          EXPECTED_SHA: \${{ github.sha }}
+        run: |
+          set -euo pipefail
+          actual="$(git rev-parse HEAD)"
+          test "$actual" = "$EXPECTED_SHA"
+          echo "TRUSTED_VERIFIER_SHA=$actual"
+
+      - name: Run dedicated Bootstrap Verifier unit tests
+        run: python3 tests/test_bootstrap_verifier_v1.py -v
+
+      - name: Run read-only Bootstrap Verifier against PR #943
+        env:
+          GITHUB_TOKEN: \${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 scripts/bootstrap_verifier_v1.py \
+            --repo 13640226/VORNEQ \
+            --pr 943 \
+            --output "$RUNNER_TEMP/pr-943-bootstrap-manifest.json"
+
+      - name: Publish read-only manifest
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: bootstrap-verifier-v1-pr943-manifest-\${{ github.run_id }}
+          path: \${{ runner.temp }}/pr-943-bootstrap-manifest.json
+          if-no-files-found: error
