@@ -156,15 +156,26 @@ A CI green result is not proof of storage ACL, restore integrity, GitHub App enf
 
 Do not mark an item VERIFIED when a stop condition is reached. Use `OPEN`, `DESIGN_ONLY`, `IMPLEMENTED_NOT_VERIFIED`, or `CLOSED_WITH_LIMITATIONS` precisely.
 
-## 8. Current state and explicit non-claims
+## 8. S-04 source implementation candidate (not yet verified)
+
+A first PR-branch-only S-04 implementation candidate has now been committed:
+
+- Workflow pinning and checkout verification: `427b4c02bf56b23b1927a507c4fa3038b153f65c`.
+- PR evaluator rejects a missing or mismatched evaluator/base SHA and records the selected SHA in its log: `42d6a50aa9517e12e6ebebfd097addb598d71ccd`.
+- Merge-group evaluator validates the immutable evaluator SHA against the event base SHA: `4897daebdd235de7e3bba60df3ec8be411c7b9b9`.
+- PR evaluator tests for missing/mismatched pins: `6be8638caf81edb2f3607083880ab5b9e0b46a69` and fixture correction `8e492617d7a2f63855b1639f2af23d98a0126ba7`.
+
+This is `IMPLEMENTED_NOT_VERIFIED`, not a closed finding. Exact-head CI, workflow execution for PR/issue_comment/merge_group, trusted App provenance readback, and adversarial review remain required. No Ruleset change has been made. The workflow currently resolves issue_comment base SHA by a live PR API read before checkout; if that read fails, the job fails closed before checkout.
+
+## 9. Current state and explicit non-claims
 
 - H-01: OPEN — comments remain authoritative in current code.
 - M-03: OPEN — Option A selected, but required App-bound Check enforcement and stale-success invalidation are not live-qualified.
 - S-06: OPEN — no durable append-only governance tombstone ledger is implemented or ACL-qualified.
-- S-04: OPEN — workflow currently checks out evaluator from mutable `main`.
+- S-04: IMPLEMENTED_NOT_VERIFIED — candidate now pins evaluator checkout to event base SHA and checks the checkout; exact-head CI/live provenance proof remains outstanding.
 - PR #943: OPEN / UNMERGED. The live PR metadata read at package preparation reported `draft=false`; no PR state change is made by this package.
 - Main, Ruleset, database, Staging, Production, and deployment state: NOT MODIFIED.
 - No tests are claimed as run by this package.
 - No finding is closed; no merge or deployment authorization is implied.
 
-**Final classification:** `CORRECTIVE_IMPLEMENTATION_PACKAGE_V1 — DESIGN/PLAN ONLY; SOURCE FIXES PENDING; ALL FOUR FINDINGS OPEN`.
+**Final classification:** `CORRECTIVE_IMPLEMENTATION_PACKAGE_V1 — S-04 IMPLEMENTED_NOT_VERIFIED; H-01/M-03/S-06 OPEN; NO FINDING VERIFIED`.
