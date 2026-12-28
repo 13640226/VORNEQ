@@ -123,7 +123,7 @@ class ConditionalAuthorizationLifecycleTests(TestCase):
         self.assertFalse(result.executable)
 
     def test_each_boolean_gate_is_required(self):
-        for field in ("findings_resolved", "readiness_approved", "final_readback", "ruleset_verified"):
+        for field in ("findings_resolved", "readiness_approved", "pre_activation_readback", "ruleset_verified"):
             result = ca.evaluate(PR, HEAD, BASE, [
                 event("conditional", cid=1, created=T0),
                 event("activate", cid=2, created=T2),
