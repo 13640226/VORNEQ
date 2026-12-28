@@ -93,7 +93,7 @@ This PR does not:
 - modify `scripts/merge_authorization.py`;
 - modify `.github/workflows/merge-authorization.yml`;
 - modify any branch protection or Ruleset;
-- write a GitHub commit status;
+- write a GitHub commit status from the new module (the unchanged, pre-existing workflow may publish its ordinary fail-closed status on this PR);
 - modify PR #943 or its owner comment;
 - issue any `OWNER-AUTH-ACTIVATE` command;
 - merge, deploy, migrate, or start LAB work.
