@@ -148,7 +148,7 @@ def evaluate(
                     base_sha=base_sha, activation_time=created,
                 )
                 if valid:
-                    state = "EXECUTABLE_AUTHORIZATION"
+                    state = "ACTIVATION_ACCEPTED_MODEL_ONLY"
                     return Decision(state, False, "eligible only in this isolated model; live evaluator is not integrated", auth_id, comment_id)
                 state = "CONDITIONAL_RECORDED"
             break
