@@ -41,6 +41,12 @@ def evidence(*, verified_at=T1, pr=PR, head=HEAD, base=BASE,
     return data
 
 
+def evaluate(*args, **kwargs):
+    """Treat fixture inventories as complete unless a test says otherwise."""
+    kwargs.setdefault("comments_complete", True)
+    return ca.evaluate(*args, **kwargs)
+
+
 class ConditionalAuthorizationGrammarTests(TestCase):
     def test_strict_commands_format_exactly(self):
         for action, token in (("conditional", "CONDITIONAL"), ("activate", "ACTIVATE"), ("revoke", "REVOKE")):
@@ -61,24 +67,24 @@ class ConditionalAuthorizationGrammarTests(TestCase):
             ca.command("conditional", AUTH, PR, HEAD[:39], BASE)
 
     def test_extra_text_does_not_match_command(self):
-        result = ca.evaluate(PR, HEAD, BASE, [event("conditional", suffix=" please merge")])
+        result = evaluate(PR, HEAD, BASE, [event("conditional", suffix=" please merge")])
         self.assertEqual(result.state, "NO_AUTHORIZATION")
         self.assertFalse(result.executable)
 
 
 class ConditionalAuthorizationLifecycleTests(TestCase):
     def test_conditional_record_is_never_executable(self):
-        result = ca.evaluate(PR, HEAD, BASE, [event("conditional")])
+        result = evaluate(PR, HEAD, BASE, [event("conditional")])
         self.assertEqual(result.state, "CONDITIONAL_RECORDED")
         self.assertFalse(result.executable)
 
     def test_activation_without_conditional_denies(self):
-        result = ca.evaluate(PR, HEAD, BASE, [event("activate", created=T2)], evidence())
+        result = evaluate(PR, HEAD, BASE, [event("activate", created=T2)], evidence())
         self.assertEqual(result.state, "NO_AUTHORIZATION")
         self.assertFalse(result.executable)
 
     def test_conditional_plus_activation_without_evidence_remains_conditional(self):
-        result = ca.evaluate(PR, HEAD, BASE, [
+        result = evaluate(PR, HEAD, BASE, [
             event("conditional", cid=1, created=T0),
             event("activate", cid=2, created=T2),
         ])
@@ -86,7 +92,7 @@ class ConditionalAuthorizationLifecycleTests(TestCase):
         self.assertFalse(result.executable)
 
     def test_activation_with_all_prior_evidence_is_model_only(self):
-        result = ca.evaluate(PR, HEAD, BASE, [
+        result = evaluate(PR, HEAD, BASE, [
             event("conditional", cid=1, created=T0),
             event("activate", cid=2, created=T2),
         ], evidence(verified_at=T1))
@@ -94,7 +100,7 @@ class ConditionalAuthorizationLifecycleTests(TestCase):
         self.assertFalse(result.executable)
 
     def test_evidence_arriving_after_activation_never_retroactively_activates(self):
-        result = ca.evaluate(PR, HEAD, BASE, [
+        result = evaluate(PR, HEAD, BASE, [
             event("conditional", cid=1, created=T0),
             event("activate", cid=2, created=T1),
         ], evidence(verified_at=T2))
@@ -105,7 +111,7 @@ class ConditionalAuthorizationLifecycleTests(TestCase):
         for missing in ca.PRE_ACTIVATION_REQUIRED_CONTEXTS:
             contexts = set(ca.PRE_ACTIVATION_REQUIRED_CONTEXTS)
             contexts.remove(missing)
-            result = ca.evaluate(PR, HEAD, BASE, [
+            result = evaluate(PR, HEAD, BASE, [
                 event("conditional", cid=1, created=T0),
                 event("activate", cid=2, created=T2),
             ], evidence(contexts=contexts))
@@ -115,7 +121,7 @@ class ConditionalAuthorizationLifecycleTests(TestCase):
     def test_merge_authorization_is_post_activation_not_a_prerequisite(self):
         contexts = set(ca.PRE_ACTIVATION_REQUIRED_CONTEXTS)
         self.assertNotIn("merge-authorization", contexts)
-        result = ca.evaluate(PR, HEAD, BASE, [
+        result = evaluate(PR, HEAD, BASE, [
             event("conditional", cid=1, created=T0),
             event("activate", cid=2, created=T2),
         ], evidence(contexts=contexts))
@@ -124,7 +130,7 @@ class ConditionalAuthorizationLifecycleTests(TestCase):
 
     def test_each_boolean_gate_is_required(self):
         for field in ("findings_resolved", "readiness_approved", "pre_activation_readback", "ruleset_verified"):
-            result = ca.evaluate(PR, HEAD, BASE, [
+            result = evaluate(PR, HEAD, BASE, [
                 event("conditional", cid=1, created=T0),
                 event("activate", cid=2, created=T2),
             ], evidence(**{field: False}))
@@ -133,7 +139,7 @@ class ConditionalAuthorizationLifecycleTests(TestCase):
 
     def test_evidence_must_match_exact_pr_head_and_base(self):
         for changes in ({"pr": PR + 1}, {"head": "c" * 40}, {"base": "d" * 40}):
-            result = ca.evaluate(PR, HEAD, BASE, [
+            result = evaluate(PR, HEAD, BASE, [
                 event("conditional", cid=1, created=T0),
                 event("activate", cid=2, created=T2),
             ], evidence(**changes))
@@ -141,7 +147,7 @@ class ConditionalAuthorizationLifecycleTests(TestCase):
             self.assertFalse(result.executable)
 
     def test_revocation_overrides_prior_activation(self):
-        result = ca.evaluate(PR, HEAD, BASE, [
+        result = evaluate(PR, HEAD, BASE, [
             event("conditional", cid=1, created=T0),
             event("activate", cid=2, created=T1),
             event("revoke", cid=3, created=T2),
@@ -150,7 +156,7 @@ class ConditionalAuthorizationLifecycleTests(TestCase):
         self.assertFalse(result.executable)
 
     def test_revocation_for_other_auth_id_does_not_revoke(self):
-        result = ca.evaluate(PR, HEAD, BASE, [
+        result = evaluate(PR, HEAD, BASE, [
             event("conditional", cid=1, created=T0),
             event("revoke", auth_id="OTHER-001", cid=2, created=T1),
         ])
@@ -158,7 +164,7 @@ class ConditionalAuthorizationLifecycleTests(TestCase):
         self.assertFalse(result.executable)
 
     def test_early_revocation_tombstone_blocks_later_registration(self):
-        result = ca.evaluate(PR, HEAD, BASE, [
+        result = evaluate(PR, HEAD, BASE, [
             event("revoke", cid=1, created=T0),
             event("conditional", cid=2, created=T1),
         ])
@@ -166,7 +172,7 @@ class ConditionalAuthorizationLifecycleTests(TestCase):
         self.assertFalse(result.executable)
 
     def test_revoked_authorization_id_cannot_be_reused(self):
-        result = ca.evaluate(PR, HEAD, BASE, [
+        result = evaluate(PR, HEAD, BASE, [
             event("conditional", cid=1, created=T0),
             event("revoke", cid=2, created=T1),
             event("conditional", cid=3, created=T2),
@@ -175,7 +181,7 @@ class ConditionalAuthorizationLifecycleTests(TestCase):
         self.assertFalse(result.executable)
 
     def test_new_conditional_record_does_not_inherit_old_activation(self):
-        result = ca.evaluate(PR, HEAD, BASE, [
+        result = evaluate(PR, HEAD, BASE, [
             event("conditional", cid=1, created=T0),
             event("activate", cid=2, created=T1),
             event("conditional", auth_id="COND-TEST-002", cid=3, created=T2),
@@ -187,13 +193,13 @@ class ConditionalAuthorizationLifecycleTests(TestCase):
 
 class ConditionalAuthorizationIdentityAndFailClosedTests(TestCase):
     def test_wrong_login_denies(self):
-        result = ca.evaluate(PR, HEAD, BASE, [
+        result = evaluate(PR, HEAD, BASE, [
             event("conditional", login="attacker", association="COLLABORATOR")
         ])
         self.assertEqual(result.state, "NO_AUTHORIZATION")
 
     def test_owner_login_without_owner_association_denies(self):
-        result = ca.evaluate(PR, HEAD, BASE, [
+        result = evaluate(PR, HEAD, BASE, [
             event("conditional", association="COLLABORATOR")
         ])
         self.assertEqual(result.state, "NO_AUTHORIZATION")
@@ -201,44 +207,52 @@ class ConditionalAuthorizationIdentityAndFailClosedTests(TestCase):
     def test_missing_user_type_denies(self):
         comment = event("conditional")
         del comment["user"]["type"]
-        result = ca.evaluate(PR, HEAD, BASE, [comment])
+        result = evaluate(PR, HEAD, BASE, [comment])
         self.assertEqual(result.state, "NO_AUTHORIZATION")
         self.assertFalse(result.executable)
 
     def test_duplicate_comment_ids_make_inventory_indeterminate(self):
         first = event("conditional", cid=7, created=T0)
         second = event("activate", cid=7, created=T1)
-        result = ca.evaluate(PR, HEAD, BASE, [first, second], evidence(verified_at=T0))
+        result = evaluate(PR, HEAD, BASE, [first, second], evidence(verified_at=T0))
         self.assertEqual(result.state, "INDETERMINATE")
         self.assertFalse(result.executable)
 
     def test_bot_denies(self):
-        result = ca.evaluate(PR, HEAD, BASE, [event("conditional", user_type="Bot")])
+        result = evaluate(PR, HEAD, BASE, [event("conditional", user_type="Bot")])
         self.assertEqual(result.state, "NO_AUTHORIZATION")
 
     def test_edited_command_denies(self):
-        result = ca.evaluate(PR, HEAD, BASE, [event("conditional", updated=T1)])
+        result = evaluate(PR, HEAD, BASE, [event("conditional", updated=T1)])
         self.assertEqual(result.state, "NO_AUTHORIZATION")
 
     def test_wrong_pr_or_sha_denies(self):
-        result = ca.evaluate(PR, HEAD, BASE, [event("conditional", pr=PR + 1)])
+        result = evaluate(PR, HEAD, BASE, [event("conditional", pr=PR + 1)])
         self.assertEqual(result.state, "NO_AUTHORIZATION")
-        result = ca.evaluate(PR, HEAD, BASE, [event("conditional", head="c" * 40)])
+        result = evaluate(PR, HEAD, BASE, [event("conditional", head="c" * 40)])
         self.assertEqual(result.state, "NO_AUTHORIZATION")
 
     def test_malformed_comment_inventory_is_indeterminate(self):
-        result = ca.evaluate(PR, HEAD, BASE, [{"id": 1, "body": "bad"}])
+        result = evaluate(PR, HEAD, BASE, [{"id": 1, "body": "bad"}])
+        self.assertEqual(result.state, "INDETERMINATE")
+        self.assertFalse(result.executable)
+
+    def test_incomplete_comment_inventory_is_indeterminate(self):
+        result = evaluate(PR, HEAD, BASE, [
+            event("conditional", cid=1, created=T0),
+            event("activate", cid=2, created=T2),
+        ], comments_complete=False, gate_evidence=evidence(verified_at=T1))
         self.assertEqual(result.state, "INDETERMINATE")
         self.assertFalse(result.executable)
 
     def test_invalid_inputs_deny(self):
-        self.assertEqual(ca.evaluate(0, HEAD, BASE, []).state, "INVALID")
-        self.assertEqual(ca.evaluate(PR, "bad", BASE, []).state, "INVALID")
-        self.assertEqual(ca.evaluate(PR, HEAD, BASE, None).state, "INDETERMINATE")
+        self.assertEqual(evaluate(0, HEAD, BASE, []).state, "INVALID")
+        self.assertEqual(evaluate(PR, "bad", BASE, []).state, "INVALID")
+        self.assertEqual(evaluate(PR, HEAD, BASE, None).state, "INDETERMINATE")
 
     def test_legacy_merge_token_is_not_a_conditional_command(self):
         legacy = f"OWNER-AUTH-MERGE LEGACY-001 PR #{PR} @ {HEAD} BASE @ {BASE}"
-        result = ca.evaluate(PR, HEAD, BASE, [event("conditional", cid=1, created=T0),
+        result = evaluate(PR, HEAD, BASE, [event("conditional", cid=1, created=T0),
                                               {**event("conditional", cid=2, created=T1), "body": legacy}])
         self.assertEqual(result.state, "CONDITIONAL_RECORDED")
         self.assertFalse(result.executable)
