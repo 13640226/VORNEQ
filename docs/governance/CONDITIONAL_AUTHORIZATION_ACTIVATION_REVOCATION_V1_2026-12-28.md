@@ -8,7 +8,7 @@
 
 This protocol separates an owner's conditional approval from a later, explicit activation decision. A conditional record is evidence of intent and scope only. It MUST NOT publish a successful `merge-authorization` status, satisfy a required check, convert a Draft PR, merge a PR, or authorize deployment, migration, LAB work, paid services, or repository-settings changes.
 
-The accompanying Python module is an isolated policy model. It is not imported by the production merge evaluator or workflow and has no GitHub client, network access, token handling, or status-writing capability. Its `EXECUTABLE_AUTHORIZATION` state name is a model classification only; the implementation deliberately returns `executable=False`. No live execution path is implemented by this PR.
+The accompanying Python module is an isolated policy model. It is not imported by the production merge evaluator or workflow and has no GitHub client, network access, token handling, or status-writing capability. Its `ACTIVATION_ACCEPTED_MODEL_ONLY` state is a model classification only; the implementation deliberately returns `executable=False`. No live execution path is implemented by this PR.
 
 ## 2. Scope binding
 
@@ -67,7 +67,7 @@ The booleans are evidence inputs for unit tests, not claims that those facts hav
 
 ## 6. Identity, ordering, and revocation
 
-Only the configured owner login with GitHub user type `User` and `author_association=OWNER` is eligible. Comments must be unedited (`created_at == updated_at)); malformed timestamps or incomplete comment inventory fail closed. Events are ordered by timestamp and comment ID. Revocation applies only to the same authorization ID, PR, head, and base binding. A revoked authorization cannot be revived by later gate success; a new conditional authorization ID is required.
+Only the configured owner login with GitHub user type `User` and `author_association=OWNER` is eligible. Comments must be unedited (`created_at == updated_at)); malformed timestamps or incomplete comment inventory fail closed. Events are ordered by timestamp and comment ID. Revocation applies only to the same authorization ID, PR, head, and base binding. A revoked authorization ID is permanently rejected within this event history. It cannot be reused or revived by later gate success; a new conditional authorization ID is required.
 
 A production design must additionally prove the identity source, pagination completeness, ordering semantics, revocation durability, replay protection, race handling, and evaluator provenance. These properties are not established by this model.
 
