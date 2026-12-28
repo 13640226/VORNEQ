@@ -1,0 +1,348 @@
+"""Mocked acceptance tests for the fail-closed merge-group evaluator."""
+import importlib.util
+import json
+import sys
+from pathlib import Path
+from unittest import TestCase, mock
+
+ROOT = Path(__file__).resolve().parents[1]
+SCRIPTS = ROOT / "scripts"
+sys.path.insert(0, str(SCRIPTS))
+
+for name in ("merge_authorization", "merge_authorization_merge_group"):
+    spec = importlib.util.spec_from_file_location(name, SCRIPTS / f"{name}.py")
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[name] = module
+    spec.loader.exec_module(module)
+
+mg = sys.modules["merge_authorization_merge_group"]
+OWNER = "13640226"
+PR = 701
+HEAD = "a" * 40
+BASE = "b" * 40
+GROUP = "d" * 40
+T0 = "2026-12-01T00:00:00Z"
+
+
+def authorization():
+    return [{
+        "id": 1,
+        "body": f"OWNER-AUTH-MERGE TEST-MG-01 PR #{PR} @ {HEAD} BASE @ {BASE}",
+        "user": {"login": OWNER, "type": "User"},
+        "author_association": "OWNER",
+        "created_at": T0,
+        "updated_at": T0,
+    }]
+
+
+def event():
+    return {
+        "action": "checks_requested",
+        "merge_group": {
+            "head_sha": GROUP,
+            "base_sha": BASE,
+            "base_ref": "refs/heads/main",
+            "head_ref": f"refs/heads/gh-readonly-queue/main/pr-{PR}-{HEAD[:12]}",
+        },
+    }
+
+
+def pr(head=HEAD, base=BASE, state="open", draft=False):
+    return {
+        "number": PR, "state": state, "draft": draft,
+        "head": {"sha": head}, "base": {"ref": "main", "sha": base},
+    }
+
+
+def queue_member(head=HEAD, number=PR, queue_state="AWAITING_CHECKS"):
+    return {"position": 1, "solo": False, "number": number, "state": "OPEN",
+            "queue_state": queue_state, "draft": False, "head_sha": head,
+            "base_ref": "main", "base_sha": BASE}
+
+
+def inventory(head=HEAD, number=PR):
+    return [{"number": number, "state": "open", "head": {"sha": head},
+             "base": {"ref": "main", "sha": BASE}}]
+
+
+class MergeGroupEvaluatorTests(TestCase):
+    def client(self):
+        client = mock.Mock()
+        client.pull_request.return_value = pr()
+        client.issue_comments.return_value = authorization()
+        client.open_pulls.return_value = inventory()
+        client.merge_queue_members.return_value = [queue_member()]
+        return client
+
+    def test_valid_group_passes_and_returns_synthetic_sha(self):
+        client = self.client()
+        sha, reason = mg.evaluate(event(), client)
+        self.assertEqual(sha, GROUP)
+        self.assertIn("1 PR", reason)
+        self.assertEqual(client.pull_request.call_count, 3)
+        self.assertEqual(client.open_pulls.call_count, 1)
+        self.assertEqual(client.issue_comments.call_count, 3)
+        self.assertEqual(client.merge_queue_members.call_count, 2)
+        client.merge_queue_members.assert_called_with(PR)
+
+    def test_graphql_queue_membership_is_complete_and_ordered(self):
+        client = sys.modules["merge_authorization"].GitHubClient("token", "owner/repo")
+        payload = {
+            "repository": {
+                "pullRequest": {
+                    "mergeQueueEntry": {
+                        "position": 1,
+                        "solo": False,
+                        "state": "AWAITING_CHECKS",
+                        "mergeQueue": {
+                            "entries": {
+                                "nodes": [{
+                                    "position": 1,
+                                    "solo": False,
+                                    "state": "AWAITING_CHECKS",
+                                    "pullRequest": {
+                                        "number": PR,
+                                        "state": "OPEN",
+                                        "isDraft": False,
+                                        "headRefOid": HEAD,
+                                        "baseRefName": "main",
+                                        "baseRefOid": BASE,
+                                    },
+                                }],
+                                "pageInfo": {"hasNextPage": False, "endCursor": None},
+                            }
+                        },
+                    }
+                }
+            }
+        }
+        with mock.patch.object(client, "_graphql", return_value=payload):
+            members = client.merge_queue_members(PR)
+        self.assertEqual([item["number"] for item in members], [PR])
+        self.assertEqual(members[0]["head_sha"], HEAD)
+        self.assertEqual(members[0]["queue_state"], "AWAITING_CHECKS")
+
+    def test_graphql_queue_pagination_and_entry_state_are_validated(self):
+        client = sys.modules["merge_authorization"].GitHubClient("token", "owner/repo")
+
+        def node(position, number, queue_state="QUEUED"):
+            return {
+                "position": position, "solo": False, "state": queue_state,
+                "pullRequest": {
+                    "number": number, "state": "OPEN", "isDraft": False,
+                    "headRefOid": HEAD if number == PR else "c" * 40,
+                    "baseRefName": "main", "baseRefOid": BASE,
+                },
+            }
+
+        def page(nodes, has_next, cursor):
+            return {"repository": {"pullRequest": {"mergeQueueEntry": {
+                "position": 2, "solo": False, "state": "QUEUED",
+                "mergeQueue": {"entries": {
+                    "nodes": nodes,
+                    "pageInfo": {"hasNextPage": has_next, "endCursor": cursor},
+                }},
+            }}}}
+
+        with mock.patch.object(client, "_graphql", side_effect=[
+            page([node(1, PR + 1)], True, "cursor-1"),
+            page([node(2, PR)], False, None),
+        ]) as graphql:
+            members = client.merge_queue_members(PR)
+        self.assertEqual([item["position"] for item in members], [1, 2])
+        self.assertEqual([item["queue_state"] for item in members], ["QUEUED", "QUEUED"])
+        self.assertEqual(graphql.call_count, 2)
+        self.assertEqual(graphql.call_args_list[1].args[1]["after"], "cursor-1")
+
+    def test_graphql_target_state_change_during_pagination_fails_closed(self):
+        client = sys.modules["merge_authorization"].GitHubClient("token", "owner/repo")
+
+        def page(target_state, node_state, position, number, has_next, cursor):
+            return {"repository": {"pullRequest": {"mergeQueueEntry": {
+                "position": 2, "solo": False, "state": target_state,
+                "mergeQueue": {"entries": {
+                    "nodes": [{
+                        "position": position, "solo": False, "state": node_state,
+                        "pullRequest": {
+                            "number": number, "state": "OPEN", "isDraft": False,
+                            "headRefOid": HEAD if number == PR else "c" * 40,
+                            "baseRefName": "main", "baseRefOid": BASE,
+                        },
+                    }],
+                    "pageInfo": {"hasNextPage": has_next, "endCursor": cursor},
+                }},
+            }}}}
+
+        with mock.patch.object(client, "_graphql", side_effect=[
+            page("QUEUED", "QUEUED", 1, PR + 1, True, "cursor-1"),
+            page("MERGEABLE", "MERGEABLE", 2, PR, False, None),
+        ]):
+            with self.assertRaisesRegex(RuntimeError, "target state changed during pagination"):
+                client.merge_queue_members(PR)
+
+    def test_all_documented_nonterminal_queue_states_are_accepted(self):
+        for state in ("AWAITING_CHECKS", "QUEUED", "MERGEABLE"):
+            with self.subTest(queue_state=state):
+                client = self.client()
+                member = queue_member(queue_state=state)
+                client.merge_queue_members.side_effect = [[member], [member]]
+                sha, _ = mg.evaluate(event(), client)
+                self.assertEqual(sha, GROUP)
+
+    def test_graphql_unknown_or_ineligible_entry_state_fails_closed(self):
+        client = sys.modules["merge_authorization"].GitHubClient("token", "owner/repo")
+        payload = {
+            "repository": {"pullRequest": {"mergeQueueEntry": {
+                "position": 1, "solo": False, "state": "QUEUED",
+                "mergeQueue": {"entries": {
+                    "nodes": [{
+                        "position": 1, "solo": False, "state": "LOCKED",
+                        "pullRequest": {
+                            "number": PR, "state": "OPEN", "isDraft": False,
+                            "headRefOid": HEAD, "baseRefName": "main", "baseRefOid": BASE,
+                        },
+                    }],
+                    "pageInfo": {"hasNextPage": False, "endCursor": None},
+                }},
+            }}}
+        }
+        with mock.patch.object(client, "_graphql", return_value=payload):
+            with self.assertRaisesRegex(RuntimeError, "entry state unavailable or ineligible"):
+                client.merge_queue_members(PR)
+
+    def test_graphql_target_solo_must_be_explicit_boolean_false(self):
+        client = sys.modules["merge_authorization"].GitHubClient("token", "owner/repo")
+        payload = {
+            "repository": {"pullRequest": {"mergeQueueEntry": {
+                "position": 1, "solo": False, "state": "AWAITING_CHECKS",
+                "mergeQueue": {"entries": {
+                    "nodes": [{
+                        "position": 1, "solo": False, "state": "AWAITING_CHECKS",
+                        "pullRequest": {
+                            "number": PR, "state": "OPEN", "isDraft": False,
+                            "headRefOid": HEAD, "baseRefName": "main", "baseRefOid": BASE,
+                        },
+                    }],
+                    "pageInfo": {"hasNextPage": False, "endCursor": None},
+                }},
+            }}}
+        }
+        for invalid_solo in (True, None, 0, "false"):
+            with self.subTest(target_solo=invalid_solo):
+                candidate = json.loads(json.dumps(payload))
+                candidate["repository"]["pullRequest"]["mergeQueueEntry"]["solo"] = invalid_solo
+                with mock.patch.object(client, "_graphql", return_value=candidate):
+                    with self.assertRaisesRegex(RuntimeError, "target merge-queue entry is solo"):
+                        client.merge_queue_members(PR)
+
+        missing = json.loads(json.dumps(payload))
+        del missing["repository"]["pullRequest"]["mergeQueueEntry"]["solo"]
+        with mock.patch.object(client, "_graphql", return_value=missing):
+            with self.assertRaisesRegex(RuntimeError, "target merge-queue entry is solo"):
+                client.merge_queue_members(PR)
+
+    def test_graphql_missing_target_entry_state_fails_closed(self):
+        client = sys.modules["merge_authorization"].GitHubClient("token", "owner/repo")
+        payload = {"repository": {"pullRequest": {"mergeQueueEntry": {
+            "position": 1, "solo": False, "state": None,
+            "mergeQueue": {"entries": {
+                "nodes": [], "pageInfo": {"hasNextPage": False, "endCursor": None},
+            }},
+        }}}}
+        with mock.patch.object(client, "_graphql", return_value=payload):
+            with self.assertRaisesRegex(RuntimeError, "target merge-queue entry state"):
+                client.merge_queue_members(PR)
+
+    def test_graphql_missing_queue_entry_fails_closed(self):
+        client = sys.modules["merge_authorization"].GitHubClient("token", "owner/repo")
+        with mock.patch.object(client, "_graphql", return_value={"repository": {"pullRequest": {"mergeQueueEntry": None}}}):
+            with self.assertRaisesRegex(RuntimeError, "no readable merge-queue entry"):
+                client.merge_queue_members(PR)
+
+    def test_invalid_action_fails_closed(self):
+        with self.assertRaises(RuntimeError):
+            mg.evaluate({"action": "completed", "merge_group": {}}, self.client())
+
+    def test_non_main_group_fails_closed(self):
+        payload = event()
+        payload["merge_group"]["base_ref"] = "refs/heads/release"
+        with self.assertRaises(RuntimeError):
+            mg.evaluate(payload, self.client())
+
+    def test_group_base_mismatch_fails_closed(self):
+        client = self.client()
+        client.pull_request.return_value = pr(base="c" * 40)
+        with self.assertRaises(RuntimeError):
+            mg.evaluate(event(), client)
+
+    def test_queue_membership_change_at_final_readback_fails_closed(self):
+        client = self.client()
+        extra = queue_member(head="e" * 40, number=PR + 1)
+        extra["position"] = 1
+        target = queue_member(queue_state="MERGEABLE")
+        target["position"] = 2
+        client.merge_queue_members.side_effect = [
+            [queue_member()], [extra, target],
+        ]
+        with self.assertRaisesRegex(RuntimeError, "membership changed"):
+            mg.evaluate(event(), client)
+
+    def test_unknown_or_ineligible_queue_state_fails_closed(self):
+        for state in ("LOCKED", "UNMERGEABLE", "UNKNOWN", None):
+            with self.subTest(queue_state=state):
+                client = self.client()
+                client.merge_queue_members.return_value = [queue_member(queue_state=state)]
+                with self.assertRaisesRegex(RuntimeError, "queue entry is stale or ineligible"):
+                    mg.evaluate(event(), client)
+
+    def test_shared_head_in_final_inventory_fails_closed(self):
+        client = self.client()
+        client.open_pulls.return_value = inventory() + [
+            {"number": PR + 1, "state": "open", "head": {"sha": HEAD},
+             "base": {"ref": "develop", "sha": BASE}}
+        ]
+        with self.assertRaisesRegex(RuntimeError, "final uniqueness"):
+            mg.evaluate(event(), client)
+
+    def test_pr_head_changes_after_final_inventory_fails_closed(self):
+        client = self.client()
+        client.pull_request.side_effect = [pr(), pr(), pr(head="e" * 40)]
+        with self.assertRaisesRegex(RuntimeError, "changed after final inventory"):
+            mg.evaluate(event(), client)
+
+    def test_owner_revocation_at_final_gate_fails_closed(self):
+        client = self.client()
+        revoke = [{
+            "id": 2,
+            "body": f"OWNER-AUTH-REVOKE PR #{PR}",
+            "user": {"login": OWNER, "type": "User"},
+            "author_association": "OWNER",
+            "created_at": "2026-12-01T00:01:00Z",
+            "updated_at": "2026-12-01T00:01:00Z",
+        }]
+        client.issue_comments.side_effect = [authorization(), authorization(), revoke]
+        with self.assertRaisesRegex(RuntimeError, "authorization changed at final gate"):
+            mg.evaluate(event(), client)
+
+    def test_draft_member_fails_closed(self):
+        client = self.client()
+        client.pull_request.return_value = pr(draft=True)
+        with self.assertRaisesRegex(RuntimeError, "not eligible"):
+            mg.evaluate(event(), client)
+
+    def test_duplicate_member_number_fails_closed(self):
+        client = self.client()
+        client.merge_queue_members.return_value = [queue_member(), queue_member()]
+        with self.assertRaisesRegex(RuntimeError, "duplicate PR"):
+            mg.evaluate(event(), client)
+
+    def test_incomplete_inventory_fails_closed(self):
+        client = self.client()
+        client.open_pulls.return_value = [{"number": PR, "state": "open", "head": None}]
+        with self.assertRaisesRegex(RuntimeError, "final uniqueness"):
+            mg.evaluate(event(), client)
+
+
+if __name__ == "__main__":
+    import unittest
+    unittest.main()
