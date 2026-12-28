@@ -134,13 +134,14 @@ class DbTargetGuardFailClosedTests(SimpleTestCase):
 
 class MergeAuthorizationOwnerBindingTests(SimpleTestCase):
     SHA = "a" * 40
+    BASE_SHA = "c" * 40
 
     def _comment(self, login: str, association: str) -> dict:
         return {
             "id": 1,
             "user": {"login": login, "type": "User"},
             "author_association": association,
-            "body": f"OWNER-AUTH-MERGE TEST-01 PR #1 @ {self.SHA}",
+            "body": f"OWNER-AUTH-MERGE TEST-01 PR #1 @ {self.SHA} BASE @ {self.BASE_SHA}",
             "created_at": "2026-11-15T00:00:00Z",
             "updated_at": "2026-11-15T00:00:00Z",
         }
@@ -152,14 +153,15 @@ class MergeAuthorizationOwnerBindingTests(SimpleTestCase):
         decision = merge_authorization.decide(
             pr_number=1,
             head_sha=self.SHA,
+            base_sha=self.BASE_SHA,
             comments=[self._comment("hamidrezaasadian7-boop", "COLLABORATOR")],
         )
         self.assertFalse(decision.allowed)
 
     def test_owner_authorization_is_sha_bound(self):
         comments = [self._comment(OWNER_LOGIN, "OWNER")]
-        self.assertTrue(merge_authorization.decide(pr_number=1, head_sha=self.SHA, comments=comments).allowed)
-        self.assertFalse(merge_authorization.decide(pr_number=1, head_sha="b" * 40, comments=comments).allowed)
+        self.assertTrue(merge_authorization.decide(pr_number=1, head_sha=self.SHA, base_sha=self.BASE_SHA, comments=comments).allowed)
+        self.assertFalse(merge_authorization.decide(pr_number=1, head_sha="b" * 40, base_sha=self.BASE_SHA, comments=comments).allowed)
 
 
 class CodeOwnersTests(SimpleTestCase):
@@ -212,3 +214,16 @@ class AIEmergencyStopIndependenceTests(SimpleTestCase):
         )
         self.assertIn("VORNEQ_AI_EMERGENCY_STOP", text)
         self.assertRegex(text, re.compile(r"db_target_guard\.py`? fail-closed", re.I))
+
+class GovernanceRegressionDiscoveryTests(SimpleTestCase):
+    def test_ci_explicitly_runs_security_critical_config_test_modules(self):
+        runner = (ROOT / "scripts" / "ci_offline_tests.sh").read_text(encoding="utf-8")
+        for module in (
+            "config.test_merge_authorization",
+            "config.test_merge_authorization_merge_group",
+            "config.tests.test_governance_technical_controls",
+        ):
+            with self.subTest(module=module):
+                self.assertIn(module, runner)
+        self.assertIn("VORNEQ_QUARANTINE_CI_DB_TEST_MODE=DISPOSABLE_DJANGO_TEST_ONLY python manage.py test", runner)
+        self.assertIn("VORNEQ_GOVERNANCE_REGRESSION_TESTS_PASS", runner)

@@ -15,6 +15,7 @@ _SPEC.loader.exec_module(ma)
 OWNER = "13640226"
 PR = 600
 HEAD = "a" * 40
+BASE = "c" * 40
 OLD = "b" * 40
 T0 = "2026-11-05T01:00:00Z"
 T1 = "2026-11-05T01:05:00Z"
@@ -32,84 +33,84 @@ def comment(body, *, cid=1, login=OWNER, assoc="OWNER", created=T0, updated=None
 
 
 def auth(sha=HEAD, pr=PR, auth_id="OWNER-AUTH-MERGE-TEST-01"):
-    return f"OWNER-AUTH-MERGE {auth_id} PR #{pr} @ {sha}"
+    return f"OWNER-AUTH-MERGE {auth_id} PR #{pr} @ {sha} BASE @ {BASE}"
 
 
 class MergeAuthorizationDecisionTests(TestCase):
     def test_t1_no_authorization_denies(self):
-        d = ma.decide(PR, HEAD, [comment("LGTM")])
+        d = ma.decide(PR, HEAD, BASE, [comment("LGTM")])
         self.assertFalse(d.allowed)
 
     def test_t1_empty_comment_list_denies(self):
-        self.assertFalse(ma.decide(PR, HEAD, []).allowed)
+        self.assertFalse(ma.decide(PR, HEAD, BASE, []).allowed)
 
     def test_t2_valid_authorization_allows(self):
-        d = ma.decide(PR, HEAD, [comment(auth())])
+        d = ma.decide(PR, HEAD, BASE, [comment(auth())])
         self.assertTrue(d.allowed)
         self.assertEqual(d.auth_id, "OWNER-AUTH-MERGE-TEST-01")
 
     def test_t3_authorization_for_old_sha_denies(self):
-        self.assertFalse(ma.decide(PR, HEAD, [comment(auth(sha=OLD))]).allowed)
+        self.assertFalse(ma.decide(PR, HEAD, BASE, [comment(auth(sha=OLD))]).allowed)
 
     def test_t4_other_account_denies(self):
         c = comment(auth(), login="hamidrezaasadian7-boop", assoc="COLLABORATOR")
-        self.assertFalse(ma.decide(PR, HEAD, [c]).allowed)
+        self.assertFalse(ma.decide(PR, HEAD, BASE, [c]).allowed)
 
     def test_t4_owner_login_without_owner_association_denies(self):
-        self.assertFalse(ma.decide(PR, HEAD, [comment(auth(), assoc="COLLABORATOR")]).allowed)
+        self.assertFalse(ma.decide(PR, HEAD, BASE, [comment(auth(), assoc="COLLABORATOR")]).allowed)
 
     def test_t4_bot_account_denies(self):
-        self.assertFalse(ma.decide(PR, HEAD, [comment(auth(), user_type="Bot")]).allowed)
+        self.assertFalse(ma.decide(PR, HEAD, BASE, [comment(auth(), user_type="Bot")]).allowed)
 
     def test_t5_short_sha_denies(self):
         body = f"OWNER-AUTH-MERGE OWNER-AUTH-MERGE-TEST-01 PR #{PR} @ {HEAD[:7]}"
-        self.assertFalse(ma.decide(PR, HEAD, [comment(body)]).allowed)
+        self.assertFalse(ma.decide(PR, HEAD, BASE, [comment(body)]).allowed)
 
     def test_t5_uppercase_sha_denies(self):
-        self.assertFalse(ma.decide(PR, "A" * 40, [comment(auth(sha="A" * 40))]).allowed)
+        self.assertFalse(ma.decide(PR, "A" * 40, BASE, [comment(auth(sha="A" * 40))]).allowed)
 
     def test_t5_extra_text_denies(self):
-        self.assertFalse(ma.decide(PR, HEAD, [comment(auth() + " please merge")]).allowed)
+        self.assertFalse(ma.decide(PR, HEAD, BASE, [comment(auth() + " please merge")]).allowed)
 
     def test_t5_quoted_authorization_denies(self):
-        self.assertFalse(ma.decide(PR, HEAD, [comment("> " + auth())]).allowed)
+        self.assertFalse(ma.decide(PR, HEAD, BASE, [comment("> " + auth())]).allowed)
 
     def test_t6_authorization_for_other_pr_denies(self):
-        self.assertFalse(ma.decide(PR, HEAD, [comment(auth(pr=PR + 1))]).allowed)
+        self.assertFalse(ma.decide(PR, HEAD, BASE, [comment(auth(pr=PR + 1))]).allowed)
 
     def test_t7_edited_authorization_denies(self):
-        self.assertFalse(ma.decide(PR, HEAD, [comment(auth(), updated=T1)]).allowed)
+        self.assertFalse(ma.decide(PR, HEAD, BASE, [comment(auth(), updated=T1)]).allowed)
 
     def test_t7_deleted_authorization_denies(self):
         # A deleted comment is simply absent from the API response.
-        self.assertFalse(ma.decide(PR, HEAD, [comment("LGTM", cid=2)]).allowed)
+        self.assertFalse(ma.decide(PR, HEAD, BASE, [comment("LGTM", cid=2)]).allowed)
 
     def test_t8_revoke_after_authorization_denies(self):
         comments = [comment(auth(), cid=1), comment(f"OWNER-AUTH-REVOKE PR #{PR}", cid=2, created=T1)]
-        self.assertFalse(ma.decide(PR, HEAD, comments).allowed)
+        self.assertFalse(ma.decide(PR, HEAD, BASE, comments).allowed)
 
     def test_t8_authorization_after_revoke_allows(self):
         comments = [comment(f"OWNER-AUTH-REVOKE PR #{PR}", cid=1), comment(auth(), cid=2, created=T1)]
-        self.assertTrue(ma.decide(PR, HEAD, comments).allowed)
+        self.assertTrue(ma.decide(PR, HEAD, BASE, comments).allowed)
 
     def test_t8_revoke_for_other_pr_is_ignored(self):
         comments = [comment(auth(), cid=1), comment(f"OWNER-AUTH-REVOKE PR #{PR + 1}", cid=2, created=T1)]
-        self.assertTrue(ma.decide(PR, HEAD, comments).allowed)
+        self.assertTrue(ma.decide(PR, HEAD, BASE, comments).allowed)
 
     def test_t8_revoke_by_other_account_is_ignored(self):
         comments = [
             comment(auth(), cid=1),
             comment(f"OWNER-AUTH-REVOKE PR #{PR}", cid=2, created=T1, login="someone", assoc="NONE"),
         ]
-        self.assertTrue(ma.decide(PR, HEAD, comments).allowed)
+        self.assertTrue(ma.decide(PR, HEAD, BASE, comments).allowed)
 
     def test_t9_malformed_comment_data_denies(self):
-        self.assertFalse(ma.decide(PR, HEAD, [{"body": auth()}]).allowed)
+        self.assertFalse(ma.decide(PR, HEAD, BASE, [{"body": auth()}]).allowed)
 
     def test_t9_invalid_inputs_deny(self):
-        self.assertFalse(ma.decide(0, HEAD, [comment(auth())]).allowed)
-        self.assertFalse(ma.decide(PR, "not-a-sha", [comment(auth())]).allowed)
-        self.assertFalse(ma.decide(PR, HEAD, None).allowed)
+        self.assertFalse(ma.decide(0, HEAD, BASE, [comment(auth())]).allowed)
+        self.assertFalse(ma.decide(PR, "not-a-sha", BASE, [comment(auth())]).allowed)
+        self.assertFalse(ma.decide(PR, HEAD, BASE, None).allowed)
 
 
 class MergeAuthorizationMainFailClosedTests(TestCase):
@@ -117,8 +118,8 @@ class MergeAuthorizationMainFailClosedTests(TestCase):
 
     def _client(self, comments=None, comments_error=None):
         client = mock.Mock()
-        client.pull_request.return_value = {"state": "open", "head": {"sha": HEAD}, "base": {"ref": "main"}, "draft": False}
-        client.open_pulls.return_value = [{"number": PR, "state": "open", "head": {"sha": HEAD}, "base": {"ref": "main"}}]
+        client.pull_request.return_value = {"state": "open", "head": {"sha": HEAD}, "base": {"ref": "main", "sha": BASE}, "draft": False}
+        client.open_pulls.return_value = [{"number": PR, "state": "open", "head": {"sha": HEAD}, "base": {"ref": "main", "sha": BASE}}]
         if comments_error:
             client.issue_comments.side_effect = comments_error
         else:
@@ -150,7 +151,7 @@ class MergeAuthorizationMainFailClosedTests(TestCase):
     def test_main_closed_pr_is_skipped_without_status(self):
         for state in ("closed", None):
             client = self._client(comments=[comment(auth())])
-            client.pull_request.return_value = {"state": state, "head": {"sha": HEAD}, "base": {"ref": "main"}}
+            client.pull_request.return_value = {"state": state, "head": {"sha": HEAD}, "base": {"ref": "main", "sha": BASE}}
             with mock.patch.dict("os.environ", self.ENV, clear=True), \
                     mock.patch.object(ma, "GitHubClient", return_value=client):
                 self.assertEqual(ma.main(), 0)
@@ -181,7 +182,7 @@ class MA01MA02HardeningTests(TestCase):
         client = mock.Mock()
         client.pull_request.return_value = {
             "state": "open", "number": PR, "head": {"sha": HEAD},
-            "base": {"ref": "main"}, "draft": False,
+            "base": {"ref": "main", "sha": BASE}, "draft": False,
         }
         client.issue_comments.return_value = [comment(auth())]
         client.open_pulls.return_value = [
@@ -202,7 +203,7 @@ class MA01MA02HardeningTests(TestCase):
         client = self._client()
         client.open_pulls.return_value.append({
             "state": "open", "number": PR + 1, "head": {"sha": HEAD},
-            "base": {"ref": "develop"},
+            "base": {"ref": "develop", "sha": BASE},
         })
         self.assertEqual(self._run(client), 0)
         client.set_status.assert_called_once()
@@ -304,8 +305,25 @@ class MA01MA02HardeningTests(TestCase):
         self.assertIn("converted_to_draft", workflow)
         self.assertNotIn("    branches: [main]", workflow)
         self.assertIn("pull_request_target:", workflow)
+        self.assertIn("merge_group:", workflow)
+        self.assertIn("evaluate_merge_group:", workflow)
 
-    def test_ma01_stale_success_race_is_unresolved(self):
-        # Document the fundamental limitation: two separate PRs with the same
-        # commit share the same commit-status context, even after this patch.
-        self.assertEqual(ma.STATUS_CONTEXT, "merge-authorization")
+    def test_ma01_duplicate_appearing_at_final_readback_denies(self):
+        client = self._client()
+        duplicate = self._client().open_pulls.return_value + [
+            {"state": "open", "number": PR + 1, "head": {"sha": HEAD},
+             "base": {"ref": "release", "sha": BASE}},
+        ]
+        client.open_pulls.side_effect = [self._client().open_pulls.return_value, duplicate]
+        self._run(client)
+        self.assertEqual(client.open_pulls.call_count, 2)
+        self.assertEqual(client.set_status.call_args.args[1], "failure")
+        self.assertIn("shared", client.set_status.call_args.args[2])
+
+    def test_ma01_final_uniqueness_readback_is_repeated(self):
+        # Assert the real evaluator performs both the initial and final inventory reads.
+        # The SHA-scoped status write is still not atomic with the final readback.
+        client = self._client()
+        self._run(client)
+        self.assertEqual(client.open_pulls.call_count, 2)
+        self.assertEqual(client.set_status.call_args.args[1], "success")
