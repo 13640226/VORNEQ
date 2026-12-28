@@ -64,7 +64,7 @@ def _owner(comment: dict, owner_login: str) -> bool:
         return False
     return (
         user.get("login") == owner_login
-        and user.get("type", "User") == "User"
+        and user.get("type") == "User"
         and comment.get("author_association") == "OWNER"
     )
 
@@ -115,14 +115,20 @@ def evaluate(
         return Decision("INDETERMINATE", False, "comment list unavailable")
 
     ordered = []
+    seen_comment_ids = set()
     for comment in comments:
         if not isinstance(comment, dict):
             return Decision("INDETERMINATE", False, "malformed comment data")
         created = _timestamp(comment.get("created_at"))
         updated = _timestamp(comment.get("updated_at"))
-        if created is None or updated is None or not isinstance(comment.get("id"), int):
+        comment_id = comment.get("id")
+        if (created is None or updated is None or isinstance(comment_id, bool)
+                or not isinstance(comment_id, int) or comment_id <= 0):
             return Decision("INDETERMINATE", False, "comment timestamps or id malformed")
-        ordered.append((created, comment["id"], comment))
+        if comment_id in seen_comment_ids:
+            return Decision("INDETERMINATE", False, "duplicate comment id in inventory")
+        seen_comment_ids.add(comment_id)
+        ordered.append((created, comment_id, comment))
     ordered.sort(key=lambda item: (item[0], item[1]))
 
     active_auth = None
