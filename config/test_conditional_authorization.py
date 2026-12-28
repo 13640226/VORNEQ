@@ -238,10 +238,17 @@ class ConditionalAuthorizationIdentityAndFailClosedTests(TestCase):
         self.assertFalse(result.executable)
 
     def test_incomplete_comment_inventory_is_indeterminate(self):
-        result = evaluate(PR, HEAD, BASE, [
+        comments = [
             event("conditional", cid=1, created=T0),
             event("activate", cid=2, created=T2),
-        ], comments_complete=False, gate_evidence=evidence(verified_at=T1))
+        ]
+        # The public evaluator defaults to an unverified inventory.
+        result = ca.evaluate(PR, HEAD, BASE, comments, evidence(verified_at=T1))
+        self.assertEqual(result.state, "INDETERMINATE")
+        self.assertFalse(result.executable)
+        # Explicitly false completeness must fail identically.
+        result = evaluate(PR, HEAD, BASE, comments, comments_complete=False,
+                          gate_evidence=evidence(verified_at=T1))
         self.assertEqual(result.state, "INDETERMINATE")
         self.assertFalse(result.executable)
 
