@@ -32,6 +32,9 @@ REQUIRED_CONTEXTS = frozenset({
     "dependencies", "merge-authorization",
     "worker-dependencies (3.14)", "worker-hosted-integration (3.14)",
 })
+# merge-authorization is emitted by the evaluator after explicit ACTIVATE;
+# requiring it before ACTIVATE would create a circular gate.
+PRE_ACTIVATION_REQUIRED_CONTEXTS = REQUIRED_CONTEXTS - {"merge-authorization"}
 
 
 @dataclass(frozen=True)
@@ -80,9 +83,9 @@ def _gate_evidence_valid(
     successful = evidence.get("successful_contexts")
     if (not isinstance(successful, (list, tuple, set, frozenset))
             or any(not isinstance(item, str) for item in successful)
-            or not REQUIRED_CONTEXTS.issubset(set(successful))):
-        return False, "not all 13 required contexts are successful"
-    for field in ("findings_resolved", "readiness_approved", "final_readback", "ruleset_verified"):
+            or not PRE_ACTIVATION_REQUIRED_CONTEXTS.issubset(set(successful))):
+        return False, "not all 12 pre-activation required contexts are successful"
+    for field in ("findings_resolved", "readiness_approved", "pre_activation_readback", "ruleset_verified"):
         if evidence.get(field) is not True:
             return False, f"required gate evidence missing: {field}"
     return True, "all activation prerequisites verified"
