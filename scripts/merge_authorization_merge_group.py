@@ -155,9 +155,13 @@ def main() -> int:
             event = json.load(stream)
         group = event.get("merge_group", {}) if isinstance(event, dict) else {}
         group_sha = group.get("head_sha") if isinstance(group, dict) else None
+        evaluator_sha = os.environ.get("MERGE_AUTH_EVALUATOR_SHA", "")
         workflow_sha = os.environ.get("GITHUB_SHA", "")
         if not _valid_sha(group_sha) or workflow_sha != group_sha:
             raise RuntimeError("event merge-group SHA does not match GITHUB_SHA")
+        if not _valid_sha(evaluator_sha) or (group or {}).get("base_sha") != evaluator_sha:
+            raise RuntimeError("trusted evaluator SHA does not match merge-group base SHA")
+        print(f"Evaluator provenance: {evaluator_sha}")
         client = GitHubClient(token, repository)
         sha, reason = evaluate(event, client, owner)
         client.set_status(sha, "success", reason)
