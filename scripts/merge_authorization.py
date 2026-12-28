@@ -34,7 +34,7 @@ _AUTH_RE = re.compile(
     r"\s+PR\s+#(?P<pr>\d+)\s+@\s+(?P<sha>[0-9a-f]{40})"
     r"\s+BASE\s+@\s+(?P<base_sha>[0-9a-f]{40})"
 )
-_REVOKE_RE = re.compile(r"OWNER-AUTH-REVOKE\\s+PR\\s+#(?P<pr>\\d+)(?:\\s+--\\s+[^\\r\\n]*)?")
+_REVOKE_RE = re.compile(r"OWNER-AUTH-REVOKE\s+PR\s+#(?P<pr>\d+)(?:\s+--\s+[^\r\n]*)?")
 _SHA_RE = re.compile(r"[0-9a-f]{40}")
 MERGE_QUEUE_ENTRY_ALLOWED_STATES = frozenset({"AWAITING_CHECKS", "QUEUED", "MERGEABLE"})
 
