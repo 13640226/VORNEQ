@@ -1,7 +1,6 @@
 """Acceptance tests T1-T9 for scripts/merge_authorization.py (GOV_BREACH_01)."""
 
 import importlib.util
-import re
 import sys
 import urllib.error
 from pathlib import Path
@@ -316,9 +315,11 @@ class MA01MA02HardeningTests(TestCase):
 
     def test_h02_owner_login_is_passed_to_both_evaluator_jobs(self):
         workflow = (_PATH.parent.parent / ".github/workflows/merge-authorization.yml").read_text(encoding="utf-8")
-        match = re.search(r"(?ms)^  evaluate:\\n(?P<body>.*?)(?=^  evaluate_merge_group:)", workflow)
-        self.assertIsNotNone(match)
-        self.assertIn("MERGE_AUTH_OWNER_LOGIN:", match.group("body"))
+        self.assertIn("  evaluate:\\n", workflow)
+        pr_job = workflow.split("  evaluate:\\n", 1)[1].split(
+            "  evaluate_merge_group:", 1
+        )[0]
+        self.assertIn("MERGE_AUTH_OWNER_LOGIN:", pr_job)
         merge_group = workflow.split("  evaluate_merge_group:", 1)[1]
         self.assertIn("MERGE_AUTH_OWNER_LOGIN:", merge_group)
 
