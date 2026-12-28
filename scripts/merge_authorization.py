@@ -290,6 +290,9 @@ class GitHubClient:
             target_entry = target_pr.get("mergeQueueEntry")
             if not isinstance(target_entry, dict):
                 raise RuntimeError("target PR has no readable merge-queue entry")
+            target_solo = target_entry.get("solo")
+            if target_solo is not False:
+                raise RuntimeError("target merge-queue entry is solo, unknown or invalid")
             position = target_entry.get("position")
             if not isinstance(position, int) or position <= 0:
                 raise RuntimeError("invalid merge-queue target position")

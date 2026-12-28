@@ -1,5 +1,6 @@
 """Mocked acceptance tests for the fail-closed merge-group evaluator."""
 import importlib.util
+import json
 import sys
 from pathlib import Path
 from unittest import TestCase, mock
@@ -207,6 +208,37 @@ class MergeGroupEvaluatorTests(TestCase):
         }
         with mock.patch.object(client, "_graphql", return_value=payload):
             with self.assertRaisesRegex(RuntimeError, "entry state unavailable or ineligible"):
+                client.merge_queue_members(PR)
+
+    def test_graphql_target_solo_must_be_explicit_boolean_false(self):
+        client = sys.modules["merge_authorization"].GitHubClient("token", "owner/repo")
+        payload = {
+            "repository": {"pullRequest": {"mergeQueueEntry": {
+                "position": 1, "solo": False, "state": "AWAITING_CHECKS",
+                "mergeQueue": {"entries": {
+                    "nodes": [{
+                        "position": 1, "solo": False, "state": "AWAITING_CHECKS",
+                        "pullRequest": {
+                            "number": PR, "state": "OPEN", "isDraft": False,
+                            "headRefOid": HEAD, "baseRefName": "main", "baseRefOid": BASE,
+                        },
+                    }],
+                    "pageInfo": {"hasNextPage": False, "endCursor": None},
+                }},
+            }}}
+        }
+        for invalid_solo in (True, None, 0, "false"):
+            with self.subTest(target_solo=invalid_solo):
+                candidate = json.loads(json.dumps(payload))
+                candidate["repository"]["pullRequest"]["mergeQueueEntry"]["solo"] = invalid_solo
+                with mock.patch.object(client, "_graphql", return_value=candidate):
+                    with self.assertRaisesRegex(RuntimeError, "target merge-queue entry is solo"):
+                        client.merge_queue_members(PR)
+
+        missing = json.loads(json.dumps(payload))
+        del missing["repository"]["pullRequest"]["mergeQueueEntry"]["solo"]
+        with mock.patch.object(client, "_graphql", return_value=missing):
+            with self.assertRaisesRegex(RuntimeError, "target merge-queue entry is solo"):
                 client.merge_queue_members(PR)
 
     def test_graphql_missing_target_entry_state_fails_closed(self):
