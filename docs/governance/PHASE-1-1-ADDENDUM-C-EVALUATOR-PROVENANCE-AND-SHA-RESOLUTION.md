@@ -96,7 +96,7 @@ A separate read-only readback of PR #942's issue comments and repository metadat
 | `8143150975` | `07:40:29 / 07:40:29` | `VORNEQ-OWNER-MERGE-942-20261228-BASE5012` | `4679805d90a34adafe0b36a8083d87b9a621bea0` | `5012bb1ead8916335a978a37846e5d86ecd42ace` |
 | `8143168858` | `07:41:15 / 07:41:15` | `VORNEQ-OWNER-MERGE-942-20261228-BASE5012-REFRESH` | `4679805d90a34adafe0b36a8083d87b9a621bea0` | `5012bb1ead8916335a978a37846e5d86ecd42ace` |
 
-For each returned comment object, `updated_at` equaled `created_at`; the API readback therefore showed no edit timestamp on these three extant comments. This is not a complete audit of deleted comments or historical edit/deletion events, and it does not make comments immutable. The first authorization comment binds a different base SHA from the two later comments; the latter two bind base `5012bb1e`. Do not collapse these into one unchanged authorization record.
+Exact comment bodies returned by the API:\n\n```text\nOWNER-AUTH-MERGE VORNEQ-OWNER-MERGE-942-20261228 PR #942 @ 4679805d90a34adafe0b36a8083d87b9a621bea0 BASE @ dc02ac2e053389e4508ab6a0df149e022651af78\nOWNER-AUTH-MERGE VORNEQ-OWNER-MERGE-942-20261228-BASE5012 PR #942 @ 4679805d90a34adafe0b36a8083d87b9a621bea0 BASE @ 5012bb1ead8916335a978a37846e5d86ecd42ace\nOWNER-AUTH-MERGE VORNEQ-OWNER-MERGE-942-20261228-BASE5012-REFRESH PR #942 @ 4679805d90a34adafe0b36a8083d87b9a621bea0 BASE @ 5012bb1ead8916335a978a37846e5d86ecd42ace\n```\n\nFor each returned comment object, `updated_at` equaled `created_at`; the API readback therefore showed no edit timestamp on these three extant comments. This is not a complete audit of deleted comments or historical edit/deletion events, and it does not make comments immutable. The first authorization comment binds a different base SHA from the two later comments; the latter two bind base `5012bb1e`. Do not collapse these into one unchanged authorization record.
 
 The three records support attribution and SHA-binding traceability. They do not remove the mutable-comment risk, prove historical Ruleset enforcement, or establish that a status could not be overwritten or re-posted by another authorized status writer.
 
@@ -116,7 +116,7 @@ The three records support attribution and SHA-binding traceability. They do not 
 | N-08 | OPEN | No negative enforcement test was performed or authorized. |
 | N-10 | OPEN | The absence of required human reviews / CODEOWNER enforcement remains a separate governance and technical-enforcement question. Any owner-direct policy is not proof of GitHub technical enforcement. |
 
-No finding is closed solely by this addendum. Existing finding IDs and severity classifications are retained; this record must not be used to silently downgrade any open item.
+N-29 is resolved only to the narrow account-identity extent stated above. No other finding is closed by this addendum. Existing finding IDs and severity classifications are retained; this record must not be used to silently downgrade any open item.
 
 ## 4. What this evidence establishes — and does not establish
 
@@ -140,7 +140,7 @@ No finding is closed solely by this addendum. Existing finding IDs and severity 
 6. Audit Log evidence for Ruleset enforcement at the historical merge time.
 7. Runtime negative proof that an unauthorized or spoofed status cannot satisfy the required context.
 8. End-to-end enforcement of the Merge Authorization gate.
-9. Closure of H-01, H-02, N-08, N-16, N-28, N-29, or any other open finding.
+9. Closure of H-01, H-02, N-08, N-16, N-28, or any other still-open finding.
 
 ## 5. Required follow-up evidence (read-only first)
 
