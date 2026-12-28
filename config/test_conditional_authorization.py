@@ -157,6 +157,14 @@ class ConditionalAuthorizationLifecycleTests(TestCase):
         self.assertEqual(result.state, "CONDITIONAL_RECORDED")
         self.assertFalse(result.executable)
 
+    def test_early_revocation_tombstone_blocks_later_registration(self):
+        result = ca.evaluate(PR, HEAD, BASE, [
+            event("revoke", cid=1, created=T0),
+            event("conditional", cid=2, created=T1),
+        ])
+        self.assertEqual(result.state, "NO_AUTHORIZATION")
+        self.assertFalse(result.executable)
+
     def test_revoked_authorization_id_cannot_be_reused(self):
         result = ca.evaluate(PR, HEAD, BASE, [
             event("conditional", cid=1, created=T0),
