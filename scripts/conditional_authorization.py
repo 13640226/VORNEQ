@@ -149,7 +149,7 @@ def evaluate(
                 )
                 if valid:
                     state = "ACTIVATION_ACCEPTED_MODEL_ONLY"
-                    return Decision(state, False, "eligible only in this isolated model; live evaluator is not integrated", auth_id, comment_id)
+                    return Decision(state, False, "accepted by isolated model only; live evaluator is not integrated", auth_id, comment_id)
                 state = "CONDITIONAL_RECORDED"
             break
 
