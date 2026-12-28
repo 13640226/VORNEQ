@@ -63,7 +63,11 @@ The activation record is eligible in the isolated model only when a complete pre
   - `worker-dependencies (3.14)`, `worker-hosted-integration (3.14)`;
 - explicitly verifies `findings_resolved`, `readiness_approved`, `pre_activation_readback`, and `ruleset_verified`.
 
-\n\nThe `merge-authorization` context is intentionally excluded from pre-activation prerequisites: it is the evaluator output that can only be published after the explicit ACTIVATE event has been validated. Requiring it before ACTIVATE would create a circular dependency. After a future, separately approved integration validates ACTIVATE, the evaluator may publish that context; a fresh final readback must then confirm all 13 required contexts. This model does not publish that status.\n\nThe booleans are evidence inputs for unit tests, not claims that those facts have been verified in this PR. H-01, M-03, S-06, S-04 remain unresolved until independently evidenced. The separate readiness decision to leave Draft is not inferred from conditional approval.
+
+
+The `merge-authorization` context is intentionally excluded from pre-activation prerequisites: it is the evaluator output that can only be published after the explicit ACTIVATE event has been validated. Requiring it before ACTIVATE would create a circular dependency. After a future, separately approved integration validates ACTIVATE, the evaluator may publish that context; a fresh final readback must then confirm all 13 required contexts. This model does not publish that status.
+
+The booleans are evidence inputs for unit tests, not claims that those facts have been verified in this PR. H-01, M-03, S-06, S-04 remain unresolved until independently evidenced. The separate readiness decision to leave Draft is not inferred from conditional approval.
 
 ## 6. Identity, ordering, and revocation
 
