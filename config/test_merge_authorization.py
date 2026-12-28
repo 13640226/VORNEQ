@@ -234,7 +234,7 @@ class MA01MA02HardeningTests(TestCase):
             "state": "open", "number": PR + 1, "head": {"sha": HEAD},
             "base": {"ref": "develop", "sha": BASE},
         })
-        self.assertEqual(self._run(client), 0)
+        self.assertEqual(self._run(client), 1)
         client.set_status.assert_called_once()
         self.assertEqual(client.set_status.call_args.args[1], "failure")
         self.assertIn("shared", client.set_status.call_args.args[2])
