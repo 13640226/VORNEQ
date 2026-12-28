@@ -1,6 +1,7 @@
 """Acceptance tests T1-T9 for scripts/merge_authorization.py (GOV_BREACH_01)."""
 
 import importlib.util
+import re
 import sys
 import urllib.error
 from pathlib import Path
@@ -88,6 +89,20 @@ class MergeAuthorizationDecisionTests(TestCase):
     def test_t8_revoke_after_authorization_denies(self):
         comments = [comment(auth(), cid=1), comment(f"OWNER-AUTH-REVOKE PR #{PR}", cid=2, created=T1)]
         self.assertFalse(ma.decide(PR, HEAD, BASE, comments).allowed)
+
+    def test_t8_revoke_with_trailing_annotation_denies_same_pr(self):
+        comments = [
+            comment(auth(), cid=1),
+            comment(f"OWNER-AUTH-REVOKE PR #{PR} -- urgent", cid=2, created=T1),
+        ]
+        self.assertFalse(ma.decide(PR, HEAD, BASE, comments).allowed)
+
+    def test_t8_annotated_revoke_for_other_pr_is_ignored(self):
+        comments = [
+            comment(auth(), cid=1),
+            comment(f"OWNER-AUTH-REVOKE PR #{PR + 1} -- urgent", cid=2, created=T1),
+        ]
+        self.assertTrue(ma.decide(PR, HEAD, BASE, comments).allowed)
 
     def test_t8_authorization_after_revoke_allows(self):
         comments = [comment(f"OWNER-AUTH-REVOKE PR #{PR}", cid=1), comment(auth(), cid=2, created=T1)]
@@ -298,6 +313,14 @@ class MA01MA02HardeningTests(TestCase):
         with mock.patch.object(client, "_request", return_value={"items": []}):
             with self.assertRaises(RuntimeError):
                 client.open_pulls()
+
+    def test_h02_owner_login_is_passed_to_both_evaluator_jobs(self):
+        workflow = (_PATH.parent.parent / ".github/workflows/merge-authorization.yml").read_text(encoding="utf-8")
+        match = re.search(r"(?ms)^  evaluate:\\n(?P<body>.*?)(?=^  evaluate_merge_group:)", workflow)
+        self.assertIsNotNone(match)
+        self.assertIn("MERGE_AUTH_OWNER_LOGIN:", match.group("body"))
+        merge_group = workflow.split("  evaluate_merge_group:", 1)[1]
+        self.assertIn("MERGE_AUTH_OWNER_LOGIN:", merge_group)
 
     def test_workflow_base_edit_event_and_no_filter(self):
         workflow = (_PATH.parent.parent / ".github/workflows/merge-authorization.yml").read_text(encoding="utf-8")
