@@ -147,6 +147,15 @@ class ConditionalAuthorizationLifecycleTests(TestCase):
         self.assertEqual(result.state, "CONDITIONAL_RECORDED")
         self.assertFalse(result.executable)
 
+    def test_revoked_authorization_id_cannot_be_reused(self):
+        result = ca.evaluate(PR, HEAD, BASE, [
+            event("conditional", cid=1, created=T0),
+            event("revoke", cid=2, created=T1),
+            event("conditional", cid=3, created=T2),
+        ])
+        self.assertEqual(result.state, "REVOKED")
+        self.assertFalse(result.executable)
+
     def test_new_conditional_record_does_not_inherit_old_activation(self):
         result = ca.evaluate(PR, HEAD, BASE, [
             event("conditional", cid=1, created=T0),
