@@ -52,18 +52,18 @@ A rejected activation is not queued. If the owner activates too early, the owner
 
 ## 5. Activation evidence contract
 
-The activation record is eligible in the isolated model only when a complete evidence snapshot:
+The activation record is eligible in the isolated model only when a complete pre-activation evidence snapshot:
 - binds the same PR number, head SHA, and base SHA;
 - has a trustworthy `verified_at` timestamp not later than the ACTIVATE comment;
-- records success for all 13 required contexts:
+- records success for the 12 pre-activation required contexts (all 13 except `merge-authorization`):
   - `test (3.11)`, `test (3.12)`, `test (3.14)`;
   - `test-postgres (3.11)`, `test-postgres (3.12)`, `test-postgres (3.14)`;
   - `test-postgres-18 (3.11)`, `test-postgres-18 (3.12)`, `test-postgres-18 (3.14)`;
-  - `dependencies`, `merge-authorization`;
+  - `dependencies`;
   - `worker-dependencies (3.14)`, `worker-hosted-integration (3.14)`;
-- explicitly verifies `findings_resolved`, `readiness_approved`, `final_readback`, and `ruleset_verified`.
+- explicitly verifies `findings_resolved`, `readiness_approved`, `pre_activation_readback`, and `ruleset_verified`.
 
-The booleans are evidence inputs for unit tests, not claims that those facts have been verified in this PR. H-01, M-03, S-06, S-04 remain unresolved until independently evidenced. The separate readiness decision to leave Draft is not inferred from conditional approval.
+\n\nThe `merge-authorization` context is intentionally excluded from pre-activation prerequisites: it is the evaluator output that can only be published after the explicit ACTIVATE event has been validated. Requiring it before ACTIVATE would create a circular dependency. After a future, separately approved integration validates ACTIVATE, the evaluator may publish that context; a fresh final readback must then confirm all 13 required contexts. This model does not publish that status.\n\nThe booleans are evidence inputs for unit tests, not claims that those facts have been verified in this PR. H-01, M-03, S-06, S-04 remain unresolved until independently evidenced. The separate readiness decision to leave Draft is not inferred from conditional approval.
 
 ## 6. Identity, ordering, and revocation
 
@@ -79,7 +79,7 @@ The test module covers:
 - conditional record never producing executable permission;
 - activation without a prior conditional record;
 - activation with missing, stale, or mismatched gate evidence;
-- all 13 required contexts and each mandatory boolean gate;
+- all 12 pre-activation contexts, post-activation 13-context distinction, and each mandatory boolean gate;
 - no retroactive activation when evidence arrives after the ACTIVATE event;
 - explicit activation after evidence is available;
 - revocation, replay, different authorization IDs, and wrong SHA/PR;
