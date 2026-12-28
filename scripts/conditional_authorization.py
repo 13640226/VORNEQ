@@ -140,9 +140,9 @@ def evaluate(
             auth_id = fields["auth_id"]
             if action == "conditional":
                 if auth_id not in revoked_auth_ids:
-                    active_auth = auth_id
-                    if state != "ACTIVATION_ACCEPTED_MODEL_ONLY" or active_auth != auth_id:
+                    if active_auth != auth_id:
                         state = "CONDITIONAL_RECORDED"
+                    active_auth = auth_id
             elif action == "revoke" and active_auth == auth_id:
                 revoked_auth_ids.add(auth_id)
                 active_auth = None
