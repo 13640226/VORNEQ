@@ -96,6 +96,7 @@ def evaluate(
     head_sha: str,
     base_sha: str,
     comments: list[dict],
+    comments_complete: bool = False,
     gate_evidence: dict | None = None,
     owner_login: str = DEFAULT_OWNER_LOGIN,
 ) -> Decision:
@@ -113,6 +114,8 @@ def evaluate(
         return Decision("INVALID", False, "invalid base sha")
     if not isinstance(comments, list):
         return Decision("INDETERMINATE", False, "comment list unavailable")
+    if comments_complete is not True:
+        return Decision("INDETERMINATE", False, "comment inventory completeness not established")
 
     ordered = []
     seen_comment_ids = set()
