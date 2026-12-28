@@ -35,7 +35,7 @@ def evidence(*, verified_at=T1, pr=PR, head=HEAD, base=BASE,
         "verified_at": verified_at,
         "successful_contexts": list(ca.REQUIRED_CONTEXTS if contexts is None else contexts),
         "findings_resolved": True, "readiness_approved": True,
-        "final_readback": True, "ruleset_verified": True,
+        "pre_activation_readback": True, "ruleset_verified": True,
     }
     data.update(overrides)
     return data
@@ -102,8 +102,8 @@ class ConditionalAuthorizationLifecycleTests(TestCase):
         self.assertFalse(result.executable)
 
     def test_all_thirteen_contexts_are_required(self):
-        for missing in ca.REQUIRED_CONTEXTS:
-            contexts = set(ca.REQUIRED_CONTEXTS)
+        for missing in ca.PRE_ACTIVATION_REQUIRED_CONTEXTS:
+            contexts = set(ca.PRE_ACTIVATION_REQUIRED_CONTEXTS)
             contexts.remove(missing)
             result = ca.evaluate(PR, HEAD, BASE, [
                 event("conditional", cid=1, created=T0),
@@ -111,6 +111,16 @@ class ConditionalAuthorizationLifecycleTests(TestCase):
             ], evidence(contexts=contexts))
             self.assertEqual(result.state, "CONDITIONAL_RECORDED", missing)
             self.assertFalse(result.executable, missing)
+
+    def test_merge_authorization_is_post_activation_not_a_prerequisite(self):
+        contexts = set(ca.PRE_ACTIVATION_REQUIRED_CONTEXTS)
+        self.assertNotIn("merge-authorization", contexts)
+        result = ca.evaluate(PR, HEAD, BASE, [
+            event("conditional", cid=1, created=T0),
+            event("activate", cid=2, created=T2),
+        ], evidence(contexts=contexts))
+        self.assertEqual(result.state, "ACTIVATION_ACCEPTED_MODEL_ONLY")
+        self.assertFalse(result.executable)
 
     def test_each_boolean_gate_is_required(self):
         for field in ("findings_resolved", "readiness_approved", "final_readback", "ruleset_verified"):
