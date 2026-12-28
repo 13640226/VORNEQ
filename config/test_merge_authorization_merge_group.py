@@ -74,6 +74,19 @@ class MergeGroupEvaluatorTests(TestCase):
         client.merge_queue_members.return_value = [queue_member()]
         return client
 
+    def test_main_denies_evaluator_sha_mismatch_before_evaluation(self):
+        payload = event()
+        env = {
+            "GITHUB_TOKEN": "synthetic",
+            "GITHUB_REPOSITORY": "o/r",
+            "GITHUB_EVENT_PATH": "event.json",
+            "GITHUB_SHA": GROUP,
+            "MERGE_AUTH_EVALUATOR_SHA": "e" * 40,
+        }
+        with mock.patch.dict("os.environ", env, clear=True), \
+                mock.patch("builtins.open", mock.mock_open(read_data=json.dumps(payload))):
+            self.assertEqual(mg.main(), 1)
+
     def test_valid_group_passes_and_returns_synthetic_sha(self):
         client = self.client()
         sha, reason = mg.evaluate(event(), client)
