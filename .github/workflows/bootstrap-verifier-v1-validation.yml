@@ -9,7 +9,7 @@ permissions:
   pull-requests: read
 
 concurrency:
-  group: bootstrap-verifier-v1-\${{ github.ref }}
+  group: bootstrap-verifier-v1-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -23,12 +23,12 @@ jobs:
       - name: Checkout trusted verifier branch
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
-          ref: \${{ github.sha }}
+          ref: ${{ github.sha }}
           persist-credentials: false
 
       - name: Verify branch identity
         env:
-          EXPECTED_SHA: \${{ github.sha }}
+          EXPECTED_SHA: ${{ github.sha }}
         run: |
           set -euo pipefail
           actual="$(git rev-parse HEAD)"
@@ -40,7 +40,7 @@ jobs:
 
       - name: Run read-only Bootstrap Verifier against PR #943
         env:
-          GITHUB_TOKEN: \${{ github.token }}
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           python3 scripts/bootstrap_verifier_v1.py \
@@ -51,6 +51,6 @@ jobs:
       - name: Publish read-only manifest
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: bootstrap-verifier-v1-pr943-manifest-\${{ github.run_id }}
-          path: \${{ runner.temp }}/pr-943-bootstrap-manifest.json
+          name: bootstrap-verifier-v1-pr943-manifest-${{ github.run_id }}
+          path: ${{ runner.temp }}/pr-943-bootstrap-manifest.json
           if-no-files-found: error
