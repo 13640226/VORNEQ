@@ -96,8 +96,8 @@ def evaluate(
     head_sha: str,
     base_sha: str,
     comments: list[dict],
-    comments_complete: bool = False,
     gate_evidence: dict | None = None,
+    comments_complete: bool = False,
     owner_login: str = DEFAULT_OWNER_LOGIN,
 ) -> Decision:
     """Evaluate the model; this function cannot grant live GitHub merge access.
