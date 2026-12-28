@@ -1,0 +1,174 @@
+"""Non-executable model for conditional owner authorization lifecycle.
+
+This module is deliberately NOT imported by scripts/merge_authorization.py and
+never writes GitHub statuses. It models policy and is safe for unit testing.
+A future integration requires a separate owner-approved change.
+"""
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass
+from datetime import datetime, timezone
+
+DEFAULT_OWNER_LOGIN = "13640226"
+_SHA = r"[0-9a-f]{40}"
+_ID = r"[A-Za-z0-9][A-Za-z0-9._-]{2,79}"
+_PATTERNS = {
+    "conditional": re.compile(
+        rf"OWNER-AUTH-CONDITIONAL (?P<auth_id>{_ID}) PR #(?P<pr>[1-9][0-9]*) @ (?P<head>{_SHA}) BASE @ (?P<base>{_SHA})"
+    ),
+    "activate": re.compile(
+        rf"OWNER-AUTH-ACTIVATE (?P<auth_id>{_ID}) PR #(?P<pr>[1-9][0-9]*) @ (?P<head>{_SHA}) BASE @ (?P<base>{_SHA})"
+    ),
+    "revoke": re.compile(
+        rf"OWNER-AUTH-REVOKE (?P<auth_id>{_ID}) PR #(?P<pr>[1-9][0-9]*) @ (?P<head>{_SHA}) BASE @ (?P<base>{_SHA})"
+    ),
+}
+
+REQUIRED_CONTEXTS = frozenset({
+    "test (3.11)", "test (3.12)", "test (3.14)",
+    "test-postgres (3.11)", "test-postgres (3.12)", "test-postgres (3.14)",
+    "test-postgres-18 (3.11)", "test-postgres-18 (3.12)", "test-postgres-18 (3.14)",
+    "dependencies", "merge-authorization",
+    "worker-dependencies (3.14)", "worker-hosted-integration (3.14)",
+})
+
+
+@dataclass(frozen=True)
+class Decision:
+    state: str
+    executable: bool
+    reason: str
+    auth_id: str | None = None
+    comment_id: int | None = None
+
+
+def _timestamp(value: object) -> datetime | None:
+    if not isinstance(value, str):
+        return None
+    try:
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+        if parsed.tzinfo is None:
+            return None
+        return parsed.astimezone(timezone.utc)
+    except ValueError:
+        return None
+
+
+def _owner(comment: dict, owner_login: str) -> bool:
+    user = comment.get("user") or {}
+    return (
+        user.get("login") == owner_login
+        and user.get("type", "User") == "User"
+        and comment.get("author_association") == "OWNER"
+    )
+
+
+def _gate_evidence_valid(
+    evidence: dict | None, *, pr_number: int, head_sha: str, base_sha: str,
+    activation_time: datetime,
+) -> tuple[bool, str]:
+    if not isinstance(evidence, dict):
+        return False, "gate evidence unavailable"
+    if evidence.get("pr_number") != pr_number or evidence.get("head_sha") != head_sha or evidence.get("base_sha") != base_sha:
+        return False, "gate evidence is not bound to exact PR/head/base"
+    verified_at = _timestamp(evidence.get("verified_at"))
+    if verified_at is None or verified_at > activation_time:
+        return False, "activation predates current gate evidence; fresh owner activation required"
+    successful = evidence.get("successful_contexts")
+    if not isinstance(successful, (list, tuple, set, frozenset)) or not REQUIRED_CONTEXTS.issubset(set(successful)):
+        return False, "not all 13 required contexts are successful"
+    for field in ("findings_resolved", "readiness_approved", "final_readback", "ruleset_verified"):
+        if evidence.get(field) is not True:
+            return False, f"required gate evidence missing: {field}"
+    return True, "all activation prerequisites verified"
+
+
+def evaluate(
+    pr_number: int,
+    head_sha: str,
+    base_sha: str,
+    comments: list[dict],
+    gate_evidence: dict | None = None,
+    owner_login: str = DEFAULT_OWNER_LOGIN,
+) -> Decision:
+    """Evaluate the model; this function cannot grant live GitHub merge access.
+
+    An ACTIVATE event is effective only if all gate evidence already existed at
+    or before that immutable comment timestamp. Evidence arriving later never
+    retroactively activates the earlier event.
+    """
+    if not isinstance(pr_number, int) or pr_number <= 0:
+        return Decision("INVALID", False, "invalid pull request number")
+    if not isinstance(head_sha, str) or not re.fullmatch(_SHA, head_sha):
+        return Decision("INVALID", False, "invalid head sha")
+    if not isinstance(base_sha, str) or not re.fullmatch(_SHA, base_sha):
+        return Decision("INVALID", False, "invalid base sha")
+    if not isinstance(comments, list):
+        return Decision("INDETERMINATE", False, "comment list unavailable")
+
+    ordered = []
+    for comment in comments:
+        if not isinstance(comment, dict):
+            return Decision("INDETERMINATE", False, "malformed comment data")
+        created = _timestamp(comment.get("created_at"))
+        updated = _timestamp(comment.get("updated_at"))
+        if created is None or updated is None or not isinstance(comment.get("id"), int):
+            return Decision("INDETERMINATE", False, "comment timestamps or id malformed")
+        ordered.append((created, comment["id"], comment))
+    ordered.sort(key=lambda item: (item[0], item[1]))
+
+    active_auth = None
+    state = "NO_AUTHORIZATION"
+    for created, comment_id, comment in ordered:
+        if not _owner(comment, owner_login):
+            continue
+        if comment.get("created_at") != comment.get("updated_at"):
+            continue
+        body = comment.get("body")
+        if not isinstance(body, str):
+            continue
+        for action, pattern in _PATTERNS.items():
+            match = pattern.fullmatch(body)
+            if not match:
+                continue
+            fields = match.groupdict()
+            if (int(fields["pr"]) != pr_number or fields["head"] != head_sha or fields["base"] != base_sha):
+                break
+            auth_id = fields["auth_id"]
+            if action == "conditional":
+                active_auth = auth_id
+                state = "CONDITIONAL_RECORDED"
+            elif action == "revoke" and active_auth == auth_id:
+                active_auth = None
+                state = "REVOKED"
+            elif action == "activate" and active_auth == auth_id:
+                valid, reason = _gate_evidence_valid(
+                    gate_evidence, pr_number=pr_number, head_sha=head_sha,
+                    base_sha=base_sha, activation_time=created,
+                )
+                if valid:
+                    state = "EXECUTABLE_AUTHORIZATION"
+                    return Decision(state, False, "eligible only in this isolated model; live evaluator is not integrated", auth_id, comment_id)
+                state = "CONDITIONAL_RECORDED"
+            break
+
+    if state == "REVOKED":
+        return Decision(state, False, "authorization revoked")
+    if state == "CONDITIONAL_RECORDED":
+        return Decision(state, False, "conditional authorization is recorded but not executable", active_auth)
+    return Decision("NO_AUTHORIZATION", False, "no valid conditional authorization")
+
+
+def command(action: str, auth_id: str, pr_number: int, head_sha: str, base_sha: str) -> str:
+    """Format one strict machine command; no free-form suffix is permitted."""
+    if action not in _PATTERNS or not isinstance(auth_id, str) or not re.fullmatch(_ID, auth_id):
+        raise ValueError("invalid action or authorization id")
+    if not isinstance(pr_number, int) or pr_number <= 0:
+        raise ValueError("invalid pull request number")
+    if not isinstance(head_sha, str) or not re.fullmatch(_SHA, head_sha):
+        raise ValueError("invalid head sha")
+    if not isinstance(base_sha, str) or not re.fullmatch(_SHA, base_sha):
+        raise ValueError("invalid base sha")
+    label = {"conditional": "CONDITIONAL", "activate": "ACTIVATE", "revoke": "REVOKE"}[action]
+    return f"OWNER-AUTH-{label} {auth_id} PR #{pr_number} @ {head_sha} BASE @ {base_sha}"
