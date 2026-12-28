@@ -198,6 +198,20 @@ class ConditionalAuthorizationIdentityAndFailClosedTests(TestCase):
         ])
         self.assertEqual(result.state, "NO_AUTHORIZATION")
 
+    def test_missing_user_type_denies(self):
+        comment = event("conditional")
+        del comment["user"]["type"]
+        result = ca.evaluate(PR, HEAD, BASE, [comment])
+        self.assertEqual(result.state, "NO_AUTHORIZATION")
+        self.assertFalse(result.executable)
+
+    def test_duplicate_comment_ids_make_inventory_indeterminate(self):
+        first = event("conditional", cid=7, created=T0)
+        second = event("activate", cid=7, created=T1)
+        result = ca.evaluate(PR, HEAD, BASE, [first, second], evidence(verified_at=T0))
+        self.assertEqual(result.state, "INDETERMINATE")
+        self.assertFalse(result.executable)
+
     def test_bot_denies(self):
         result = ca.evaluate(PR, HEAD, BASE, [event("conditional", user_type="Bot")])
         self.assertEqual(result.state, "NO_AUTHORIZATION")
