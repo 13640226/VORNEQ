@@ -278,10 +278,10 @@ class MA01MA02HardeningTests(TestCase):
         client.open_pulls.assert_not_called()
         self.assertEqual(client.set_status.call_args.args[1], "failure")
 
-    def test_ma02_current_base_other_than_main_invalidates_status(self):
+    def test_ma02_current_base_other_than_main_fails_required_check(self):
         client = self._client()
         client.pull_request.return_value["base"]["ref"] = "develop"
-        self._run(client)
+        self.assertEqual(self._run(client), 1)
         client.set_status.assert_called_once_with(HEAD, "failure", "PR does not target main")
         client.issue_comments.assert_not_called()
 
@@ -302,10 +302,10 @@ class MA01MA02HardeningTests(TestCase):
         self._run(client)
         self.assertEqual(client.set_status.call_args.args[1], "failure")
 
-    def test_ma02_draft_rejects_without_inventory(self):
+    def test_ma02_draft_rejects_and_fails_required_check(self):
         client = self._client()
         client.pull_request.return_value["draft"] = True
-        self._run(client)
+        self.assertEqual(self._run(client), 1)
         self.assertEqual(client.set_status.call_args.args[1], "failure")
         client.open_pulls.assert_not_called()
 
