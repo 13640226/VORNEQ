@@ -71,6 +71,8 @@ The booleans are evidence inputs for unit tests, not claims that those facts hav
 
 Only the configured owner login with GitHub user type `User` and `author_association=OWNER` is eligible. Comments must be unedited (`created_at == updated_at`); malformed timestamps or incomplete comment inventory fail closed. Events are ordered by timestamp and comment ID. Revocation applies only to the same authorization ID, PR, head, and base binding. A revoke record creates a tombstone even if it arrives before the matching conditional record. That authorization ID is permanently rejected within this event history. It cannot be reused or revived by later gate success; a new conditional authorization ID is required.
 
+The model requires an explicit `comments_complete=True` input before it can classify any event history as complete; the default is `False`, and an unconfirmed or partial inventory returns `INDETERMINATE`. This flag is a model input, not proof that GitHub pagination was actually exhausted.
+
 A production design must additionally prove the identity source, pagination completeness, ordering semantics, revocation durability, replay protection, race handling, and evaluator provenance. These properties are not established by this model.
 
 ## 7. Required unit and negative tests
@@ -85,7 +87,7 @@ The test module covers:
 - no retroactive activation when evidence arrives after the ACTIVATE event;
 - explicit activation after evidence is available;
 - revocation, replay, different authorization IDs, and wrong SHA/PR;
-- malformed inventory and invalid input fail-closed behavior.
+- incomplete or malformed comment inventory and invalid input fail-closed behavior.
 
 Tests are added to the existing governance regression invocation in `scripts/ci_offline_tests.sh`. CI results must be read back on the exact new PR head; no prior SHA's result may be reused.
 
