@@ -384,11 +384,11 @@ def main() -> int:
         if pr.get("base", {}).get("ref") != "main" or not isinstance(base_sha, str) or not _SHA_RE.fullmatch(base_sha):
             client.set_status(head_sha, "failure", "PR does not target main")
             print("DENY: base branch is not main")
-            return 0
+            return 1
         if pr.get("draft"):
             client.set_status(head_sha, "failure", "draft PR is not merge-ready")
             print("DENY: PR is draft")
-            return 0
+            return 1
 
         decision = decide(pr_number, head_sha, base_sha, client.issue_comments(pr_number), owner_login)
         if decision.allowed:
