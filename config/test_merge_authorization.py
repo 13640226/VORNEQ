@@ -128,7 +128,7 @@ class MergeAuthorizationDecisionTests(TestCase):
 
 
 class MergeAuthorizationMainFailClosedTests(TestCase):
-    ENV = {"GITHUB_TOKEN": "t", "GITHUB_REPOSITORY": "o/r", "PR_NUMBER": str(PR)}
+    ENV = {"GITHUB_TOKEN": "t", "GITHUB_REPOSITORY": "o/r", "PR_NUMBER": str(PR), "MERGE_AUTH_EVALUATOR_SHA": BASE}
 
     def _client(self, comments=None, comments_error=None):
         client = mock.Mock()
@@ -139,6 +139,25 @@ class MergeAuthorizationMainFailClosedTests(TestCase):
         else:
             client.issue_comments.return_value = comments or []
         return client
+
+    def test_evaluator_sha_must_match_current_pr_base(self):
+        client = self._client(comments=[comment(auth())])
+        client.pull_request.return_value["base"]["sha"] = OLD
+        with mock.patch.dict("os.environ", self.ENV, clear=True), \
+                mock.patch.object(ma, "GitHubClient", return_value=client):
+            self.assertEqual(ma.main(), 1)
+        client.set_status.assert_called_once_with(HEAD, "failure", "evaluator SHA does not match PR base")
+        client.issue_comments.assert_not_called()
+
+    def test_missing_evaluator_sha_fails_closed_after_target_sha_is_known(self):
+        client = self._client(comments=[comment(auth())])
+        env = dict(self.ENV)
+        env.pop("MERGE_AUTH_EVALUATOR_SHA")
+        with mock.patch.dict("os.environ", env, clear=True), \
+                mock.patch.object(ma, "GitHubClient", return_value=client):
+            self.assertEqual(ma.main(), 1)
+        client.set_status.assert_called_once_with(HEAD, "failure", "trusted evaluator SHA missing or invalid")
+        client.issue_comments.assert_not_called()
 
     def test_t9_api_error_sets_failure_status(self):
         client = self._client(comments_error=urllib.error.URLError("down"))
