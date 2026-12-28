@@ -41,13 +41,68 @@ jobs:
       pull-requests: read
       statuses: write
     steps:
-      - name: Checkout evaluator from main only
+      - name: Resolve immutable evaluator SHA
+        id: evaluator
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT_NAME: ${{ github.event_name }}
+          EVENT_PATH: ${{ github.event_path }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: |
+          python3 - <<'PY'
+          import json, os, re, urllib.request
+          sha_re = re.compile(r"[0-9a-f]{40}")
+          with open(os.environ["EVENT_PATH"], encoding="utf-8") as stream:
+              event = json.load(stream)
+          event_name = os.environ["EVENT_NAME"]
+          repo = os.environ["GITHUB_REPOSITORY"]
+          if event_name == "pull_request_target":
+              pr = event.get("pull_request") or {}
+              base = pr.get("base") or {}
+              sha, base_ref = base.get("sha"), base.get("ref")
+          elif event_name == "issue_comment":
+              issue = event.get("issue") or {}
+              if not isinstance(issue.get("pull_request"), dict):
+                  raise SystemExit("issue_comment is not attached to a pull request")
+              number = issue.get("number")
+              if not isinstance(number, int) or number <= 0:
+                  raise SystemExit("invalid pull request number")
+              request = urllib.request.Request(
+                  f"https://api.github.com/repos/{repo}/pulls/{number}",
+                  headers={"Authorization": f"Bearer {os.environ['GH_TOKEN']}",
+                           "Accept": "application/vnd.github+json",
+                           "X-GitHub-Api-Version": "2022-11-28"},
+              )
+              with urllib.request.urlopen(request, timeout=20) as response:
+                  pr = json.loads(response.read().decode("utf-8"))
+              base = pr.get("base") or {}
+              sha, base_ref = base.get("sha"), base.get("ref")
+              if pr.get("state") != "open":
+                  raise SystemExit("pull request is not open")
+          else:
+              raise SystemExit("unsupported event for PR evaluator")
+          if base_ref != "main" or not isinstance(sha, str) or not sha_re.fullmatch(sha):
+              raise SystemExit("trusted base ref/SHA is invalid")
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+              output.write(f"sha={sha}\n")
+          print(f"Trusted evaluator revision: {sha}")
+          PY
+
+      - name: Checkout evaluator at immutable base SHA
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
-          ref: main
+          ref: ${{ steps.evaluator.outputs.sha }}
           persist-credentials: false
           sparse-checkout: scripts/merge_authorization.py
           sparse-checkout-cone-mode: false
+
+      - name: Verify evaluator checkout
+        env:
+          EVALUATOR_SHA: ${{ steps.evaluator.outputs.sha }}
+        run: |
+          actual="$(git rev-parse HEAD)"
+          test "$actual" = "$EVALUATOR_SHA"
+          printf 'Verified evaluator SHA: %s\n' "$actual"
 
       - name: Evaluate owner authorization
         env:
@@ -55,6 +110,7 @@ jobs:
           GITHUB_REPOSITORY: ${{ github.repository }}
           PR_NUMBER: ${{ github.event.pull_request.number || github.event.issue.number }}
           MERGE_AUTH_OWNER_LOGIN: ${{ vars.MERGE_AUTH_OWNER_LOGIN || '13640226' }}
+          MERGE_AUTH_EVALUATOR_SHA: ${{ steps.evaluator.outputs.sha }}
         run: python3 -I scripts/merge_authorization.py
 
   evaluate_merge_group:
@@ -67,18 +123,47 @@ jobs:
       pull-requests: read
       statuses: write
     steps:
-      - name: Checkout trusted evaluator from main only
+      - name: Resolve immutable merge-group base SHA
+        id: evaluator
+        env:
+          EVENT_PATH: ${{ github.event_path }}
+        run: |
+          python3 - <<'PY'
+          import json, os, re
+          with open(os.environ["EVENT_PATH"], encoding="utf-8") as stream:
+              event = json.load(stream)
+          group = event.get("merge_group") or {}
+          sha = group.get("base_sha")
+          if group.get("base_ref") not in ("refs/heads/main", "main"):
+              raise SystemExit("merge group does not target main")
+          if not isinstance(sha, str) or re.fullmatch(r"[0-9a-f]{40}", sha) is None:
+              raise SystemExit("invalid merge-group base SHA")
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+              output.write(f"sha={sha}\n")
+          print(f"Trusted evaluator revision: {sha}")
+          PY
+
+      - name: Checkout trusted evaluator at immutable base SHA
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
-          ref: main
+          ref: ${{ steps.evaluator.outputs.sha }}
           persist-credentials: false
           sparse-checkout: |
             scripts/merge_authorization.py
             scripts/merge_authorization_merge_group.py
           sparse-checkout-cone-mode: false
+
+      - name: Verify evaluator checkout
+        env:
+          EVALUATOR_SHA: ${{ steps.evaluator.outputs.sha }}
+        run: |
+          actual="$(git rev-parse HEAD)"
+          test "$actual" = "$EVALUATOR_SHA"
+          printf 'Verified evaluator SHA: %s\n' "$actual"
       - name: Evaluate merge group
         env:
           GITHUB_TOKEN: ${{ github.token }}
           GITHUB_REPOSITORY: ${{ github.repository }}
           MERGE_AUTH_OWNER_LOGIN: ${{ vars.MERGE_AUTH_OWNER_LOGIN || '13640226' }}
+          MERGE_AUTH_EVALUATOR_SHA: ${{ steps.evaluator.outputs.sha }}
         run: python3 -I scripts/merge_authorization_merge_group.py
