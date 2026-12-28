@@ -85,6 +85,74 @@ class MergeGroupEvaluatorTests(TestCase):
         self.assertEqual(client.merge_queue_members.call_count, 2)
         client.merge_queue_members.assert_called_with(PR)
 
+    def test_two_member_group_allows_each_independent_authorization(self):
+        client = self.client()
+        other_number = PR - 1
+        other_head = "e" * 40
+        members = [
+            {"position": 1, "solo": False, "number": other_number,
+             "state": "OPEN", "queue_state": "QUEUED", "draft": False,
+             "head_sha": other_head, "base_ref": "main", "base_sha": BASE},
+            {"position": 2, "solo": False, "number": PR,
+             "state": "OPEN", "queue_state": "AWAITING_CHECKS", "draft": False,
+             "head_sha": HEAD, "base_ref": "main", "base_sha": BASE},
+        ]
+        other_pr = {
+            "number": other_number, "state": "open", "draft": False,
+            "head": {"sha": other_head}, "base": {"ref": "main", "sha": BASE},
+        }
+        target_pr = pr()
+        def auth_for(number, head, cid):
+            return [{
+                "id": cid,
+                "body": f"OWNER-AUTH-MERGE TEST-MG-{number} PR #{number} @ {head} BASE @ {BASE}",
+                "user": {"login": OWNER, "type": "User"},
+                "author_association": "OWNER",
+                "created_at": T0,
+                "updated_at": T0,
+            }]
+        client.merge_queue_members.side_effect = [members, members]
+        client.pull_request.side_effect = [
+            other_pr, target_pr, other_pr, target_pr, other_pr, target_pr,
+        ]
+        client.issue_comments.side_effect = [
+            auth_for(other_number, other_head, 10), auth_for(PR, HEAD, 11),
+            auth_for(other_number, other_head, 10), auth_for(PR, HEAD, 11),
+            auth_for(other_number, other_head, 10), auth_for(PR, HEAD, 11),
+        ]
+        client.open_pulls.return_value = inventory() + [
+            {"number": other_number, "state": "open",
+             "head": {"sha": other_head}, "base": {"ref": "main", "sha": BASE}},
+        ]
+        sha, reason = mg.evaluate(event(), client)
+        self.assertEqual(sha, GROUP)
+        self.assertIn("2 PR(s)", reason)
+        self.assertEqual(client.pull_request.call_count, 6)
+        self.assertEqual(client.issue_comments.call_count, 6)
+        self.assertEqual(client.merge_queue_members.call_count, 2)
+
+    def test_two_member_group_denies_when_non_target_member_lacks_authorization(self):
+        client = self.client()
+        other_number = PR - 1
+        other_head = "e" * 40
+        members = [
+            {"position": 1, "solo": False, "number": other_number,
+             "state": "OPEN", "queue_state": "QUEUED", "draft": False,
+             "head_sha": other_head, "base_ref": "main", "base_sha": BASE},
+            {"position": 2, "solo": False, "number": PR,
+             "state": "OPEN", "queue_state": "AWAITING_CHECKS", "draft": False,
+             "head_sha": HEAD, "base_ref": "main", "base_sha": BASE},
+        ]
+        other_pr = {
+            "number": other_number, "state": "open", "draft": False,
+            "head": {"sha": other_head}, "base": {"ref": "main", "sha": BASE},
+        }
+        client.merge_queue_members.return_value = members
+        client.pull_request.side_effect = [other_pr]
+        client.issue_comments.return_value = []
+        with self.assertRaisesRegex(RuntimeError, f"PR #{other_number} authorization denied"):
+            mg.evaluate(event(), client)
+
     def test_graphql_queue_membership_is_complete_and_ordered(self):
         client = sys.modules["merge_authorization"].GitHubClient("token", "owner/repo")
         payload = {
