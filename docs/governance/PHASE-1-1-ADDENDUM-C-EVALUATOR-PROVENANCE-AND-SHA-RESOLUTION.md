@@ -40,7 +40,14 @@ The read-only comparison covered the following source paths at both refs:
 | `.github/workflows/merge-authorization.yml` | `5012bb1ead8916335a978a37846e5d86ecd42ace` | `c58ae6385838f15a285249bd0606f441fb1c6f52` | Retrieved contents identical |
 | `scripts/merge_authorization.py` | `5012bb1ead8916335a978a37846e5d86ecd42ace` | `c58ae6385838f15a285249bd0606f441fb1c6f52` | Retrieved contents identical |
 
-**Hash qualification:** this review compared the retrieved file contents. A separate comparison of Git blob SHA values was not recorded as part of this evidence set. Therefore, do not describe the result as an independently verified blob-hash equality.
+**Blob identity readback (2026-12-28):** GitHub Contents API returned the following blob SHA values at both refs. Each path's blob SHA matched across the two commits:
+
+| Path | Blob SHA at 5012bb1 | Blob SHA at c58ae63 | Result |
+|---|---|---|---|
+| `.github/workflows/merge-authorization.yml` | `58b7db47e7b7fde818d84b0637b7784450e1129c` | `58b7db47e7b7fde818d84b0637b7784450e1129c` | IDENTICAL |
+| `scripts/merge_authorization.py` | `6a78108beb7669edaacb3dbb2293149654787a61` | `6a78108beb7669edaacb3dbb2293149654787a61` | IDENTICAL |
+
+This establishes identical Git blob identity for these two paths at the two reviewed refs; it does not establish immutable provenance for future workflow runs, because the workflow still checks out the mutable `main` ref.
 
 ### 2.1 Workflow configuration observed
 
@@ -79,6 +86,20 @@ Consequently:
 - a SHA-scoped status is not, by itself, an immutable authorization lifecycle record; and
 - no claim of race-free revocation or durable authorization history is justified.
 
+### 2.4 PR #942 owner-comment and account-identity readback
+
+A separate read-only readback of PR #942's issue comments and repository metadata produced the following records. All three comments were authored by GitHub login `13640226`; each comment object returned numeric user ID `199411505`. The repository metadata identifies owner login `13640226` with numeric owner ID `199411505`. Thus the comment author account matches the repository-owner account in the retrieved API data. `13640226` is the login, not the numeric GitHub user ID.
+
+| Comment ID | Created / updated (UTC) | Authorization ID | PR head SHA | Bound base SHA |
+|---|---|---|---|---|
+| `8142702972` | `07:20:43 / 07:20:43` | `VORNEQ-OWNER-MERGE-942-20261228` | `4679805d90a34adafe0b36a8083d87b9a621bea0` | `dc02ac2e053389e4508ab6a0df149e022651af78` |
+| `8143150975` | `07:40:29 / 07:40:29` | `VORNEQ-OWNER-MERGE-942-20261228-BASE5012` | `4679805d90a34adafe0b36a8083d87b9a621bea0` | `5012bb1ead8916335a978a37846e5d86ecd42ace` |
+| `8143168858` | `07:41:15 / 07:41:15` | `VORNEQ-OWNER-MERGE-942-20261228-BASE5012-REFRESH` | `4679805d90a34adafe0b36a8083d87b9a621bea0` | `5012bb1ead8916335a978a37846e5d86ecd42ace` |
+
+For each returned comment object, `updated_at` equaled `created_at`; the API readback therefore showed no edit timestamp on these three extant comments. This is not a complete audit of deleted comments or historical edit/deletion events, and it does not make comments immutable. The first authorization comment binds a different base SHA from the two later comments; the latter two bind base `5012bb1e`. Do not collapse these into one unchanged authorization record.
+
+The three records support attribution and SHA-binding traceability. They do not remove the mutable-comment risk, prove historical Ruleset enforcement, or establish that a status could not be overwritten or re-posted by another authorized status writer.
+
 ## 3. Finding dispositions
 
 | Finding | Disposition in this addendum | Rationale / remaining boundary |
@@ -87,8 +108,8 @@ Consequently:
 | N-26 | PARTIALLY RESOLVED | The SHA-resolution mechanism is clear: PR identity is resolved through the event and API; target SHA is the PR's current head SHA. Revalidation exists, but the final status write is not atomic and the TOCTOU race remains. |
 | N-27 | IMPLEMENTATION CONFIRMED; DESIGN LIMITATION REMAINS | The evaluator is loaded from mutable `main`. The two reviewed source files' retrieved contents were identical at the historical run ref and the reviewed main baseline. This does not provide immutable evaluator provenance. |
 | N-31 | CONFIGURATION CLARIFIED | A single workflow declares `pull_request_target`, `issue_comment`, and `merge_group`. The issue-comment path resolves the PR using the issue number and API readback. This clarifies trigger relationship but does not prove enforcement. |
-| N-28 | OPEN | The exact owner authorization comment body, timestamp, actor, edit state, and binding to PR head/base were not established in this source comparison. |
-| N-29 | OPEN | The historical actor ID `13640226` was not independently cross-confirmed against the repository-owner identity in this addendum. |
+| N-28 | PARTIALLY RESOLVED | Exact bodies, comment IDs, author account, created/updated timestamps, and head/base bindings for three extant authorization comments were read back. No edit timestamp is shown, but deleted-comment and complete historical edit/deletion evidence remains unavailable; the mutable-comment risk stays open. |
+| N-29 | RESOLVED WITH PRECISION | Comment author login `13640226` and numeric user ID `199411505` match the repository owner login and numeric owner ID returned by GitHub. `13640226` is the login, not the numeric user ID. This confirms account identity in API metadata, not human account control or historical audit provenance. |
 | N-16 | OPEN — HIGH | The required Commit Status remains a mutable status surface. Source correlation does not make the status append-only or immutable. |
 | H-01 | OPEN | Audit Log evidence was not available in this review; durable authorization/revocation lifecycle evidence is not established. |
 | H-02 | OPEN — CONTROLLING | The source readback does not establish that the Ruleset was actively and effectively enforcing the relevant required context at the historical PR #942 merge time. |
@@ -115,7 +136,7 @@ No finding is closed solely by this addendum. Existing finding IDs and severity 
 2. Atomic authorization validation and status publication.
 3. Append-only, tamper-evident authorization/revocation history.
 4. Exact legitimacy and edit/deletion history of the owner authorization comment.
-5. Independent confirmation that actor ID `13640226` is the repository owner identity.
+5. Independent evidence of human account control or historical Audit Log provenance beyond the matching GitHub login and numeric user ID.
 6. Audit Log evidence for Ruleset enforcement at the historical merge time.
 7. Runtime negative proof that an unauthorized or spoofed status cannot satisfy the required context.
 8. End-to-end enforcement of the Merge Authorization gate.
