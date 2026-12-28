@@ -13,8 +13,10 @@ def git_blob_sha(data: bytes) -> str:
     return hashlib.sha1(b"blob "+str(len(data)).encode("ascii")+b"\0"+data).hexdigest()
 
 def safe_repo(value: str) -> str:
-    if not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", value):
-        raise ValueError("repository must be owner/name")
+    parts = value.split("/") if isinstance(value, str) else []
+    if (len(parts) != 2 or any(part in ("", ".", "..") for part in parts)
+            or not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", value)):
+        raise ValueError("repository must be a safe owner/name")
     return value
 
 class GitHubReadOnly:
