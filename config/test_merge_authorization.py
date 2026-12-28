@@ -152,15 +152,30 @@ class MergeAuthorizationMainFailClosedTests(TestCase):
         with mock.patch.dict("os.environ", env, clear=True):
             self.assertEqual(ma.main(), 1)
 
-    def test_main_deny_sets_failure_status_and_exits_zero(self):
-        # DENY is a successfully evaluated result: the required commit status is
-        # "failure", but the job itself does not fail (noise reduction).
+    def test_main_deny_sets_failure_status_and_fails_required_check_run(self):
+        # The GitHub Actions job check-run is the App-bound required check.
+        # Publishing a failing legacy status must not make the job green.
         client = self._client(comments=[comment("LGTM")])
         with mock.patch.dict("os.environ", self.ENV, clear=True), \
                 mock.patch.object(ma, "GitHubClient", return_value=client):
-            self.assertEqual(ma.main(), 0)
+            self.assertEqual(ma.main(), 1)
         client.set_status.assert_called_once()
         self.assertEqual(client.set_status.call_args.args[1], "failure")
+
+    def test_initial_pr_api_failure_fails_app_check_without_guessing_sha(self):
+        client = self._client()
+        client.pull_request.side_effect = urllib.error.URLError("initial GET unavailable")
+        with mock.patch.dict("os.environ", self.ENV, clear=True), \
+                mock.patch.object(ma, "GitHubClient", return_value=client):
+            self.assertEqual(ma.main(), 1)
+        client.set_status.assert_not_called()
+
+    def test_status_publication_failure_fails_required_check_run(self):
+        client = self._client(comments=[comment(auth())])
+        client.set_status.side_effect = urllib.error.URLError("status POST unavailable")
+        with mock.patch.dict("os.environ", self.ENV, clear=True), \
+                mock.patch.object(ma, "GitHubClient", return_value=client):
+            self.assertEqual(ma.main(), 1)
 
     def test_main_closed_pr_is_skipped_without_status(self):
         for state in ("closed", None):
