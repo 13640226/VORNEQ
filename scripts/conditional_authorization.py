@@ -150,11 +150,12 @@ def evaluate(
                     if active_auth != auth_id:
                         state = "CONDITIONAL_RECORDED"
                     active_auth = auth_id
-            elif action == "revoke" and active_auth == auth_id:
+            elif action == "revoke":
                 revoked_auth_ids.add(auth_id)
-                active_auth = None
-                activation_comment_id = None
-                state = "REVOKED"
+                if active_auth == auth_id:
+                    active_auth = None
+                    activation_comment_id = None
+                    state = "REVOKED"
             elif action == "activate" and active_auth == auth_id and auth_id not in revoked_auth_ids:
                 valid, reason = _gate_evidence_valid(
                     gate_evidence, pr_number=pr_number, head_sha=head_sha,
