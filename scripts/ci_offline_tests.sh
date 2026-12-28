@@ -178,6 +178,7 @@ echo "VORNEQ_GOVERNANCE_REGRESSION_TESTS_START"
 VORNEQ_QUARANTINE_CI_DB_TEST_MODE=DISPOSABLE_DJANGO_TEST_ONLY python manage.py test \
   config.test_merge_authorization \
   config.test_merge_authorization_merge_group \
+  config.test_conditional_authorization \
   config.tests.test_governance_technical_controls \
   --verbosity 2
 echo "VORNEQ_GOVERNANCE_REGRESSION_TESTS_PASS"
