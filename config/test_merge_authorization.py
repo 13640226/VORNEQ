@@ -315,8 +315,8 @@ class MA01MA02HardeningTests(TestCase):
 
     def test_h02_owner_login_is_passed_to_both_evaluator_jobs(self):
         workflow = (_PATH.parent.parent / ".github/workflows/merge-authorization.yml").read_text(encoding="utf-8")
-        self.assertIn("  evaluate:\\n", workflow)
-        pr_job = workflow.split("  evaluate:\\n", 1)[1].split(
+        self.assertIn("  evaluate:", workflow)
+        pr_job = workflow.split("  evaluate:", 1)[1].split(
             "  evaluate_merge_group:", 1
         )[0]
         self.assertIn("MERGE_AUTH_OWNER_LOGIN:", pr_job)
