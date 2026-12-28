@@ -375,6 +375,16 @@ def main() -> int:
         pr = client.pull_request(pr_number)
         head_sha = pr["head"]["sha"]
         base_sha = pr.get("base", {}).get("sha")
+        evaluator_sha = os.environ.get("MERGE_AUTH_EVALUATOR_SHA", "")
+        if not _SHA_RE.fullmatch(evaluator_sha):
+            client.set_status(head_sha, "failure", "trusted evaluator SHA missing or invalid")
+            print("DENY: trusted evaluator SHA missing or invalid")
+            return 1
+        if evaluator_sha != base_sha:
+            client.set_status(head_sha, "failure", "evaluator SHA does not match PR base")
+            print("DENY: evaluator SHA does not match PR base")
+            return 1
+        print(f"Evaluator provenance: {evaluator_sha}")
         if pr.get("state") != "open":
             # A closed or merged PR can no longer be merged; no status is written.
             print(f"SKIP: PR #{pr_number} is {pr.get('state')}")
