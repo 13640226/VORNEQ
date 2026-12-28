@@ -224,7 +224,7 @@ class MergeAuthorizationMainFailClosedTests(TestCase):
 class MA01MA02HardeningTests(TestCase):
     """Reproducible read-only tests: synthetic PR inventory and mocked API calls."""
 
-    ENV = {"GITHUB_TOKEN": "synthetic", "GITHUB_REPOSITORY": "o/r", "PR_NUMBER": str(PR)}
+    ENV = {"GITHUB_TOKEN": "synthetic", "GITHUB_REPOSITORY": "o/r", "PR_NUMBER": str(PR), "MERGE_AUTH_EVALUATOR_SHA": BASE}
 
     def _client(self):
         client = mock.Mock()
