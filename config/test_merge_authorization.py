@@ -365,6 +365,9 @@ class MA01MA02HardeningTests(TestCase):
         self.assertIn("pull_request_target:", workflow)
         self.assertIn("merge_group:", workflow)
         self.assertIn("evaluate_merge_group:", workflow)
+        self.assertIn("ref: ${{ steps.evaluator.outputs.sha }}", workflow)
+        self.assertIn("git rev-parse HEAD", workflow)
+        self.assertNotIn("ref: main", workflow)
 
     def test_ma01_duplicate_appearing_at_final_readback_denies(self):
         client = self._client()
