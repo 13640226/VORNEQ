@@ -16,5 +16,21 @@ class BootstrapVerifierV1Tests(unittest.TestCase):
         r=MOD.analyze("candidate.bin",b"version https://git-lfs.github.com/spec/v1\n")
         self.assertEqual(r[0]["status"],"INDETERMINATE")
     def test_repo_validation(self):
-        with self.assertRaises(ValueError): MOD.safe_repo("../VORNEQ")
+        for value in ("../VORNEQ","owner/../VORNEQ","owner//VORNEQ","owner/VORNEQ/extra"):
+            with self.subTest(value=value), self.assertRaises(ValueError): MOD.safe_repo(value)
+    def test_regular_blob_modes_accepted(self):
+        for mode in ("100644","100755"):
+            with self.subTest(mode=mode):
+                self.assertTrue(MOD.is_regular_blob_entry({"type":"blob","mode":mode}))
+    def test_non_regular_and_unknown_modes_rejected(self):
+        for entry in (
+            {"type":"blob","mode":"120000"},
+            {"type":"commit","mode":"160000"},
+            {"type":"tree","mode":"040000"},
+            {"type":"blob","mode":"100664"},
+            {"type":"blob"},
+            None,
+        ):
+            with self.subTest(entry=entry):
+                self.assertFalse(MOD.is_regular_blob_entry(entry))
 if __name__=="__main__": unittest.main()
