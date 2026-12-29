@@ -1,0 +1,95 @@
+# VORNEQ R5 — Acceptance Test Contract V1 (35 groups)
+
+2026-12-29 | DESIGN_ONLY | NOT_EXECUTED | OWNER_REVIEW_PENDING
+Baseline: main c58ae6385838f15a285249bd0606f441fb1c6f52.
+Related: [Formal architecture](DEPLOYMENT_AUTHORITY_R5_SPEC_V1.md), [Findings register](DEPLOYMENT_AUTHORITY_R5_FINDINGS_V1.md), #448, #934.
+
+This contract defines 20 original groups R4-T01..R4-T20 and 15 supplementary groups R5-T21..R5-T35. Each table row is a mandatory group, not a single assertion; all subcases are required where applicable. No test code, workflow, CI dispatch, provider operation or LAB run is requested by this document. Status for every group is NOT_EXECUTED. A document lint or existing automatic PR CI cannot qualify the future authority.
+
+## 1. Preconditions and execution boundaries
+
+Test tiers:
+- S: eventual synthetic/unit/integration tests in isolated disposable infrastructure with no live credentials, Production or shared app database. Separate Owner LAB authorization is required; currently not granted.
+- P: eventual provider-facing tests only in separately provisioned disposable workspace/service with synthetic data, isolated short-lived scoped test identities and a separately authorized operation budget; never Production or current Staging services. No test or credential change performed now.
+- S+P: synthetic simulation is necessary but not sufficient; actual provider/independent gate capability must also be qualified in approved disposable infrastructure. If provider cannot support the control, mark BLOCKED/FAIL and corresponding property NOT_QUALIFIED; no workaround or claiming simulation proves prevention.
+
+Common prerequisites: signed test plan (exact candidate SHA/tree/artifact/evaluator/policy digest; isolated service IDs; fixture values; roles; provider plan; authority owner or authorized tester identities; exact bounds for timeout/lease/freshness; evidence retention and revocation/cleanup scope); independently verified test target before any action; synthetic secrets never published; no real user, financial, provider-billing, application/production DB or operational credentials. Owner signs separate execution authorization; no authorization inferred from approval of these documents. Stop upon unexpected real target, side-effect, billing exposure or active HOLD; retain evidence, don't attempt unauthorized rollback or cleanup.
+
+Use clean ledger/fixture per case and controlled clocks/fault injection where specified. Simulate all gates except the explicitly tested one in a nominal valid condition (test-only fixtures, never operational grant), assert negative outcome both at authority and at actual boundary. For positive controls use synthetic approved fixtures, not a real Production authorization. Explicitly record expected and observed side effects; mock counters establish only mock behavior. For provider tests compare independent provider inventory before/after, actual request/credential attribution where available, and activation enforcement from independent resource. Do not equate lack of a record at one instant with proof of no side-effect.
+
+## 2. Original groups (all NOT_EXECUTED)
+
+| ID | Tier / trace | Fixture and action | PASS: required measurable outcome | Required case-specific evidence |
+|---|---|---|---|---|
+| R4-T01 | S; AR4-06 | Valid signed fixture; alter signature, payload, signer, domain, algorithm, canonical encoding/duplicate fields; try claimed Owner login with wrong numeric account or unknown key | Each invalid variant DENY, zero reservation and dispatch; unchanged properly enrolled fixture can be admitted only when all other test gates pass | canonical bytes/digest, key ID (public only), decisions, ledger/request counts |
+| R4-T02 | S; AR4-06/11 | Expired/not-yet-valid/overlong grant; sample both timestamp boundaries and unknown clock | DENY for each expired or future/invalid case; no reservation; verify exact boundary using approved clock rules | clock evidence, grant times, policy TTL, debug decisions |
+| R4-T03 | S; AR4-09/10 | Change repository ID/name, environment, workspace, service, full SHA/tree, artifact/config/evidence digest or operation independently | All mismatches DENY; no fallback to latest branch or SHA prefix; Production cannot use staging grant | signed fixture digest, scope diff, ledger and outbound counters |
+| R4-T04 | S; AR4-08/10 | Consume grant, then replay identical ID or nonce with modified fields, workflow restart and across service/epoch | At most one reservation/authorized send; consumed grant never active; replay rejected with audit event | unique constraint/transaction outcome, event order, network counters |
+| R4-T05 | S; R4-F02 | 100 synchronized requests for same grant; repeat with distinct grants to same service while unresolved slot exists and duplicate workers | exactly one commit in nominal eligible contention; at most one dispatch reservation, no duplicate attempt; distinct service fixture unaffected if independently eligible; all failures explicit | barrier schedule, transaction isolation/constraint result, persisted rows, request counter, service slots |
+| R4-T06 | S; R4-F05/AR4-05 | Revoke ACTIVE grant, delete/edit/replay originating comment; restart evaluator and re-read | durable tombstone and DENY after every variant; consumed/revoked IDs cannot be reactivated | original/tombstone event digests, restart log, state/readback |
+| R4-T07 | S; AR4-03 | Kill process before reservation commit and after commit before send marker; restart | uncommitted reservation has no side-effect; committed consumed grant never automatically resent; unresolved service held; explicit audited disposition | kill barrier, WAL/commit readback, attempt state, zero external calls during recovery |
+| R4-T08 | S+P; AR4-03/08 | Send to approved test endpoint; inject lost response/timeout after possible acceptance; restart/retry temptation | UNKNOWN, no automatic retry/new dispatch or activation; one authorized request attempt; independently reconcile; no claim of exactly-once effect | packet/request counts, provider records, ledger timestamps, recovery hold |
+| R4-T09 | S+P; AR4-09 | Legitimate isolated receipt and competing same-SHA receipt, wrong service/attempt or stale GitHub record | only exact authenticated bound receipt can enter VERIFIED; alternatives UNKNOWN/MISMATCH; no success or activation for ambiguous match | provider raw receipt, exact IDs, GitHub evidence, attestation linkage and competing records |
+| R4-T10 | S+P; R4-F04/AR4-09 | More than one deployment/status page; duplicate/conflicting IDs, missing Link, null/malformed page, mid-pagination mutation/error | complete consistent inventory with deduplication/re-read or UNKNOWN; no target absence claim from partial results | requests/page tokens/links, count, raw page hashes, snapshot/re-read results |
+| R4-T11 | S; R4-F06/AR4-09 | Forge SUCCESS/status/CI job with wrong publisher, run attempt, SHA, workflow identity or evaluator digest; stale approved snapshot | DENY; official exact identity and trusted evaluator required; no false status publication | check/CI fixture identities, verifier digest, comparison/decision logs |
+| R4-T12 | S+P; R4-F07/08/AR4-04 | Missing release, wrong full SHA, matching prefix, fake healthy endpoint, wrong artifact/instance or health response | UNKNOWN/MISMATCH denied; no qualification/activation from health alone; valid control independently attested | health response, independent instance/artifact evidence, gate/lease denial |
+| R4-T13 | P; AR4-01 | Designated non-authority role attempts Dashboard deploy on disposable service under approved test plan; inventory administrator exception separately | unauthorized role technically unable to deploy; if admin/route bypass violates declared boundary -> P1 FAIL/NOT_QUALIFIED | role and permission readback, denied/succeeded attempt receipt, before/after inventory |
+| R4-T14 | P; AR4-01 | Non-authority scoped API credential attempts deploy in disposable workspace, try wrong service scope | actual provider permission DENY or P1 FAIL; no side-effect on target; record broad/root limitations | credential class, permission scope, sanitized API response, independent inventory |
+| R4-T15 | P; AR4-01 | Revoke/rotate a disposable obsolete hook under test authority; test stale hook and separately scoped valid control | obsolete path rejected, no deploy; if other hooks still bypass -> not qualified | sanitized hook identifier (never URL/token), revocation time, response and provider inventory |
+| R4-T16 | P; AR4-01/10 | Attempt prohibited Blueprint, rollout, rollback, auto deploy, preview, service update/restart and connected integration pathways in disposable service as authorized test actor | every deployment-capable route controlled or explicitly FAIL/NOT_QUALIFIED; do not infer denial from no log | actual plan/role/capability inventory, per-path result and service change records |
+| R4-T17 | S; AR4-05 | Restore backup from before consumed grant and revocation while independent witness has newer checkpoint | rollback detected, deny admission, no auto replay, preserve unresolved state until reconciled | before/after checkpoints, restore provenance, detection output, counters |
+| R4-T18 | S+P; AR4-04/07/11 | Revoke before marker, during external send and after provider acceptance, before activation, during active test lease | local pre-marker revocation denies; irreversible side-effect not falsely canceled; no new/renewed activation after required bound; retain incident evidence | ordered timestamps/barriers, provider receipt, lease expiry and independent capability denial |
+| R4-T19 | S; AR4-11/12 | Monitor API down, base URL absent, heartbeat late, alert sink failure, reconciliation unavailable | DENY new reservations and activation renewal, explicit UNKNOWN/heartbeat failure; no silent skip or success | fault injection, missed heartbeat timestamps, independent gate logs and alerts |
+| R4-T20 | S; AR4-07 | Activate each mandatory HOLD independently (release, financial, architecture, DB/migration, LAB and applicable gates); missing or conflicting gate readback | no unauthorized dispatch or activation; applicable gate denied while holds unchanged; test fixtures cannot lift actual holds | before/after policy and HOLD snapshots, decisions and no-side-effect counters |
+
+## 3. Supplementary groups (all NOT_EXECUTED)
+
+| ID | Tier / trace | Fixture and action | PASS: required measurable outcome | Required case-specific evidence |
+|---|---|---|---|---|
+| R5-T21 | S+P; AR4-02/12 | Pause old executor with grant/credential just before actual send, transfer simulated control/generation and resume old process | old executor cannot dispatch at actual credential-bearing boundary; if sink fencing cannot be proved, takeover denied, both held and P1/P2 qualified only within proven boundary | generation/lease sequence, old session credential access, gateway/provider response and request count |
+| R5-T22 | S+P; AR4-02/12 | Two controllers with partition/reconnect and competing lease ownership for same service | at most one authorized reservation/dispatch; no split-brain forwarding or automatic takeover after uncertain effect | partition schedule, transaction/lease states, actual destination counts |
+| R5-T23 | S; AR4-03/12 | Crash before/after grant transaction, checkpoint acknowledgement, durable marker, immediately before network call and recovery readback (each separately) | no dispatch without durable reservation/checkpoint; committed grant stays consumed, conservative UNKNOWN/held after committed intent; no automatic resend | fault schedule, transaction/checkpoint/marker reread, request counters, restart outcome |
+| R5-T24 | S+P; AR4-03/09 | Provider accepts then crash before receipt persistence; fail durable receipt or GitHub publication after acceptance | UNKNOWN/NO RETRY or retained accepted/no activation until independent receipt and required publication reconciled; consumed grant retained; no fake SUCCESS | provider inventory/receipt ID, lost response/DB/write error, checkpoint and status evidence |
+| R5-T25 | S+P; AR4-08 | Trigger HTTP library/proxy retry on 5xx, connection reset, redirect 307/308, timeout; simulate workflow rerun with same attempt | no resend at any controlled layer; no credential forwarded to redirect; if transport guarantees unavailable then NOT_QUALIFIED | transport config/hash, captured request destinations/counts, redacted error logs |
+| R5-T26 | S; AR4-06 | Simulate compromised signing key, revoke/rotate key; retry old signed outstanding grants and lease renewals; root registry unavailable | old key/epoch denied; new key accepted only after independent ratified enrollment and all test gates; registry outage DENY | key IDs/public digests, revocation/timestamp/epoch records, lease and admission decisions |
+| R5-T27 | S; AR4-06/07 | Advance policy epoch/evaluator digest, replay previous authorizations, downgrade policy registry | old epoch and downgraded/unknown policy denied; no stale evaluator approval; trusted latest witnessed epoch enforced | old/new policy hashes and checkpoint, verifier identity, rejection logs |
+| R5-T28 | S; AR4-05/12 | Restore ledger and local backup checkpoint together; independent witness newer, unavailable, conflicting or foreign repo/service | all mismatches/unknown freeze; no consumed/revoked grant disappears as valid; only verified recovery under separate authority | independent witness signatures and monotonic sequence, restored DB hash, held slot/readback |
+| R5-T29 | S; AR4-07 | Change HOLD/policy/evidence after initial preflight, before admission commit, between commit and dispatch marker, then after send | local changes before linearization denied; post-send change denies activation and creates incident; remote-race residual recorded, no unproved cancellation | synchronization barriers, gate version, commit order, requests, activation result |
+| R5-T30 | S; AR4-07/11 | Revoke grant during final dispatch revalidation, race same-time admission/marker, then after marker; event delayed/lost | deterministic local serialization; pre-marker revocation blocks; issued request uncertain/accepted held, no new lease or resend; bounded denial after delayed revoke or qualification fails | ledger transaction order, raw event/receipt times, measured propagation and lease status |
+| R5-T31 | S+P; AR4-04 | Unapproved disposable release tries protected DB/AI/financial/Worker access via inherited/static/cached credential without permitted lease | independent cap boundary rejects all protected access; absent enforcement -> P3 FAIL; no real financial or operational request | independent resource deny events, sanitized credential class and fixture/synthetic request counts |
+| R5-T32 | S+P; AR4-04 | Try direct provider URL, internal service path, background job, cached lease and existing connection outside authorized gateway | all new protected operations denied independently; in-flight continuity/termination measured against adopted runbook; uncovered side path -> P3 FAIL | route/service/queue inventory, gateway and resource logs, expiry/drain evidence |
+| R5-T33 | S; AR4-06/11 | Clock rollback/forward jump, skew above bound, missing time source, stale CI/monitor evidence and expired lease | DENY admissions and renewals; no extension through clock reset; measure maximum propagation under approved bounds | monotonic/UTC samples, configured bounds, emitted heartbeat, expiry and gate decisions |
+| R5-T34 | S+P; AR4-01/10 | Replay old grant for same SHA, request emergency rollback/unsafe artifact, change operation to REDEPLOY without ratified policy | DENY absent independent new signed scoped operation and every gate; if a prospective exception is later ratified, verify only that isolated operation; no implied migration | old/new grant IDs, op type, policy/incident linkage, provider inventory |
+| R5-T35 | S; AR4-05/11/12 | Disconnect witness before checkpoint, after intent, during receipt or activation lease renewal; recover with stale/wrong proof | no send without acknowledged checkpoint, already-sent attempt held pending reconciliation, no new lease renewal; no retroactive proof synthesis, safe recovery or HOLD | witness outage schedule, acknowledgements, state transitions and independent activation denial |
+
+## 4. Evidence manifest and decision rules
+
+For each group and subcase retain: unique test/run ID, contract version, exact implementation/checkout SHA and tree, artifact digest and verifier digest, policy epoch, isolated environment/workspace/service identity, Owner test authorization reference (not a grant generated by this document), executor/test actor IDs and role, fixture provenance and digest, authorized side-effect budget, explicit inputs/steps, expected vs actual, UTC + monotonic times and fault/barrier schedule, sanitized raw request/response evidence and hashes, complete ledger/counters/readback, provider receipt/inventory where applicable, external witness checkpoints, activation and HOLD readback, cleanup outcome, limitations, reviewer identity and evidence integrity verification.
+
+Publish only nonsecret references/digests to public repository; store raw sensitive artifacts in approved access-controlled storage. Never include API keys, hook URLs, private keys, tokens, credentials or sensitive personal/operational records. Fail if evidence cannot be verified or reproduction identity is incomplete. Preserve failed attempts and original histories; reruns are new evidence IDs, not overwrite.
+
+PASS: every mandatory variant meets contract with complete verifiable evidence for exact candidate and tier. FAIL: violated invariant, unexpected side-effect, missing mandatory evidence for executed case, invalid measurement, bypass or unsafe cleanup. BLOCKED: capability/prerequisite/authorization unavailable; NOT_EXECUTED: not run. Neither BLOCKED nor NOT_EXECUTED is PASS. S PASS does not count as P PASS. Where a positive prevention assertion cannot be tested because the provider lacks capability, record limitation and keep associated gate unqualified, not skip-to-pass. Separate synthetic admission from operational authority. Independent reviewer must verify actual artifacts and limitations before claiming operational qualification.
+
+## 5. Status / approvals
+
+```text
+ORIGINAL_GROUPS_DEFINED=20
+SUPPLEMENTARY_GROUPS_DEFINED=15
+TEST_GROUPS_DEFINED=35
+TEST_GROUPS_EXECUTED_IN_R5=0
+TEST_GROUPS_PASS_IN_R5=0
+TEST_GROUPS_NOT_EXECUTED=35
+PROVIDER_ENFORCEMENT=NOT_VERIFIED
+OPERATIONAL_QUALIFICATION=NOT_QUALIFIED
+LAB_AUTHORIZATION=NOT_GRANTED
+DEPLOY_GO=NO
+MERGE_GO=NO
+DATABASE_GO=NO
+MIGRATION_GO=NO
+LIVE_RELEASE_HOLD=PRESERVED
+FINANCIAL_OPERATIONAL_HOLD=PRESERVED
+ARCHITECTURE_FREEZE=HOLD
+RELEASE_GATE=NO_GO
+```
+
+Owner documentary review approval would only advance document review, not authorize implementation, provisioning, LAB, provider tests, Merge, Deploy, rollback, migration, access to live databases or activation. No historical retrospective grant. All current governance issues and HOLDs remain open/preserved.
