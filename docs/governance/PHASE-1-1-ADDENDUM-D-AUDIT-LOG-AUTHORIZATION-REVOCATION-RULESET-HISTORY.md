@@ -5,7 +5,7 @@
 **Corrective review:** 2026-12-30; synchronized baseline `1b0be6836961ef8db665b58d5ff9cc49810361ba`  
 **Review type:** READ_ONLY evidence reconciliation; documentation registration only  
 **Repository:** `13640226/VORNEQ`  
-**Base:** `main` at `c58ae6385838f15a285249bd0606f441fb1c6f52`  
+**Historical base (2026-12-28):** `main` at `c58ae6385838f15a285249bd0606f441fb1c6f52`  
 **Ruleset under review:** `28308775` — `VORNEQ-MAIN-PROTECTION-V1`  
 **Related PRs:** #942, #943, #945  
 **Classification:** PARTIAL EVIDENCE — HISTORICAL ENFORCEMENT NOT PROVEN
@@ -14,16 +14,16 @@
 
 ## 0. Executive disposition
 
-This addendum records a fresh read-only examination of GitHub repository metadata, PR #942 issue comments and timeline events, PR #942 commit statuses, workflow-run metadata, the Ruleset observed on 2026-12-28 JSON, the current `main` branch-protection readback, the S-06 v1.1 specification, and PR #943's current proposal/code diff.
+This addendum records the historical 2026-12-28 read-only examination of GitHub repository metadata, PR #942 issue comments and timeline events, PR #942 commit statuses, workflow-run metadata, the Ruleset observed on 2026-12-28 JSON, the 2026-12-28 `main` branch-protection readback, the S-06 v1.1 specification, and PR #943's historical proposal/code diff.
 
 The available evidence establishes:
 - PR #942 was merged at `2026-12-28T07:41:40Z` with merge commit `c58ae6385838f15a285249bd0606f441fb1c6f52`.
 - Three extant owner-authored authorization comments and four extant `merge-authorization` commit statuses are visible through the GitHub REST API.
 - Three successful `issue_comment` workflow runs can be correlated with the three successful status publications on PR #942's head SHA.
-- The Ruleset currently reads `active`, targets `refs/heads/main`, requires 13 status contexts, and has no bypass actors.
-- The current branch-protection endpoint simultaneously reports `protected=true`, while its legacy protection object has `enabled=false` and no required status checks.
+- The Ruleset read on 2026-12-28 was `active`, targets `refs/heads/main`, requires 13 status contexts, and has no bypass actors.
+- The branch-protection endpoint observed on 2026-12-28 simultaneously reports `protected=true`, while its legacy protection object has `enabled=false` and no required status checks.
 - The S-06 v1.1 document on main explicitly classifies itself as `DESIGN_ONLY`, leaves critical assumptions unverified, and marks T46–T53 `NOT_EXECUTED`.
-- PR #943 remains open and unmerged; its own description says H-01, M-03, S-06 and S-04 remain unresolved. Its current patch changes the revoke-comment parser and tests but does not add a durable append-only revocation ledger.
+- At the historical review, PR #943 was open and unmerged; its description said H-01, M-03, S-06 and S-04 remain unresolved. Its historical patch changed the revoke-comment parser and tests but does not add a durable append-only revocation ledger.
 
 The available evidence does **not** establish:
 - a complete or authoritative historical GitHub Audit Log for Ruleset creation, edits, enforcement-mode changes, bypass changes, or administrative actors;
@@ -43,7 +43,7 @@ This is not a declaration of misconduct or proof that the PR #942 merge bypassed
 
 ## 1. Evidence sources and retrieval boundary
 
-Read-only sources retrieved during this review:
+Read-only sources retrieved during the historical 2026-12-28 review:
 
 1. `GET /repos/13640226/VORNEQ/pulls/942` and PR #942 issue timeline.
 2. `GET /repos/13640226/VORNEQ/issues/942/comments?per_page=100`.
@@ -102,7 +102,7 @@ The statuses endpoint for PR head `4679805d90a34adafe0b36a8083d87b9a621bea0` ret
 
 All four records identify `github-actions[bot]` as the status creator. The status payload includes an avatar URL associated with integration number 15368; the returned status objects do not themselves expose a complete immutable provenance record for the workflow run or the evaluator source.
 
-The current state returned by the statuses endpoint is `success`; the endpoint also returned the four status objects above. This is an observable mutable status history, not an append-only authorization ledger.
+The state returned on 2026-12-28 by the statuses endpoint is `success`; the endpoint also returned the four status objects above. This is an observable mutable status history, not an append-only authorization ledger.
 
 ## 4. Workflow-run correlation and PR merge event
 
@@ -122,11 +122,11 @@ The PR #942 issue timeline returned:
 - `merged` at `07:41:40Z`, actor login `13640226`, numeric ID `199411505`, merge commit `c58ae638...`;
 - `closed` at `07:41:40Z`.
 
-The main branch endpoint currently resolves to merge commit `c58ae638...`; its commit has two parents, `5012bb1e...` and `4679805d...`. These facts establish the recorded merge and its commit ancestry. They do not prove which Ruleset policy was effective at the exact merge instant.
+On 2026-12-28 the main branch endpoint resolved to merge commit `c58ae638...`; its commit has two parents, `5012bb1e...` and `4679805d...`. These facts establish the recorded merge and its commit ancestry. They do not prove which Ruleset policy was effective at the exact merge instant.
 
 ## 5. Ruleset observed on 2026-12-28 and branch-protection readback
 
-The current GET response for Ruleset `28308775` returned:
+The 2026-12-28 GET response for Ruleset `28308775` returned:
 
 - name: `VORNEQ-MAIN-PROTECTION-V1`;
 - enforcement: `active`;
@@ -142,21 +142,21 @@ The current GET response for Ruleset `28308775` returned:
 - `require_last_push_approval=false`;
 - `required_review_thread_resolution=false`.
 
-The current branch endpoint returned:
+The 2026-12-28 branch endpoint returned:
 - `protected=true`;
 - `protection.enabled=false`;
 - legacy `required_status_checks.enforcement_level=off`;
 - legacy `contexts=[]`, `checks=[]`.
 
-This is a current configuration snapshot. It is consistent with the active Ruleset being the visible configured merge control while the legacy branch-protection object has no required checks. It is not a historical snapshot and does not show whether the Ruleset was active, unchanged, or effectively applied at 07:41:40Z.
+This is a configuration snapshot from 2026-12-28. It is consistent with the active Ruleset being the visible configured merge control while the legacy branch-protection object has no required checks. It is not a historical snapshot and does not show whether the Ruleset was active, unchanged, or effectively applied at 07:41:40Z.
 
-No Ruleset history or audit-log events were returned in this review. A current `active` value must not be retroactively projected onto the historical merge.
+No Ruleset history or audit-log events were returned in this review. The observed `active` value must not be retroactively projected onto the historical merge.
 
 ## 6. Revocation lifecycle: specification versus implementation
 
 ### 6.1 Main-branch S-06 specification
 
-The file `docs/governance/S06_revocation_spec_v1.1_2026-12-28.md` is present on main at blob `d80552a8a465e29ca93fe5a6dbc5aa0d832df1a4`. Its own header classifies it as `DESIGN_ONLY`, proposed and awaiting review.
+On the historical main baseline, the file `docs/governance/S06_revocation_spec_v1.1_2026-12-28.md` was present at blob `d80552a8a465e29ca93fe5a6dbc5aa0d832df1a4`. Its own header classifies it as `DESIGN_ONLY`, proposed and awaiting review.
 
 The proposal defines a durable revocation signal using a `merge-authorization/revoke` commit-status context. It explicitly lists as unverified assumptions:
 - deletion and edit resistance of statuses;
@@ -181,15 +181,15 @@ The main observed on 2026-12-28 script `scripts/merge_authorization.py` at blob 
 
 ### 6.3 PR #943 proposal and code delta
 
-PR #943 is `OPEN`, `NOT MERGED`, and its historical head was `34b029d2d2b35cd70dc43a79be929af40fcc0511`, based on main `c58ae638...`. Its description explicitly retains H-01, M-03, S-06, and S-04 as unresolved.
+At the historical observation PR #943 was `OPEN`, `NOT MERGED`, and its head was `34b029d2d2b35cd70dc43a79be929af40fcc0511`, based on main `c58ae638...`. Its description explicitly retains H-01, M-03, S-06, and S-04 as unresolved.
 
-Its patch:
+The historical patch at `34b029d2d2b35cd70dc43a79be929af40fcc0511`:
 - permits a trailing annotation on the revoke comment regex;
 - adds tests for annotated revocation and PR scoping;
 - changes several evaluator deny paths to fail the Actions job;
 - describes a proposed Actions check-run as the authoritative required check, with the commit status as supplemental telemetry.
 
-The patch does not add an append-only revocation ledger, a deletion-resistant tombstone store, independent audit anchoring, or verified historical Ruleset enforcement. PR #943 is not merged; none of its changes are part of main. Its own description classifies the technical addendum as `DESIGN_ONLY` and says these findings remain unresolved.
+That historical patch did not add an append-only revocation ledger, a deletion-resistant tombstone store, independent audit anchoring, or verified historical Ruleset enforcement. At the historical observation PR #943 was not merged; its changes were not part of the reviewed main. Its own description classifies the technical addendum as `DESIGN_ONLY` and says these findings remain unresolved.
 
 ### 6.4 Historical revocation result
 
@@ -205,7 +205,7 @@ No durable revocation event, immutable tombstone, or historical revocation recor
 | H-02 | OPEN / UNVERIFIED | Ruleset observed on 2026-12-28 snapshot is available; historical Ruleset audit events and enforcement continuity are not. |
 | S-06 | OPEN / NOT_VERIFIED | Published design only; T46–T53 NOT_EXECUTED; main observed on 2026-12-28 still uses comments. |
 | F-01 | OPEN / CRITICAL | Authorization comments remain mutable/deletable input. |
-| F-03 / S-04 | OPEN / HIGH | Current workflow checks out evaluator from mutable main. |
+| F-03 / S-04 | OPEN / HIGH | Workflow observed on 2026-12-28 checks out evaluator from mutable main. |
 | N-10 | OPEN / HIGH | Ruleset observed on 2026-12-28 requires zero human approvals. |
 | N-16 | OPEN / HIGH | Commit Status can be re-posted; four status objects are visible for the same context and SHA. |
 | N-20 | TRACEABILITY CORRELATED; C945-05 OPEN | Three successful issue_comment runs correlate with three success statuses; legitimacy remains separate. |
@@ -221,7 +221,7 @@ No other finding is closed by this addendum.
 ### H-01 / authorization and revocation history
 1. Obtain an authorized Audit Log export or equivalent administrator-scope evidence covering the relevant date range and repository.
 2. Correlate comment IDs `8142702972`, `8143150975`, `8143168858` with create/edit/delete events, actor, timestamps, and source event IDs.
-3. Identify any authorization/revocation comments or status events omitted from the currently retrieved collections.
+3. Identify any authorization/revocation comments or status events omitted from the historically retrieved collections.
 4. Independently inspect the actual durable store, if implemented, including schema, privileges, append-only enforcement, retention, backup/restore and tamper evidence.
 5. Execute no destructive or adversarial test without a separate explicit authorization and isolated test design.
 
@@ -230,7 +230,7 @@ No other finding is closed by this addendum.
 2. Establish the exact effective Ruleset version at `2026-12-28T07:41:40Z`.
 3. Correlate the historical policy with PR #942's merge event, required contexts, check/status identity and the exact merge operation.
 4. Establish whether any bypass actor or alternate merge path was effective at that time.
-5. Obtain an authorized administrator readback; a repository-level current GET is not a substitute for historical administrative evidence.
+5. Obtain an authorized administrator readback; a repository-level point-in-time GET is not a substitute for historical administrative evidence.
 
 ### S-06 / durable revocation
 1. Demonstrate that the authoritative revocation record is append-only and cannot be deleted or rewritten by the evaluator or ordinary repository writers.
@@ -241,7 +241,7 @@ No other finding is closed by this addendum.
 
 ## 9. Explicit non-actions and governance boundary
 
-This addendum records evidence only. No:
+This addendum records evidence only. During the historical evidence collection, no:
 - Audit Log configuration or retention change;
 - Ruleset, branch protection, workflow, evaluator, status or permission change;
 - comment creation, edit or deletion;
@@ -259,7 +259,7 @@ AUDIT_LOG_BLOCKER = CONNECTOR_ALLOWLIST / AUTHORIZED_ADMIN_EXPORT_REQUIRED
 PR_942_COMMENT_HISTORY = PARTIAL_EXTANT_OBJECTS_ONLY
 PR_942_STATUS_HISTORY = FOUR_STATUS_OBJECTS_RETRIEVED
 PR_942_RUN_CORRELATION = THREE_SUCCESSFUL_ISSUE_COMMENT_RUNS_CORRELATED
-CURRENT_RULESET = ACTIVE / 13_REQUIRED_CONTEXTS / ZERO_BYPASS_ACTORS
+HISTORICAL_RULESET_SNAPSHOT_2026_12_28 = ACTIVE / 13_REQUIRED_CONTEXTS / ZERO_BYPASS_ACTORS
 HISTORICAL_RULESET_ENFORCEMENT = NOT_PROVEN
 REVOCATION_HISTORY = NOT_ESTABLISHED
 S06 = OPEN / NOT_VERIFIED
@@ -276,7 +276,7 @@ FINANCIAL_OPERATIONAL_HOLD = PRESERVED
 ARCHITECTURE_FREEZE = HOLD
 ```
 
-**Conclusion:** GitHub's currently visible state and PR #942's extant objects provide useful traceability, but they do not supply the missing historical Audit Log or prove historical Ruleset enforcement. S-06 remains a design specification rather than a verified durable revocation control. Preserve all holds and keep PR #946 Draft.
+**Conclusion:** GitHub's state observed on 2026-12-28 and PR #942's extant objects provide useful traceability, but they do not supply the missing historical Audit Log or prove historical Ruleset enforcement. S-06 remains a design specification rather than a verified durable revocation control. Preserve all holds and keep PR #946 Draft.
 
 
 ## 11. Corrective reconciliation — D946-01 through D946-08 (2026-12-30)
