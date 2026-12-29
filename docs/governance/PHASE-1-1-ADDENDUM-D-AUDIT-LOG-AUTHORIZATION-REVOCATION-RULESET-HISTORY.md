@@ -1,7 +1,8 @@
 # VORNEQ Phase 1.1 — Addendum D
 ## Audit Log, Authorization / Revocation History, and Historical Ruleset Enforcement
 
-**Date:** 2026-12-28  
+**Historical observation date:** 2026-12-28
+**Corrective review:** 2026-12-30; synchronized baseline `1b0be6836961ef8db665b58d5ff9cc49810361ba`  
 **Review type:** READ_ONLY evidence reconciliation; documentation registration only  
 **Repository:** `13640226/VORNEQ`  
 **Base:** `main` at `c58ae6385838f15a285249bd0606f441fb1c6f52`  
@@ -13,7 +14,7 @@
 
 ## 0. Executive disposition
 
-This addendum records a fresh read-only examination of GitHub repository metadata, PR #942 issue comments and timeline events, PR #942 commit statuses, workflow-run metadata, the current Ruleset JSON, the current `main` branch-protection readback, the S-06 v1.1 specification, and PR #943's current proposal/code diff.
+This addendum records a fresh read-only examination of GitHub repository metadata, PR #942 issue comments and timeline events, PR #942 commit statuses, workflow-run metadata, the Ruleset observed on 2026-12-28 JSON, the current `main` branch-protection readback, the S-06 v1.1 specification, and PR #943's current proposal/code diff.
 
 The available evidence establishes:
 - PR #942 was merged at `2026-12-28T07:41:40Z` with merge commit `c58ae6385838f15a285249bd0606f441fb1c6f52`.
@@ -123,7 +124,7 @@ The PR #942 issue timeline returned:
 
 The main branch endpoint currently resolves to merge commit `c58ae638...`; its commit has two parents, `5012bb1e...` and `4679805d...`. These facts establish the recorded merge and its commit ancestry. They do not prove which Ruleset policy was effective at the exact merge instant.
 
-## 5. Current Ruleset and branch-protection readback
+## 5. Ruleset observed on 2026-12-28 and branch-protection readback
 
 The current GET response for Ruleset `28308775` returned:
 
@@ -168,19 +169,19 @@ Its T46–T53 test matrix is explicitly `NOT_EXECUTED`. T51 specifically anticip
 
 Therefore publication of S-06 v1.1 is not proof of implementation, durable revocation, or enforcement.
 
-### 6.2 Current main implementation
+### 6.2 main observed on 2026-12-28 implementation
 
-The current main workflow `.github/workflows/merge-authorization.yml` at blob `58b7db47e7b7fde818d84b0637b7784450e1129c` still:
+The main observed on 2026-12-28 workflow `.github/workflows/merge-authorization.yml` at blob `58b7db47e7b7fde818d84b0637b7784450e1129c` still:
 - triggers on `pull_request_target`, `issue_comment` created/edited/deleted, and `merge_group`;
 - checks out `scripts/merge_authorization.py` from mutable `main`;
 - grants the evaluator job `statuses: write`;
 - publishes the `merge-authorization` commit status.
 
-The current main script `scripts/merge_authorization.py` at blob `6a78108beb7669edaacb3dbb2293149654787a61` still describes and parses `OWNER-AUTH-REVOKE PR #<number>` as an issue-comment command. No append-only authorization/revocation database or immutable event ledger is evidenced by this source readback.
+The main observed on 2026-12-28 script `scripts/merge_authorization.py` at blob `6a78108beb7669edaacb3dbb2293149654787a61` still describes and parses `OWNER-AUTH-REVOKE PR #<number>` as an issue-comment command. No append-only authorization/revocation database or immutable event ledger is evidenced by this source readback.
 
 ### 6.3 PR #943 proposal and code delta
 
-PR #943 is `OPEN`, `NOT MERGED`, and its current head is `34b029d2d2b35cd70dc43a79be929af40fcc0511`, based on main `c58ae638...`. Its description explicitly retains H-01, M-03, S-06, and S-04 as unresolved.
+PR #943 is `OPEN`, `NOT MERGED`, and its historical head was `34b029d2d2b35cd70dc43a79be929af40fcc0511`, based on main `c58ae638...`. Its description explicitly retains H-01, M-03, S-06, and S-04 as unresolved.
 
 Its patch:
 - permits a trailing annotation on the revoke comment regex;
@@ -201,13 +202,13 @@ No durable revocation event, immutable tombstone, or historical revocation recor
 | ID | Addendum D disposition | Evidence / remaining gap |
 |---|---|---|
 | H-01 | OPEN / UNVERIFIED | Extant comments are readable; complete edit/delete history and durable ledger are not established. |
-| H-02 | OPEN / UNVERIFIED | Current Ruleset snapshot is available; historical Ruleset audit events and enforcement continuity are not. |
-| S-06 | OPEN / NOT_VERIFIED | Published design only; T46–T53 NOT_EXECUTED; current main still uses comments. |
+| H-02 | OPEN / UNVERIFIED | Ruleset observed on 2026-12-28 snapshot is available; historical Ruleset audit events and enforcement continuity are not. |
+| S-06 | OPEN / NOT_VERIFIED | Published design only; T46–T53 NOT_EXECUTED; main observed on 2026-12-28 still uses comments. |
 | F-01 | OPEN / CRITICAL | Authorization comments remain mutable/deletable input. |
 | F-03 / S-04 | OPEN / HIGH | Current workflow checks out evaluator from mutable main. |
-| N-10 | OPEN / HIGH | Current Ruleset requires zero human approvals. |
+| N-10 | OPEN / HIGH | Ruleset observed on 2026-12-28 requires zero human approvals. |
 | N-16 | OPEN / HIGH | Commit Status can be re-posted; four status objects are visible for the same context and SHA. |
-| N-20 | SUBSTANTIALLY RESOLVED for run/status traceability only | Three successful issue_comment runs correlate with three success statuses; legitimacy remains separate. |
+| N-20 | TRACEABILITY CORRELATED; C945-05 OPEN | Three successful issue_comment runs correlate with three success statuses; legitimacy remains separate. |
 | N-26 | PARTIALLY RESOLVED | Run SHA and status target SHA are both visible; immutable evaluator provenance is not established. |
 | N-28 | PARTIALLY RESOLVED | Three extant comment bodies and timestamps retrieved; no complete historical edit/delete log. |
 | N-29 | RESOLVED WITH PRECISION | Login and numeric owner ID match repository metadata; this does not prove human account control. |
@@ -248,7 +249,7 @@ This addendum records evidence only. No:
 - migration, database or storage mutation;
 - test, negative enforcement test, LAB execution, paid test, merge, deployment or release.
 
-The PR #945 Draft state is intentionally preserved. This addendum does not authorize PR #945 conversion, merge, or any change to its branch. The current main SHA remains the reviewed base SHA unless a later readback proves otherwise.
+PR #945 subsequently merged at 2026-12-29T23:14:05Z into `1b0be6836961ef8db665b58d5ff9cc49810361ba`. PR #946 remains Draft; no further merge is authorized.
 
 ## 10. Final classification
 
@@ -275,4 +276,15 @@ FINANCIAL_OPERATIONAL_HOLD = PRESERVED
 ARCHITECTURE_FREEZE = HOLD
 ```
 
-**Conclusion:** GitHub's currently visible state and PR #942's extant objects provide useful traceability, but they do not supply the missing historical Audit Log or prove historical Ruleset enforcement. S-06 remains a design specification rather than a verified durable revocation control. Preserve all holds and keep PR #945 Draft.
+**Conclusion:** GitHub's currently visible state and PR #942's extant objects provide useful traceability, but they do not supply the missing historical Audit Log or prove historical Ruleset enforcement. S-06 remains a design specification rather than a verified durable revocation control. Preserve all holds and keep PR #946 Draft.
+
+
+## 11. Corrective reconciliation — D946-01 through D946-08 (2026-12-30)
+
+- D946-01: synchronize with main `1b0be6836961ef8db665b58d5ff9cc49810361ba`, retaining historical baseline and branch ancestry.
+- D946-02: PR #945 merged; post-merge CI 52634737487 and Security Audit 52634736939 succeeded; no operational qualification.
+- D946-03 / D946-05: Addendum C §2.5 (C945-05 OPEN): the 07:40:40 status and evaluator log reported the initial authorization bound to dc02ac2 despite the extant 07:40:29 comment bound to 5012bb1e. Historical per-read base and comment snapshots unavailable; root cause and legitimacy NOT_ESTABLISHED. N-20 traceability correlation only, not closure or proof of misconduct.
+- D946-04: PR #943 observed head `e4200e0bba7b849fe1443f2de087d4390feee125`, OPEN/DRAFT; description retains H-01, M-03, S-06 and S-04 open. Earlier patch observations are historical, not verification of this head.
+- D946-06: preceding Ruleset, branch protection, source and status snapshots are historical observations from 2026-12-28, not fresh administrative evidence. No fresh Audit Log or Ruleset readback claimed.
+- D946-07: original head `a5337e2b36e467ea58726c4f63a231bb993076d5` CI 52387492886 and Security Audit 52387492678 SUCCESS; security log reports one ignored CVE-2026-137940, exception until 2027-01-31. Fresh exact-head checks required.
+- D946-08: S-06 design publication, implementation and operational qualification are separate gates. No durable ledger verified; T46–T53 NOT_EXECUTED. Separate authorization and isolated evidence required before operational tests. All findings and HOLDs preserved; DATABASE_GO=NO; MIGRATION_GO=NO; DEPLOY_GO=NO; MERGE_GO=NO.
