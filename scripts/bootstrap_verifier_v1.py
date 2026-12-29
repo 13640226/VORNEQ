@@ -19,6 +19,11 @@ def safe_repo(value: str) -> str:
         raise ValueError("repository must be a safe owner/name")
     return value
 
+def is_regular_blob_entry(entry: dict) -> bool:
+    """Accept only ordinary Git files; reject links, submodules and unknown modes."""
+    return (isinstance(entry, dict) and entry.get("type") == "blob"
+            and entry.get("mode") in ("100644", "100755"))
+
 class GitHubReadOnly:
     def __init__(self, repo: str, token: str|None=None):
         self.repo=safe_repo(repo); self.token=token
@@ -92,8 +97,8 @@ def verify(repo,pr_number,token=None):
             raise ValueError("unsafe path")
         entry=tree.get(path)
         if not entry or entry.get("sha")!=sha: raise ValueError("tree/PR identity mismatch: "+path)
-        if entry.get("type")!="blob" or entry.get("mode") in ("120000","160000"):
-            results.append({"path":path,"status":"INDETERMINATE","reason":"symlink/submodule/non-regular blob"})
+        if not is_regular_blob_entry(entry):
+            results.append({"path":path,"status":"INDETERMINATE","reason":"non-regular, symlink, submodule or unknown Git mode"})
             continue
         blob=gh.blob(sha)
         if blob.get("encoding")!="base64" or not isinstance(blob.get("content"),str):
