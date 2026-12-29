@@ -6,7 +6,6 @@ published on the synthetic merge-group head SHA, not on a member PR head.
 """
 from __future__ import annotations
 
-import json
 import os
 import re
 import sys
@@ -17,6 +16,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from merge_authorization import (
     DEFAULT_OWNER_LOGIN,
     GitHubClient,
+    WorkflowIdentity,
+    read_event,
     MERGE_QUEUE_ENTRY_ALLOWED_STATES,
     decide,
     require_unique_open_head,
@@ -30,7 +31,8 @@ def _valid_sha(value: object) -> bool:
     return isinstance(value, str) and _SHA_RE.fullmatch(value) is not None
 
 
-def evaluate(event: dict, client: GitHubClient, owner_login: str = DEFAULT_OWNER_LOGIN) -> tuple[str, str]:
+def evaluate(event: dict, client: GitHubClient, owner_login: str = DEFAULT_OWNER_LOGIN,
+             identity: WorkflowIdentity | None = None) -> tuple[str, str]:
     if not isinstance(event, dict) or event.get("action") != "checks_requested":
         raise RuntimeError("unexpected merge_group event")
     group = event.get("merge_group")
@@ -75,6 +77,9 @@ def evaluate(event: dict, client: GitHubClient, owner_login: str = DEFAULT_OWNER
             raise RuntimeError(f"PR #{number} queue entry is stale or ineligible")
 
         pr = client.pull_request(number)
+        if identity is not None:
+            identity.require_pr(pr, number, payload_head)
+            identity.record(number, payload_head)
         head = (pr.get("head") or {}).get("sha")
         base = pr.get("base") or {}
         pr_base_sha = base.get("sha")
@@ -98,6 +103,8 @@ def evaluate(event: dict, client: GitHubClient, owner_login: str = DEFAULT_OWNER
     # Final PR readback: refresh state, head, base and owner authorization.
     for number, expected_head, expected_base, _ in snapshots:
         latest = client.pull_request(number)
+        if identity is not None:
+            identity.require_pr(latest, number, expected_head)
         base = latest.get("base") or {}
         if (latest.get("state") != "open" or latest.get("draft")
                 or (latest.get("head") or {}).get("sha") != expected_head
@@ -129,6 +136,8 @@ def evaluate(event: dict, client: GitHubClient, owner_login: str = DEFAULT_OWNER
     # the caller publishes the synthetic merge-group status.
     for number, expected_head, expected_base, _ in snapshots:
         latest = client.pull_request(number)
+        if identity is not None:
+            identity.require_pr(latest, number, expected_head)
         base = latest.get("base") or {}
         if (latest.get("state") != "open" or latest.get("draft")
                 or (latest.get("head") or {}).get("sha") != expected_head
@@ -148,22 +157,15 @@ def main() -> int:
         token = os.environ.get("GITHUB_TOKEN", "")
         repository = os.environ.get("GITHUB_REPOSITORY", "")
         owner = os.environ.get("MERGE_AUTH_OWNER_LOGIN", DEFAULT_OWNER_LOGIN)
-        event_path = os.environ.get("GITHUB_EVENT_PATH", "")
-        if not event_path:
-            raise RuntimeError("GITHUB_EVENT_PATH missing")
-        with open(event_path, "r", encoding="utf-8") as stream:
-            event = json.load(stream)
-        group = event.get("merge_group", {}) if isinstance(event, dict) else {}
-        group_sha = group.get("head_sha") if isinstance(group, dict) else None
-        evaluator_sha = os.environ.get("MERGE_AUTH_EVALUATOR_SHA", "")
-        workflow_sha = os.environ.get("GITHUB_SHA", "")
-        if not _valid_sha(group_sha) or workflow_sha != group_sha:
-            raise RuntimeError("event merge-group SHA does not match GITHUB_SHA")
-        if not _valid_sha(evaluator_sha) or (group or {}).get("base_sha") != evaluator_sha:
-            raise RuntimeError("trusted evaluator SHA does not match merge-group base SHA")
-        print(f"Evaluator provenance: {evaluator_sha}")
+        event = read_event()
+        identity = WorkflowIdentity.from_environment(frozenset({"merge_group"}), event)
         client = GitHubClient(token, repository)
-        sha, reason = evaluate(event, client, owner)
+        identity.verify_run(client)
+        group_sha = identity.head_sha
+        sha, reason = evaluate(event, client, owner, identity)
+        if sha != identity.head_sha:
+            raise RuntimeError("decision target differs from workflow group identity")
+        identity.verify_run(client)
         client.set_status(sha, "success", reason)
         print(f"ALLOW merge group @ {sha}: {reason}")
         return 0

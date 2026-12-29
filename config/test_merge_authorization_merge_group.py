@@ -424,6 +424,77 @@ class MergeGroupEvaluatorTests(TestCase):
             mg.evaluate(event(), client)
 
 
+class MergeGroupWorkflowIdentityTests(TestCase):
+    def fixture(self):
+        ma = sys.modules["merge_authorization"]
+        repo = {"id": ma.REPOSITORY_ID, "full_name": ma.REPOSITORY_NAME}
+        payload = event()
+        payload["repository"] = repo
+        env = {
+            "GITHUB_TOKEN": "synthetic", "GITHUB_REPOSITORY": ma.REPOSITORY_NAME,
+            "GITHUB_EVENT_PATH": "event.json", "GITHUB_SHA": GROUP,
+            "MERGE_AUTH_EVALUATOR_SHA": BASE, "MERGE_AUTH_TARGET_PR": str(PR),
+            "MERGE_AUTH_TARGET_HEAD_SHA": GROUP, "MERGE_AUTH_TARGET_BASE_SHA": BASE,
+            "GITHUB_REPOSITORY_ID": str(ma.REPOSITORY_ID), "GITHUB_RUN_ID": "999",
+            "GITHUB_RUN_ATTEMPT": "2", "GITHUB_EVENT_NAME": "merge_group",
+            "GITHUB_WORKFLOW_SHA": BASE, "GITHUB_WORKFLOW_REF": ma.WORKFLOW_REF,
+        }
+        for key in ("REPOSITORY_ID", "RUN_ID", "RUN_ATTEMPT", "EVENT_NAME", "WORKFLOW_SHA", "WORKFLOW_REF"):
+            env["MERGE_AUTH_" + key] = env["GITHUB_" + key]
+        client = mock.Mock()
+        client.pull_request.return_value = pr()
+        client.pull_request.return_value["head"]["repo"] = repo
+        client.pull_request.return_value["base"]["repo"] = repo
+        client.issue_comments.return_value = authorization()
+        client.open_pulls.return_value = inventory()
+        client.merge_queue_members.return_value = [queue_member()]
+        client.workflow_run_attempt.return_value = {"id": 999, "run_attempt": 2, "event": "merge_group",
+            "repository": repo, "workflow_id": ma.WORKFLOW_ID, "path": ma.WORKFLOW_PATH, "head_sha": GROUP}
+        return env, payload, client
+
+    def execute(self, env, payload, client):
+        with mock.patch.dict("os.environ", env, clear=True), mock.patch.object(mg, "read_event", return_value=payload), mock.patch.object(mg, "GitHubClient", return_value=client):
+            return mg.main()
+
+    def test_group_attempt_and_member_bound_before_success(self):
+        env, payload, client = self.fixture()
+        self.assertEqual(self.execute(env, payload, client), 0)
+        self.assertEqual(client.workflow_run_attempt.call_count, 2)
+        client.workflow_run_attempt.assert_called_with(999, 2)
+        client.set_status.assert_called_once_with(GROUP, "success", "authorized merge group with 1 PR(s)")
+
+    def test_group_wrong_run_event_no_status(self):
+        env, payload, client = self.fixture()
+        client.workflow_run_attempt.return_value["event"] = "issue_comment"
+        self.assertEqual(self.execute(env, payload, client), 1)
+        client.set_status.assert_not_called()
+
+    def test_group_wrong_target_number_no_status(self):
+        env, payload, client = self.fixture()
+        env["MERGE_AUTH_TARGET_PR"] = str(PR+1)
+        self.assertEqual(self.execute(env, payload, client), 1)
+        client.set_status.assert_not_called()
+
+    def test_group_non_base_workflow_no_status(self):
+        env, payload, client = self.fixture()
+        env["GITHUB_WORKFLOW_SHA"] = env["MERGE_AUTH_WORKFLOW_SHA"] = GROUP
+        self.assertEqual(self.execute(env, payload, client), 1)
+        client.set_status.assert_not_called()
+
+    def test_group_foreign_member_repo_denies(self):
+        env, payload, client = self.fixture()
+        client.pull_request.return_value["head"]["repo"] = {"id": 42}
+        self.assertEqual(self.execute(env, payload, client), 1)
+        client.set_status.assert_called_once_with(GROUP, "failure", "merge-group authorization denied (fail-closed)")
+
+    def test_group_attempt_changes_before_publish(self):
+        env, payload, client = self.fixture()
+        run = client.workflow_run_attempt.return_value
+        client.workflow_run_attempt.side_effect = [run, dict(run, run_attempt=3)]
+        self.assertEqual(self.execute(env, payload, client), 1)
+        client.set_status.assert_called_once_with(GROUP, "failure", "merge-group authorization denied (fail-closed)")
+
+
 if __name__ == "__main__":
     import unittest
     unittest.main()

@@ -39,6 +39,148 @@ _SHA_RE = re.compile(r"[0-9a-f]{40}")
 MERGE_QUEUE_ENTRY_ALLOWED_STATES = frozenset({"AWAITING_CHECKS", "QUEUED", "MERGEABLE"})
 
 
+REPOSITORY_ID = 1353191076
+REPOSITORY_NAME = "13640226/VORNEQ"
+WORKFLOW_ID = 407941205
+WORKFLOW_PATH = ".github/workflows/merge-authorization.yml"
+WORKFLOW_REF = f"{REPOSITORY_NAME}/{WORKFLOW_PATH}@refs/heads/main"
+_GROUP_REF_RE = re.compile(r"(?:refs/heads/)?gh-readonly-queue/main/pr-([1-9][0-9]*)(?:-[0-9a-f]{7,40})?")
+_PR_EVENTS = frozenset({"pull_request_target", "issue_comment"})
+
+
+def _positive_id(value: str) -> int:
+    if not isinstance(value, str) or not re.fullmatch(r"[1-9][0-9]{0,19}", value):
+        raise RuntimeError("invalid workflow identity number")
+    return int(value)
+
+
+def _same_repository(value: object) -> bool:
+    return isinstance(value, dict) and type(value.get("id")) is int and value["id"] == REPOSITORY_ID
+
+
+@dataclass(frozen=True)
+class WorkflowIdentity:
+    repository_id: int
+    pr_number: int
+    head_sha: str
+    base_sha: str
+    evaluator_sha: str
+    run_id: int
+    run_attempt: int
+    event_name: str
+    workflow_sha: str
+    workflow_ref: str
+
+    @classmethod
+    def from_environment(cls, allowed_events: frozenset[str], event: dict) -> WorkflowIdentity:
+        # Runner default vars are compared to independently wired context values.
+        for runner, wired in (
+            ("GITHUB_REPOSITORY_ID", "MERGE_AUTH_REPOSITORY_ID"),
+            ("GITHUB_RUN_ID", "MERGE_AUTH_RUN_ID"),
+            ("GITHUB_RUN_ATTEMPT", "MERGE_AUTH_RUN_ATTEMPT"),
+            ("GITHUB_EVENT_NAME", "MERGE_AUTH_EVENT_NAME"),
+            ("GITHUB_WORKFLOW_SHA", "MERGE_AUTH_WORKFLOW_SHA"),
+            ("GITHUB_WORKFLOW_REF", "MERGE_AUTH_WORKFLOW_REF"),
+        ):
+            if not os.environ.get(runner) or os.environ.get(runner) != os.environ.get(wired):
+                raise RuntimeError("missing or mismatched workflow context")
+        repository_id = _positive_id(os.environ["GITHUB_REPOSITORY_ID"])
+        event_name = os.environ["GITHUB_EVENT_NAME"]
+        if (repository_id != REPOSITORY_ID or os.environ.get("GITHUB_REPOSITORY") != REPOSITORY_NAME
+                or event_name not in allowed_events or not isinstance(event, dict)
+                or not _same_repository(event.get("repository"))
+                or event["repository"].get("full_name") != REPOSITORY_NAME):
+            raise RuntimeError("repository or event identity mismatch")
+        identity = cls(
+            repository_id, _positive_id(os.environ.get("MERGE_AUTH_TARGET_PR", "")),
+            os.environ.get("MERGE_AUTH_TARGET_HEAD_SHA", ""),
+            os.environ.get("MERGE_AUTH_TARGET_BASE_SHA", ""),
+            os.environ.get("MERGE_AUTH_EVALUATOR_SHA", ""),
+            _positive_id(os.environ["GITHUB_RUN_ID"]), _positive_id(os.environ["GITHUB_RUN_ATTEMPT"]),
+            event_name, os.environ["GITHUB_WORKFLOW_SHA"], os.environ["GITHUB_WORKFLOW_REF"],
+        )
+        if (not all(_SHA_RE.fullmatch(s) for s in (
+                identity.head_sha, identity.base_sha, identity.evaluator_sha, identity.workflow_sha))
+                or identity.base_sha != identity.evaluator_sha
+                or identity.workflow_sha != identity.evaluator_sha
+                or identity.workflow_ref != WORKFLOW_REF):
+            raise RuntimeError("trusted workflow, evaluator or target SHA mismatch")
+        if event_name == "pull_request_target":
+            if event.get("action") not in {"opened", "synchronize", "reopened", "ready_for_review", "edited", "converted_to_draft"}:
+                raise RuntimeError("unexpected PR event action")
+            identity.require_pr(event.get("pull_request"), identity.pr_number, identity.head_sha)
+            if os.environ.get("GITHUB_SHA") != identity.base_sha:
+                raise RuntimeError("PR event base SHA differs from runner SHA")
+        elif event_name == "issue_comment":
+            issue = event.get("issue")
+            if (event.get("action") not in {"created", "edited", "deleted"} or not isinstance(issue, dict)
+                    or type(issue.get("number")) is not int or issue["number"] != identity.pr_number
+                    or not isinstance(issue.get("pull_request"), dict)
+                    or os.environ.get("GITHUB_SHA") != identity.workflow_sha):
+                raise RuntimeError("issue-comment target or runner SHA mismatch")
+        else:
+            group = event.get("merge_group")
+            if not isinstance(group, dict):
+                raise RuntimeError("merge group payload missing")
+            ref = group.get("head_ref")
+            match = _GROUP_REF_RE.fullmatch(ref) if isinstance(ref, str) else None
+            if (event.get("action") != "checks_requested" or not match
+                    or int(match.group(1)) != identity.pr_number
+                    or group.get("head_sha") != identity.head_sha or group.get("base_sha") != identity.base_sha
+                    or group.get("base_ref") not in ("main", "refs/heads/main")
+                    or os.environ.get("GITHUB_SHA") != identity.head_sha):
+                raise RuntimeError("merge-group target or runner SHA mismatch")
+        return identity
+
+    def require_pr(self, pr: object, number: int, expected_head: str) -> None:
+        if not isinstance(pr, dict) or type(pr.get("number")) is not int or pr["number"] != number:
+            raise RuntimeError("PR number mismatch")
+        head, base = pr.get("head"), pr.get("base")
+        if (not isinstance(head, dict) or not isinstance(base, dict)
+                or not _same_repository(head.get("repo")) or not _same_repository(base.get("repo"))
+                or not _SHA_RE.fullmatch(expected_head) or head.get("sha") != expected_head
+                or base.get("sha") != self.base_sha or base.get("ref") != "main"):
+            raise RuntimeError("PR repository, head or base identity mismatch")
+
+    @property
+    def target_url(self) -> str:
+        return f"https://github.com/{REPOSITORY_NAME}/actions/runs/{self.run_id}/attempts/{self.run_attempt}"
+
+    def verify_run(self, client: GitHubClient) -> None:
+        # Authenticated GET of this exact attempt, never just latest run metadata.
+        run = client.workflow_run_attempt(self.run_id, self.run_attempt)
+        expected_run_head = self.workflow_sha if self.event_name == "issue_comment" else self.head_sha
+        if (not isinstance(run, dict) or type(run.get("id")) is not int or run["id"] != self.run_id
+                or type(run.get("run_attempt")) is not int or run["run_attempt"] != self.run_attempt
+                or run.get("event") != self.event_name or not _same_repository(run.get("repository"))
+                or run.get("workflow_id") != WORKFLOW_ID or run.get("path") != WORKFLOW_PATH
+                or run.get("head_sha") != expected_run_head):
+            raise RuntimeError("workflow attempt identity mismatch")
+        if self.event_name == "pull_request_target":
+            prs = run.get("pull_requests")
+            if not isinstance(prs, list) or len(prs) != 1:
+                raise RuntimeError("workflow attempt PR association missing or ambiguous")
+            self.require_pr(prs[0], self.pr_number, self.head_sha)
+        client.status_target_url = self.target_url
+
+    def record(self, number: int, member_head: str) -> None:
+        print("B03_WORKFLOW_IDENTITY=" + json.dumps({
+            "repository": REPOSITORY_NAME, "repository_id": self.repository_id,
+            "pr_number": number, "head_sha": member_head, "base_sha": self.base_sha,
+            "evaluator_sha": self.evaluator_sha, "run_id": self.run_id, "run_attempt": self.run_attempt,
+            "event": self.event_name, "workflow_sha": self.workflow_sha, "workflow_ref": self.workflow_ref,
+            "target_pr": self.pr_number, "target_head_sha": self.head_sha,
+        }, sort_keys=True))
+
+
+def read_event() -> dict:
+    path = os.environ.get("GITHUB_EVENT_PATH")
+    if not path:
+        raise RuntimeError("GITHUB_EVENT_PATH missing")
+    with open(path, encoding="utf-8") as stream:
+        return json.load(stream)
+
+
 @dataclass(frozen=True)
 class Decision:
     allowed: bool
@@ -160,6 +302,7 @@ class GitHubClient:
         self.token = token
         self.repository = repository
         self.api_url = api_url.rstrip("/")
+        self.status_target_url: str | None = None
 
     def _request(self, method: str, path: str, payload: dict | None = None):
         data = None if payload is None else json.dumps(payload).encode("utf-8")
@@ -178,6 +321,9 @@ class GitHubClient:
         with urllib.request.urlopen(req, timeout=30) as resp:  # noqa: S310 - fixed https host
             body = resp.read().decode("utf-8")
             return json.loads(body) if body else None
+
+    def workflow_run_attempt(self, run_id: int, attempt: int) -> dict:
+        return self._request("GET", f"/repos/{self.repository}/actions/runs/{run_id}/attempts/{attempt}")
 
     def pull_request(self, number: int) -> dict:
         return self._request("GET", f"/repos/{self.repository}/pulls/{number}")
@@ -356,11 +502,10 @@ class GitHubClient:
         return entries
 
     def set_status(self, sha: str, state: str, description: str) -> None:
-        self._request(
-            "POST",
-            f"/repos/{self.repository}/statuses/{sha}",
-            {"state": state, "context": STATUS_CONTEXT, "description": description[:140]},
-        )
+        payload = {"state": state, "context": STATUS_CONTEXT, "description": description[:140]}
+        if self.status_target_url:
+            payload["target_url"] = self.status_target_url
+        self._request("POST", f"/repos/{self.repository}/statuses/{sha}", payload)
 
 
 def main() -> int:
@@ -370,25 +515,22 @@ def main() -> int:
     head_sha = None
     client = None
     try:
-        pr_number = int(os.environ.get("PR_NUMBER", "0"))
+        identity = WorkflowIdentity.from_environment(_PR_EVENTS, read_event())
+        pr_number = _positive_id(os.environ.get("PR_NUMBER", ""))
+        if pr_number != identity.pr_number:
+            raise RuntimeError("resolver PR number mismatch")
         client = GitHubClient(token, repository)
+        identity.verify_run(client)
         pr = client.pull_request(pr_number)
-        head_sha = pr["head"]["sha"]
-        base_sha = pr.get("base", {}).get("sha")
-        evaluator_sha = os.environ.get("MERGE_AUTH_EVALUATOR_SHA", "")
-        if not _SHA_RE.fullmatch(evaluator_sha):
-            client.set_status(head_sha, "failure", "trusted evaluator SHA missing or invalid")
-            print("DENY: trusted evaluator SHA missing or invalid")
-            return 1
-        if evaluator_sha != base_sha:
-            client.set_status(head_sha, "failure", "evaluator SHA does not match PR base")
-            print("DENY: evaluator SHA does not match PR base")
-            return 1
-        print(f"Evaluator provenance: {evaluator_sha}")
-        if pr.get("state") != "open":
-            # A closed or merged PR can no longer be merged; no status is written.
-            print(f"SKIP: PR #{pr_number} is {pr.get('state')}")
+        # A stale/foreign/malformed initial target never receives a status.
+        identity.require_pr(pr, pr_number, identity.head_sha)
+        head_sha, base_sha = identity.head_sha, identity.base_sha
+        identity.record(pr_number, head_sha)
+        if pr.get("state") == "closed":
+            print(f"SKIP: PR #{pr_number} is closed")
             return 0
+        if pr.get("state") != "open":
+            raise RuntimeError("unknown PR state")
         # MA-02: retargeting away from main must invalidate any stale success.
         # The workflow has no base-branch event filter and subscribes to "edited".
         if pr.get("base", {}).get("ref") != "main" or not isinstance(base_sha, str) or not _SHA_RE.fullmatch(base_sha):
@@ -423,12 +565,15 @@ def main() -> int:
                 ):
                     decision = Decision(False, "PR head, base, draft or state changed during evaluation")
                 else:
+                    identity.require_pr(latest, pr_number, head_sha)
                     final_decision = decide(
                         pr_number, head_sha, base_sha,
                         client.issue_comments(pr_number), owner_login
                     )
                     if not final_decision.allowed:
                         decision = final_decision
+        if decision.allowed:
+            identity.verify_run(client)
         state = "success" if decision.allowed else "failure"
         client.set_status(head_sha, state, decision.reason)
         print(f"{'ALLOW' if decision.allowed else 'DENY'} PR #{pr_number} @ {head_sha}: {decision.reason}")
@@ -438,7 +583,7 @@ def main() -> int:
         # The required check must be configured to require this job from the
         # GitHub Actions App; the commit status remains supplemental telemetry.
         return 0 if decision.allowed else 1
-    except (urllib.error.URLError, RuntimeError, KeyError, ValueError, TypeError) as exc:
+    except (OSError, urllib.error.URLError, RuntimeError, KeyError, ValueError, TypeError) as exc:
         print(f"DENY (fail-closed): {type(exc).__name__}", file=sys.stderr)
         if client is not None and head_sha:
             try:

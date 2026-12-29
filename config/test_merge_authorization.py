@@ -127,12 +127,54 @@ class MergeAuthorizationDecisionTests(TestCase):
         self.assertFalse(ma.decide(PR, HEAD, BASE, None).allowed)
 
 
-class MergeAuthorizationMainFailClosedTests(TestCase):
-    ENV = {"GITHUB_TOKEN": "t", "GITHUB_REPOSITORY": "o/r", "PR_NUMBER": str(PR), "MERGE_AUTH_EVALUATOR_SHA": BASE}
+REPO = {"id": ma.REPOSITORY_ID, "full_name": ma.REPOSITORY_NAME}
+
+
+def bound_pr(state="open", head=HEAD, base=BASE, number=PR):
+    return {"number": number, "state": state, "draft": False,
+            "head": {"sha": head, "repo": dict(REPO)},
+            "base": {"sha": base, "ref": "main", "repo": dict(REPO)}}
+
+
+def bound_event(event_name="pull_request_target"):
+    if event_name == "issue_comment":
+        return {"action": "created", "repository": dict(REPO), "issue": {"number": PR, "pull_request": {}}}
+    return {"action": "synchronize", "repository": dict(REPO), "pull_request": bound_pr()}
+
+
+def bound_env(event_name="pull_request_target"):
+    env = {"GITHUB_TOKEN": "synthetic", "GITHUB_REPOSITORY": ma.REPOSITORY_NAME,
+           "PR_NUMBER": str(PR), "MERGE_AUTH_EVALUATOR_SHA": BASE, "GITHUB_SHA": BASE,
+           "MERGE_AUTH_TARGET_PR": str(PR), "MERGE_AUTH_TARGET_HEAD_SHA": HEAD,
+           "MERGE_AUTH_TARGET_BASE_SHA": BASE, "GITHUB_REPOSITORY_ID": str(ma.REPOSITORY_ID),
+           "GITHUB_RUN_ID": "999", "GITHUB_RUN_ATTEMPT": "2", "GITHUB_EVENT_NAME": event_name,
+           "GITHUB_WORKFLOW_SHA": BASE, "GITHUB_WORKFLOW_REF": ma.WORKFLOW_REF}
+    for key in ("REPOSITORY_ID", "RUN_ID", "RUN_ATTEMPT", "EVENT_NAME", "WORKFLOW_SHA", "WORKFLOW_REF"):
+        env["MERGE_AUTH_" + key] = env["GITHUB_" + key]
+    return env
+
+
+def bound_run(event_name="pull_request_target"):
+    return {"id": 999, "run_attempt": 2, "event": event_name, "repository": dict(REPO),
+            "workflow_id": ma.WORKFLOW_ID, "path": ma.WORKFLOW_PATH,
+            "head_sha": BASE if event_name == "issue_comment" else HEAD,
+            "pull_requests": [] if event_name == "issue_comment" else [bound_pr()]}
+
+
+class BoundMainTests(TestCase):
+    def setUp(self):
+        patcher = mock.patch.object(ma, "read_event", side_effect=lambda: bound_event())
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+
+class MergeAuthorizationMainFailClosedTests(BoundMainTests):
+    ENV = bound_env()
 
     def _client(self, comments=None, comments_error=None):
         client = mock.Mock()
-        client.pull_request.return_value = {"state": "open", "head": {"sha": HEAD}, "base": {"ref": "main", "sha": BASE}, "draft": False}
+        client.pull_request.return_value = bound_pr()
+        client.workflow_run_attempt.return_value = bound_run()
         client.open_pulls.return_value = [{"number": PR, "state": "open", "head": {"sha": HEAD}, "base": {"ref": "main", "sha": BASE}}]
         if comments_error:
             client.issue_comments.side_effect = comments_error
@@ -146,7 +188,7 @@ class MergeAuthorizationMainFailClosedTests(TestCase):
         with mock.patch.dict("os.environ", self.ENV, clear=True), \
                 mock.patch.object(ma, "GitHubClient", return_value=client):
             self.assertEqual(ma.main(), 1)
-        client.set_status.assert_called_once_with(HEAD, "failure", "evaluator SHA does not match PR base")
+        client.set_status.assert_not_called()
         client.issue_comments.assert_not_called()
 
     def test_missing_evaluator_sha_fails_closed_after_target_sha_is_known(self):
@@ -156,7 +198,7 @@ class MergeAuthorizationMainFailClosedTests(TestCase):
         with mock.patch.dict("os.environ", env, clear=True), \
                 mock.patch.object(ma, "GitHubClient", return_value=client):
             self.assertEqual(ma.main(), 1)
-        client.set_status.assert_called_once_with(HEAD, "failure", "trusted evaluator SHA missing or invalid")
+        client.set_status.assert_not_called()
         client.issue_comments.assert_not_called()
 
     def test_t9_api_error_sets_failure_status(self):
@@ -199,11 +241,14 @@ class MergeAuthorizationMainFailClosedTests(TestCase):
     def test_main_closed_pr_is_skipped_without_status(self):
         for state in ("closed", None):
             client = self._client(comments=[comment(auth())])
-            client.pull_request.return_value = {"state": state, "head": {"sha": HEAD}, "base": {"ref": "main", "sha": BASE}}
+            client.pull_request.return_value = bound_pr(state=state)
             with mock.patch.dict("os.environ", self.ENV, clear=True), \
                     mock.patch.object(ma, "GitHubClient", return_value=client):
-                self.assertEqual(ma.main(), 0)
-            client.set_status.assert_not_called()
+                self.assertEqual(ma.main(), 0 if state == "closed" else 1)
+            if state == "closed":
+                client.set_status.assert_not_called()
+            else:
+                client.set_status.assert_called_once_with(HEAD, "failure", "evaluation error (fail-closed)")
             client.issue_comments.assert_not_called()
 
     def test_t9_pull_request_api_error_exits_one(self):
@@ -221,17 +266,15 @@ class MergeAuthorizationMainFailClosedTests(TestCase):
         self.assertEqual(client.set_status.call_args.args[1], "success")
 
 
-class MA01MA02HardeningTests(TestCase):
+class MA01MA02HardeningTests(BoundMainTests):
     """Reproducible read-only tests: synthetic PR inventory and mocked API calls."""
 
-    ENV = {"GITHUB_TOKEN": "synthetic", "GITHUB_REPOSITORY": "o/r", "PR_NUMBER": str(PR), "MERGE_AUTH_EVALUATOR_SHA": BASE}
+    ENV = bound_env()
 
     def _client(self):
         client = mock.Mock()
-        client.pull_request.return_value = {
-            "state": "open", "number": PR, "head": {"sha": HEAD},
-            "base": {"ref": "main", "sha": BASE}, "draft": False,
-        }
+        client.pull_request.return_value = bound_pr()
+        client.workflow_run_attempt.return_value = bound_run()
         client.issue_comments.return_value = [comment(auth())]
         client.open_pulls.return_value = [
             {"state": "open", "number": PR, "head": {"sha": HEAD}, "base": {"ref": "main"}},
@@ -301,7 +344,7 @@ class MA01MA02HardeningTests(TestCase):
         client = self._client()
         client.pull_request.return_value["base"]["ref"] = "develop"
         self.assertEqual(self._run(client), 1)
-        client.set_status.assert_called_once_with(HEAD, "failure", "PR does not target main")
+        client.set_status.assert_not_called()
         client.issue_comments.assert_not_called()
 
     def test_ma02_retarget_between_fetches_denies(self):
@@ -388,3 +431,113 @@ class MA01MA02HardeningTests(TestCase):
         self._run(client)
         self.assertEqual(client.open_pulls.call_count, 2)
         self.assertEqual(client.set_status.call_args.args[1], "success")
+
+class WorkflowIdentityTests(TestCase):
+    def identity(self, event_name="pull_request_target", env=None, event=None):
+        with mock.patch.dict("os.environ", env or bound_env(event_name), clear=True):
+            return ma.WorkflowIdentity.from_environment(ma._PR_EVENTS, event or bound_event(event_name))
+
+    def test_exact_attempt_and_status_target(self):
+        identity = self.identity()
+        client = mock.Mock()
+        client.workflow_run_attempt.return_value = bound_run()
+        identity.verify_run(client)
+        client.workflow_run_attempt.assert_called_once_with(999, 2)
+        self.assertEqual(client.status_target_url, f"https://github.com/{ma.REPOSITORY_NAME}/actions/runs/999/attempts/2")
+
+    def test_each_context_pair_missing_or_mismatch_denies(self):
+        for key in ("REPOSITORY_ID", "RUN_ID", "RUN_ATTEMPT", "EVENT_NAME", "WORKFLOW_SHA", "WORKFLOW_REF"):
+            with self.subTest(key=key):
+                env = bound_env()
+                env.pop("MERGE_AUTH_" + key)
+                with self.assertRaises(RuntimeError):
+                    self.identity(env=env)
+                env = bound_env()
+                env["MERGE_AUTH_" + key] = "invalid"
+                with self.assertRaises(RuntimeError):
+                    self.identity(env=env)
+
+    def test_short_sha_wrong_pr_and_non_main_workflow_denied(self):
+        for key, value in (("MERGE_AUTH_TARGET_HEAD_SHA", "a"*7), ("MERGE_AUTH_TARGET_PR", "601"),
+                           ("MERGE_AUTH_EVALUATOR_SHA", OLD)):
+            env = bound_env(); env[key] = value
+            with self.subTest(key=key), self.assertRaises(RuntimeError):
+                self.identity(env=env)
+        env = bound_env()
+        env["GITHUB_WORKFLOW_REF"] = env["MERGE_AUTH_WORKFLOW_REF"] = ma.WORKFLOW_REF.replace("main", "candidate")
+        with self.assertRaises(RuntimeError):
+            self.identity(env=env)
+
+    def test_event_repo_identity_mismatch_denied(self):
+        event = bound_event()
+        event["repository"]["id"] = 123
+        with self.assertRaises(RuntimeError):
+            self.identity(event=event)
+
+    def test_run_metadata_mismatches_denied(self):
+        identity = self.identity()
+        for key, value in (("id", 998), ("run_attempt", 1), ("event", "issue_comment"),
+                           ("repository", {"id": 1}), ("head_sha", OLD), ("path", "other.yml"),
+                           ("workflow_id", -1), ("pull_requests", [])):
+            with self.subTest(key=key):
+                client = mock.Mock()
+                run = bound_run(); run[key] = value
+                client.workflow_run_attempt.return_value = run
+                with self.assertRaises(RuntimeError):
+                    identity.verify_run(client)
+
+    def test_issue_comment_uses_resolved_pr_and_attempt(self):
+        identity = self.identity("issue_comment")
+        identity.require_pr(bound_pr(), PR, HEAD)
+        client = mock.Mock(); client.workflow_run_attempt.return_value = bound_run("issue_comment")
+        identity.verify_run(client)
+        with self.assertRaises(RuntimeError):
+            identity.require_pr(bound_pr(head=OLD), PR, HEAD)
+
+    def test_foreign_head_repo_and_pr_number_denied(self):
+        identity = self.identity()
+        pr = bound_pr(); pr["head"]["repo"]["id"] = 1
+        with self.assertRaises(RuntimeError):
+            identity.require_pr(pr, PR, HEAD)
+        with self.assertRaises(RuntimeError):
+            identity.require_pr(bound_pr(number=PR+1), PR, HEAD)
+
+    def test_final_attempt_change_cannot_publish_success(self):
+        client = mock.Mock()
+        client.pull_request.return_value = bound_pr()
+        client.workflow_run_attempt.side_effect = [bound_run(), dict(bound_run(), run_attempt=3)]
+        client.issue_comments.return_value = [comment(auth())]
+        client.open_pulls.return_value = [bound_pr()]
+        with mock.patch.dict("os.environ", bound_env(), clear=True), mock.patch.object(ma, "read_event", return_value=bound_event()), mock.patch.object(ma, "GitHubClient", return_value=client):
+            self.assertEqual(ma.main(), 1)
+        client.set_status.assert_called_once_with(HEAD, "failure", "evaluation error (fail-closed)")
+
+    def test_run_lookup_failure_no_status(self):
+        client = mock.Mock()
+        client.workflow_run_attempt.side_effect = urllib.error.URLError("unavailable")
+        with mock.patch.dict("os.environ", bound_env(), clear=True), mock.patch.object(ma, "read_event", return_value=bound_event()), mock.patch.object(ma, "GitHubClient", return_value=client):
+            self.assertEqual(ma.main(), 1)
+        client.set_status.assert_not_called()
+        client.pull_request.assert_not_called()
+
+    def test_exact_attempt_get_and_status_url_payload(self):
+        client = ma.GitHubClient("synthetic", ma.REPOSITORY_NAME)
+        with mock.patch.object(client, "_request", return_value=bound_run()) as request:
+            self.identity().verify_run(client)
+            request.assert_called_once_with("GET", f"/repos/{ma.REPOSITORY_NAME}/actions/runs/999/attempts/2")
+            request.reset_mock()
+            client.set_status(HEAD, "failure", "fixture")
+            request.assert_called_once_with("POST", f"/repos/{ma.REPOSITORY_NAME}/statuses/{HEAD}", {
+                "state": "failure", "context": ma.STATUS_CONTEXT, "description": "fixture",
+                "target_url": f"https://github.com/{ma.REPOSITORY_NAME}/actions/runs/999/attempts/2",
+            })
+
+    def test_both_workflow_jobs_wire_exact_context(self):
+        workflow = (_PATH.parent.parent / ".github/workflows/merge-authorization.yml").read_text(encoding="utf-8")
+        for job in workflow.split("  evaluate:", 1)[1].split("  evaluate_merge_group:", 1):
+            for name in ("REPOSITORY_ID", "RUN_ID", "RUN_ATTEMPT", "EVENT_NAME", "WORKFLOW_SHA", "WORKFLOW_REF",
+                         "TARGET_PR", "TARGET_HEAD_SHA", "TARGET_BASE_SHA", "EVALUATOR_SHA"):
+                self.assertIn("MERGE_AUTH_" + name + ":", job)
+            self.assertIn("actions: read", job)
+            self.assertIn("GITHUB_WORKFLOW_REF", job)
+            self.assertIn("GITHUB_WORKFLOW_SHA", job)
