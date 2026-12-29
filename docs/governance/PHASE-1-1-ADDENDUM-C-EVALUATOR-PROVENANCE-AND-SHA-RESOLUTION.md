@@ -3,6 +3,7 @@
 
 - Classification: READ-ONLY SOURCE REVIEW / DOCUMENTATION RECORD
 - Review date: 2026-12-28
+- Corrective documentary readback: 2026-12-29 (PR #945; C945-01 through C945-05)
 - Repository: `13640226/VORNEQ`
 - Baseline branch: `main`
 - Baseline commit observed: `c58ae6385838f15a285249bd0606f441fb1c6f52`
@@ -96,15 +97,37 @@ A separate read-only readback of PR #942's issue comments and repository metadat
 | `8143150975` | `07:40:29 / 07:40:29` | `VORNEQ-OWNER-MERGE-942-20261228-BASE5012` | `4679805d90a34adafe0b36a8083d87b9a621bea0` | `5012bb1ead8916335a978a37846e5d86ecd42ace` |
 | `8143168858` | `07:41:15 / 07:41:15` | `VORNEQ-OWNER-MERGE-942-20261228-BASE5012-REFRESH` | `4679805d90a34adafe0b36a8083d87b9a621bea0` | `5012bb1ead8916335a978a37846e5d86ecd42ace` |
 
-Exact comment bodies returned by the API:\n\n```text\nOWNER-AUTH-MERGE VORNEQ-OWNER-MERGE-942-20261228 PR #942 @ 4679805d90a34adafe0b36a8083d87b9a621bea0 BASE @ dc02ac2e053389e4508ab6a0df149e022651af78\nOWNER-AUTH-MERGE VORNEQ-OWNER-MERGE-942-20261228-BASE5012 PR #942 @ 4679805d90a34adafe0b36a8083d87b9a621bea0 BASE @ 5012bb1ead8916335a978a37846e5d86ecd42ace\nOWNER-AUTH-MERGE VORNEQ-OWNER-MERGE-942-20261228-BASE5012-REFRESH PR #942 @ 4679805d90a34adafe0b36a8083d87b9a621bea0 BASE @ 5012bb1ead8916335a978a37846e5d86ecd42ace\n```\n\nFor each returned comment object, `updated_at` equaled `created_at`; the API readback therefore showed no edit timestamp on these three extant comments. This is not a complete audit of deleted comments or historical edit/deletion events, and it does not make comments immutable. The first authorization comment binds a different base SHA from the two later comments; the latter two bind base `5012bb1e`. Do not collapse these into one unchanged authorization record.
+Exact comment bodies returned by the API:
+
+```text
+OWNER-AUTH-MERGE VORNEQ-OWNER-MERGE-942-20261228 PR #942 @ 4679805d90a34adafe0b36a8083d87b9a621bea0 BASE @ dc02ac2e053389e4508ab6a0df149e022651af78
+OWNER-AUTH-MERGE VORNEQ-OWNER-MERGE-942-20261228-BASE5012 PR #942 @ 4679805d90a34adafe0b36a8083d87b9a621bea0 BASE @ 5012bb1ead8916335a978a37846e5d86ecd42ace
+OWNER-AUTH-MERGE VORNEQ-OWNER-MERGE-942-20261228-BASE5012-REFRESH PR #942 @ 4679805d90a34adafe0b36a8083d87b9a621bea0 BASE @ 5012bb1ead8916335a978a37846e5d86ecd42ace
+```
+
+For each returned comment object, `updated_at` equaled `created_at`; the API readback therefore showed no edit timestamp on these three extant comments. This is not a complete audit of deleted comments or historical edit/deletion events, and it does not make comments immutable. The first authorization comment binds a different base SHA from the two later comments; the latter two bind base `5012bb1e`. Do not collapse these into one unchanged authorization record.
 
 The three records support attribution and SHA-binding traceability. They do not remove the mutable-comment risk, prove historical Ruleset enforcement, or establish that a status could not be overwritten or re-posted by another authorized status writer.
+
+### 2.5 Corrective readback — historical authorization-selection discrepancy (C945-05; OPEN)
+
+On 2026-12-29, GitHub REST run/job/status metadata and the decoded evaluator job logs were retrieved directly. Each run's checkout log reported commit `5012bb1ead8916335a978a37846e5d86ecd42ace`, and the evaluated target was PR #942 head `4679805d90a34adafe0b36a8083d87b9a621bea0`.
+
+| Evaluator run / job | Status time (UTC, 2026-12-28) | Authorization ID reported by both log and status |
+|---|---|---|
+| [52246979673](https://github.com/13640226/VORNEQ/actions/runs/52246979673) / 161569192045 | 07:20:53 | `VORNEQ-OWNER-MERGE-942-20261228` |
+| [52249821158](https://github.com/13640226/VORNEQ/actions/runs/52249821158) / 161578239444 | 07:40:40 | `VORNEQ-OWNER-MERGE-942-20261228` |
+| [52249932521](https://github.com/13640226/VORNEQ/actions/runs/52249932521) / 161578594842 | 07:41:25 | `VORNEQ-OWNER-MERGE-942-20261228-BASE5012-REFRESH` |
+
+The middle run began at 07:40:32 UTC, after the extant comment at 07:40:29 UTC (ID `8143150975`) naming `VORNEQ-OWNER-MERGE-942-20261228-BASE5012`. Nevertheless, its evaluator log and status both reported the initial authorization ID, which is bound in its extant comment to base `dc02ac2e053389e4508ab6a0df149e022651af78`, rather than the later comment's base `5012bb1ead8916335a978a37846e5d86ecd42ace`. Checkout identity of the evaluator does not establish the PR base SHA returned by each historical API read. The run and status times correlate, but no captured per-read historical PR base/comment snapshot or complete Audit Log is available here.
+
+**Disposition:** C945-05 = OPEN / HISTORICAL AUTHORIZATION-SELECTION DISCREPANCY; root cause NOT_ESTABLISHED. Do not infer the base at the time of either API read, a stale/fresh comment selection, an unauthorized merge, or retroactive legitimacy from this discrepancy. N-20 remains traceability only; H-01 and H-02 remain OPEN. Seek the exact historical PR base and comment inventory/readback evidence and event provenance if retained; if not recoverable, record the evidentiary limitation. No replay, status mutation, or negative enforcement test is authorized by this corrective record.
 
 ## 3. Finding dispositions
 
 | Finding | Disposition in this addendum | Rationale / remaining boundary |
 |---|---|---|
-| N-20 | TRACEABILITY SUBSTANTIALLY RESOLVED; LEGITIMACY NOT ESTABLISHED | The three SUCCESS posts were correlated to distinct `issue_comment` workflow runs. This establishes a trace path, not that the underlying owner authorization was legitimate or unedited. |
+| N-20 | TRACEABILITY CORRELATED; AUTHORIZATION-SELECTION DISCREPANCY OPEN; LEGITIMACY NOT ESTABLISHED | The three SUCCESS posts were correlated to distinct `issue_comment` workflow runs and evaluator logs. The middle reported authorization differs from the later extant comment (see §2.5); the root cause and historical PR base/comment readbacks are not established. This is a trace path, not proof of legitimacy or absence of edits. |
 | N-26 | PARTIALLY RESOLVED | The SHA-resolution mechanism is clear: PR identity is resolved through the event and API; target SHA is the PR's current head SHA. Revalidation exists, but the final status write is not atomic and the TOCTOU race remains. |
 | N-27 | IMPLEMENTATION CONFIRMED; DESIGN LIMITATION REMAINS | The evaluator is loaded from mutable `main`. The two reviewed source files' retrieved contents were identical at the historical run ref and the reviewed main baseline. This does not provide immutable evaluator provenance. |
 | N-31 | CONFIGURATION CLARIFIED | A single workflow declares `pull_request_target`, `issue_comment`, and `merge_group`. The issue-comment path resolves the PR using the issue number and API readback. This clarifies trigger relationship but does not prove enforcement. |
@@ -116,7 +139,7 @@ The three records support attribution and SHA-binding traceability. They do not 
 | N-08 | OPEN | No negative enforcement test was performed or authorized. |
 | N-10 | OPEN | The absence of required human reviews / CODEOWNER enforcement remains a separate governance and technical-enforcement question. Any owner-direct policy is not proof of GitHub technical enforcement. |
 
-N-29 is resolved only to the narrow account-identity extent stated above. No other finding is closed by this addendum. Existing finding IDs and severity classifications are retained; this record must not be used to silently downgrade any open item.
+N-29 is resolved only to the narrow account-identity extent stated above. C945-05 remains OPEN as an observed historical authorization-selection discrepancy, not an established enforcement violation. No other finding is closed by this addendum. Existing finding IDs and severity classifications are retained; this record must not be used to silently downgrade any open item.
 
 ## 4. What this evidence establishes — and does not establish
 
@@ -146,11 +169,12 @@ N-29 is resolved only to the narrow account-identity extent stated above. No oth
 
 The following evidence gaps remain. Their listing is not authorization to perform a control-changing or adversarial test.
 
-1. Retrieve the exact PR #942 authorization comment and record its full body, author identity, creation/update timestamps, and PR head/base binding. If the API does not expose edit history, explicitly record that limitation rather than infer an unedited state.
-2. Independently resolve GitHub user ID `13640226` and compare the returned account identity with the repository owner identity.
-3. If exact source identity is needed, retrieve the Git blob SHA metadata for both paths at both refs and compare those values; do not infer blob-hash equality from textual readback.
-4. Obtain authorized Audit Log / Ruleset evidence relevant to the historical PR #942 merge. If unavailable, H-01 and H-02 remain open.
+1. **Completed for the three extant comments only:** exact bodies, IDs, authors, created/updated timestamps and head/base bindings were re-read on 2026-12-29 (see §2.4). Complete edit/deletion history remains NOT_VERIFIED; current objects cannot establish immutable history.
+2. **Completed for API account metadata only:** GitHub login `13640226` and numeric user ID `199411505` match the repository owner's metadata and all three extant comment authors. N-29 is resolved only at that narrow account-identity scope, not as human-control or Audit Log proof.
+3. **Completed for the two exact reviewed refs:** both source paths' Git blob SHAs and retrieved contents were re-read and matched across the historical and baseline revisions (see §2). This does not pin future workflow execution.
+4. **Open:** obtain authorized Audit Log / Ruleset evidence relevant to the historical PR #942 merge. If unavailable, H-01 and H-02 remain open.
 5. Keep any negative anti-spoof, race, or enforcement test separate and subject to its own explicit authorization and controlled design.
+6. **Open (C945-05):** reconcile the three historical evaluator log/status records with the exact base SHA and comment inventory returned at the relevant historical API reads; document any irreducible missing evidence. No causal inference or retrospective authorization.
 
 ## 6. Governance and execution boundary
 
