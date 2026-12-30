@@ -236,6 +236,14 @@ class ConditionalAuthorizationLifecycleTests(TestCase):
         self.assertEqual(evaluate(PR, HEAD, BASE, granted + [dict(
             event("revoke", cid=3, created=T2, association="OWNER"), user=None)], proof).state, "REVOKED")
 
+    def test_one_matching_owner_attribute_is_enough_to_revoke(self):
+        nobody = {"login": "x", "user_id": 1, "association": "NONE"}
+        own = event("conditional", cid=1, created=T0)["user"]
+        for change, expected in (({}, "ACTIVATION_ACCEPTED_MODEL_ONLY"), ({"user_id": own["id"]}, "REVOKED"),
+                                 ({"login": own["login"]}, "REVOKED"), ({"association": "OWNER"}, "REVOKED")):
+            with self.subTest(change):
+                self.assertEqual(self.activated(event("revoke", cid=3, created=T2, **(nobody | change))), expected)
+
     def test_new_conditional_record_does_not_inherit_old_activation(self):
         result = evaluate(PR, HEAD, BASE, [
             event("conditional", cid=1, created=T0),
