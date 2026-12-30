@@ -17,6 +17,7 @@ for name in ("merge_authorization", "merge_authorization_merge_group"):
 
 mg = sys.modules["merge_authorization_merge_group"]
 OWNER = "13640226"
+OWNER_ID = 199411505
 PR = 701
 HEAD = "a" * 40
 BASE = "b" * 40
@@ -28,7 +29,7 @@ def authorization():
     return [{
         "id": 1,
         "body": f"OWNER-AUTH-MERGE TEST-MG-01 PR #{PR} @ {HEAD} BASE @ {BASE}",
-        "user": {"login": OWNER, "type": "User"},
+        "user": {"login": OWNER, "type": "User", "id": OWNER_ID},
         "author_association": "OWNER",
         "created_at": T0,
         "updated_at": T0,
@@ -98,6 +99,16 @@ class MergeGroupEvaluatorTests(TestCase):
         self.assertEqual(client.merge_queue_members.call_count, 2)
         client.merge_queue_members.assert_called_with(PR)
 
+    def test_group_rejects_owner_identity_mismatch(self):
+        for user_id in (None, "199411505", 123456789, True):
+            with self.subTest(user_id=user_id):
+                client = self.client()
+                records = authorization()
+                records[0]["user"]["id"] = user_id
+                client.issue_comments.return_value = records
+                with self.assertRaises(RuntimeError):
+                    mg.evaluate(event(), client)
+
     def test_two_member_group_allows_each_independent_authorization(self):
         client = self.client()
         other_number = PR - 1
@@ -119,7 +130,7 @@ class MergeGroupEvaluatorTests(TestCase):
             return [{
                 "id": cid,
                 "body": f"OWNER-AUTH-MERGE TEST-MG-{number} PR #{number} @ {head} BASE @ {BASE}",
-                "user": {"login": OWNER, "type": "User"},
+                "user": {"login": OWNER, "type": "User", "id": OWNER_ID},
                 "author_association": "OWNER",
                 "created_at": T0,
                 "updated_at": T0,
@@ -396,7 +407,7 @@ class MergeGroupEvaluatorTests(TestCase):
         revoke = [{
             "id": 2,
             "body": f"OWNER-AUTH-REVOKE PR #{PR}",
-            "user": {"login": OWNER, "type": "User"},
+            "user": {"login": OWNER, "type": "User", "id": OWNER_ID},
             "author_association": "OWNER",
             "created_at": "2026-12-01T00:01:00Z",
             "updated_at": "2026-12-01T00:01:00Z",

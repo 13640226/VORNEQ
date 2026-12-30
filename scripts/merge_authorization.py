@@ -28,6 +28,9 @@ from dataclasses import dataclass
 
 STATUS_CONTEXT = "merge-authorization"
 DEFAULT_OWNER_LOGIN = "13640226"
+# Immutable GitHub account ID observed from the repository owner readback.
+# Login is an additional consistency check, never a substitute for this ID.
+OWNER_USER_ID = 199411505
 
 _AUTH_RE = re.compile(
     r"OWNER-AUTH-MERGE\s+(?P<auth_id>[A-Za-z0-9][A-Za-z0-9._-]{2,79})"
@@ -190,11 +193,27 @@ class Decision:
 
 
 def _is_owner(comment: dict, owner_login: str) -> bool:
-    user = comment.get("user") or {}
+    user = comment.get("user")
     return (
-        user.get("login") == owner_login
-        and user.get("type", "User") == "User"
+        isinstance(user, dict)
+        and type(user.get("id")) is int
+        and user["id"] == OWNER_USER_ID
+        and isinstance(owner_login, str)
+        and bool(owner_login)
+        and user.get("login") == owner_login
+        and user.get("type") == "User"
         and comment.get("author_association") == "OWNER"
+    )
+
+
+def _claims_owner(comment: dict, owner_login: str) -> bool:
+    """Contradictory or incomplete owner-looking records must not hide a revoke."""
+    user = comment.get("user")
+    return (
+        comment.get("author_association") == "OWNER"
+        or (isinstance(user, dict) and (
+            user.get("id") == OWNER_USER_ID or user.get("login") == owner_login
+        ))
     )
 
 
@@ -208,7 +227,7 @@ def decide(
     """Return the merge decision for one pull request.
 
     Rules (all must hold, otherwise DENY):
-      1. author is the owner account with author_association OWNER
+      1. author matches the immutable owner ID, configured login, User type and OWNER association
       2. the PR number in the comment equals this PR
       3. head and base SHAs in the comment equal the current PR values
       4. the comment was never edited (created_at == updated_at)
@@ -231,8 +250,13 @@ def decide(
     valid: Decision | None = None
     for comment in ordered:
         if not _is_owner(comment, owner_login):
+            if _claims_owner(comment, owner_login):
+                return Decision(False, "owner identity missing or inconsistent")
             continue
-        body = (comment.get("body") or "").strip()
+        raw_body = comment.get("body")
+        if not isinstance(raw_body, str):
+            return Decision(False, "owner comment body missing or malformed")
+        body = raw_body.strip()
 
         revoke = _REVOKE_RE.fullmatch(body)
         if revoke and int(revoke.group("pr")) == pr_number:

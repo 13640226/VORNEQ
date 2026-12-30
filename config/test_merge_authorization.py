@@ -13,6 +13,8 @@ sys.modules[_SPEC.name] = ma
 _SPEC.loader.exec_module(ma)
 
 OWNER = "13640226"
+OWNER_ID = 199411505
+OTHER_ID = 123456789
 PR = 600
 HEAD = "a" * 40
 BASE = "c" * 40
@@ -21,11 +23,11 @@ T0 = "2026-11-05T01:00:00Z"
 T1 = "2026-11-05T01:05:00Z"
 
 
-def comment(body, *, cid=1, login=OWNER, assoc="OWNER", created=T0, updated=None, user_type="User"):
+def comment(body, *, cid=1, login=OWNER, assoc="OWNER", created=T0, updated=None, user_type="User", user_id=OWNER_ID):
     return {
         "id": cid,
         "body": body,
-        "user": {"login": login, "type": user_type},
+        "user": {"login": login, "type": user_type, "id": user_id},
         "author_association": assoc,
         "created_at": created,
         "updated_at": updated or created,
@@ -53,7 +55,7 @@ class MergeAuthorizationDecisionTests(TestCase):
         self.assertFalse(ma.decide(PR, HEAD, BASE, [comment(auth(sha=OLD))]).allowed)
 
     def test_t4_other_account_denies(self):
-        c = comment(auth(), login="hamidrezaasadian7-boop", assoc="COLLABORATOR")
+        c = comment(auth(), login="hamidrezaasadian7-boop", assoc="COLLABORATOR", user_id=OTHER_ID)
         self.assertFalse(ma.decide(PR, HEAD, BASE, [c]).allowed)
 
     def test_t4_owner_login_without_owner_association_denies(self):
@@ -61,6 +63,47 @@ class MergeAuthorizationDecisionTests(TestCase):
 
     def test_t4_bot_account_denies(self):
         self.assertFalse(ma.decide(PR, HEAD, BASE, [comment(auth(), user_type="Bot")]).allowed)
+
+    def test_owner_identity_wrong_or_noninteger_id_denies(self):
+        for value in (OTHER_ID, None, str(OWNER_ID), True, float(OWNER_ID)):
+            with self.subTest(value=value):
+                self.assertFalse(ma.decide(PR, HEAD, BASE, [comment(auth(), user_id=value)]).allowed)
+
+    def test_owner_identity_missing_id_or_type_denies(self):
+        for field in ("id", "type"):
+            with self.subTest(field=field):
+                record = comment(auth())
+                del record["user"][field]
+                self.assertFalse(ma.decide(PR, HEAD, BASE, [record]).allowed)
+
+    def test_owner_identity_malformed_user_denies(self):
+        for user in (None, [], "owner", {}):
+            with self.subTest(user=user):
+                record = comment(auth())
+                record["user"] = user
+                self.assertFalse(ma.decide(PR, HEAD, BASE, [record]).allowed)
+
+    def test_owner_identity_inconsistent_revocation_denies_prior_grant(self):
+        revoke = f"OWNER-AUTH-REVOKE PR #{PR}"
+        for record in (
+            comment(revoke, cid=2, created=T1, user_id=OTHER_ID),
+            comment(revoke, cid=2, created=T1, login="renamed-owner"),
+            comment(revoke, cid=2, created=T1, user_type=None),
+            comment(revoke, cid=2, created=T1, assoc="NONE"),
+        ):
+            with self.subTest(record=record):
+                self.assertFalse(ma.decide(PR, HEAD, BASE, [comment(auth()), record]).allowed)
+
+    def test_owner_identity_login_change_requires_explicit_consistency(self):
+        renamed = comment(auth(), login="renamed-owner")
+        self.assertFalse(ma.decide(PR, HEAD, BASE, [renamed]).allowed)
+        self.assertTrue(ma.decide(PR, HEAD, BASE, [renamed], "renamed-owner").allowed)
+        wrong_id = comment(auth(), login="renamed-owner", user_id=OTHER_ID)
+        self.assertFalse(ma.decide(PR, HEAD, BASE, [wrong_id], "renamed-owner").allowed)
+
+    def test_owner_identity_malformed_body_denies_prior_grant(self):
+        malformed = comment(None, cid=2, created=T1)
+        self.assertFalse(ma.decide(PR, HEAD, BASE, [comment(auth()), malformed]).allowed)
 
     def test_t5_short_sha_denies(self):
         body = f"OWNER-AUTH-MERGE OWNER-AUTH-MERGE-TEST-01 PR #{PR} @ {HEAD[:7]}"
@@ -114,7 +157,7 @@ class MergeAuthorizationDecisionTests(TestCase):
     def test_t8_revoke_by_other_account_is_ignored(self):
         comments = [
             comment(auth(), cid=1),
-            comment(f"OWNER-AUTH-REVOKE PR #{PR}", cid=2, created=T1, login="someone", assoc="NONE"),
+            comment(f"OWNER-AUTH-REVOKE PR #{PR}", cid=2, created=T1, login="someone", assoc="NONE", user_id=OTHER_ID),
         ]
         self.assertTrue(ma.decide(PR, HEAD, BASE, comments).allowed)
 
