@@ -193,3 +193,132 @@ def on_balance_volume(bars):
             total += bar.volume if bar.close > before else -bar.volume if bar.close < before else ZERO
         out.append(total)
     return out
+
+
+def _windows(items, period):
+    """Per position the last `period` items, or None while there are fewer."""
+    _period(period)
+    return [items[i + 1 - period:i + 1] if i + 1 >= period else None for i in range(len(items))]
+
+
+def _typical(bars):
+    return [(b.high + b.low + b.close) / 3 for b in bars]
+
+
+@_exact
+def rate_of_change(values, period=12):
+    """Percent change against the value `period` positions earlier."""
+    _period(period)
+    values = _values(values)
+    return [None if i < period or values[i - period] == 0 else HUNDRED * (v / values[i - period] - 1)
+            for i, v in enumerate(values)]
+
+
+@_exact
+def commodity_channel_index(bars, period=20):
+    """Lambert's factor 0.015; a window without any deviation is neutral (0)."""
+    out = []
+    for window in _windows(_typical(bars), period):
+        if window is None:
+            out.append(None)
+            continue
+        mean = sum(window) / period
+        spread = sum(abs(v - mean) for v in window) / period
+        out.append((window[-1] - mean) / (Decimal("0.015") * spread) if spread else ZERO)
+    return out
+
+
+@_exact
+def money_flow_index(bars, period=14):
+    """First value at position `period`; without any flow neutral (50)."""
+    _period(period)
+    typical, up, down = _typical(bars), [ZERO][:len(bars)], [ZERO][:len(bars)]
+    for i in range(1, len(bars)):
+        flow = typical[i] * bars[i].volume
+        up.append(flow if typical[i] > typical[i - 1] else ZERO)
+        down.append(flow if typical[i] < typical[i - 1] else ZERO)
+    out = []
+    for i in range(len(bars)):
+        gain, loss = (sum(x[i + 1 - period:i + 1], ZERO) for x in (up, down))
+        out.append(None if i < period else HUNDRED * gain / (gain + loss) if gain + loss else Decimal(50))
+    return out
+
+
+@_exact
+def donchian(bars, period=20):
+    """(lower, middle, upper) including the current bar.
+
+    A breakout rule must compare the price with the previous position; the
+    current bar can never leave a channel that already contains it.
+    """
+    windows = _windows(bars, period)
+    lower = [None if w is None else min(b.low for b in w) for w in windows]
+    upper = [None if w is None else max(b.high for b in w) for w in windows]
+    return lower, [None if a is None else (a + b) / 2 for a, b in zip(lower, upper)], upper
+
+
+@_exact
+def keltner(bars, period=20, atr_period=10, width=Decimal(2)):
+    """(lower, middle, upper): EMA of the close and a multiple of the ATR."""
+    require(type(width) is Decimal and width.is_finite() and width > 0, "WIDTH")
+    middle, spread = ema([b.close for b in bars], period), atr(bars, atr_period)
+    middle = [None if s is None else m for m, s in zip(middle, spread)]
+    return ([None if m is None else m - width * s for m, s in zip(middle, spread)], middle,
+            [None if m is None else m + width * s for m, s in zip(middle, spread)])
+
+
+@_exact
+def parabolic_sar(bars, step=Decimal("0.02"), limit=Decimal("0.2")):
+    """(stop, rising) after Wilder; the first position has no value.
+
+    The first direction follows the first two closes; equal closes count as
+    rising. The value of a bar uses earlier bars, except on the bar that
+    touches it: there it becomes the extreme point of the ended trend.
+    """
+    require(all(type(v) is Decimal and v.is_finite() for v in (step, limit)) and 0 < step <= limit <= 1, "STEP")
+    stops, rising = [None][:len(bars)], [None][:len(bars)]
+    if len(bars) < 2:
+        return stops, rising
+    up = bars[1].close >= bars[0].close
+    stop, extreme, speed = (bars[0].low, bars[1].high, step) if up else (bars[0].high, bars[1].low, step)
+    for i in range(1, len(bars)):
+        bar, recent = bars[i], bars[max(0, i - 2):i]
+        if i > 1:
+            stop += speed * (extreme - stop)
+            stop = min(stop, *(b.low for b in recent)) if up else max(stop, *(b.high for b in recent))
+        if bar.low <= stop if up else bar.high >= stop:
+            up, stop = not up, extreme
+            stop = max(stop, bar.high) if not up else min(stop, bar.low)
+            extreme, speed = bar.high if up else bar.low, step
+        elif bar.high > extreme if up else bar.low < extreme:
+            extreme, speed = bar.high if up else bar.low, min(speed + step, limit)
+        stops.append(stop)
+        rising.append(up)
+    return stops, rising
+
+
+@_exact
+def ichimoku(bars, fast=9, middle=26, slow=52):
+    """(conversion, base, span A, span B) as visible at each position.
+
+    Both spans are the values computed `middle` positions earlier, which is
+    where a chart draws them. The lagging span is left out on purpose: it is
+    the close moved back in time and would be a look into the future here.
+    """
+    require(all(type(v) is int for v in (fast, middle, slow)) and 0 < fast < middle < slow, "PERIOD")
+    conversion, base, wide = (donchian(bars, n)[1] for n in (fast, middle, slow))
+    leading = [None if b is None else (a + b) / 2 for a, b in zip(conversion, base)]
+    delay = [None] * min(middle, len(bars))
+    return conversion, base, (delay + leading)[:len(bars)], (delay + wide)[:len(bars)]
+
+
+@_exact
+def fibonacci_retracement(start, end, ratios=tuple(Decimal(r) for r in ("0.236", "0.382", "0.5", "0.618", "0.786"))):
+    """Price levels between two known turning points, measured back from `end`.
+
+    Choosing the points is the caller's job. A turning point is only known
+    some bars after it happened; using it earlier would be a look ahead.
+    """
+    start, end, *ratios = _values((start, end, *ratios))
+    require(start != end and ratios and all(0 <= r <= 1 for r in ratios), "RETRACEMENT")
+    return tuple(end - r * (end - start) for r in ratios)

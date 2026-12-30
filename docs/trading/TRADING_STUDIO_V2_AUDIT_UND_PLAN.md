@@ -58,7 +58,7 @@ Zentrale Regeln, jeweils mit Test:
 - Strategien stammen aus einer festen Liste. Code aus Eingaben oder von einer KI wird nie ausgeführt.
 - Ein Test erzwingt die erlaubten Importe: kein Netzwerk, kein Dateizugriff, keine Prozesse, kein Django.
 
-Bekannte Grenzen: nur Kaufpositionen, kein Hebel, eine Kontowährung, keine Teilausführungen, keine Splits oder Dividenden, Aktien nur auf Tagesbasis, Feiertage müssen angegeben werden, keine Vorsorge gegen Survivorship-Bias (Sache der Datenquelle). Schutzorders wirken ab der Kerze nach dem Einstieg. Konten leben nur im Speicher; Trennung nach Benutzern ist damit noch nicht nachgewiesen. Unterstützung/Widerstand fehlen.
+Bekannte Grenzen: nur Kaufpositionen, kein Hebel, eine Kontowährung, keine Splits oder Dividenden, Aktien nur auf Tagesbasis, Feiertage müssen angegeben werden, keine Vorsorge gegen Survivorship-Bias (Sache der Datenquelle). Schutzorders wirken ab der Kerze nach dem Einstieg. Konten leben nur im Speicher; Trennung nach Benutzern ist damit noch nicht nachgewiesen. Unterstützung/Widerstand fehlen.
 
 ### Sicherheitsprüfung des Kerns (zweiter Durchgang, 2026-12-30)
 
@@ -72,6 +72,30 @@ Eigene Gegenprüfung; vier Punkte gefunden und in diesem Branch behoben:
 | Keine Sperre bei gleichzeitigen Aufrufen | Schutz vor Doppelorders beruhte auf Glück | eine Sperre je Konto, mit Test |
 
 Weiterhin keine Netzwerk-, Datei-, Prozess- oder Django-Zugriffe; ein Test erzwingt die Importliste.
+
+### Ausbau V2.1 (2026-12-30)
+
+Vier Fehler, auf dem Stand `a1929781` nachgestellt und behoben:
+
+| Befund | Wirkung | Korrektur |
+|---|---|---|
+| Offene Käufe reservierten kein Geld | Zwei Käufe über je 792 bei 1000 Guthaben wurden angenommen | Geld und Limits zählen offene Käufe mit; `reserved`, `buying_power` |
+| Volumengrenze galt je Order | Drei Orders kauften 30 statt höchstens 10 | eine Grenze je Kerze für das ganze Konto |
+| Ältere Kerze eines zweiten Symbols setzte den Tagesbeginn zurück | Tagesverlust 6 % bei Grenze 5 % ohne Stopp | Kerzen außer der Reihe werden abgelehnt; der Tag läuft nur vorwärts |
+| Berührter Stop auf dünner Kerze blieb einfach offen | Verlustbegrenzung verfiel, wenn der Kurs sich erholte | ausgelöster Stop bleibt Market-Order |
+
+Neu:
+
+- Orderstatus `OPEN`, `PARTIALLY_FILLED`, `FILLED`, `REJECTED`, `CANCELLED`, `EXPIRED`. `NEW` entfällt, weil eine Order sofort geprüft wird.
+- Teilausführungen; die Mindestgebühr fällt einmal je Order an. Ablaufzeit: Eine Kerze, die später endet, führt die Order nicht mehr aus.
+- Alternativen einer Gruppe (Stop und Ziel) werden bei Teilausführung um dieselbe Menge kleiner.
+- `on_bars` verarbeitet mehrere Instrumente in einem Schritt. Ausführungen zur Eröffnung kommen vor allem, was innerhalb der Kerze geschieht.
+- Limit je Anlageklasse und Chance-Risiko-Verhältnis.
+- ROC, CCI, MFI, Donchian, Keltner, Parabolic SAR, Ichimoku und Fibonacci-Rückläufe. Die Chikou-Linie fehlt absichtlich: Sie zeigt den Schlusskurs in der Vergangenheit und wäre hier ein Blick in die Zukunft.
+- Backtest über mehrere Instrumente mit einem Konto. Alle Reihen brauchen dieselben Zeiten; Aktien und Krypto lassen sich deshalb nicht mischen.
+- Jahresrendite (erst ab einem vollen Jahr), Umschlag und Erwartungswert je Trade.
+
+Nicht enthalten: Kreuzprüfung der neuen Indikatoren gegen eine fremde Bibliothek. Geprüft sind sie gegen eine zweite eigene Rechnung in exakten Brüchen, Parabolic SAR und Fibonacci gegen Handrechnungen.
 
 ## 5. Nächste Phasen
 

@@ -13,7 +13,8 @@ import unittest
 from apps.trading_studio import backtest, indicators as ind, market, paper
 from apps.trading_studio.market import DEMO_COIN, DEMO_STOCK, Bar, Instrument, Series, SyntheticSource
 from apps.trading_studio.paper import (
-    BUY, CANCELLED, FILLED, LIMIT, MARKET, OPEN, REJECTED, SELL, STOP, Costs, Limits, Order, PaperAccount,
+    BUY, CANCELLED, EXPIRED, FILLED, LIMIT, MARKET, OPEN, PARTIALLY_FILLED, REJECTED, SELL, STOP, Costs, Limits,
+    Order, PaperAccount,
 )
 
 T0 = datetime(2024, 1, 1, tzinfo=timezone.utc)
@@ -115,11 +116,92 @@ class IndicatorTests(unittest.TestCase):
         self.same(up, [None if x is None else 100 * a / x for a, x in zip(p, t)])
         self.same(down, [None if x is None else 100 * b / x for b, x in zip(m, t)])
 
+    def test_roc_cci_mfi(self):
+        h, l, c, v = ([F(getattr(b, k)) for b in self.bars] for k in ("high", "low", "close", "volume"))
+        self.same(ind.rate_of_change(self.closes, 7), [None if i < 7 else 100 * (c[i] - c[i - 7]) / c[i - 7] for i in range(90)])
+        t, cci, mfi = [(a + b + d) / 3 for a, b, d in zip(h, l, c)], [None] * 90, [None] * 90
+        for i in range(8, 90):
+            window = t[i - 8:i + 1]
+            mean = sum(window) / 9
+            cci[i] = (t[i] - mean) * 1000 / 15 / (sum(abs(x - mean) for x in window) / 9)
+        for i in range(9, 90):
+            days = range(i - 8, i + 1)
+            up = sum(t[j] * v[j] for j in days if t[j] > t[j - 1])
+            down = sum(t[j] * v[j] for j in days if t[j] < t[j - 1])
+            mfi[i] = 100 - 100 / (1 + up / down) if down else F(100)
+        self.same(ind.commodity_channel_index(self.bars, 9), cci)
+        self.same(ind.money_flow_index(self.bars, 9), mfi)
+
+    def test_channels(self):
+        h, l = ([F(getattr(b, k)) for b in self.bars] for k in ("high", "low"))
+        low = [None if i < 6 else min(l[i - 6:i + 1]) for i in range(90)]
+        high = [None if i < 6 else max(h[i - 6:i + 1]) for i in range(90)]
+        for actual, expected in zip(ind.donchian(self.bars, 7),
+                                    (low, [None if a is None else (a + b) / 2 for a, b in zip(low, high)], high)):
+            self.same(actual, expected)
+        middle, spread = ind.ema(self.closes, 6), ind.atr(self.bars, 9)
+        for actual, sign in zip(ind.keltner(self.bars, 6, 9, D(3)), (-3, 0, 3)):
+            self.same(actual, [None if s is None else F(m) + sign * F(s) for m, s in zip(middle, spread)])
+
+    def test_ichimoku_shows_only_what_was_known(self):
+        h, l = ([F(getattr(b, k)) for b in self.bars] for k in ("high", "low"))
+        mid = lambda n, i: (max(h[i - n + 1:i + 1]) + min(l[i - n + 1:i + 1])) / 2 if i >= n - 1 else None
+        conversion, base, a, b = ind.ichimoku(self.bars, 4, 9, 20)
+        self.same(conversion, [mid(4, i) for i in range(90)])
+        self.same(base, [mid(9, i) for i in range(90)])
+        self.same(a, [(mid(4, i - 9) + mid(9, i - 9)) / 2 if i >= 17 else None for i in range(90)])
+        self.same(b, [mid(20, i - 9) if i >= 28 else None for i in range(90)])
+
+    def test_parabolic_sar_by_hand(self):
+        # (high, low); closes in the middle. Step 0.1, limit 0.2.
+        bars = [bar(n, D(h + l) / 2, h, l) for n, (h, l) in enumerate(((10, 8), (12, 9), (14, 11), (15, 12), (13, 7), (12, 6)))]
+        stop, rising = ind.parabolic_sar(bars, D("0.1"), D("0.2"))
+        # 8; 8+.1*(12-8)=8.4 but not above low 8; 8+.2*(14-8)=9.2 but not above low 9;
+        # 9+.2*(15-9)=10.2 is broken by low 7 -> 15; 15+.1*(7-15)=14.2 but not below high 15.
+        self.assertEqual(stop, [None, 8, 8, 9, 15, 15])
+        self.assertEqual(rising, [None, True, True, True, False, False])
+
+        # The speed never exceeds the limit: 8; 10.4 -> low 8; 8+.2*(30-8)=12.4.
+        bars = [bar(n, h, h, l) for n, (h, l) in enumerate(((10, 8), (20, 15), (30, 22), (40, 30)))]
+        self.assertEqual(ind.parabolic_sar(bars, D("0.2"), D("0.2"))[0], [None, 8, 8, D("12.4")])
+        # The speed grows once per new extreme: 10; 10; 10+.2*(30-10)=14.
+        bars = [bar(n, h, h, l) for n, (h, l) in enumerate(((12, 10), (20, 18), (30, 28), (40, 35)))]
+        self.assertEqual(ind.parabolic_sar(bars, D("0.1"), D("0.5"))[0], [None, 10, 10, 14])
+        # A lower second close starts a falling trend at the first high; a touch ends it.
+        bars = [bar(0, 9, 10, 6), bar(1, 8, 9, 7), bar(2, 8, 10, 7)]
+        self.assertEqual(ind.parabolic_sar(bars), ([None, 10, 7], [None, False, True]))
+
+    def test_parabolic_sar_stays_on_its_side(self):
+        for seed in range(20):
+            bars = SyntheticSource(seed).history(DEMO_COIN, "1h", 200).bars
+            stop, rising = ind.parabolic_sar(bars)
+            self.assertEqual(set(rising[1:]), {True, False})
+            for b, s, up in zip(bars[1:], stop[1:], rising[1:]):
+                self.assertTrue(s <= b.low if up else s >= b.high)
+
+    def test_fibonacci(self):
+        self.assertEqual(ind.fibonacci_retracement(D(100), D(200)), tuple(D(x) for x in ("176.4", "161.8", "150", "138.2", "121.4")))
+        self.assertEqual(ind.fibonacci_retracement(D(200), D(100), (D("0.5"),)), (150,))
+        for bad in ((D(1), D(1)), (D(1), D(2), ()), (D(1), D(2), (D("1.1"),)), (1.0, D(2))):
+            with self.assertRaises(ValueError):
+                ind.fibonacci_retracement(*bad)
+
+    def test_new_indicators_neutral_and_invalid(self):
+        flat = [bar(n, 100) for n in range(8)]
+        self.assertEqual((ind.commodity_channel_index(flat, 5)[-1], ind.money_flow_index(flat, 5)[-1]), (0, 50))
+        self.assertEqual(ind.rate_of_change([D(0), D(1)], 1), [None, None])
+        for call in (lambda: ind.keltner(flat, 5, 5, D(0)), lambda: ind.parabolic_sar(flat, D("0.3"), D("0.2")),
+                     lambda: ind.parabolic_sar(flat, D(0)), lambda: ind.ichimoku(flat, 9, 9, 52), lambda: ind.donchian(flat, 0)):
+            with self.assertRaises(ValueError):
+                call()
+
     def all(self, bars):
         closes = [b.close for b in bars]
         out = [ind.sma(closes, 5), ind.ema(closes, 5), ind.rsi(closes, 5), ind.atr(bars, 5), ind.vwap(bars, 5),
-               ind.on_balance_volume(bars), ind.deviation(closes, 5)]
-        for group in (ind.macd(closes, 3, 6, 4), ind.bollinger(closes, 5), ind.stochastic(bars, 5), ind.adx(bars, 5)):
+               ind.on_balance_volume(bars), ind.deviation(closes, 5), ind.rate_of_change(closes, 5),
+               ind.commodity_channel_index(bars, 5), ind.money_flow_index(bars, 5)]
+        for group in (ind.macd(closes, 3, 6, 4), ind.bollinger(closes, 5), ind.stochastic(bars, 5), ind.adx(bars, 5),
+                      ind.donchian(bars, 5), ind.keltner(bars, 5, 4), ind.parabolic_sar(bars), ind.ichimoku(bars, 2, 5, 9)):
             out.extend(group)
         return out
 
@@ -312,13 +394,122 @@ class OrderTests(PaperFixture):
         self.assertLessEqual(sum(t.status == OPEN for t in self.a.tickets.values()), 5)
         self.assertEqual(sorted(t.sequence for t in self.a.tickets.values()), list(range(1, 10)))
 
-    def test_order_larger_than_traded_volume_waits(self):
-        self.account(replace(FREE, max_volume_share=D("0.1")))
+    THIN = replace(FREE, max_volume_share=D("0.1"))
+
+    def test_order_larger_than_traded_volume_fills_in_parts(self):
+        self.account(self.THIN)
         t = self.submit()
-        self.bar(100, volume=99)
-        self.assertEqual(self.ticket(t).status, OPEN)
+        self.bar(100, volume=0)
+        self.assertEqual((self.ticket(t).status, self.ticket(t).fill_price), (OPEN, None))
+        self.bar(100, volume=60)
+        self.assertEqual((self.ticket(t).status, self.ticket(t).filled, self.ticket(t).remaining), (PARTIALLY_FILLED, 6, 4))
+        self.bar(110, volume=1000)
+        done = self.ticket(t)
+        self.assertEqual((done.status, done.fill_price, done.value, self.a.cash), (FILLED, 104, 1040, D("8960.00")))
+        self.assertEqual(done.filled_at, T0 + 3 * HOUR)
+
+    def test_all_orders_of_the_account_share_one_volume_limit(self):
+        self.account(self.THIN)
+        tickets = [self.submit(quantity="8") for _ in range(3)]
         self.bar(100, volume=100)
-        self.assertEqual(self.ticket(t).status, FILLED)
+        self.assertEqual([self.ticket(t).filled for t in tickets], [8, 2, 0])
+        self.assertEqual(self.a.positions[DEMO_COIN].quantity, 10)
+
+    def test_minimum_fee_is_charged_once_per_order(self):
+        self.account(Costs(D(100), D("5.00"), D(0), D("0.1")))
+        t = self.submit()
+        for _ in range(2):
+            self.bar(100, volume=40)
+        self.assertEqual([f.fee for f in self.ticket(t).fills], [D("5.00"), D("3.00")])
+        self.bar(100)
+        self.assertEqual(self.ticket(t).fee, D("10.00"))  # 1 % of 1000, as in one piece
+
+    def test_touched_stop_is_not_forgotten_on_a_thin_bar(self):
+        for volume, status in ((0, OPEN), (50, PARTIALLY_FILLED)):
+            with self.subTest(volume=volume):
+                self.account(self.THIN)
+                self.submit()
+                self.bar(100)
+                t = self.submit(SELL, "10", STOP, 95)
+                self.bar(100, l=90, volume=volume)
+                self.assertEqual(self.ticket(t).status, status)
+                self.bar(120)
+                self.assertEqual((self.ticket(t).status, self.ticket(t).fills[-1].price), (FILLED, 120))
+
+    def test_partial_target_leaves_a_matching_stop(self):
+        self.account(self.THIN)
+        self.submit()
+        self.bar(100)
+        gain = self.submit(SELL, "10", LIMIT, 110, group="g")
+        stop = self.submit(SELL, "10", STOP, 90, group="g")
+        self.bar(100, h=115, volume=40)
+        self.assertEqual((self.ticket(gain).filled, self.ticket(stop).remaining, self.ticket(stop).status), (4, 6, OPEN))
+        self.bar(100, l=85)
+        self.assertEqual((self.ticket(stop).status, self.ticket(stop).filled), (FILLED, 6))
+        self.assertEqual((self.ticket(gain).status, self.a.positions), (CANCELLED, {}))
+
+    def test_smaller_alternative_ends_when_nothing_is_left_of_it(self):
+        self.account(self.THIN)
+        self.submit()
+        self.bar(100)
+        gain = self.submit(SELL, "10", LIMIT, 110, group="g")
+        stop = self.submit(SELL, "3", STOP, 90, group="g")
+        self.bar(100, h=115, volume=40)
+        self.assertEqual((self.ticket(gain).status, self.ticket(stop).status), (PARTIALLY_FILLED, CANCELLED))
+
+    def test_open_execution_comes_before_anything_inside_the_bar(self):
+        self.account()
+        self.submit()
+        self.bar(100)
+        stop = self.submit(SELL, "10", STOP, 95, group="g")
+        sale = self.submit(SELL, "10", group="g")
+        self.bar(100, l=90)
+        self.assertEqual((self.ticket(sale).fill_price, self.ticket(stop).status), (100, CANCELLED))
+
+    def test_expiry(self):
+        end = T0 + 3 * HOUR
+        self.account()
+        late, held = (self.submit(BUY, "1", LIMIT, 95, expires_at=end) for _ in range(2))
+        self.bar(100)
+        self.a.cancel(held.order.client_id)
+        self.bar(100)  # ends exactly at the limit: still valid
+        self.assertEqual(self.ticket(late).status, OPEN)
+        self.bar(90)
+        self.assertEqual((self.ticket(late).status, self.ticket(late).fills, self.a.reserved), (EXPIRED, (), 0))
+        self.assertEqual(self.ticket(held).status, CANCELLED)
+        self.assertEqual(self.submit(expires_at=T0 + self.n * HOUR).reason, "ALREADY_EXPIRED")
+        cut = self.submit(BUY, "1", LIMIT, 95, expires_at=T0 + self.n * HOUR + timedelta(minutes=30))
+        self.bar(80)  # ends after the limit: nobody knows when the price was reached
+        self.assertEqual(self.ticket(cut).status, EXPIRED)
+        with self.assertRaises(ValueError):
+            self.order(expires_at=datetime(2024, 1, 2))
+
+    def test_expiry_also_ends_a_started_order_and_other_instruments(self):
+        self.account(self.THIN)
+        two = replace(DEMO_COIN, symbol="DEMO-TWO")
+        self.a.on_bar(two, bar(0, 50))
+        started = self.submit(expires_at=T0 + 2 * HOUR)
+        other = self.submit(BUY, "1", LIMIT, 40, instrument=two, expires_at=T0 + 2 * HOUR)
+        self.bar(100, volume=30)
+        self.assertEqual(self.ticket(other).status, OPEN)
+        self.bar(100)
+        self.assertEqual((self.ticket(started).status, self.ticket(started).filled), (EXPIRED, 3))
+        self.assertEqual(self.ticket(other).status, EXPIRED)
+
+    def test_group_members_must_be_real_alternatives(self):
+        self.account()
+        self.submit()
+        self.bar(100)
+        self.submit(SELL, "10", STOP, 90, group="g")
+        self.assertEqual(self.submit(BUY, "1", LIMIT, 90, group="g").reason, "GROUP_MISMATCH")
+
+    def test_fill_is_refused_midway_without_losing_the_first_part(self):
+        self.account(self.THIN, limits=replace(WIDE, max_position=D("0.1")))
+        t = self.submit()
+        self.bar(100, volume=50)
+        self.bar(150)
+        done = self.ticket(t)
+        self.assertEqual((done.status, done.reason, done.filled), (CANCELLED, "POSITION_LIMIT", 5))
 
     def test_repeated_id_never_trades_twice(self):
         self.account()
@@ -381,6 +572,143 @@ class OrderTests(PaperFixture):
 
 
 class RiskTests(PaperFixture):
+    TWO = replace(DEMO_COIN, symbol="DEMO-TWO")
+
+    def test_open_purchases_reserve_cash_and_release_it(self):
+        self.account(Costs(D(100), D("0.00"), D(100), D(1)))
+        first = self.submit(BUY, "60", LIMIT, 100)
+        self.assertEqual((self.a.reserved, self.a.buying_power), (D("6060.00"), D("3940.00")))
+        self.assertEqual(self.submit(quantity="39").reason, "INSUFFICIENT_FUNDS")  # 101 each and 1 % fee
+        market_order = self.submit(quantity="38")
+        self.assertEqual(self.a.reserved, D("6060.00") + D("3838.00") + D("38.38"))
+        self.a.cancel(first.order.client_id)
+        self.a.cancel(market_order.order.client_id)
+        self.assertEqual(self.a.reserved, 0)
+
+    def test_reserve_follows_a_started_order(self):
+        self.account(Costs(D(100), D("50.00"), D(0), D("0.1")))
+        t = self.submit()
+        self.assertEqual(self.a.reserved, D("1050.00"))
+        self.bar(100, volume=40)
+        self.assertEqual(self.a.reserved, D("600.00"))  # the minimum fee is already paid
+        self.assertEqual(self.a.cancel(t.order.client_id).filled, 4)
+        self.assertEqual(self.a.reserved, 0)
+        self.submit(BUY, "10", STOP, 105)
+        self.bar(100, h=120, c=120, volume=0)
+        self.assertEqual(self.a.reserved, D("1250.00"))  # touched: now worth the last price
+
+    def test_limits_apply_after_fees(self):
+        self.account(Costs(D(100), D("0.00"), D(0), D(1)), replace(WIDE, max_position=D("0.5")))
+        self.assertEqual(self.submit(quantity="50").reason, "POSITION_LIMIT")
+        self.assertEqual(self.submit(quantity="49.75").status, OPEN)
+
+    def test_sales_of_other_instruments_do_not_count(self):
+        self.account()
+        self.a.on_bar(self.TWO, bar(0, 100))
+        for instrument in (DEMO_COIN, self.TWO):
+            self.submit(instrument=instrument)
+        self.a.on_bars({DEMO_COIN: bar(1, 100), self.TWO: bar(1, 100)})
+        for instrument in (DEMO_COIN, self.TWO):
+            self.assertEqual(self.submit(SELL, "10", STOP, 90, instrument=instrument, now=T0 + 2 * HOUR).status, OPEN)
+
+    def test_sales_at_the_open_come_before_purchases(self):
+        self.account()
+        self.a.on_bar(self.TWO, bar(0, 100))
+        self.submit(quantity="60")
+        self.a.on_bars({DEMO_COIN: bar(1, 100), self.TWO: bar(1, 100)})
+        purchase = self.submit(quantity="40", instrument=self.TWO, now=T0 + 2 * HOUR)
+        self.submit(SELL, "60", now=T0 + 2 * HOUR)
+        self.a.on_bars({DEMO_COIN: bar(2, 100), self.TWO: bar(2, 101)})
+        self.assertEqual(self.ticket(purchase).status, FILLED)
+
+    def test_alternatives_reserve_only_the_larger_one(self):
+        self.account()
+        self.submit(BUY, "60", LIMIT, 90, group="g")
+        self.submit(BUY, "60", STOP, 110, group="g")
+        self.assertEqual(self.a.reserved, D("6600.00"))
+
+    def test_open_purchases_count_towards_the_limits(self):
+        for limit, reason in (("max_position", "POSITION_LIMIT"), ("max_exposure", "EXPOSURE_LIMIT"),
+                              ("max_asset_class", "ASSET_CLASS_LIMIT")):
+            with self.subTest(limit):
+                self.account(limits=replace(WIDE, **{limit: D("0.5")}))
+                self.a.on_bar(self.TWO, bar(0, 100))
+                self.submit(quantity="30")
+                self.assertEqual(self.submit(quantity="21").reason, reason)
+                other = self.submit(quantity="21", instrument=self.TWO)
+                self.assertEqual(other.reason, "" if limit == "max_position" else reason)
+
+    def test_a_position_cannot_be_sold_twice(self):
+        self.account()
+        self.submit()
+        self.bar(100)
+        self.submit(SELL, "6", STOP, 90)
+        self.assertEqual(self.submit(SELL, "5").reason, "INSUFFICIENT_POSITION")
+        self.assertEqual(self.submit(SELL, "4").status, OPEN)
+
+    def test_late_bar_of_another_symbol_is_refused_and_changes_nothing(self):
+        self.account(limits=replace(WIDE, max_daily_loss=D("0.05")))
+        self.submit(quantity="100")
+        self.bar(100)
+        self.bar(100, c=96)
+        before = (self.a.day, self.a.day_start, self.a.now, dict(self.a.prices))
+        with self.assertRaisesRegex(ValueError, "BAR_OUT_OF_ORDER"):
+            self.a.on_bar(self.TWO, bar(0, 50))
+        self.assertEqual((self.a.day, self.a.day_start, self.a.now, self.a.prices), before)
+        self.bar(94)
+        self.assertEqual(self.a.halted, "DAILY_LOSS")
+
+    def test_an_earlier_session_day_does_not_restart_the_daily_loss(self):
+        self.a = PaperAccount(CASH, costs=FREE, limits=replace(WIDE, max_daily_loss=D("0.05")))
+        self.n = 23
+        self.bar(100)
+        self.submit(quantity="100")
+        self.bar(100)
+        self.bar(100, c=96)
+        # Opened on the previous day, ends at the same moment as the last bar.
+        long = Bar(T0 + 22 * HOUR, T0 + 26 * HOUR, *[D(50)] * 4, D(1))
+        self.a.on_bar(self.TWO, long)
+        self.assertEqual((self.a.day_start, self.a.day), (CASH, (T0 + 24 * HOUR).date()))
+        self.bar(94)
+        self.assertEqual(self.a.halted, "DAILY_LOSS")
+
+    def test_joint_step_is_validated_before_it_changes_anything(self):
+        self.account()
+        t = self.submit()
+        for bars, code in (({DEMO_COIN: bar(1, 100), self.TWO: bar(2, 50)}, "BARS_NOT_ALIGNED"),
+                           ({self.TWO: bar(0, 50), DEMO_COIN: bar(0, 100)}, "BAR_REPLAYED"),
+                           ({DEMO_COIN: bar(1, 100), self.TWO: bar(1, "1.001")}, "EXCESS_PRECISION"),
+                           ({}, "BAR"), ([], "BAR"), ({"DEMO": bar(1, 100)}, "BAR")):
+            with self.subTest(code), self.assertRaisesRegex(ValueError, f"^{code}$"):
+                self.a.on_bars(bars)
+            self.assertEqual((self.ticket(t).status, self.a.cash, list(self.a.prices)), (OPEN, CASH, [DEMO_COIN]))
+
+    def test_losses_are_judged_once_all_prices_of_a_step_are_known(self):
+        self.account(limits=replace(WIDE, max_drawdown=D("0.1")))
+        self.a.on_bar(self.TWO, bar(0, 100))
+        self.submit(quantity="50")
+        self.submit(quantity="50", instrument=self.TWO)
+        self.a.on_bars({DEMO_COIN: bar(1, 100), self.TWO: bar(1, 100)})
+        self.a.on_bars({DEMO_COIN: bar(2, 70), self.TWO: bar(2, 130)})  # total unchanged
+        self.assertEqual((self.a.equity, self.a.halted, self.a.peak), (CASH, "", CASH))
+
+    def test_money_earned_inside_a_bar_cannot_pay_for_its_open(self):
+        self.account()
+        self.a.on_bar(self.TWO, bar(0, 100))
+        self.submit(quantity="60")
+        self.a.on_bars({DEMO_COIN: bar(1, 100), self.TWO: bar(1, 100)})
+        self.submit(SELL, "60", STOP, 90, now=T0 + 2 * HOUR)
+        purchase = self.submit(quantity="40", instrument=self.TWO, now=T0 + 2 * HOUR)
+        self.a.on_bars({DEMO_COIN: bar(2, 100, l=80), self.TWO: bar(2, 101)})
+        self.assertEqual(self.ticket(purchase).reason, "INSUFFICIENT_FUNDS")
+
+    def test_risk_reward(self):
+        self.assertEqual(paper.risk_reward(D(100), D(95), D(115)), 3)
+        for bad in ((D(100), D(100), D(110)), (D(100), D(95), D(100)), (D(100), D(0), D(110)),
+                    (D("NaN"), D(95), D(110)), (100, 95, 110)):
+            with self.assertRaisesRegex(ValueError, "RISK_REWARD_INPUT"):
+                paper.risk_reward(*bad)
+
     def test_position_and_exposure_limits(self):
         self.account(limits=replace(WIDE, max_position=D("0.25")))
         self.assertEqual(self.submit(quantity="25").status, OPEN)
@@ -462,13 +790,18 @@ class MoneyTests(PaperFixture):
                 self.submit(side, quantity, kind, level, name=f"r{self.n}")
                 price = max(500, price + rng.randint(-250, 250))
                 o, c = D(price).scaleb(-2), D(max(400, price + rng.randint(-100, 100))).scaleb(-2)
-                self.bar(o, h=max(o, c) + 1, l=min(o, c) - 1, c=c)
+                self.bar(o, h=max(o, c) + 1, l=min(o, c) - 1, c=c, volume=rng.choice((1, 3, 1000)))
                 a = self.a
+                self.assertGreaterEqual(a.reserved, 0)
+                bought, sold = (sum(t.filled for t in a.tickets.values() if t.order.side == x) for x in (BUY, SELL))
+                self.assertEqual(bought - sold, sum(p.quantity for p in a.positions.values()))
+                self.assertTrue(all((t.remaining == 0) == (t.status == FILLED) for t in a.tickets.values()))
                 self.assertEqual(a.equity, a.initial + a.realized + a.unrealized)
                 self.assertGreaterEqual(a.cash, 0)
                 self.assertTrue(all(p.quantity > 0 and p.cost >= 0 for p in a.positions.values()))
                 self.assertEqual(a.cash.as_tuple().exponent, -2)
             self.assertGreater(sum(t.status == FILLED for t in self.a.tickets.values()), 10)
+            self.assertTrue(any(len(t.fills) > 1 for t in self.a.tickets.values()))
 
     def test_accounts_share_nothing(self):
         one, two = self.account(), PaperAccount(CASH)
@@ -520,10 +853,84 @@ class BacktestTests(unittest.TestCase):
         prices = [100, 100, 100, 100, 102, 104, 106, 100, 95, 90, 90]
         self.assertLess(self.run_(prices, costs=Costs(max_volume_share=D(1))).equity[-1], self.run_(prices).equity[-1])
 
+    def two(self, first, second, **kw):
+        other = replace(self.series(second), instrument=replace(DEMO_COIN, symbol="DEMO-TWO"))
+        kw = {"costs": FREE, "limits": WIDE, **kw}
+        return backtest.run_portfolio(((self.series(first), self.PLAN), (other, self.PLAN)), CASH, **kw)
+
+    def test_portfolio_shares_one_account(self):
+        wave, flat = [100, 100, 100, 100, 102, 104, 106, 100, 95, 90, 90], [100] * 11
+        alone, both = self.run_(wave), self.two(wave, flat)
+        self.assertEqual((both.equity, both.trades), (alone.equity, 1))
+        self.assertEqual(both.benchmark_return, alone.benchmark_return / 2)
+        plan = replace(self.PLAN, size=D("0.6"))
+        twin = replace(self.series(wave), instrument=replace(DEMO_COIN, symbol="DEMO-TWO"))
+        crowded = backtest.run_portfolio(((self.series(wave), plan), (twin, plan)), CASH, costs=FREE, limits=WIDE)
+        self.assertEqual(crowded.trades, 1)  # the money is already reserved for the first
+
+    def test_portfolio_input_is_checked(self):
+        coin, stock = self.series([100] * 10), SyntheticSource().history(DEMO_STOCK, "1d", 10)
+        late = replace(coin, instrument=replace(DEMO_COIN, symbol="DEMO-TWO"),
+                       bars=tuple(bar(n + 1, 100) for n in range(10)))
+        real = replace(coin, instrument=replace(DEMO_COIN, symbol="REAL"), source="feed")
+        for parts, code in (((), "INPUT"), ([(coin, self.PLAN)], "INPUT"), (((coin,),), "INPUT"),
+                            (((coin, self.PLAN),) * 2, "DUPLICATE_INSTRUMENT"),
+                            (((coin, self.PLAN), (late, self.PLAN)), "SERIES_NOT_ALIGNED"),
+                            (((coin, self.PLAN), (stock, self.PLAN)), "SERIES_NOT_ALIGNED"),
+                            (((coin, self.PLAN), (real, self.PLAN)), "MIXED_ORIGIN")):
+            with self.subTest(code), self.assertRaisesRegex(ValueError, f"^{code}$"):
+                backtest.run_portfolio(parts, CASH)
+
+    def test_expectancy_turnover_and_annual_return(self):
+        report = self.run_([100, 100, 100, 100, 102, 104, 106, 100, 95, 90, 90])
+        bought = (CASH / 2 / 102).quantize(D("0.00000001"), rounding="ROUND_FLOOR")
+        traded = (bought * 104).quantize(D("0.01")) + (bought * 95).quantize(D("0.01"))
+        self.assertEqual(report.expectancy, report.equity[-1] - CASH)
+        twice = self.run_([100, 100, 100, 100, 102, 104, 106, 100, 95, 90, 90, 95, 100, 105, 100, 90, 85, 80])
+        self.assertEqual((twice.trades, twice.expectancy), (2, (twice.equity[-1] - CASH) / 2))
+        self.assertAlmostEqual(report.turnover, traded / (sum(report.equity) / 12), places=20)
+        self.assertIsNone(report.annual_return)
+        days = SyntheticSource(2).history(DEMO_STOCK, "1d", 504)
+        for bars, years in ((504, 2), (252, 1), (251, None)):
+            part = backtest.run(replace(days, bars=days.bars[:bars]), replace(self.PLAN, size=D("0.2")), CASH)
+            self.assertNotEqual(part.total_return, 0)
+            if years:
+                self.assertAlmostEqual((1 + part.annual_return) ** years, 1 + part.total_return, places=20)
+            else:
+                self.assertIsNone(part.annual_return)
+
+    def thin(self, *later, **plan):
+        """Entry signal after bar 4; at most a tenth of the volume can trade."""
+        bars = [bar(n, p) for n, p in enumerate([100, 100, 100, 100, 102])] + [
+            bar(n + 5, *args[:1], **args[1]) for n, args in enumerate(later)]
+        return backtest.run(Series(DEMO_COIN, "1h", "synthetic://t", tuple(bars)), replace(self.PLAN, **plan), CASH,
+                            costs=replace(FREE, max_volume_share=D("0.1")), limits=WIDE)
+
+    def test_partly_filled_entry_is_protected_as_a_whole(self):
+        # 20 + 10 of 49 bought at 104. The gap to 80 sells all 30 and voids the
+        # rest of the entry, although later bars would have volume for it.
+        report = self.thin((104, dict(volume=200)), (104, dict(volume=100)), (80, dict(volume=300)),
+                           (80, {}), (200, {}), stop_loss=D("0.1"))
+        self.assertEqual(report.equity[8:], (CASH - 30 * D(24),) * 3)
+        self.assertEqual((report.trades, report.win_rate), (1, 0))
+
+    def test_stop_on_a_thin_bar_leaves_at_the_next_open(self):
+        # Bar 7 touches the stop, but the running entry uses up its volume.
+        report = self.thin((104, dict(volume=200)), (104, dict(volume=100)), (104, dict(l=80, volume=50)),
+                           (103, {}), (300, {}), stop_loss=D("0.1"))
+        self.assertEqual(report.equity[9:], (CASH - 35,) * 2)
+        self.assertEqual(report.trades, 1)
+
+    def test_waiting_entry_is_neither_repeated_nor_kept_after_the_exit_signal(self):
+        waiting = self.thin((104, dict(volume=0)), (104, {}), (105, {}), size=D("0.2"))
+        self.assertAlmostEqual(waiting.turnover * sum(waiting.equity) / len(waiting.equity), D("2039.22"), places=2)
+        void = self.thin((104, dict(volume=0)), (90, dict(volume=0)), (80, dict(volume=0)), (70, {}), (60, {}))
+        self.assertEqual((void.turnover, void.equity[-1]), (0, CASH))
+
     def test_no_trade_gives_no_invented_metrics(self):
         report = self.run_([100] * 10)
         self.assertEqual((report.trades, report.total_return, report.max_drawdown), (0, 0, 0))
-        self.assertEqual((report.win_rate, report.profit_factor, report.sharpe, report.sortino), (None,) * 4)
+        self.assertEqual((report.win_rate, report.profit_factor, report.sharpe, report.sortino, report.expectancy), (None,) * 5)
 
     def test_ratio_reference(self):
         equity = [D(100), D(110), D(99), D("108.9")]  # steps +10 %, -10 %, +10 %

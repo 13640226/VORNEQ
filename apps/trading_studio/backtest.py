@@ -1,7 +1,7 @@
 """Backtest on the paper account itself, so both follow the same rules.
 
 A strategy sees completed bars only; its order fills at the next open. This
-measures one rule on one series. It is no forecast and no recommendation.
+measures fixed rules on given series. It is no forecast and no recommendation.
 """
 from dataclasses import dataclass
 from decimal import ROUND_FLOOR, Decimal, localcontext
@@ -11,10 +11,11 @@ from qualification.financial_research_core.core import require
 
 from . import indicators
 from .market import Series
-from .paper import BUY, FILLED, LIMIT, MARKET, SELL, STOP, Costs, Limits, Order, PaperAccount, _share
+from .paper import ACTIVE, BUY, LIMIT, MARKET, SELL, STOP, Costs, Limits, Order, PaperAccount, _share
 
 ENTER, EXIT, HOLD = "ENTER", "EXIT", "HOLD"
 MAX_BACKTEST_BARS = 3000  # indicators are recomputed per bar on purpose
+MAX_PARTS = 20
 
 
 def sma_cross(bars, fast: int, slow: int) -> str:
@@ -62,9 +63,12 @@ class Report:
     trades: int
     fees: Decimal
     total_return: Decimal
+    annual_return: Decimal | None  # None below one full year of bars
     max_drawdown: Decimal
     exposure: Decimal
+    turnover: Decimal  # traded value divided by average equity
     win_rate: Decimal | None
+    expectancy: Decimal | None  # average result of a closed trade
     profit_factor: Decimal | None
     sharpe: Decimal | None
     sortino: Decimal | None
@@ -94,68 +98,113 @@ def _drawdown(equity) -> Decimal:
 def run(series: Series, plan: Plan, cash: Decimal, *, costs: Costs = Costs(), limits: Limits = Limits(),
         start: int = 0) -> Report:
     """Trade from bar `start`; earlier bars only warm up the indicators."""
-    require(type(series) is Series and type(plan) is Plan, "INPUT")
-    require(len(series.bars) <= MAX_BACKTEST_BARS, "TOO_MANY_BARS")
-    require(type(start) is int and 0 <= start < len(series.bars) - 1, "START")
-    instrument, decide = series.instrument, STRATEGIES[plan.strategy]
-    account = PaperAccount(cash, currency=instrument.currency, costs=costs, limits=limits)
-    equity, held_bars, serial = [account.equity], 0, 0
-    step = Decimal(1).scaleb(-instrument.quantity_scale)
+    return run_portfolio(((series, plan),), cash, costs=costs, limits=limits, start=start)
+
+
+def run_portfolio(parts: tuple[tuple[Series, Plan], ...], cash: Decimal, *, costs: Costs = Costs(),
+                  limits: Limits = Limits(), start: int = 0) -> Report:
+    """One account trades several instruments, each by its own plan.
+
+    All series must have identical bar times. Mixing markets with different
+    sessions would let a purchase use money that was only earned later.
+    """
+    require(type(parts) is tuple and 0 < len(parts) <= MAX_PARTS and all(
+        type(p) is tuple and len(p) == 2 and type(p[0]) is Series and type(p[1]) is Plan for p in parts), "INPUT")
+    first = parts[0][0]
+    require(len({s.instrument for s, _ in parts}) == len(parts), "DUPLICATE_INSTRUMENT")
+    require(all(s.synthetic == first.synthetic for s, _ in parts), "MIXED_ORIGIN")
+    require(all((s.timeframe, s.instrument.asset_class) == (first.timeframe, first.instrument.asset_class)
+                and [(b.opened_at, b.closed_at) for b in s.bars] == [(b.opened_at, b.closed_at) for b in first.bars]
+                for s, _ in parts), "SERIES_NOT_ALIGNED")
+    size = len(first.bars)
+    require(size <= MAX_BACKTEST_BARS, "TOO_MANY_BARS")
+    require(type(start) is int and 0 <= start < size - 1, "START")
+    account = PaperAccount(cash, currency=first.instrument.currency, costs=costs, limits=limits)
+    equity, held_bars = [account.equity], 0
+    for i in range(start, size):
+        touched = account.on_bars({s.instrument: s.bars[i] for s, _ in parts})
+        equity.append(account.equity)
+        held_bars += bool(account.positions)
+        if i < size - 1:
+            for series, plan in parts:
+                _act(account, series, plan, i, touched)
+    return _report(parts, start, account, equity, held_bars, costs)
+
+
+def _act(account, series, plan, i, touched) -> None:
+    """Decide after bar i closed; nothing here can trade before bar i + 1."""
+    instrument, bar = series.instrument, series.bars[i]
+    fills = [t for t in touched if t.order.instrument == instrument and t.filled_at == bar.opened_at]
+    bought = [t for t in fills if t.order.side == BUY]
+    position = account.positions.get(instrument)
+
+    def active():
+        return [t for t in account.tickets.values() if t.status in ACTIVE and t.order.instrument == instrument]
+
+    def withdraw(*sides):
+        for ticket in active():
+            if ticket.order.side in sides:
+                account.cancel(ticket.order.client_id)
 
     def place(side, kind, quantity, price=None, group=None):
-        nonlocal serial
-        serial += 1
-        account.submit(Order(f"backtest-{serial}", instrument, side, kind, quantity, price, group), bar.closed_at)
+        account.submit(Order(f"backtest-{len(account.tickets) + 1}", instrument, side, kind, quantity, price, group),
+                       bar.closed_at)
 
-    for i in range(start, len(series.bars)):
-        bar = series.bars[i]
-        filled = account.on_bar(instrument, bar)
-        equity.append(account.equity)
-        position = account.positions.get(instrument)
-        held_bars += position is not None
-        if i == len(series.bars) - 1:
-            break
-        for ticket in filled:
-            if ticket.status == FILLED and ticket.order.side == BUY and position:
-                _protect(plan, instrument, ticket, position, f"exit-{serial}", place)
-        signal = decide(series.bars[:i + 1], *plan.parameters)
-        waiting = any(t.status == "OPEN" and t.order.kind == MARKET for t in account.tickets.values())
-        if signal == ENTER and position is None and not waiting:
-            quantity = (account.equity * plan.size / bar.close).quantize(step, rounding=ROUND_FLOOR)
-            if quantity > 0:
-                place(BUY, MARKET, quantity)
-        elif signal == EXIT and position is not None and not waiting:
-            for ticket in list(account.tickets.values()):
-                if ticket.status == "OPEN":
-                    account.cancel(ticket.order.client_id)
-            place(SELL, MARKET, position.quantity)
-    return _report(series, start, account, equity, held_bars, costs)
-
-
-def _protect(plan, instrument, ticket, position, group, place):
-    step = Decimal(1).scaleb(-instrument.price_scale)
-    for share, kind, sign in ((plan.stop_loss, STOP, -1), (plan.take_profit, LIMIT, 1)):
-        if share is not None:
-            price = max((ticket.fill_price * (1 + sign * share)).quantize(step), step)
-            place(SELL, kind, position.quantity, price, group)
+    stopped = any(t.triggered for t in active())
+    if stopped or len(bought) < len(fills):
+        withdraw(BUY)  # an exit has begun, so the rest of the entry is void
+    if stopped and position:
+        # Touched, but the bar was too thin: leave completely at the next open.
+        withdraw(SELL)
+        place(SELL, MARKET, position.quantity)
+    elif bought and position:
+        # The position grew: protect all of it, not only the last part.
+        withdraw(SELL)
+        tick, group = Decimal(1).scaleb(-instrument.price_scale), f"exit-{len(account.tickets)}"
+        for share, kind, sign in ((plan.stop_loss, STOP, -1), (plan.take_profit, LIMIT, 1)):
+            if share is not None:
+                price = max((bought[-1].fill_price * (1 + sign * share)).quantize(tick), tick)
+                place(SELL, kind, position.quantity, price, group)
+    signal = STRATEGIES[plan.strategy](series.bars[:i + 1], *plan.parameters)
+    if signal == ENTER and position is None and not active():
+        step = Decimal(1).scaleb(-instrument.quantity_scale)
+        quantity = (account.equity * plan.size / bar.close).quantize(step, rounding=ROUND_FLOOR)
+        if quantity > 0:
+            place(BUY, MARKET, quantity)
+    elif signal == EXIT and position is None:
+        withdraw(BUY)
+    elif signal == EXIT and not any(t.order.kind == MARKET and t.order.side == SELL for t in active()):
+        withdraw(BUY, SELL)
+        place(SELL, MARKET, position.quantity)
 
 
-def _report(series, start, account, equity, held_bars, costs) -> Report:
-    closed = [t.realized for t in account.tickets.values() if t.realized is not None]
+def _benchmark(series, start, costs) -> Decimal:
+    """Buy at the first open, value at the last close, same costs once."""
+    entry = costs.slip(series.bars[start].open, BUY, series.instrument.price_scale)
+    return series.bars[-1].close / (entry * (1 + costs.fee_bps / 10000)) - 1
+
+
+def _report(parts, start, account, equity, held_bars, costs) -> Report:
+    tickets = account.tickets.values()
+    closed = [t.realized for t in tickets if t.realized is not None]
     wins, losses = sum(r for r in closed if r > 0), -sum(r for r in closed if r < 0)
-    window = series.bars[start:]
+    first, bars = parts[0][0], len(parts[0][0].bars) - start
     with localcontext() as context:
         context.prec = 40
-        year = 252 if series.instrument.asset_class == "STOCK" else 365 if series.timeframe == "1d" else 8760
+        year = 252 if first.instrument.asset_class == "STOCK" else 365 if first.timeframe == "1d" else 8760
         sharpe, sortino = _ratios(equity, year)
-        # Buy at the first open, value at the last close, same costs once.
-        entry = costs.slip(window[0].open, BUY, series.instrument.price_scale)
-        benchmark = window[-1].close / (entry * (1 + costs.fee_bps / 10000)) - 1
-        return Report(series.source, series.synthetic, len(window), tuple(equity), len(closed),
-                      sum((t.fee for t in account.tickets.values()), Decimal("0.00")),
-                      equity[-1] / equity[0] - 1, _drawdown(equity), Decimal(held_bars) / len(window),
-                      Decimal(sum(r > 0 for r in closed)) / len(closed) if closed else None,
-                      wins / losses if losses else None, sharpe, sortino, benchmark, account.halted)
+        growth = equity[-1] / equity[0]
+        return Report(
+            source="; ".join(s.source for s, _ in parts), synthetic=first.synthetic, bars=bars, equity=tuple(equity),
+            trades=len(closed), fees=sum((t.fee for t in tickets), Decimal("0.00")), total_return=growth - 1,
+            annual_return=growth ** (Decimal(year) / bars) - 1 if bars >= year else None,
+            max_drawdown=_drawdown(equity), exposure=Decimal(held_bars) / bars,
+            turnover=sum((t.value for t in tickets), Decimal(0)) / (sum(equity) / len(equity)),
+            win_rate=Decimal(sum(r > 0 for r in closed)) / len(closed) if closed else None,
+            expectancy=sum(closed) / len(closed) if closed else None,
+            profit_factor=wins / losses if losses else None, sharpe=sharpe, sortino=sortino,
+            # Several instruments: the same share of money in each.
+            benchmark_return=sum(_benchmark(s, start, costs) for s, _ in parts) / len(parts), halted=account.halted)
 
 
 @dataclass(frozen=True)
