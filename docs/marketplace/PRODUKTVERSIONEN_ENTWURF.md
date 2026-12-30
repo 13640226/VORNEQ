@@ -16,6 +16,8 @@ Heute gibt es keinen Kauf. Außerhalb der Tests ruft kein Code `grant_entitlemen
 
 Haben andere Personen einen Zugriff auf das Produkt, auch einen ruhenden, lehnt das Formular Ersetzen und Entfernen der Datei ab. Texte, Preis und Bild bleiben änderbar.
 
+Dieselbe Regel gilt in der Verwaltung. Bearbeiten und `grant_entitlement` sperren dieselbe Produktzeile, damit kein Zugriff zwischen Prüfung und Speichern entsteht. Nicht abgedeckt sind direkte Änderungen in der Datenbank oder im Speicher und Code, der Zugriffe ohne `grant_entitlement` anlegt.
+
 Punkt 2 wird bewusst **nicht** durch eine gelockerte Auslieferung gelöst. „In Prüfung“ kann auch bedeuten, dass die Moderation ein Produkt wegen eines Verdachts zurückgesetzt hat. Die Daten unterscheiden beides nicht. Eine Lockerung könnte gesperrte Dateien ausliefern.
 
 ## Zielmodell

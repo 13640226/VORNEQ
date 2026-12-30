@@ -11,8 +11,6 @@ from pathlib import Path
 from django import forms
 from django.utils.translation import gettext_lazy as _
 
-from apps.core.models import Entitlement
-
 from .models import Product, ProductReview
 
 
@@ -273,12 +271,12 @@ class ProductForm(forms.ModelForm):
         )
 
         # Others already hold access to exactly this file (replace and clear).
+        # Callers hold the product row lock, as grant_entitlement does, so access
+        # cannot be granted between this check and the save.
         if (
             self.instance.pk
             and "digital_file" in self.changed_data
-            and Entitlement.objects.filter(product=self.instance)
-            .exclude(user_id=self.instance.seller_id)
-            .exists()
+            and self.instance.others_hold_access()
         ):
             raise forms.ValidationError(
                 _("Other people already have access to this file. "
