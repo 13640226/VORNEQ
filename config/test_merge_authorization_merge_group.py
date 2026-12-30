@@ -17,6 +17,7 @@ for name in ("merge_authorization", "merge_authorization_merge_group"):
 
 mg = sys.modules["merge_authorization_merge_group"]
 OWNER = "13640226"
+OWNER_ID = 199411505
 PR = 701
 HEAD = "a" * 40
 BASE = "b" * 40
@@ -28,7 +29,7 @@ def authorization():
     return [{
         "id": 1,
         "body": f"OWNER-AUTH-MERGE TEST-MG-01 PR #{PR} @ {HEAD} BASE @ {BASE}",
-        "user": {"login": OWNER, "type": "User"},
+        "user": {"login": OWNER, "type": "User", "id": OWNER_ID},
         "author_association": "OWNER",
         "created_at": T0,
         "updated_at": T0,
@@ -74,16 +75,111 @@ class MergeGroupEvaluatorTests(TestCase):
         client.merge_queue_members.return_value = [queue_member()]
         return client
 
+    def test_main_denies_evaluator_sha_mismatch_before_evaluation(self):
+        payload = event()
+        env = {
+            "GITHUB_TOKEN": "synthetic",
+            "GITHUB_REPOSITORY": "o/r",
+            "GITHUB_EVENT_PATH": "event.json",
+            "GITHUB_SHA": GROUP,
+            "MERGE_AUTH_EVALUATOR_SHA": "e" * 40,
+        }
+        with mock.patch.dict("os.environ", env, clear=True), \
+                mock.patch("builtins.open", mock.mock_open(read_data=json.dumps(payload))):
+            self.assertEqual(mg.main(), 1)
+
     def test_valid_group_passes_and_returns_synthetic_sha(self):
         client = self.client()
-        sha, reason = mg.evaluate(event(), client)
+        sha, reason, member_heads = mg.evaluate(event(), client)
         self.assertEqual(sha, GROUP)
         self.assertIn("1 PR", reason)
         self.assertEqual(client.pull_request.call_count, 3)
         self.assertEqual(client.open_pulls.call_count, 1)
         self.assertEqual(client.issue_comments.call_count, 3)
         self.assertEqual(client.merge_queue_members.call_count, 2)
+        self.assertEqual(member_heads, (HEAD,))
         client.merge_queue_members.assert_called_with(PR)
+
+    def test_group_rejects_owner_identity_mismatch(self):
+        for user_id in (None, "199411505", 123456789, True):
+            with self.subTest(user_id=user_id):
+                client = self.client()
+                records = authorization()
+                records[0]["user"]["id"] = user_id
+                client.issue_comments.return_value = records
+                with self.assertRaises(RuntimeError):
+                    mg.evaluate(event(), client)
+
+    def test_two_member_group_allows_each_independent_authorization(self):
+        client = self.client()
+        other_number = PR - 1
+        other_head = "e" * 40
+        members = [
+            {"position": 1, "solo": False, "number": other_number,
+             "state": "OPEN", "queue_state": "QUEUED", "draft": False,
+             "head_sha": other_head, "base_ref": "main", "base_sha": BASE},
+            {"position": 2, "solo": False, "number": PR,
+             "state": "OPEN", "queue_state": "AWAITING_CHECKS", "draft": False,
+             "head_sha": HEAD, "base_ref": "main", "base_sha": BASE},
+        ]
+        other_pr = {
+            "number": other_number, "state": "open", "draft": False,
+            "head": {"sha": other_head}, "base": {"ref": "main", "sha": BASE},
+        }
+        target_pr = pr()
+        def auth_for(number, head, cid):
+            return [{
+                "id": cid,
+                "body": f"OWNER-AUTH-MERGE TEST-MG-{number} PR #{number} @ {head} BASE @ {BASE}",
+                "user": {"login": OWNER, "type": "User", "id": OWNER_ID},
+                "author_association": "OWNER",
+                "created_at": T0,
+                "updated_at": T0,
+            }]
+        client.merge_queue_members.side_effect = [members, members]
+        client.pull_request.side_effect = [
+            other_pr, target_pr, other_pr, target_pr, other_pr, target_pr,
+        ]
+        client.issue_comments.side_effect = [
+            auth_for(other_number, other_head, 10), auth_for(PR, HEAD, 11),
+            auth_for(other_number, other_head, 10), auth_for(PR, HEAD, 11),
+            auth_for(other_number, other_head, 10), auth_for(PR, HEAD, 11),
+        ]
+        client.open_pulls.return_value = inventory() + [
+            {"number": other_number, "state": "open",
+             "head": {"sha": other_head}, "base": {"ref": "main", "sha": BASE}},
+        ]
+        sha, reason, member_heads = mg.evaluate(event(), client)
+        self.assertEqual(sha, GROUP)
+        self.assertIn("2 PR(s)", reason)
+        self.assertEqual(client.pull_request.call_count, 6)
+        self.assertEqual(client.issue_comments.call_count, 6)
+        self.assertEqual(client.merge_queue_members.call_count, 2)
+        self.assertEqual(member_heads, (other_head, HEAD))
+        self.assertIn(mock.call(other_head), client.require_sha_not_revoked.call_args_list)
+        self.assertIn(mock.call(HEAD), client.require_sha_not_revoked.call_args_list)
+
+    def test_two_member_group_denies_when_non_target_member_lacks_authorization(self):
+        client = self.client()
+        other_number = PR - 1
+        other_head = "e" * 40
+        members = [
+            {"position": 1, "solo": False, "number": other_number,
+             "state": "OPEN", "queue_state": "QUEUED", "draft": False,
+             "head_sha": other_head, "base_ref": "main", "base_sha": BASE},
+            {"position": 2, "solo": False, "number": PR,
+             "state": "OPEN", "queue_state": "AWAITING_CHECKS", "draft": False,
+             "head_sha": HEAD, "base_ref": "main", "base_sha": BASE},
+        ]
+        other_pr = {
+            "number": other_number, "state": "open", "draft": False,
+            "head": {"sha": other_head}, "base": {"ref": "main", "sha": BASE},
+        }
+        client.merge_queue_members.return_value = members
+        client.pull_request.side_effect = [other_pr]
+        client.issue_comments.return_value = []
+        with self.assertRaisesRegex(RuntimeError, f"PR #{other_number} authorization denied"):
+            mg.evaluate(event(), client)
 
     def test_graphql_queue_membership_is_complete_and_ordered(self):
         client = sys.modules["merge_authorization"].GitHubClient("token", "owner/repo")
@@ -186,7 +282,7 @@ class MergeGroupEvaluatorTests(TestCase):
                 client = self.client()
                 member = queue_member(queue_state=state)
                 client.merge_queue_members.side_effect = [[member], [member]]
-                sha, _ = mg.evaluate(event(), client)
+                sha, _, _ = mg.evaluate(event(), client)
                 self.assertEqual(sha, GROUP)
 
     def test_graphql_unknown_or_ineligible_entry_state_fails_closed(self):
@@ -315,7 +411,7 @@ class MergeGroupEvaluatorTests(TestCase):
         revoke = [{
             "id": 2,
             "body": f"OWNER-AUTH-REVOKE PR #{PR}",
-            "user": {"login": OWNER, "type": "User"},
+            "user": {"login": OWNER, "type": "User", "id": OWNER_ID},
             "author_association": "OWNER",
             "created_at": "2026-12-01T00:01:00Z",
             "updated_at": "2026-12-01T00:01:00Z",
@@ -341,6 +437,109 @@ class MergeGroupEvaluatorTests(TestCase):
         client.open_pulls.return_value = [{"number": PR, "state": "open", "head": None}]
         with self.assertRaisesRegex(RuntimeError, "final uniqueness"):
             mg.evaluate(event(), client)
+
+
+class MergeGroupWorkflowIdentityTests(TestCase):
+    def fixture(self):
+        ma = sys.modules["merge_authorization"]
+        repo = {"id": ma.REPOSITORY_ID, "full_name": ma.REPOSITORY_NAME}
+        payload = event()
+        payload["repository"] = repo
+        env = {
+            "GITHUB_TOKEN": "synthetic", "GITHUB_REPOSITORY": ma.REPOSITORY_NAME,
+            "GITHUB_EVENT_PATH": "event.json", "GITHUB_SHA": GROUP,
+            "MERGE_AUTH_EVALUATOR_SHA": BASE, "MERGE_AUTH_TARGET_PR": str(PR),
+            "MERGE_AUTH_TARGET_HEAD_SHA": GROUP, "MERGE_AUTH_TARGET_BASE_SHA": BASE,
+            "GITHUB_REPOSITORY_ID": str(ma.REPOSITORY_ID), "GITHUB_RUN_ID": "999",
+            "GITHUB_RUN_ATTEMPT": "2", "GITHUB_EVENT_NAME": "merge_group",
+            "GITHUB_WORKFLOW_SHA": BASE, "GITHUB_WORKFLOW_REF": ma.WORKFLOW_REF,
+        }
+        for key in ("REPOSITORY_ID", "RUN_ID", "RUN_ATTEMPT", "EVENT_NAME", "WORKFLOW_SHA", "WORKFLOW_REF"):
+            env["MERGE_AUTH_" + key] = env["GITHUB_" + key]
+        client = mock.Mock()
+        client.pull_request.return_value = pr()
+        client.pull_request.return_value["head"]["repo"] = repo
+        client.pull_request.return_value["base"]["repo"] = repo
+        client.issue_comments.return_value = authorization()
+        client.open_pulls.return_value = inventory()
+        client.merge_queue_members.return_value = [queue_member()]
+        client.workflow_run_attempt.return_value = {"id": 999, "run_attempt": 2, "event": "merge_group",
+            "repository": repo, "workflow_id": ma.WORKFLOW_ID, "path": ma.WORKFLOW_PATH, "head_sha": GROUP}
+        return env, payload, client
+
+    def execute(self, env, payload, client):
+        with mock.patch.dict("os.environ", env, clear=True), mock.patch.object(mg, "read_event", return_value=payload), mock.patch.object(mg, "GitHubClient", return_value=client):
+            return mg.main()
+
+    def test_group_attempt_and_member_bound_before_success(self):
+        env, payload, client = self.fixture()
+        self.assertEqual(self.execute(env, payload, client), 0)
+        self.assertEqual(client.workflow_run_attempt.call_count, 2)
+        client.workflow_run_attempt.assert_called_with(999, 2)
+        client.set_status.assert_called_once_with(GROUP, "success", "authorized merge group with 1 PR(s)")
+
+    def test_m03_group_pending_precedes_member_reads(self):
+        env, payload, client = self.fixture()
+        self.assertEqual(self.execute(env, payload, client), 0)
+        names = [c[0] for c in client.mock_calls]
+        self.assertLess(names.index("begin_evaluation"), names.index("merge_queue_members"))
+        client.begin_evaluation.assert_called_once_with(GROUP)
+
+    def test_m03_group_pending_failure_never_evaluates_or_allows(self):
+        env, payload, client = self.fixture()
+        client.begin_evaluation.side_effect = RuntimeError("unconfirmed pending")
+        self.assertEqual(self.execute(env, payload, client), 1)
+        client.merge_queue_members.assert_not_called()
+        client.set_status.assert_called_once_with(GROUP, "failure", "merge-group authorization denied (fail-closed)")
+
+    def test_s06_group_revoked_member_or_synthetic_head_denies(self):
+        for revoked in (HEAD, GROUP):
+            env, payload, client = self.fixture()
+            def check(sha):
+                if sha == revoked:
+                    raise RuntimeError("revoked")
+            client.require_sha_not_revoked.side_effect = check
+            self.assertEqual(self.execute(env, payload, client), 1)
+            client.set_status.assert_called_once_with(GROUP, "failure", "merge-group authorization denied (fail-closed)")
+
+    def test_s06_group_post_success_revocation_attempts_failure(self):
+        env, payload, client = self.fixture()
+        client.require_sha_not_revoked.side_effect = [None, None, None, None, RuntimeError("revoked")]
+        self.assertEqual(self.execute(env, payload, client), 1)
+        self.assertEqual([call.args[1] for call in client.set_status.call_args_list], ["success", "failure"])
+        self.assertEqual(client.require_sha_not_revoked.call_args_list,
+                         [mock.call(GROUP), mock.call(HEAD), mock.call(HEAD), mock.call(GROUP), mock.call(HEAD)])
+
+    def test_group_wrong_run_event_no_status(self):
+        env, payload, client = self.fixture()
+        client.workflow_run_attempt.return_value["event"] = "issue_comment"
+        self.assertEqual(self.execute(env, payload, client), 1)
+        client.set_status.assert_not_called()
+
+    def test_group_wrong_target_number_no_status(self):
+        env, payload, client = self.fixture()
+        env["MERGE_AUTH_TARGET_PR"] = str(PR+1)
+        self.assertEqual(self.execute(env, payload, client), 1)
+        client.set_status.assert_not_called()
+
+    def test_group_non_base_workflow_no_status(self):
+        env, payload, client = self.fixture()
+        env["GITHUB_WORKFLOW_SHA"] = env["MERGE_AUTH_WORKFLOW_SHA"] = GROUP
+        self.assertEqual(self.execute(env, payload, client), 1)
+        client.set_status.assert_not_called()
+
+    def test_group_foreign_member_repo_denies(self):
+        env, payload, client = self.fixture()
+        client.pull_request.return_value["head"]["repo"] = {"id": 42}
+        self.assertEqual(self.execute(env, payload, client), 1)
+        client.set_status.assert_called_once_with(GROUP, "failure", "merge-group authorization denied (fail-closed)")
+
+    def test_group_attempt_changes_before_publish(self):
+        env, payload, client = self.fixture()
+        run = client.workflow_run_attempt.return_value
+        client.workflow_run_attempt.side_effect = [run, dict(run, run_attempt=3)]
+        self.assertEqual(self.execute(env, payload, client), 1)
+        client.set_status.assert_called_once_with(GROUP, "failure", "merge-group authorization denied (fail-closed)")
 
 
 if __name__ == "__main__":

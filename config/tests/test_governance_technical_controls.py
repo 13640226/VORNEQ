@@ -42,6 +42,8 @@ C02_DISABLED_WORKFLOWS = (
     "dr-staging-rehearsal.yml",
 )
 OWNER_LOGIN = "13640226"
+OWNER_USER_ID = 199411505
+SYNTHETIC_OTHER_USER_ID = 123456789
 
 
 def _workflow(name: str) -> str:
@@ -136,10 +138,10 @@ class MergeAuthorizationOwnerBindingTests(SimpleTestCase):
     SHA = "a" * 40
     BASE_SHA = "c" * 40
 
-    def _comment(self, login: str, association: str) -> dict:
+    def _comment(self, login: str, association: str, user_id: int = OWNER_USER_ID) -> dict:
         return {
             "id": 1,
-            "user": {"login": login, "type": "User"},
+            "user": {"login": login, "type": "User", "id": user_id},
             "author_association": association,
             "body": f"OWNER-AUTH-MERGE TEST-01 PR #1 @ {self.SHA} BASE @ {self.BASE_SHA}",
             "created_at": "2026-11-15T00:00:00Z",
@@ -148,15 +150,27 @@ class MergeAuthorizationOwnerBindingTests(SimpleTestCase):
 
     def test_owner_login_is_repository_owner(self):
         self.assertEqual(merge_authorization.DEFAULT_OWNER_LOGIN, OWNER_LOGIN)
+        self.assertEqual(merge_authorization.OWNER_USER_ID, OWNER_USER_ID)
 
     def test_former_reviewer_account_cannot_authorize(self):
         decision = merge_authorization.decide(
             pr_number=1,
             head_sha=self.SHA,
             base_sha=self.BASE_SHA,
-            comments=[self._comment("hamidrezaasadian7-boop", "COLLABORATOR")],
+            comments=[self._comment("hamidrezaasadian7-boop", "COLLABORATOR", SYNTHETIC_OTHER_USER_ID)],
         )
         self.assertFalse(decision.allowed)
+
+    def test_wrong_or_missing_immutable_id_cannot_authorize(self):
+        wrong_id = self._comment(OWNER_LOGIN, "OWNER", SYNTHETIC_OTHER_USER_ID)
+        missing_id = self._comment(OWNER_LOGIN, "OWNER")
+        del missing_id["user"]["id"]
+        for record in (wrong_id, missing_id):
+            with self.subTest(record=record):
+                self.assertFalse(merge_authorization.decide(
+                    pr_number=1, head_sha=self.SHA, base_sha=self.BASE_SHA,
+                    comments=[record],
+                ).allowed)
 
     def test_owner_authorization_is_sha_bound(self):
         comments = [self._comment(OWNER_LOGIN, "OWNER")]

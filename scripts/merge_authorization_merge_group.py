@@ -6,7 +6,6 @@ published on the synthetic merge-group head SHA, not on a member PR head.
 """
 from __future__ import annotations
 
-import json
 import os
 import re
 import sys
@@ -17,6 +16,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from merge_authorization import (
     DEFAULT_OWNER_LOGIN,
     GitHubClient,
+    WorkflowIdentity,
+    read_event,
     MERGE_QUEUE_ENTRY_ALLOWED_STATES,
     decide,
     require_unique_open_head,
@@ -30,7 +31,8 @@ def _valid_sha(value: object) -> bool:
     return isinstance(value, str) and _SHA_RE.fullmatch(value) is not None
 
 
-def evaluate(event: dict, client: GitHubClient, owner_login: str = DEFAULT_OWNER_LOGIN) -> tuple[str, str]:
+def evaluate(event: dict, client: GitHubClient, owner_login: str = DEFAULT_OWNER_LOGIN,
+             identity: WorkflowIdentity | None = None) -> tuple[str, str, tuple[str, ...]]:
     if not isinstance(event, dict) or event.get("action") != "checks_requested":
         raise RuntimeError("unexpected merge_group event")
     group = event.get("merge_group")
@@ -54,11 +56,13 @@ def evaluate(event: dict, client: GitHubClient, owner_login: str = DEFAULT_OWNER
     # The webhook payload does not enumerate member PRs. Resolve the queue
     # entries through the target PR's GraphQL MergeQueueEntry and include every
     # preceding entry represented in this merge group.
+    client.require_sha_not_revoked(group_sha)
     members = client.merge_queue_members(target_number)
     if not isinstance(members, list) or not members:
         raise RuntimeError("merge-queue member inventory unavailable or empty")
 
     snapshots: list[tuple[int, str, str, str]] = []
+    authorizations = {}
     seen: set[int] = set()
     for member in members:
         number = member.get("number") if isinstance(member, dict) else None
@@ -75,20 +79,25 @@ def evaluate(event: dict, client: GitHubClient, owner_login: str = DEFAULT_OWNER
             raise RuntimeError(f"PR #{number} queue entry is stale or ineligible")
 
         pr = client.pull_request(number)
+        if identity is not None:
+            identity.require_pr(pr, number, payload_head)
+            identity.record(number, payload_head)
         head = (pr.get("head") or {}).get("sha")
         base = pr.get("base") or {}
         pr_base_sha = base.get("sha")
-        if (pr.get("state") != "open" or pr.get("draft")
+        if (pr.get("state") != "open" or pr.get("draft") is not False
                 or base.get("ref") != "main"
                 or not _valid_sha(head) or head != payload_head
                 or not _valid_sha(pr_base_sha) or pr_base_sha != base_sha):
             raise RuntimeError(f"PR #{number} changed or is not eligible")
 
+        client.require_sha_not_revoked(head)
         decision = decide(number, head, pr_base_sha,
                           client.issue_comments(number), owner_login)
         if not decision.allowed:
             raise RuntimeError(f"PR #{number} authorization denied: {decision.reason}")
         snapshots.append((number, head, pr_base_sha, queue_state))
+        authorizations[number] = decision
 
     if snapshots[-1][0] != target_number:
         raise RuntimeError("queue-ref target PR does not match final queue entry")
@@ -98,15 +107,17 @@ def evaluate(event: dict, client: GitHubClient, owner_login: str = DEFAULT_OWNER
     # Final PR readback: refresh state, head, base and owner authorization.
     for number, expected_head, expected_base, _ in snapshots:
         latest = client.pull_request(number)
+        if identity is not None:
+            identity.require_pr(latest, number, expected_head)
         base = latest.get("base") or {}
-        if (latest.get("state") != "open" or latest.get("draft")
+        if (latest.get("state") != "open" or latest.get("draft") is not False
                 or (latest.get("head") or {}).get("sha") != expected_head
                 or base.get("ref") != "main" or base.get("sha") != expected_base):
             raise RuntimeError(f"PR #{number} changed during final readback")
         decision = decide(number, expected_head, expected_base,
                           client.issue_comments(number), owner_login)
-        if not decision.allowed:
-            raise RuntimeError(f"PR #{number} authorization changed: {decision.reason}")
+        if not decision.allowed or decision != authorizations[number]:
+            raise RuntimeError(f"PR #{number} authorization changed during evaluation")
 
     # Re-fetch the complete open-PR inventory at the final gate, then check
     # every member again. Any API or pagination error raises and fails closed.
@@ -129,16 +140,18 @@ def evaluate(event: dict, client: GitHubClient, owner_login: str = DEFAULT_OWNER
     # the caller publishes the synthetic merge-group status.
     for number, expected_head, expected_base, _ in snapshots:
         latest = client.pull_request(number)
+        if identity is not None:
+            identity.require_pr(latest, number, expected_head)
         base = latest.get("base") or {}
-        if (latest.get("state") != "open" or latest.get("draft")
+        if (latest.get("state") != "open" or latest.get("draft") is not False
                 or (latest.get("head") or {}).get("sha") != expected_head
                 or base.get("ref") != "main" or base.get("sha") != expected_base):
             raise RuntimeError(f"PR #{number} changed after final inventory readback")
         final_decision = decide(number, expected_head, expected_base,
                                 client.issue_comments(number), owner_login)
-        if not final_decision.allowed:
+        if not final_decision.allowed or final_decision != authorizations[number]:
             raise RuntimeError(f"PR #{number} authorization changed at final gate: {final_decision.reason}")
-    return group_sha, f"authorized merge group with {len(snapshots)} PR(s)"
+    return group_sha, f"authorized merge group with {len(snapshots)} PR(s)", tuple(head for _, head, _, _ in snapshots)
 
 
 def main() -> int:
@@ -148,19 +161,23 @@ def main() -> int:
         token = os.environ.get("GITHUB_TOKEN", "")
         repository = os.environ.get("GITHUB_REPOSITORY", "")
         owner = os.environ.get("MERGE_AUTH_OWNER_LOGIN", DEFAULT_OWNER_LOGIN)
-        event_path = os.environ.get("GITHUB_EVENT_PATH", "")
-        if not event_path:
-            raise RuntimeError("GITHUB_EVENT_PATH missing")
-        with open(event_path, "r", encoding="utf-8") as stream:
-            event = json.load(stream)
-        group = event.get("merge_group", {}) if isinstance(event, dict) else {}
-        group_sha = group.get("head_sha") if isinstance(group, dict) else None
-        workflow_sha = os.environ.get("GITHUB_SHA", "")
-        if not _valid_sha(group_sha) or workflow_sha != group_sha:
-            raise RuntimeError("event merge-group SHA does not match GITHUB_SHA")
+        event = read_event()
+        identity = WorkflowIdentity.from_environment(frozenset({"merge_group"}), event)
         client = GitHubClient(token, repository)
-        sha, reason = evaluate(event, client, owner)
+        identity.verify_run(client)
+        group_sha = identity.head_sha
+        client.begin_evaluation(group_sha)
+        sha, reason, member_heads = evaluate(event, client, owner, identity)
+        if sha != identity.head_sha:
+            raise RuntimeError("decision target differs from workflow group identity")
+        identity.verify_run(client)
+        for head in (*member_heads, sha):
+            client.require_sha_not_revoked(head)
         client.set_status(sha, "success", reason)
+        # Re-read all exact member SHA markers and the synthetic target.
+        # This is not an atomic merge lock; any error attempts group failure.
+        for head in (*member_heads, sha):
+            client.require_sha_not_revoked(head)
         print(f"ALLOW merge group @ {sha}: {reason}")
         return 0
     except (OSError, ValueError, KeyError, TypeError, urllib.error.URLError, RuntimeError) as exc:
@@ -169,7 +186,9 @@ def main() -> int:
             try:
                 client.set_status(group_sha, "failure", "merge-group authorization denied (fail-closed)")
             except Exception:
-                pass
+                print("M03_FAILURE_STATUS_UNCONFIRMED", file=sys.stderr)
+        else:
+            print("M03_NO_VERIFIED_TARGET_NO_STATUS", file=sys.stderr)
         return 1
 
 
