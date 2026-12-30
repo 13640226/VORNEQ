@@ -27,11 +27,15 @@ def _chunk(events,end):
     data.extend(b"\xff\x2f\x00")
     return b"MTrk"+struct.pack(">I",len(data))+bytes(data)
 
+def meter_event(meter):
+    """Numerator, power of two, MIDI clocks per felt beat, 32nds per quarter."""
+    return bytes((meter.numerator,meter.denominator.bit_length()-1,24*meter.beat_ticks//PPQ,8))
+
 def export_midi(score):
     validate_score(score,for_midi=True)
     _,minor,sf,_=key_info(score.key.name)
     conductor=[(0,0,0,_meta(3,b"Conductor")),
-               (0,1,0,_meta(0x58,bytes((score.meter.numerator,2,24,8)))),
+               (0,1,0,_meta(0x58,meter_event(score.meter))),
                (0,2,0,_meta(0x59,bytes((sf&255,int(minor)))))]
     for t in score.tempos:
         us=(60000000+t.bpm//2)//t.bpm

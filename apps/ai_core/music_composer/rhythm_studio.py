@@ -27,6 +27,7 @@ HITS = MappingProxyType({"o": 50, "x": 80, "X": 110})
 BASS = MappingProxyType({"R": 0, "3": 1, "5": 2, "8": 0})
 REST, HOLD = ".", "-"
 RELEASE = 20  # ticks of silence before the next step
+SIGNATURES = MappingProxyType({3: TimeSignature(3, 4), 4: TimeSignature(4, 4), 6: TimeSignature(6, 8)})
 
 
 @dataclass(frozen=True)
@@ -38,8 +39,8 @@ class Pattern:
     """
     kind: str
     bars: int = 1
-    meter: int = 4
-    steps: int = 4  # per beat: 2 eighths, 3 triplets, 4 sixteenths
+    meter: int = 4  # 3 and 4 count quarters (3/4, 4/4), 6 counts eighths (6/8)
+    steps: int = 4  # per counted note; 6/8 allows 1 (eighths) and 2 (sixteenths)
     drums: tuple = ()  # ((GM note, grid), ...), ascending
     bass: str = ""
     chords: str = ""
@@ -48,8 +49,9 @@ class Pattern:
         if self.kind not in KINDS:
             raise ComposerError("unknown section kind")
         integer(self.bars, 1, MAX_PATTERN_BARS, "pattern bars")
-        integer(self.meter, 3, 4, "meter")
-        if type(self.steps) is not int or self.steps not in (2, 3, 4):
+        if type(self.meter) is not int or self.meter not in SIGNATURES:
+            raise ComposerError("invalid meter")
+        if type(self.steps) is not int or self.steps not in ((1, 2) if self.meter == 6 else (2, 3, 4)):
             raise ComposerError("invalid step resolution")
         if type(self.drums) is not tuple or len(self.drums) > MAX_DRUM_LANES:
             raise ComposerError("invalid drum lanes")
@@ -164,15 +166,28 @@ def _bass(chord, symbol):
     return pitch
 
 
+def _quarters(signature, beats):
+    """The score counts quarters per minute; 6/8 is felt in dotted quarters."""
+    integer(beats, 14, 400, "tempo")
+    quarters, rest = divmod(beats * signature.beat_ticks, PPQ)
+    if rest:
+        raise ComposerError("a 6/8 tempo must be an even number")  # never rounded silently
+    return integer(quarters, 20, 400, "tempo")
+
+
 def arrange(rhythm, key, tempo_bpm, parts):
-    """Build a validated Score from a rhythm and a list of parts."""
+    """Build a validated Score from a rhythm and a list of parts.
+
+    Tempos are felt beats per minute: quarters, or dotted quarters in 6/8.
+    """
     if type(rhythm) is not Rhythm or type(parts) is not tuple or not parts or any(type(p) is not Part for p in parts):
         raise ComposerError("typed rhythm and parts required")
     _, _, _, scale = key_info(key)
     meter = rhythm.patterns[0].meter
     tones = 4 if rhythm.style == "jazz" else 3
-    integer(tempo_bpm, 20, 400, "tempo")
-    chords, sections, tempos = [], [], [TempoEvent(0, tempo_bpm)]
+    signature = SIGNATURES[meter]
+    bar_ticks, step_base = signature.bar_ticks, signature.bar_ticks // meter
+    chords, sections, tempos = [], [], [TempoEvent(0, _quarters(signature, tempo_bpm))]
     drums, bass, harmony, voiced = [], [], [], ()
     for index, part in enumerate(parts):
         pattern = rhythm.pattern(part.kind)
@@ -184,28 +199,28 @@ def arrange(rhythm, key, tempo_bpm, parts):
             raise ComposerError("too many bars")
         first = len(chords)
         if part.tempo_bpm is not None:
-            integer(part.tempo_bpm, 20, 400, "tempo")
-            if part.tempo_bpm != tempos[-1].bpm:
+            quarters = _quarters(signature, part.tempo_bpm)
+            if quarters != tempos[-1].bpm:
                 if first == 0:
                     tempos.clear()
-                tempos.append(TempoEvent(first * meter * PPQ, part.tempo_bpm))
+                tempos.append(TempoEvent(first * bar_ticks, quarters))
         for degree in part.degrees:
             integer(degree, 0, 6, "chord degree")
             chords.append(Chord(len(chords), degree, tuple(scale[(degree + 2 * i) % 7] for i in range(tones))))
         sections.append(Section(part.kind, first, len(part.degrees)))
-        step, per_bar = PPQ // pattern.steps, meter * pattern.steps
+        step, per_bar = step_base // pattern.steps, meter * pattern.steps
         voicings = []
         for chord in chords[first:]:
             voiced = voicing(chord, voiced)
             voicings.append(voiced)
         for repeat in range(len(part.degrees) // pattern.bars):
             offset = repeat * pattern.bars
-            start = (first + offset) * meter * PPQ
+            start = (first + offset) * bar_ticks
             for note, grid in pattern.drums:
                 drums.extend(Note(note, HITS[c], start + i * step, step - RELEASE)
                              for i, _, c in _spans(grid, HITS))
             for i, size, c in _spans(pattern.bass, BASS):
-                bass.append(Note(_bass(chords[first + offset + i // per_bar], c), 90 if i % per_bar == 0 else 78,
+                bass.append(Note(_bass(chords[first + offset + i // per_bar], c), 90 if i % per_bar == 0 else 78 + 6 * (meter == 6 and 2 * (i % per_bar) == per_bar),
                                  start + i * step, size * step - RELEASE))
             for i, size, c in _spans(pattern.chords, HITS):
                 harmony.extend(Note(pitch, HITS[c] - 15, start + i * step, size * step - RELEASE)
@@ -214,11 +229,14 @@ def arrange(rhythm, key, tempo_bpm, parts):
                    for name, channel, program, notes in (
                        ("Harmony", 1, rhythm.chord_program, harmony), ("Bass", 2, rhythm.bass_program, bass),
                        ("Drums", 9, 0, drums)) if notes)
-    return validate_score(Score(Key(key), TimeSignature(meter, 4), len(chords), tuple(tempos), tracks,
+    return validate_score(Score(Key(key), signature, len(chords), tuple(tempos), tracks,
                                 tuple(chords), tuple(sections), 0, rhythm.style), for_midi=True)
 
 
 KICK, SNARE, CLOSED_HAT, LOW_TOM, OPEN_HAT, HIGH_TOM, CRASH, RIDE = 36, 38, 42, 45, 46, 50, 49, 51
+# GM has no tombak or daf. Congas and tambourine stand in for the low stroke,
+# the high stroke and the jingles; this is a sketch, not an authentic sound.
+TAMBOURINE, HIGH_STROKE, LOW_STROKE = 54, 62, 64
 
 
 def _presets():
@@ -249,7 +267,19 @@ def _presets():
                 bass="R-....5-....", chords="..x-x-..x-x-"),
         Pattern("Ending", meter=3, steps=2, drums=((KICK, "X....."),), bass="R-----", chords="x-----"),
     )
-    return {"pop": Rhythm("Pop 16", "pop", pop, 33, 4), "shuffle": Rhythm("Shuffle", "jazz", shuffle, 32, 0),
+    six = (
+        Pattern("Intro", meter=6, steps=2, drums=((TAMBOURINE, "x.o.o.x.o.oo"),)),
+        Pattern("Main A", meter=6, steps=2, drums=((TAMBOURINE, "x.o.o.x.o.o."), (HIGH_STROKE, "....x.....x."),
+                                                 (LOW_STROKE, "X.....x.....")), bass="R---..5---..", chords="....x-....x-"),
+        Pattern("Main B", meter=6, steps=2, drums=((KICK, "X.....x....."), (TAMBOURINE, "x.oxo.x.oxo."),
+                                                 (HIGH_STROKE, "....x.oo..xo"), (LOW_STROKE, "X.....x.x...")),
+                bass="R---R-5---8-", chords="..x-x-..x-x-"),
+        Pattern("Fill A", meter=6, steps=2, drums=((TAMBOURINE, "x.....x....."), (HIGH_STROKE, "..xxx.xxxxxX"), (LOW_STROKE, "X...........")),
+                bass="R---..5---.."),
+        Pattern("Ending", meter=6, steps=2, drums=((TAMBOURINE, "X..........."), (LOW_STROKE, "X.....X.....")),
+                bass="R-----R-----", chords="x-----------"),
+    )
+    return {"pop": Rhythm("Pop 16", "pop", pop, 33, 4), "six-eight": Rhythm("Six Eight", "pop", six, 32, 24), "shuffle": Rhythm("Shuffle", "jazz", shuffle, 32, 0),
             "waltz": Rhythm("Waltz", "classical", waltz, 32, 0)}
 
 

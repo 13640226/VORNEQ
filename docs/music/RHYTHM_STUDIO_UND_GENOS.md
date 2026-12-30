@@ -7,9 +7,9 @@ Keine Route, kein Formular, keine Migration, keine Verbindung zu einem Gerät.
 
 - Ein Rhythmus besteht aus Mustern je Abschnitt: Intro, Main A–D, Fill A–D, Break, Ending.
 - Muster sind Textraster: Schlagzeug `o x X`, Akkorde `o x X -`, Bass `R 3 5 8 -`. Einzelne Schritte lassen sich ändern; das alte Muster bleibt erhalten.
-- Auflösung je Schlag: Achtel, Triolen oder Sechzehntel. Taktarten: 3/4 und 4/4.
+- Auflösung je Schlag: Achtel, Triolen oder Sechzehntel. Taktarten: 3/4, 4/4 und 6/8.
 - `arrange` setzt Akkorde (Stufen) und Tempo je Abschnitt um und liefert das vorhandene `Score`-Modell. MIDI, MusicXML und V2 laufen dadurch über die vorhandenen, geprüften Schreiber.
-- Drei eigene Beispielrhythmen: Pop, Shuffle, Walzer.
+- Vier eigene Beispielrhythmen: Pop, Shuffle, Walzer, 6/8.
 
 ## Yamaha Genos
 
@@ -28,9 +28,22 @@ KORG-Styles sind ein eigenes Format und mit Yamaha nicht austauschbar. Für KORG
 
 ## Grenzen
 
-- Kein 6/8 und keine zusammengesetzten Takte: Das C01-Modell erlaubt nur Viertel als Zähleinheit. Für persische Rhythmen ist das der wichtigste nächste Schritt; er ändert das gemeinsame Modell und seine festgeschriebenen MIDI-Prüfsummen und braucht deshalb einen eigenen PR.
+- Keine weiteren zusammengesetzten oder ungeraden Takte (etwa 12/8, 5/8, 7/8) und kein Taktwechsel innerhalb eines Stücks.
+- Die LAB-Annahme fremder MIDI-Dateien (`intake_midi.py`) kennt weiter nur 3/4 und 4/4.
 - Nur leitereigene Akkorde in Dur und natürlichem Moll, keine Vierteltöne im MIDI-Export.
 - Kein Audio: Es entstehen Noten, kein Klang.
+
+## 6/8
+
+- Ein Takt hat 1440 Ticks: zwei punktierte Viertel zu 720, sechs Achtel zu 240. 3/4 hat dieselbe Länge, aber drei Schläge; beide Exporte unterscheiden die Taktart, und die Prüfer lehnen eine Verwechslung ab.
+- Das Tempo wird in punktierten Vierteln je Minute angegeben. Der Kern rechnet es in Viertel um (120 wird 180). Ungerade Werte werden abgelehnt, weil der Kern nur ganze Viertelwerte speichert; es wird nichts still gerundet.
+- MIDI: Taktart `6, 3, 36, 8` (36 MIDI-Takte je punktierter Viertel). MusicXML: `6/8` mit punktierter Viertel als Metronomangabe und Vierteltempo für die Wiedergabe.
+- Die Taktlänge steht jetzt an einer Stelle (`TimeSignature.bar_ticks`). Alle festgeschriebenen MIDI-Prüfsummen für 3/4 und 4/4 sind unverändert.
+- Der Beispielrhythmus ersetzt Tombak und Daf durch Conga und Tamburin aus General MIDI. Er ist eine technische Skizze. Ob er musikalisch als persischer 6/8 trägt, muss ein Musiker beurteilen.
+
+## Warum der Kern in `ai_core/music_composer` liegt
+
+`music_studio` ist die Anwendungsschicht: Projekte, Rechte, Speicherung, Export, Oberfläche. Es importiert den Musikkern aus `ai_core`; umgekehrt importiert der Kern nichts aus `music_studio` und kein Django. Rhythm Studio braucht nur `Score`, Harmonie und Tonleitern aus dem Kern und liefert wieder einen `Score`. Es ergänzt keine App, keine Route und keine Tabelle. In `music_studio` gibt es keine Musterbearbeitung; nichts ist doppelt. Eine Verschiebung würde die Abhängigkeit umkehren.
 
 ## Abnahme vor einer Oberfläche
 

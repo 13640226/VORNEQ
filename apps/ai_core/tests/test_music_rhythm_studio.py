@@ -6,6 +6,9 @@ from apps.ai_core.music_composer import export_midi
 from apps.ai_core.music_composer.errors import ComposerError
 from apps.ai_core.music_composer.musicxml import export_musicxml
 from apps.ai_core.music_composer.rhythm_studio import FILLS, KINDS, MAINS, PRESETS, Part, Pattern, Rhythm, arrange
+from apps.ai_core.music_composer.models import METERS, TimeSignature, validate_score
+from apps.ai_core.music_composer.musicxml import MusicXMLError, validate_musicxml
+from apps.ai_core.music_composer.validate import validate_midi
 from apps.ai_core.music_core.compat import from_c01, to_c01
 
 
@@ -38,7 +41,7 @@ SIMPLE = Rhythm("Test", "pop", (
     Pattern("Main A", drums=((36, "X.......x......."),), bass="R---5-..8.......", chords="x-......o......."),))
 
 
-class RhythmStudioTests(unittest.TestCase):
+class Helpers(unittest.TestCase):
     def refused(self, text, call, *args, **kw):
         with self.assertRaisesRegex(ComposerError, f"^{text}$"):
             call(*args, **kw)
@@ -47,6 +50,8 @@ class RhythmStudioTests(unittest.TestCase):
         return [(n.pitch, n.velocity, n.start_tick, n.dur_tick)
                 for t in score.tracks if t.name == name for n in t.notes]
 
+
+class RhythmStudioTests(Helpers):
     def test_hand_computed_bar(self):
         score = arrange(SIMPLE, "C major", 100, (Part("Main A", (0, 4)),))
         self.assertEqual(self.track(score, "Drums"), [(36, 110, 0, 100), (36, 80, 960, 100),
@@ -142,7 +147,8 @@ class RhythmStudioTests(unittest.TestCase):
     def test_invalid_patterns(self):
         good = Pattern("Main A", drums=((36, "x" * 16),))
         for change, text in (({"kind": "Main E"}, "unknown section kind"), ({"bars": 0}, "invalid pattern bars"),
-                             ({"bars": 9}, "invalid pattern bars"), ({"meter": 6}, "invalid meter"),
+                             ({"bars": 9}, "invalid pattern bars"), ({"meter": 5}, "invalid meter"), ({"meter": 4.0}, "invalid meter"),
+                             ({"meter": 6}, "invalid step resolution"), ({"steps": 1}, "invalid step resolution"),
                              ({"steps": 5}, "invalid step resolution"), ({"steps": 4.0}, "invalid step resolution"),
                              ({"drums": ((36.0, "x" * 16),)}, "invalid drum lane"),
                              ({"drums": [(36, "x" * 16)]}, "invalid drum lanes"),
@@ -194,6 +200,107 @@ class RhythmStudioTests(unittest.TestCase):
 
     def test_section_names(self):
         self.assertEqual((len(KINDS), len(MAINS), len(FILLS)), (11, 4, 4))
+
+
+class SixEightTests(Helpers):
+    """6/8 is two dotted quarters of 720 ticks, never 3/4 with other accents."""
+    EIGHTHS = Rhythm("T", "pop", (Pattern("Main A", meter=6, steps=1, drums=((36, "X..x.."), (42, "oooooo")),
+                                         bass="R--5--", chords="..x..x"),))
+    LONG = (Part("Intro", (0, 0)), Part("Main A", (0, 5, 2, 6)), Part("Fill A", (4,)), Part("Main B", (0, 5, 2, 6), 100),
+            Part("Ending", (0,), 80))
+
+    def arrange(self, *parts, tempo=120):
+        return arrange(self.EIGHTHS, "A minor", tempo, parts or (Part("Main A", (0, 4)),))
+
+    def test_hand_computed_positions(self):
+        score = self.arrange()
+        self.assertEqual((score.meter, score.meter.bar_ticks, score.meter.beat_ticks, score.end_tick),
+                         (TimeSignature(6, 8), 1440, 720, 2880))
+        drums = self.track(score, "Drums")
+        self.assertEqual([(v, s) for p, v, s, _ in drums if p == 36], [(110, 0), (80, 720), (110, 1440), (80, 2160)])
+        self.assertEqual([s for p, _, s, _ in drums if p == 42], [n * 240 for n in range(12)])
+        self.assertEqual([(p % 12, v, s, d) for p, v, s, d in self.track(score, "Bass")],
+                         [(9, 90, 0, 700), (4, 84, 720, 700), (4, 90, 1440, 700), (11, 84, 2160, 700)])
+        self.assertEqual(sorted({s for _, _, s, _ in self.track(score, "Harmony")}), [480, 1200, 1920, 2640])
+
+    def test_sixteenths(self):
+        rhythm = Rhythm("T", "pop", (Pattern("Main A", meter=6, steps=2, drums=((60, "x..x.xx....x"),)),))
+        score = arrange(rhythm, "C major", 60, (Part("Main A", (0,)),))
+        self.assertEqual([s for _, _, s, _ in self.track(score, "Drums")], [0, 360, 600, 720, 1320])
+
+    def test_midi_signature_tempo_and_length(self):
+        _, division, tracks = read_midi(export_midi(self.arrange()))
+        conductor = dict((e[1], e[3:]) for _, e in tracks[0])
+        self.assertEqual((division, conductor[0x58]), (480, bytes((6, 3, 36, 8))))
+        # 120 dotted quarters a minute = 0.5 s for 720 ticks = 333333 us for 480.
+        self.assertEqual(int.from_bytes(conductor[0x51], "big"), 333333)
+        self.assertEqual({events[-1][0] for events in tracks}, {2880})
+
+    def test_old_signatures_keep_their_exact_bytes(self):
+        for meter, expected in ((4, (4, 2, 24, 8)), (3, (3, 2, 24, 8))):
+            rhythm = Rhythm("T", "pop", (Pattern("Main A", meter=meter, drums=((36, "x..." * meter),)),))
+            _, _, tracks = read_midi(export_midi(arrange(rhythm, "C major", 100, (Part("Main A", (0,)),))))
+            self.assertEqual(tracks[0][1][1], b"\xff\x58\x04" + bytes(expected))
+
+    def test_tempo_is_never_rounded(self):
+        self.assertEqual([t.bpm for t in self.arrange(tempo=14).tempos], [21])
+        self.assertEqual([t.bpm for t in self.arrange(tempo=266).tempos], [399])
+        self.refused("a 6/8 tempo must be an even number", self.arrange, tempo=115)
+        self.refused("a 6/8 tempo must be an even number", self.arrange, Part("Main A", (0,), 95))
+        for tempo in (12, 268, 100.0, True):
+            self.refused("invalid tempo", self.arrange, tempo=tempo)
+
+    def test_song_without_drift_through_every_export(self):
+        score = arrange(PRESETS["six-eight"], "A minor", 120, self.LONG)
+        self.assertEqual([(s.name, s.start_bar, s.bars) for s in score.sections],
+                         [("Intro", 0, 2), ("Main A", 2, 4), ("Fill A", 6, 1), ("Main B", 7, 4), ("Ending", 11, 1)])
+        self.assertEqual([(t.tick, t.bpm) for t in score.tempos], [(0, 180), (7 * 1440, 150), (11 * 1440, 120)])
+        self.assertEqual(to_c01(from_c01(score)), score)
+        midi, xml = export_midi(score), export_musicxml(score)
+        self.assertEqual((midi, xml), (export_midi(score), export_musicxml(score)))
+        self.assertIn(b"<time><beats>6</beats><beat-type>8</beat-type></time>", xml)
+        self.assertIn(b"<beat-unit>quarter</beat-unit><beat-unit-dot/><per-minute>120</per-minute>", xml)
+        self.assertIn(b'<sound tempo="180"/>', xml)
+        on = sorted(t for events in read_midi(midi)[2][1:] for t, e in events if e[0] >> 4 == 9)
+        # Every main and fill bar starts exactly on its own bar line.
+        self.assertTrue({bar * 1440 for bar in range(12)} <= set(on))
+        self.assertEqual({t % 120 for t in on}, {0})
+        core = from_c01(score)
+        self.assertEqual((core.meter_map.points[0].numerator, core.meter_map.points[0].denominator), (6, 8))
+
+    def test_longest_song_ends_on_the_exact_tick(self):
+        score = self.arrange(Part("Main A", (0, 4) * 128))
+        self.assertEqual({events[-1][0] for events in read_midi(export_midi(score))[2]}, {256 * 1440})
+
+    def test_exports_of_another_signature_are_refused(self):
+        six = self.arrange()
+        waltz = replace(six, meter=TimeSignature(3, 4))  # same bar length, other meaning
+        self.assertEqual(validate_score(waltz).end_tick, six.end_tick)
+        with self.assertRaisesRegex(ComposerError, "meta payload mismatch"):
+            validate_midi(export_midi(six), waltz)
+        with self.assertRaisesRegex(MusicXMLError, "HEADER_MISMATCH"):
+            validate_musicxml(export_musicxml(six), waltz)
+        xml = export_musicxml(six)
+        for old, new, code in ((b"<per-minute>120", b"<per-minute>121", "TEMPO"), (b"<beat-unit-dot/>", b"", "TEMPO"),
+                               (b"<beat-unit-dot/>", b"<beat-unit-dot/>" * 2, "TEMPO"),
+                               (b"<beat-type>8", b"<beat-type>4", "METER"), (b"<beats>6", b"<beats>7", "METER")):
+            with self.subTest(new=new), self.assertRaisesRegex(MusicXMLError, code):
+                validate_musicxml(xml.replace(old, new), six)
+        plain = export_musicxml(waltz)
+        with self.assertRaisesRegex(MusicXMLError, "TEMPO"):
+            validate_musicxml(plain.replace(b"</beat-unit>", b"</beat-unit><beat-unit-dot/>").replace(
+                b"<per-minute>180", b"<per-minute>120"), waltz)
+
+    def test_only_listed_signatures(self):
+        self.assertEqual(METERS, ((3, 4), (4, 4), (6, 8)))
+        score = self.arrange()
+        for numerator, denominator in ((6, 4), (2, 4), (3, 8), (12, 8), (7, 8), (0, 8), (6, 0), (6.0, 8), (True, 4), ("6", 8)):
+            with self.subTest(numerator=numerator, denominator=denominator):
+                self.refused("invalid meter", validate_score, replace(score, meter=TimeSignature(numerator, denominator)))
+
+    def test_mixed_meters_are_refused(self):
+        self.refused("one meter per rhythm required", replace, self.EIGHTHS,
+                     patterns=(*self.EIGHTHS.patterns, Pattern("Intro")))
 
 
 if __name__ == "__main__":
