@@ -77,6 +77,13 @@ def _owner(comment: dict, owner_login: str) -> bool:
     )
 
 
+def _claims_owner(comment: dict, owner_login: str) -> bool:
+    """Incomplete or contradictory owner records grant nothing but may revoke."""
+    user = comment.get("user")
+    return comment.get("author_association") == "OWNER" or (isinstance(user, dict) and (
+        user.get("id") == OWNER_USER_ID or user.get("login") == owner_login))
+
+
 def _revoked_ids(body: str, pr_number: int) -> set[str] | None:
     """IDs this comment withdraws; an empty set means every ID of this PR."""
     intent = _REVOKE_INTENT.match(body)
@@ -157,11 +164,11 @@ def evaluate(
     active_auth = None
     revoked_auth_ids = set()
     revoked_all = False
-    seen_auth_ids = set()
+    seen_auth_ids = {}  # ID -> first (head, base); an ID names one decision only
     activation_comment_id = None
     state = "NO_AUTHORIZATION"
     for created, comment_id, comment in ordered:
-        if not _owner(comment, owner_login):
+        if not _claims_owner(comment, owner_login):
             continue
         body = comment.get("body")
         if not isinstance(body, str):
@@ -175,6 +182,8 @@ def evaluate(
                 activation_comment_id = None
                 state = "REVOKED"
             continue
+        if not _owner(comment, owner_login):
+            continue
         if comment.get("created_at") != comment.get("updated_at"):
             continue  # an edited grant proves nothing
         for action, pattern in _PATTERNS.items():
@@ -182,15 +191,16 @@ def evaluate(
             if not match:
                 continue
             fields = match.groupdict()
-            if (int(fields["pr"]) != pr_number or fields["head"] != head_sha or fields["base"] != base_sha):
+            auth_id, target = fields["auth_id"], (int(fields["pr"]), fields["head"], fields["base"])
+            known = auth_id in seen_auth_ids
+            reused = action == "conditional" and seen_auth_ids.setdefault(auth_id, target) != target
+            if target != (pr_number, head_sha, base_sha) or reused:
                 break
-            auth_id = fields["auth_id"]
             if action == "conditional":
-                if auth_id not in revoked_auth_ids and not (revoked_all and auth_id in seen_auth_ids):
+                if auth_id not in revoked_auth_ids and not (revoked_all and known):
                     if active_auth != auth_id:
                         state = "CONDITIONAL_RECORDED"
                     active_auth = auth_id
-                seen_auth_ids.add(auth_id)
             elif action == "activate" and active_auth == auth_id and auth_id not in revoked_auth_ids:
                 valid, reason = _gate_evidence_valid(
                     gate_evidence, pr_number=pr_number, head_sha=head_sha,

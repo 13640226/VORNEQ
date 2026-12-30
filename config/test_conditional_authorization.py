@@ -192,7 +192,8 @@ class ConditionalAuthorizationLifecycleTests(TestCase):
                 self.assertEqual(self.activated(later), "REVOKED")
 
     def test_revocation_of_another_pr_or_by_a_stranger_does_not_apply(self):
-        for later in (event("revoke", pr=PR + 1, created=T2, cid=3), event("revoke", login="x", created=T2, cid=3),
+        for later in (event("revoke", pr=PR + 1, created=T2, cid=3), event("revoke", login="x", user_id=1,
+                                                                               association="NONE", created=T2, cid=3),
                       dict(event("revoke", created=T2, cid=3), body="We may OWNER-AUTH-REVOKE later")):
             self.assertEqual(self.activated(later), "ACTIVATION_ACCEPTED_MODEL_ONLY")
 
@@ -211,6 +212,29 @@ class ConditionalAuthorizationLifecycleTests(TestCase):
         ])
         self.assertEqual(result.state, "REVOKED")
         self.assertFalse(result.executable)
+
+    def test_authorization_id_names_one_target_only(self):
+        other = event("conditional", head="c" * 40, cid=1, created=T0)
+        again = event("conditional", cid=3, created=T2)
+        for between in ([], [dict(event("revoke", cid=2, created=T1), body=f"OWNER-AUTH-REVOKE PR #{PR}")]):
+            with self.subTest(revoked=bool(between)):
+                self.assertEqual(evaluate(PR, HEAD, BASE, [other, *between, again]).state, "NO_AUTHORIZATION")
+        fresh = event("conditional", auth_id="COND-TEST-002", cid=3, created=T2)
+        self.assertEqual(evaluate(PR, HEAD, BASE, [other, fresh]).state, "CONDITIONAL_RECORDED")
+        self.assertEqual(evaluate(PR, HEAD, BASE, [event("conditional"), again]).state, "CONDITIONAL_RECORDED")
+
+    def test_revocation_with_an_incomplete_owner_identity_still_counts(self):
+        granted = [event("conditional", cid=1, created=T0), event("activate", cid=2, created=T1)]
+        proof = evidence(verified_at=T0)
+        self.assertEqual(evaluate(PR, HEAD, BASE, granted, proof).state, "ACTIVATION_ACCEPTED_MODEL_ONLY")
+        for change in ({"user_type": None}, {"association": "NONE"}, {"login": "renamed"}, {"user_id": None}):
+            with self.subTest(change):
+                revoke = event("revoke", cid=3, created=T2, **change)
+                self.assertEqual(evaluate(PR, HEAD, BASE, granted + [revoke], proof).state, "REVOKED")
+                grant = event("conditional", cid=1, created=T0, **change)
+                self.assertEqual(evaluate(PR, HEAD, BASE, [grant]).state, "NO_AUTHORIZATION")
+        self.assertEqual(evaluate(PR, HEAD, BASE, granted + [dict(
+            event("revoke", cid=3, created=T2, association="OWNER"), user=None)], proof).state, "REVOKED")
 
     def test_new_conditional_record_does_not_inherit_old_activation(self):
         result = evaluate(PR, HEAD, BASE, [
