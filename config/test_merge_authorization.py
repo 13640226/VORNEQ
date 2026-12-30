@@ -792,12 +792,29 @@ class M03StatusReadbackTests(TestCase):
         for result in ({"sha": OLD, "statuses": [record]},
                        {"sha": HEAD, "statuses": []},
                        {"sha": HEAD, "statuses": [record, dict(record, context=ma.STATUS_CONTEXT.upper())]},
-                       {"sha": HEAD, "statuses": [dict(record, id=89)]},
+                       {"sha": HEAD, "statuses": [dict(record, id=91)]},
                        {"sha": HEAD, "statuses": [dict(record, state="success")]},
                        {"sha": HEAD, "statuses": [dict(record, target_url="other")]},
                        {"sha": HEAD, "statuses": [None]}):
             with self.subTest(result=result), mock.patch.object(client, "_request", side_effect=[record, result]), self.assertRaises(RuntimeError):
                 client.begin_evaluation(HEAD)
+
+    def test_stale_readback_converges_without_second_post(self):
+        client, record = self.fixture()
+        stale = {"sha": HEAD, "statuses": [dict(record, id=89, state="failure")]}
+        exact = {"sha": HEAD, "statuses": [record]}
+        with mock.patch.object(client, "_request", side_effect=[record, stale, exact]) as req, mock.patch.object(ma.time, "sleep") as delay:
+            client.begin_evaluation(HEAD)
+        self.assertEqual([c.args[0] for c in req.call_args_list], ["POST", "GET", "GET"])
+        delay.assert_called_once_with(0.5)
+
+    def test_persistent_stale_readback_denies_with_bounded_reads(self):
+        client, record = self.fixture()
+        stale = {"sha": HEAD, "statuses": [dict(record, id=89)]}
+        with mock.patch.object(client, "_request", side_effect=[record] + [stale] * 4) as req, mock.patch.object(ma.time, "sleep") as delay, self.assertRaises(RuntimeError):
+            client.begin_evaluation(HEAD)
+        self.assertEqual([c.args[0] for c in req.call_args_list], ["POST"] + ["GET"] * 4)
+        self.assertEqual(delay.call_count, 3)
 
     def test_post_or_readback_api_failure_propagates(self):
         client, record = self.fixture()
