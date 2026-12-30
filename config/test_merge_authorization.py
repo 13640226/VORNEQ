@@ -161,6 +161,12 @@ class MergeAuthorizationDecisionTests(TestCase):
         ]
         self.assertTrue(ma.decide(PR, HEAD, BASE, comments).allowed)
 
+    def test_authorization_for_another_base_denies(self):
+        # The owner approved a merge onto BASE. The same head on a moved base
+        # needs a new authorization (S-05). Requirement taken over from #939.
+        self.assertTrue(ma.decide(PR, HEAD, BASE, [comment(auth())]).allowed)
+        self.assertFalse(ma.decide(PR, HEAD, OLD, [comment(auth())]).allowed)
+
     def test_t9_malformed_comment_data_denies(self):
         self.assertFalse(ma.decide(PR, HEAD, BASE, [{"body": auth()}]).allowed)
 
