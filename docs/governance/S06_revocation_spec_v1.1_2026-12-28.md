@@ -7,7 +7,7 @@
 **رکورد لغو:** هر Commit Status با context ‏`merge-authorization/revoke` (بدون حساسیت به بزرگی حروف) روی آن SHA، با هر state، متن و ثبت‌کننده. رکورد دائم است؛ تنها راه ادامه، SHA تازه با مجوز تازه.
 
 ## 2. ثبت، هویت و مجوز
-ثبت‌کنندهٔ مجاز: مالک (user id ‏`13640226`)، با fine-grained token فقط برای همین مخزن و `Commit statuses: write`، روی دستگاه یا حساب غیرمشترک.
+ثبت‌کنندهٔ مجاز: مالک (login ‏`13640226`؛ شناسهٔ عددی حساب (user ID) ‏`199411505`)، با fine-grained token فقط برای همین مخزن و `Commit statuses: write`، روی دستگاه یا حساب غیرمشترک.
 گام‌های مالک:
 1. `POST /repos/{repo}/statuses/{sha}` با `state=failure` و context لغو. این عمل خودش ثبت پایدار است.
 2. PR را Draft کند.
