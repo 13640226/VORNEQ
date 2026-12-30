@@ -94,9 +94,14 @@ class Snapshot:
         if (not _integer(self.event_watermark) or self.event_watermark != len(self.entries)
                 or len(self.entries) > _MAX_REFERENCE_EVENTS):
             raise GateError("SOURCE_WATERMARK_GAP")
-        if any(type(e) is not ledger.Entry or type(e.command) is not ledger.Command
+        if any(type(e) is not ledger.Entry or type(e.command) not in ledger.EVENT_TYPES
                or e.command.scope != self.key.scope for e in self.entries):
             raise GateError("CROSS_STREAM_ENTRY")
+        for e in self.entries:
+            if type(e.command) in (ledger.ConsumeEvent, ledger.RecoveryEvent):
+                if (e.command.generation != self.key.generation
+                        or e.command.lease_fence <= self.key.fencing_token):
+                    raise GateError("PROTOCOL_EVENT_FENCE_OR_GENERATION_MISMATCH")
         return ledger.inspect(self.entries, self.anchor())
 
     def anchor(self) -> ledger.Anchor:
@@ -110,6 +115,9 @@ class Snapshot:
         predecessor = ledger.GENESIS
         for seq in range(len(self.entries) + 1):
             entry = self.entries[seq - 1] if seq else None
+            if (entry is not None and type(entry.command) is ledger.ConsumeEvent
+                    and entry.command.pre_checkpoint_id != predecessor):
+                raise GateError("CONSUME_PREDECESSOR_CHECKPOINT_MISMATCH")
             body = {
                 "stream_id": self.key.scope.authorization_id,
                 "scope": asdict(self.key.scope),
@@ -196,6 +204,7 @@ class Clock(Protocol):
 
 class LedgerStore(Protocol):
     def read(self, key: StreamKey) -> Snapshot: ...
+    def unresolved_consume(self, key: StreamKey) -> bool: ...
     def compare_and_swap(self, expected: Snapshot, proposed: Snapshot) -> bool: ...
 
 
@@ -386,6 +395,8 @@ def evaluate_reference(store: LedgerStore, anchor: AnchorTransport,
         expiries = []
         for _ in range(2):
             snapshot = _read(store, attempt.key)
+            if store.unresolved_consume(attempt.key) is not False:
+                raise GateError("UNRESOLVED_CONSUME_INTENT")
             state = snapshot.validate().get(attempt.key.scope.authorization_id)
             if state != (attempt.key.scope, "ACTIVE"):
                 raise GateError("AUTHORIZATION_NOT_ACTIVE")
@@ -407,6 +418,8 @@ def evaluate_reference(store: LedgerStore, anchor: AnchorTransport,
                 raise GateError("SHA_REVOCATION_OR_UNKNOWN")
             if _read(store, attempt.key) != snapshot:
                 raise GateError("LEDGER_CHANGED_DURING_EVALUATION")
+            if store.unresolved_consume(attempt.key) is not False:
+                raise GateError("UNRESOLVED_CONSUME_INTENT")
         if budget.check() >= min(expiries):
             raise GateError("EVIDENCE_EXPIRED_BEFORE_DECISION")
         return GateResult(True, "REFERENCE_ELIGIBLE_ONLY", first.checkpoint()["checkpoint_id"])

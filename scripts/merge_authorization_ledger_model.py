@@ -58,7 +58,7 @@ class Command:
 
     def validate(self) -> None:
         if (not _matches(_ID, self.event_id) or not isinstance(self.kind, str)
-                or self.kind not in ("AUTHORIZE", "REVOKE")
+                or self.kind not in ("AUTHORIZE", "REVOKE", "REVOKE_REQUESTED_AFTER_CONSUME")
                 or type(self.actor_id) is not int or self.actor_id != OWNER_USER_ID
                 or not _matches(_DIGEST, self.source_digest) or not isinstance(self.scope, Scope)):
             raise LedgerError("invalid command identity or source digest")
@@ -66,10 +66,72 @@ class Command:
 
 
 @dataclass(frozen=True)
+class ConsumeEvent:
+    """Distinct internal event, not an owner comment or owner command."""
+    event_id: str
+    scope: Scope
+    generation: int
+    lease_fence: int
+    client_request_id: str
+    request_digest: str
+    payload_digest: str
+    pre_checkpoint_id: str
+    pre_receipt_digest: str
+    owner_event_id: str
+    evaluator_sha: str
+    run_id: int
+    run_attempt: int
+    kind: str = "CONSUME"
+
+    def validate(self) -> None:
+        if (self.kind != "CONSUME" or type(self.scope) is not Scope
+                or not all(_matches(_ID, v) for v in (self.event_id, self.client_request_id, self.owner_event_id))
+                or not all(_matches(_DIGEST, v) for v in (self.request_digest, self.payload_digest,
+                                                        self.pre_checkpoint_id, self.pre_receipt_digest))
+                or not _matches(_SHA, self.evaluator_sha)
+                or self.evaluator_sha != self.scope.base_sha
+                or not all(_positive(v) and v <= (1 << 53) - 1
+                           for v in (self.generation, self.lease_fence, self.run_id, self.run_attempt))):
+            raise LedgerError("invalid consume event")
+        self.scope.validate()
+
+
+@dataclass(frozen=True)
+class RecoveryEvent:
+    """Quarantine or explicit owner administrative closure, never a grant."""
+    event_id: str
+    kind: str
+    scope: Scope
+    generation: int
+    lease_fence: int
+    related_event_id: str
+    evidence_digest: str
+    reason_code: str
+    owner_id: int | None = None
+
+    def validate(self) -> None:
+        if (self.kind not in ("QUARANTINE", "RECOVERY_CLOSED")
+                or type(self.scope) is not Scope
+                or not all(_matches(_ID, v) for v in (self.event_id, self.related_event_id, self.reason_code))
+                or not _matches(_DIGEST, self.evidence_digest)
+                or not all(_positive(v) and v <= (1 << 53) - 1
+                           for v in (self.generation, self.lease_fence))
+                or (self.kind == "QUARANTINE" and self.owner_id is not None)
+                or (self.kind == "RECOVERY_CLOSED" and
+                    (type(self.owner_id) is not int or self.owner_id != OWNER_USER_ID))):
+            raise LedgerError("invalid recovery event")
+        self.scope.validate()
+
+
+LifecycleEvent = Command | ConsumeEvent | RecoveryEvent
+EVENT_TYPES = (Command, ConsumeEvent, RecoveryEvent)
+
+
+@dataclass(frozen=True)
 class Entry:
     sequence: int
     previous_digest: str
-    command: Command
+    command: LifecycleEvent
     digest: str
 
 
@@ -80,7 +142,7 @@ class Anchor:
     digest: str
 
 
-def _entry_digest(sequence: int, previous: str, command: Command) -> str:
+def _entry_digest(sequence: int, previous: str, command: LifecycleEvent) -> str:
     payload = {"version": 1, "sequence": sequence, "previous_digest": previous,
                "command": asdict(command)}
     return hashlib.sha256(json.dumps(payload, sort_keys=True, separators=(",", ":"),
@@ -108,10 +170,13 @@ def inspect(entries: tuple[Entry, ...], trusted_anchor: Anchor) -> dict[str, tup
     previous = GENESIS
     seen: set[str] = set()
     states: dict[str, tuple[Scope, str]] = {}
+    authorizers: dict[str, str] = {}
+    consumers: dict[str, ConsumeEvent] = {}
+    quarantines: dict[str, RecoveryEvent] = {}
     for sequence, entry in enumerate(entries, 1):
         if (not isinstance(entry, Entry) or type(entry.sequence) is not int
                 or entry.sequence != sequence or entry.previous_digest != previous
-                or not isinstance(entry.command, Command)):
+                or type(entry.command) not in EVENT_TYPES):
             raise LedgerError("missing, reordered, or malformed ledger entry")
         cmd = entry.command
         cmd.validate()
@@ -125,14 +190,38 @@ def inspect(entries: tuple[Entry, ...], trusted_anchor: Anchor) -> dict[str, tup
         existing = states.get(key)
         if existing and existing[0] != cmd.scope:
             raise LedgerError("authorization ID reused across scope")
-        if cmd.kind == "REVOKE":
+        prior = existing[1] if existing else None
+        if type(cmd) is ConsumeEvent:
+            if prior != "ACTIVE" or authorizers.get(key) != cmd.owner_event_id or key in consumers:
+                raise LedgerError("consume requires active authorization and unique owner event")
+            consumers[key] = cmd
+            states[key] = (cmd.scope, "CONSUMED")
+        elif type(cmd) is RecoveryEvent:
+            consumed = consumers.get(key)
+            if cmd.kind == "QUARANTINE":
+                if (prior != "CONSUMED" or consumed is None or cmd.related_event_id != consumed.event_id
+                        or cmd.generation != consumed.generation or cmd.lease_fence < consumed.lease_fence):
+                    raise LedgerError("quarantine requires consumed authorization")
+                quarantines[key] = cmd
+                states[key] = (cmd.scope, "QUARANTINED")
+            else:
+                q = quarantines.get(key)
+                if (prior != "QUARANTINED" or q is None or cmd.related_event_id != q.event_id
+                        or cmd.generation != q.generation or cmd.lease_fence <= q.lease_fence):
+                    raise LedgerError("closure requires quarantined authorization and new lease")
+                states[key] = (cmd.scope, "RECOVERY_CLOSED")
+        elif cmd.kind == "REVOKE_REQUESTED_AFTER_CONSUME":
+            if prior not in ("CONSUMED", "QUARANTINED"):
+                raise LedgerError("cancellation requires consumed authorization")
+            # Audit-only; never reverts CONSUMED/QUARANTINED to REVOKED or ACTIVE.
+        elif cmd.kind == "REVOKE":
+            if prior in ("CONSUMED", "QUARANTINED", "RECOVERY_CLOSED"):
+                raise LedgerError("use explicit post-consume cancellation")
             states[key] = (cmd.scope, "REVOKED")
         elif existing is not None:
-            # Even an otherwise valid second authorization cannot clear a
-            # tombstone or renew the same ID. Exact event replay is handled
-            # by plan_append before a new entry is created.
             raise LedgerError("authorization ID already used")
         else:
+            authorizers[key] = cmd.event_id
             states[key] = (cmd.scope, "ACTIVE")
     if previous != trusted_anchor.digest:
         raise LedgerError("trusted anchor tip does not match snapshot")
@@ -150,6 +239,24 @@ def plan_append(entries: tuple[Entry, ...], trusted_anchor: Anchor, command: Com
     inspect(entries, trusted_anchor)
     if source_authenticated is not True or not isinstance(command, Command):
         raise LedgerError("unverified command source")
+    return _plan_event(entries, trusted_anchor, command)
+
+
+def plan_protocol_event(entries: tuple[Entry, ...], trusted_anchor: Anchor,
+                        event: ConsumeEvent | RecoveryEvent) -> tuple[tuple[Entry, ...], Anchor]:
+    """Pure internal transition plan; does NOT acquire a lease or commit.
+
+    Only the fenced coordinator may use this plan for a write. No caller
+    assertion here authenticates a worker, owner closure or anchor evidence.
+    """
+    inspect(entries, trusted_anchor)
+    if type(event) not in (ConsumeEvent, RecoveryEvent):
+        raise LedgerError("invalid internal protocol event")
+    return _plan_event(entries, trusted_anchor, event)
+
+
+def _plan_event(entries: tuple[Entry, ...], trusted_anchor: Anchor,
+                command: LifecycleEvent) -> tuple[tuple[Entry, ...], Anchor]:
     command.validate()
     for entry in entries:
         if entry.command.event_id == command.event_id:

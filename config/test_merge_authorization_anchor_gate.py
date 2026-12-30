@@ -63,6 +63,10 @@ class MemoryLedger:
         with self.lock:
             return self.value
 
+    def unresolved_consume(self, key):
+        # This pre-CONSUME fixture has no pending operation.
+        return False
+
     def compare_and_swap(self, expected, proposed):
         with self.lock:
             if self.value != expected:
