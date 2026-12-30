@@ -40,8 +40,9 @@ _MATERIAL = {"clock_epoch": "ordinal", "stream": "authorization_id", "event": "a
              "intent": "event_id", "evidence": "id", "idempotency_conflict": "conflict_id"}
 _TYPES = {t.__name__: t for t in ledger.EVENT_TYPES}
 # A new generation may start only when no sibling can still consume or is
-# awaiting an outcome. EXPIRED/SUPERSEDED/MERGE_FAILED are not modelled yet.
-_CLOSED_FOR_REPLACEMENT = ("ABSENT", "REVOKED", "RECOVERY_CLOSED")
+# awaiting an outcome. MERGED is absent on purpose: that target is finished.
+# EXPIRED/SUPERSEDED are not modelled yet.
+_CLOSED_FOR_REPLACEMENT = ("ABSENT", "REVOKED", "RECOVERY_CLOSED", "MERGE_FAILED")
 
 
 def _append_only(table: str) -> str:
@@ -644,7 +645,8 @@ class DurableStore:
             entry = proposed.entries[-1]
             event, scope = entry.command, current.key.scope
             if (type(event) is ledger.ConsumeEvent and not self._owns(lease, event)
-                    or type(event) is ledger.RecoveryEvent and event.lease_fence != lease.fencing_token):
+                    or type(event) in (ledger.RecoveryEvent, ledger.OutcomeEvent)
+                    and event.lease_fence != lease.fencing_token):
                 return False
             if type(event) is ledger.Command and event.kind == "AUTHORIZE":
                 for sibling in self._siblings(db, scope):

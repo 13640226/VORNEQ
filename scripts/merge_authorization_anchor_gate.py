@@ -98,7 +98,7 @@ class Snapshot:
                or e.command.scope != self.key.scope for e in self.entries):
             raise GateError("CROSS_STREAM_ENTRY")
         for e in self.entries:
-            if type(e.command) in (ledger.ConsumeEvent, ledger.RecoveryEvent):
+            if type(e.command) in ledger.PROTOCOL_EVENTS:
                 if (e.command.generation != self.key.generation
                         or e.command.lease_fence <= self.key.fencing_token):
                     raise GateError("PROTOCOL_EVENT_FENCE_OR_GENERATION_MISMATCH")

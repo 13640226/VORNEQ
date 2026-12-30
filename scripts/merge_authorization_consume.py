@@ -198,7 +198,7 @@ def _pending_cancel(ss: gate.Snapshot) -> bool:
     return any(e.command.kind == "REVOKE_REQUESTED_AFTER_CONSUME" for e in ss.entries)
 
 
-def _plan(ss: gate.Snapshot, event: ledger.ConsumeEvent | ledger.RecoveryEvent) -> gate.Snapshot:
+def _plan(ss: gate.Snapshot, event: ledger.ConsumeEvent | ledger.RecoveryEvent | ledger.OutcomeEvent) -> gate.Snapshot:
     entries, _ = ledger.plan_protocol_event(ss.entries, ss.anchor(), event)
     if len(entries) != len(ss.entries) + 1:
         raise gate.GateError("PROTOCOL_REPLAY_NOT_AN_APPEND")

@@ -105,7 +105,7 @@ class LeasedMemory:
                     or proposed.event_watermark != expected.event_watermark + 1):
                 return False
             event = proposed.entries[-1].command
-            if type(event) in (ledger.ConsumeEvent, ledger.RecoveryEvent) and event.lease_fence != lease.fencing_token:
+            if type(event) in ledger.PROTOCOL_EVENTS and event.lease_fence != lease.fencing_token:
                 return False
             proposed.validate()
             if type(event) is ledger.ConsumeEvent:

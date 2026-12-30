@@ -1,6 +1,6 @@
 # PR #943 — ADR-Vorlage: fünf offene Entscheidungen
 
-Datum: 2026-12-30. **PROPOSED / OWNER_DECISION_PENDING.** Empfehlungen sind technische Vorschläge des Kandidatenautors. Nichts ist beschlossen.
+Datum: 2026-12-30. **DESIGN_DIRECTION_ACCEPTED_BY_OWNER (2026-12-30, 07:27 Europe/Berlin, im Chat mit dem Kandidatenautor).** Der Eigentümer hat die fünf Empfehlungen als Entwurfsrichtung bestätigt. Das ist keine Freigabe für Dienst, Provider, Kosten, Schlüssel, Datenbank, Migration, LAB, Push, Merge oder Deploy und schließt keinen Befund.
 
 ## 1. Generation-Fence und Lease-Fence
 
@@ -43,7 +43,7 @@ Datum: 2026-12-30. **PROPOSED / OWNER_DECISION_PENDING.** Empfehlungen sind tech
 
 ## 5. Lebenszyklus und neue Generation
 
-Heute erlaubt der Speicher einen Nachfolger nur nach REVOKED oder RECOVERY_CLOSED.
+Der Speicher erlaubt einen Nachfolger nur nach REVOKED, RECOVERY_CLOSED oder MERGE_FAILED (letzteres seit dem Ergebnis-Kandidaten V1).
 
 | Übergang | Vorschlag | Voraussetzung |
 |---|---|---|
@@ -59,10 +59,10 @@ Heute erlaubt der Speicher einen Nachfolger nur nach REVOKED oder RECOVERY_CLOSE
 
 | Nr. | Empfehlung | Entscheidung des Eigentümers |
 |---|---|---|
-| 1 | A | offen |
-| 2 | A | offen |
-| 3 | A | offen |
-| 4 | B (nur Entwurf) | offen |
-| 5 | Reihenfolge wie oben | offen |
+| 1 | A | bestätigt (Entwurfsrichtung) |
+| 2 | A | bestätigt (Entwurfsrichtung) |
+| 3 | A | bestätigt (Entwurfsrichtung); Provider und Kosten offen |
+| 4 | B (nur Entwurf) | bestätigt, nicht implementiert |
+| 5 | Reihenfolge wie oben | bestätigt; MERGED/MERGE_FAILED als Kandidat vorhanden |
 
 `ALL_OPERATIONAL_HOLDS=PRESERVED`; `ARCHITECTURE_FREEZE=HOLD`; `PHASE_1=FAIL`; `MERGE_AUTHORIZATION=NOT_QUALIFIED`; `MERGE_GO=NO`; `RELEASE_GATE=NO_GO`; `DATABASE_GO=NO`; `MIGRATION_GO=NO`; `DEPLOY_GO=NO`; `LAB_AUTHORIZATION=NOT_GRANTED`; `C02=OPEN_CRITICAL`; `SC_07=OPEN_CRITICAL`.
