@@ -151,6 +151,66 @@ jobs:
           MERGE_AUTH_WORKFLOW_REF: ${{ github.workflow_ref }}
         run: python3 -I scripts/merge_authorization.py
 
+      # MAE-WF-02: a run that stops before the evaluator publishes anything
+      # would leave an earlier "success" on the head SHA in force, for example
+      # after an owner revocation. This step can only ever write "failure".
+      # It takes its target from the event context, not from earlier steps.
+      # A run that never starts, or a refused status write, is not covered.
+      - name: Invalidate stale success after incomplete evaluation
+        if: ${{ failure() || cancelled() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          EVENT_ISSUE_NUMBER: ${{ github.event.issue.number }}
+        run: |
+          python3 - <<'PY'
+          import json, os, re, urllib.request
+          api = "https://api.github.com/repos/13640226/VORNEQ"
+          context = "merge-authorization"
+          sha_re = re.compile(r"[0-9a-f]{40}")
+          if (os.environ.get("GITHUB_REPOSITORY") != "13640226/VORNEQ"
+                  or os.environ.get("GITHUB_REPOSITORY_ID") != "1353191076"):
+              raise SystemExit("repository identity mismatch")
+          def call(path, payload=None):
+              request = urllib.request.Request(
+                  api + path, method="GET" if payload is None else "POST",
+                  data=None if payload is None else json.dumps(payload).encode("utf-8"),
+                  headers={"Authorization": f"Bearer {os.environ['GH_TOKEN']}",
+                           "Accept": "application/vnd.github+json",
+                           "Content-Type": "application/json",
+                           "X-GitHub-Api-Version": "2022-11-28"},
+              )
+              with urllib.request.urlopen(request, timeout=20) as response:
+                  return json.loads(response.read().decode("utf-8"))
+          def latest_state(sha):
+              combined = call(f"/commits/{sha}/status?per_page=100&page=1")
+              states = [item["state"] for item in combined["statuses"]
+                        if item["context"].casefold() == context]
+              return states[0] if len(states) == 1 else None
+          try:
+              sha = os.environ.get("EVENT_HEAD_SHA")
+              if not sha:
+                  number = os.environ.get("EVENT_ISSUE_NUMBER", "")
+                  if not re.fullmatch(r"[1-9][0-9]{0,9}", number):
+                      raise ValueError("no target")
+                  sha = call(f"/pulls/{number}")["head"]["sha"]
+              if not isinstance(sha, str) or not sha_re.fullmatch(sha):
+                  raise ValueError("invalid target")
+              try:
+                  already_denied = latest_state(sha) == "failure"
+              except Exception:
+                  already_denied = False
+              if not already_denied:
+                  call(f"/statuses/{sha}", {
+                      "state": "failure", "context": context,
+                      "description": "evaluation incomplete (fail-closed)"})
+                  if latest_state(sha) != "failure":
+                      raise ValueError("readback mismatch")
+          except Exception as exc:
+              raise SystemExit(f"M03_FAILURE_STATUS_UNCONFIRMED: {type(exc).__name__}") from None
+          print(f"MAE_WF02_FAILURE_STATUS_CONFIRMED sha={sha}")
+          PY
+
   evaluate_merge_group:
     name: merge-authorization-merge-group
     if: github.event_name == 'merge_group'
