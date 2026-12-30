@@ -56,6 +56,7 @@ class Plan:
 class Report:
     """Metrics are None when the sample cannot support them."""
     source: str
+    synthetic: bool  # must be shown wherever the figures are shown
     bars: int
     equity: tuple[Decimal, ...]
     trades: int
@@ -150,7 +151,7 @@ def _report(series, start, account, equity, held_bars, costs) -> Report:
         # Buy at the first open, value at the last close, same costs once.
         entry = costs.slip(window[0].open, BUY, series.instrument.price_scale)
         benchmark = window[-1].close / (entry * (1 + costs.fee_bps / 10000)) - 1
-        return Report(series.source, len(window), tuple(equity), len(closed),
+        return Report(series.source, series.synthetic, len(window), tuple(equity), len(closed),
                       sum((t.fee for t in account.tickets.values()), Decimal("0.00")),
                       equity[-1] / equity[0] - 1, _drawdown(equity), Decimal(held_bars) / len(window),
                       Decimal(sum(r > 0 for r in closed)) / len(closed) if closed else None,

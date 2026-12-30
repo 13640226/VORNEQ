@@ -9,6 +9,7 @@ from qualification.financial_research_core.core import number, require, utc
 STOCK, CRYPTO = "STOCK", "CRYPTO"
 TIMEFRAMES = {"1h": timedelta(hours=1), "1d": timedelta(days=1)}
 MAX_BARS = 20000
+SYNTHETIC = "synthetic://"
 PRICE_MIN = Decimal("0.00000001")
 
 
@@ -75,6 +76,8 @@ class Series:
         require(type(self.timeframe) is str and self.timeframe in TIMEFRAMES, "TIMEFRAME")
         require(self.instrument.asset_class == CRYPTO or self.timeframe == "1d", "STOCK_TIMEFRAME")
         require(type(self.source) is str and 0 < len(self.source) <= 200, "SOURCE")
+        # Invented instruments and synthetic origin belong together, both ways.
+        require(self.synthetic == self.instrument.symbol.startswith("DEMO-"), "SYNTHETIC_LABEL")
         require(type(self.bars) is tuple and 0 < len(self.bars) <= MAX_BARS
                 and all(type(b) is Bar for b in self.bars), "BARS")
         for bar in self.bars:
@@ -94,6 +97,10 @@ class Series:
             for a, b in zip(days, days[1:]):
                 missing = (a + timedelta(days=n) for n in range(1, (b - a).days))
                 require(not any(self._session(d) for d in missing), "BAR_GAP")
+
+    @property
+    def synthetic(self) -> bool:
+        return self.source.startswith(SYNTHETIC)
 
     def _session(self, day: date) -> bool:
         return day.weekday() < 5 and day not in self.holidays
@@ -149,4 +156,4 @@ class SyntheticSource:
                                 Decimal(100000 + draw(50000))))
                 cents = last
             opened += timedelta(days=1) if stock else TIMEFRAMES[timeframe]
-        return Series(instrument, timeframe, f"synthetic://vorneq/trading/v1?seed={self.seed}", tuple(bars))
+        return Series(instrument, timeframe, f"{SYNTHETIC}vorneq/trading/v1?seed={self.seed}", tuple(bars))

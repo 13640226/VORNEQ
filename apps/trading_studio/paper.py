@@ -7,6 +7,8 @@ decision can never trade at a price it has already seen.
 from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
 from decimal import ROUND_CEILING, ROUND_FLOOR, ROUND_HALF_EVEN, Decimal, localcontext
+from functools import wraps
+from threading import RLock
 
 from qualification.financial_research_core.core import number, require, utc
 
@@ -24,6 +26,15 @@ def _money(value: Decimal, rounding=ROUND_HALF_EVEN) -> Decimal:
     with localcontext() as context:
         context.prec = 50
         return value.quantize(CENT, rounding=rounding)
+
+
+def _serial(method):
+    """One change at a time per account, also when several threads call it."""
+    @wraps(method)
+    def run(self, *args, **kwargs):
+        with self._lock:
+            return method(self, *args, **kwargs)
+    return run
 
 
 def _share(value, code):
@@ -118,6 +129,7 @@ class PaperAccount:
     """One user's simulated account. The owner is checked by the caller."""
 
     def __init__(self, cash: Decimal, *, currency: str = "USD", costs: Costs = Costs(), limits: Limits = Limits()):
+        self._lock = RLock()
         self.initial = self.cash = number(cash, 2, minimum=CENT)
         require(type(costs) is Costs and type(limits) is Limits, "CONFIGURATION")
         self.currency, self.costs, self.limits = currency, costs, limits
@@ -151,6 +163,7 @@ class PaperAccount:
 
     # -- risk ----------------------------------------------------------------
 
+    @_serial
     def halt(self, reason: str) -> None:
         """Stop all new risk. Selling what is held stays possible."""
         require(type(reason) is str and 0 < len(reason) <= 64, "HALT_REASON")
@@ -161,6 +174,7 @@ class PaperAccount:
             if ticket.status == OPEN and ticket.order.side == BUY:
                 self._close(ticket, CANCELLED, "HALTED")
 
+    @_serial
     def resume(self) -> None:
         """Deliberate restart: loss limits are measured from here on."""
         self.halted, self.peak, self.day_start = "", self.equity, self.equity
@@ -189,6 +203,7 @@ class PaperAccount:
 
     # -- orders --------------------------------------------------------------
 
+    @_serial
     def submit(self, order: Order, now: datetime) -> Ticket:
         """Accept, refuse or recognise an order. A repeated ID never trades twice."""
         require(type(order) is Order, "ORDER")
@@ -222,6 +237,7 @@ class PaperAccount:
         value = _money(order.quantity * (order.price or bar.close))
         return self._risk(order.instrument, value, self.costs.fee(value))
 
+    @_serial
     def cancel(self, client_id: str) -> Ticket:
         ticket = self.tickets.get(client_id)
         require(ticket is not None and ticket.status == OPEN, "ORDER_NOT_OPEN")
@@ -229,6 +245,7 @@ class PaperAccount:
 
     # -- market ----------------------------------------------------------------
 
+    @_serial
     def on_bar(self, instrument: Instrument, bar: Bar) -> tuple[Ticket, ...]:
         """Advance one completed bar: fill due orders, revalue, check limits."""
         require(type(bar) is Bar and type(instrument) is Instrument, "BAR")
@@ -259,9 +276,11 @@ class PaperAccount:
         if order.kind == MARKET:
             return self.costs.slip(bar.open, order.side, scale)
         if order.kind == LIMIT:
+            # Trading exactly at the limit does not prove that this order was
+            # served, so the price must go through it (or open beyond it).
             if buy:
-                return min(bar.open, order.price) if bar.low <= order.price else None
-            return max(bar.open, order.price) if bar.high >= order.price else None
+                return min(bar.open, order.price) if min(bar.low, bar.open) < order.price else None
+            return max(bar.open, order.price) if max(bar.high, bar.open) > order.price else None
         if buy:
             return self.costs.slip(max(bar.open, order.price), BUY, scale) if bar.high >= order.price else None
         return self.costs.slip(min(bar.open, order.price), SELL, scale) if bar.low <= order.price else None
@@ -282,6 +301,8 @@ class PaperAccount:
         else:
             if held is None or order.quantity > held.quantity:
                 return self._close(ticket, REJECTED, "INSUFFICIENT_POSITION")
+            if self.cash + value - fee < 0:
+                return self._close(ticket, REJECTED, "INSUFFICIENT_FUNDS")  # minimum fee above proceeds
             with localcontext() as context:
                 context.prec = 50
                 cost = (held.cost if order.quantity == held.quantity

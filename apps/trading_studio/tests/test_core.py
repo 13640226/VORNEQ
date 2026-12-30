@@ -6,6 +6,8 @@ from decimal import Decimal as D
 from fractions import Fraction as F
 from pathlib import Path
 import random
+from threading import Thread
+import time
 import unittest
 
 from apps.trading_studio import backtest, indicators as ind, market, paper
@@ -162,7 +164,7 @@ class MarketTests(unittest.TestCase):
             Bar(datetime(2024, 1, 1), T0 + HOUR, *[D(1)] * 5)
 
     def test_series_order_gaps_and_scale(self):
-        make = lambda bars, i=DEMO_COIN, t="1h", **k: Series(i, t, "test", tuple(bars), **k)
+        make = lambda bars, i=DEMO_COIN, t="1h", **k: Series(i, t, "synthetic://test", tuple(bars), **k)
         good = [bar(n, 100) for n in range(4)]
         make(good)
         self.refused("BAR_GAP", make, good[:1] + good[2:])
@@ -188,6 +190,13 @@ class MarketTests(unittest.TestCase):
         self.assertTrue(a.source.startswith("synthetic://"))
         self.refused("UNKNOWN_SYNTHETIC_INSTRUMENT", SyntheticSource().history,
                      Instrument("REAL", "STOCK", "USD", 2, 0), "1d", 5)
+
+    def test_synthetic_prices_cannot_carry_another_label(self):
+        series = SyntheticSource().history(DEMO_STOCK, "1d", 5)
+        self.assertTrue(series.synthetic)
+        self.assertTrue(backtest.run(series, backtest.Plan("sma_cross", (1, 2)), CASH).synthetic)
+        self.refused("SYNTHETIC_LABEL", replace, series, source="exchange feed")
+        self.refused("SYNTHETIC_LABEL", replace, series, instrument=Instrument("REAL", "STOCK", "USD", 2, 0))
 
     def test_freshness(self):
         b = bar(0, 100)
@@ -239,10 +248,12 @@ class OrderTests(PaperFixture):
         self.assertEqual(self.ticket(t).fill_price, 106)
 
     def test_limit_and_stop_prices(self):
-        cases = ((BUY, LIMIT, 95, dict(o=100, l=96), None), (BUY, LIMIT, 95, dict(o=100, l=95), 95),
+        cases = ((BUY, LIMIT, 95, dict(o=100, l=96), None), (BUY, LIMIT, 95, dict(o=100, l=95), None),
+                 (BUY, LIMIT, 95, dict(o=100, l=94), 95), (BUY, LIMIT, 95, dict(o=95), None),
                  (BUY, LIMIT, 95, dict(o=90), 90), (BUY, STOP, 105, dict(o=100, h=104), None),
                  (BUY, STOP, 105, dict(o=100, h=106), 105), (BUY, STOP, 105, dict(o=108), 108),
-                 (SELL, LIMIT, 105, dict(o=100, h=104), None), (SELL, LIMIT, 105, dict(o=100, h=105), 105),
+                 (SELL, LIMIT, 105, dict(o=100, h=104), None), (SELL, LIMIT, 105, dict(o=100, h=105), None),
+                 (SELL, LIMIT, 105, dict(o=100, h=106), 105),
                  (SELL, LIMIT, 105, dict(o=110), 110), (SELL, STOP, 95, dict(o=100, l=96), None),
                  (SELL, STOP, 95, dict(o=100, l=94), 95), (SELL, STOP, 95, dict(o=90), 90))
         for side, kind, price, move, expected in cases:
@@ -265,6 +276,41 @@ class OrderTests(PaperFixture):
         self.bar(100)
         self.assertEqual((self.ticket(s).fill_price, self.ticket(s).realized), (D(99), D("-4.00")))
         self.assertEqual(costs.fee(D("1000.01")), D("1.01"))  # rounded up
+
+    def test_fee_above_the_proceeds_never_makes_cash_negative(self):
+        self.account(Costs(D(0), D("5.00"), D(0), D(1)), cash=D("105.00"))
+        self.submit(quantity="1")
+        self.bar(100)
+        dust = self.submit(SELL, "0.01")
+        self.bar(100)
+        self.assertEqual((self.a.cash, self.ticket(dust).status, self.ticket(dust).reason),
+                         (D("0.00"), REJECTED, "INSUFFICIENT_FUNDS"))
+        self.submit(SELL, "1")
+        self.bar(100)
+        self.assertEqual(self.a.cash, D("95.00"))
+
+    def test_parallel_duplicates_and_orders_are_serialised(self):
+        self.account(limits=replace(WIDE, max_open_orders=5))
+        same, inside, overlaps = self.order(name="same"), [0], []
+        original = self.a._refusal
+
+        def slow(order, now):
+            inside[0] += 1
+            overlaps.append(inside[0])
+            time.sleep(0.002)
+            inside[0] -= 1
+            return original(order, now)
+        self.a._refusal = slow
+        orders = [same] * 4 + [self.order(quantity="1", name=f"p{n}") for n in range(8)]
+        threads = [Thread(target=self.a.submit, args=(o, T0 + HOUR)) for o in orders]
+        for t in threads:
+            t.start()
+        for t in threads:
+            t.join(10)
+        self.assertEqual(set(overlaps), {1})
+        self.assertEqual(len(self.a.log), 9)
+        self.assertLessEqual(sum(t.status == OPEN for t in self.a.tickets.values()), 5)
+        self.assertEqual(sorted(t.sequence for t in self.a.tickets.values()), list(range(1, 10)))
 
     def test_order_larger_than_traded_volume_waits(self):
         self.account(replace(FREE, max_volume_share=D("0.1")))
@@ -436,7 +482,7 @@ class BacktestTests(unittest.TestCase):
     PLAN = backtest.Plan("sma_cross", (2, 4), D("0.5"))
 
     def series(self, prices, **kw):
-        return Series(DEMO_COIN, "1h", "test", tuple(bar(n, p, **kw) for n, p in enumerate(prices)))
+        return Series(DEMO_COIN, "1h", "synthetic://test", tuple(bar(n, p, **kw) for n, p in enumerate(prices)))
 
     def run_(self, prices, plan=None, **kw):
         kw = {"costs": FREE, "limits": WIDE, **kw}
@@ -454,11 +500,11 @@ class BacktestTests(unittest.TestCase):
     def test_changing_the_future_does_not_change_the_past(self):
         base = list(SyntheticSource(9).history(DEMO_COIN, "1h", 120).bars)
         plan = backtest.Plan("sma_cross", (3, 9), D("0.2"), D("0.02"), D("0.03"))
-        full = backtest.run(Series(DEMO_COIN, "1h", "t", tuple(base)), plan, CASH)
+        full = backtest.run(Series(DEMO_COIN, "1h", "synthetic://t", tuple(base)), plan, CASH)
         for cut in (30, 61, 90):
             changed = base[:cut] + [replace(b, open=b.open * 2, high=b.high * 2, low=b.low * 2, close=b.close * 2)
                                     for b in base[cut:]]
-            other = backtest.run(Series(DEMO_COIN, "1h", "t", tuple(changed)), plan, CASH)
+            other = backtest.run(Series(DEMO_COIN, "1h", "synthetic://t", tuple(changed)), plan, CASH)
             self.assertEqual(full.equity[:cut + 1], other.equity[:cut + 1])
             self.assertNotEqual(full.equity, other.equity)
 
@@ -519,7 +565,7 @@ class BacktestTests(unittest.TestCase):
 
 
 class BoundaryTests(unittest.TestCase):
-    ALLOWED = {"dataclasses", "datetime", "decimal", "functools", "typing",
+    ALLOWED = {"dataclasses", "datetime", "decimal", "functools", "threading", "typing",
                "qualification.financial_research_core.core"}
 
     def test_core_cannot_reach_network_files_processes_or_django(self):
