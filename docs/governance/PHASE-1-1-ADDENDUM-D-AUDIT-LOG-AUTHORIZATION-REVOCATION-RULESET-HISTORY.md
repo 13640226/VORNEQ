@@ -148,7 +148,7 @@ The 2026-12-28 branch endpoint returned:
 - legacy `required_status_checks.enforcement_level=off`;
 - legacy `contexts=[]`, `checks=[]`.
 
-This is a configuration snapshot from 2026-12-28. It is consistent with the active Ruleset being the visible configured merge control while the legacy branch-protection object has no required checks. It is not a historical snapshot and does not show whether the Ruleset was active, unchanged, or effectively applied at 07:41:40Z.
+This is a configuration snapshot from 2026-12-28. It is consistent with the active Ruleset being the visible configured merge control while the legacy branch-protection object has no required checks. It is not a snapshot of the exact merge instant and does not show whether the Ruleset was active, unchanged, or effectively applied at 07:41:40Z.
 
 No Ruleset history or audit-log events were returned in this review. The observed `active` value must not be retroactively projected onto the historical merge.
 
