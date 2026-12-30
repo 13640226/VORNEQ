@@ -24,6 +24,7 @@ Das Ledger ändert sich nie: kein Ereignis, kein Zustand, kein Intent, kein Jour
 |---|---|
 | Anchor weiter als das Ledger | `STOP_LEDGER_BEHIND_ANCHOR` (Verdacht auf Rollback) |
 | Anchor zeigt eine andere Historie | `STOP_ANCHOR_FORK` |
+| Anchor steht hinter dem zuletzt festgehaltenen Schritt dieser Wiederherstellung | `STOP_ANCHOR_REGRESSED` (Verdacht auf zurückgesetzten Anchor; vorher wurde er still erneut vorgezogen oder „bereits erledigt“ gemeldet) |
 | Tip oder Startpunkt weicht von der Entscheidung ab | abgelehnt, neue Entscheidung nötig |
 | Offener Consume-Intent | abgelehnt |
 | Lücke größer als 16 Ereignisse | abgelehnt, eigene Analyse nötig |

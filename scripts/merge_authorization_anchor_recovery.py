@@ -114,6 +114,11 @@ def recover_anchor(store: RecoveryLedger, transport: gate.AnchorTransport, decis
             if str(exc) in ("LEDGER_BEHIND_ANCHOR", "ANCHOR_FORK"):
                 return consume.Result("STOP_" + str(exc))
             raise
+        if records and any(_prefix(snapshot, n)["checkpoint_id"] == records[-1].checkpoint_id
+                           for n in range(length + 1, len(snapshot.entries) + 1)):
+            # The anchor was provably further than this. A restored anchor is
+            # an incident; moving it forward again would hide that.
+            return consume.Result("STOP_ANCHOR_REGRESSED")
         if records and records[-1].kind == DONE:
             return consume.Result("ANCHOR_RECOVERY_ALREADY_DONE")
         if len(snapshot.entries) - length > MAX_STEPS:

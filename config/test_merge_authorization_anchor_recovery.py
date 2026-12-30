@@ -137,6 +137,31 @@ class RollbackAndForkTests(Fixture):
                          "STOP_LEDGER_BEHIND_ANCHOR")
         self.assertEqual(self.anchor.value, ahead)
 
+    def test_anchor_that_falls_back_behind_recorded_progress_stops(self):
+        # A restored older anchor is signed and fits the history, so only the
+        # recovery's own durable records can show that it was further before.
+        decision = self.lose_anchor()
+        self.assertEqual(self.recover(decision), DONE)
+        writes, self.anchor.value = self.anchor.writes, self.behind
+        self.assertEqual(self.recover(decision), "STOP_ANCHOR_REGRESSED")
+        self.assertEqual((self.anchor.value, self.anchor.writes), (self.behind, writes))
+        self.assertEqual(self.kinds(), ["START", "STEP", "STEP", "DONE"])
+
+    def test_anchor_that_falls_back_during_an_open_recovery_stops(self):
+        decision, publish = self.lose_anchor(), self.anchor.publish
+
+        def once(current, following, nonce):
+            if self.anchor.value != self.behind:
+                raise OSError
+            return publish(current, following, nonce)
+        with mock.patch.object(self.anchor, "publish", once):
+            self.assertEqual(self.recover(decision), PARTIAL)
+        self.assertEqual(self.kinds(), ["START", "STEP"])
+        forward, self.anchor.value = self.anchor.value, self.behind
+        self.assertEqual(self.recover(decision), "STOP_ANCHOR_REGRESSED")
+        self.anchor.value = forward
+        self.assertEqual(self.recover(decision), DONE)
+
     def test_signed_checkpoint_of_another_history_stops(self):
         decision = self.lose_anchor()
         for change in ({"tip_digest": "f" * 64}, {"generation": 2}, {"checkpoint_id": "f" * 64}, {"extra": 1}):
