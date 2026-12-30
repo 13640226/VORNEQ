@@ -797,6 +797,7 @@ def announced(name):
         return original(*a, **k)
     setattr(store, name, run)
 kind, name = boundary.split(":")
+setattr(store, "unused_name", None) if name == "unused_name" else None
 if kind == "anchor":
     setattr(case.adapter, name, die)
 else:
