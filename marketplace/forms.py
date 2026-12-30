@@ -11,6 +11,8 @@ from pathlib import Path
 from django import forms
 from django.utils.translation import gettext_lazy as _
 
+from apps.core.models import Entitlement
+
 from .models import Product, ProductReview
 
 
@@ -269,6 +271,19 @@ class ProductForm(forms.ModelForm):
         digital_file = self.cleaned_data.get(
             "digital_file"
         )
+
+        # Others already hold access to exactly this file (replace and clear).
+        if (
+            self.instance.pk
+            and "digital_file" in self.changed_data
+            and Entitlement.objects.filter(product=self.instance)
+            .exclude(user_id=self.instance.seller_id)
+            .exists()
+        ):
+            raise forms.ValidationError(
+                _("Other people already have access to this file. "
+                  "Please offer the new version as a new product.")
+            )
 
         if not digital_file:
             return digital_file
