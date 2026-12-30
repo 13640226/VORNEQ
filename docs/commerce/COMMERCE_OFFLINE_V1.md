@@ -5,7 +5,7 @@ Code: `marketplace/commerce/`, Tests: `marketplace/test_commerce_offline.py`.
 
 ## 1. Was heute vorhanden ist
 
-| Fähigkeit | Stand auf main `5af944c0` |
+| Fähigkeit | Stand auf main `dd21fb09` |
 |---|---|
 | Produkt, sieben Kategorien, Prüfung und Freigabe | vorhanden (`marketplace/models.py`, `publication.py`) |
 | Zugriffsrecht auf eine Datei | vorhanden (`Entitlement`, `delivery.py`) |
@@ -16,10 +16,10 @@ Code: `marketplace/commerce/`, Tests: `marketplace/test_commerce_offline.py`.
 Mit einem Test belegte Lücken, die vor dem ersten Verkauf zu schließen sind:
 
 1. **Käufer verlieren ihren Zugriff.** Bearbeitet der Verkäufer das Produkt, wird es wieder „in Prüfung“. Der Download antwortet dann mit 404, obwohl das Zugriffsrecht gültig ist.
-2. **Käufer erhalten eine andere Datei.** Ersetzt der Verkäufer die Datei, liefert derselbe Kauf die neue Datei. Es gibt keine Versionen.
+2. **Keine Produktversionen.** Seit #959 lässt sich die Datei nicht mehr austauschen, sobald andere Personen Zugriff haben. Eine verbesserte Fassung kann der Verkäufer deshalb nur als neues Produkt anbieten.
 3. **Keine Währung am Preis.**
 
-Vorschlag: Der Kauf zeigt auf eine unveränderliche Produktversion. Die Auslieferung prüft das Zugriffsrecht und eine Sperre aus Sicherheits- oder Rechtsgründen, nicht die Veröffentlichung. Beides braucht eine Migration und damit eine eigene Freigabe.
+Vorschlag (Entwurf: `docs/marketplace/PRODUKTVERSIONEN_ENTWURF.md`): Der Kauf zeigt auf eine unveränderliche Produktversion. Die Auslieferung prüft das Zugriffsrecht und eine Sperre aus Sicherheits- oder Rechtsgründen, nicht die Veröffentlichung. Beides braucht eine Migration und damit eine eigene Freigabe.
 
 ## 2. Modell
 
