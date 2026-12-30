@@ -46,6 +46,10 @@ def grant_entitlement(
     artifact=None,
 ):
     """Grant by the legacy key and enrich the same row with canonical references."""
+    # Same lock as every change of the product file, so nobody gets access to a
+    # file that is being replaced at this moment.
+    type(product).objects.select_for_update().get(pk=product.pk)
+
     canonical_identity, canonical_artifact = _canonical_pair_for_grant(
         user,
         product,
