@@ -1,0 +1,76 @@
+# VORNEQ Trading Studio V2 — Audit T0 und Umsetzungsplan
+
+Datum: 2026-12-30. Basis: main `18396712612125750e436d75ae284afdde07f203`. Branch `feat/trading-studio-v2`.
+
+**Nur Paper Trading.** Kein Echtgeld, kein Broker, keine Zugangsdaten, keine bezahlte API, keine Migration, kein Deploy.
+
+## 1. Kurzfassung
+
+Einen Trading-Bereich für Aktien oder Krypto gab es bisher nicht. Vorhanden ist ein kleines, sauber abgegrenztes Forschungslabor: ein synthetischer EUR/USD-Datensatz, eine SMA-Regel, höchstens ein Trade. Es ist kein Produkt und keine allgemeine Backtest-Engine. Dieser Branch ergänzt einen neuen, getrennten Rechenkern (Phase T1) und ändert das Labor nicht.
+
+## 2. Bestand vor diesem Branch
+
+| Bestandteil | Fundstelle | Einstufung |
+|---|---|---|
+| Synthetische Kursdaten, Prüfungen, Digests (nur EUR/USD, 1h) | `qualification/financial_research_core/core.py`, `contracts.py` | IMPLEMENTED, nur Labor |
+| SMA-Regel und Ein-Trade-Simulation | `strategy.py`, `fixture.py` | IMPLEMENTED, nur Labor |
+| Unabhängige Gegenrechnung, Wiederholung im eigenen Prozess | `oracle.py`, `replay.py`, `validity.py` | IMPLEMENTED, nur Labor |
+| Django-Anbindung mit Zugangsprüfung | `apps/financial_research/lab_*.py` (114 Zeilen mit `__init__.py`) | PARTIAL: nur über Test-URLconf erreichbar |
+| Labor-Dashboard, de/en/fa | `templates/financial_research/lab_dashboard.html`, `_dashboard_preview.html` | MOCK_ONLY |
+| Karte „Financial Intelligence Studio" auf der Startseite | `apps/platform_shell/vorneq_app.py`, `config/index_composition.py` | DESIGN_ONLY: `LAB_ONLY`, ohne Link |
+| Tests | drei Dateien in `apps/ai_core/tests/`, `config/tests/test_index_v12_b6_financial_lab.py` (106 Testmethoden) | IMPLEMENTED |
+| Aktien, Krypto, Watchlist, Portfolio, Orders, Risikolimits | – | MISSING |
+| Datenbankmodelle, produktive Routen, API | – | MISSING |
+| Marktdaten-Anbieter, Diagrammbibliothek | – | MISSING |
+| Broker oder echte Finanzverbindung | – | MISSING (richtig so) |
+| KI-Analyse für Märkte | – | MISSING; allgemeine KI liegt in `apps/ai_core` |
+
+Zur Abgrenzung: `apps/ai_ledger` verwaltet KI-Kosten und hat mit Trading nichts zu tun. Die älteren Finanz-Branches sind vollständig in main enthalten; Ausnahme ist ein Commit in `test/index-v12-b6-r1-a1-verbose-20261213`, der nicht ausgewertet wurde.
+
+Grenzen des Audits: Suche nach Begriffen, Pfaden, Modellen, Routen und Abhängigkeiten sowie Lektüre der Finanzdateien. Laufende Dienste und Datenbanken wurden nicht geprüft (UNVERIFIED).
+
+## 3. Rahmen, der den Entwurf bestimmt
+
+- Die Content-Security-Policy erlaubt Skripte nur vom eigenen Server. Eine Diagrammbibliothek muss lokal ausgeliefert werden; Inline-Skripte sind ausgeschlossen.
+- Dauerhafte Konten brauchen Tabellen, also eine Migration. `MIGRATION_GO=NO`.
+- `ARCHITECTURE_FREEZE=HOLD`: eine neue installierte App, Route oder Navigation braucht eine begrenzte Ausnahme.
+
+Darum ist T1 reine Rechenlogik: nicht in `INSTALLED_APPS`, ohne Route, ohne Speicherung.
+
+## 4. Phase T1 — in diesem Branch
+
+`apps/trading_studio/`:
+
+| Datei | Inhalt |
+|---|---|
+| `market.py` | Instrumente (Aktie, Krypto), geprüfte Kursreihen mit Herkunft, Lücken- und Altersprüfung, synthetische Quelle mit erfundenen Symbolen |
+| `indicators.py` | SMA, EMA, RSI, MACD, Bollinger, ATR, VWAP, Stochastik, ADX, OBV, Standardabweichung |
+| `paper.py` | Papierkonto, Market-, Limit- und Stop-Orders, Gebühren, Slippage, Risikolimits, Not-Stopp, Protokoll |
+| `backtest.py` | Backtest auf demselben Papierkonto, Kennzahlen, Vergleich mit Kaufen und Halten, Walk-Forward |
+
+Zentrale Regeln, jeweils mit Test:
+
+- Eine Order handelt frühestens zur nächsten Eröffnung. Kein Indikator und kein Ergebnis ändert sich, wenn spätere Kurse geändert werden.
+- Geld ist `Decimal` in Cent. In 25 zufälligen Verläufen gilt nach jedem Kurs: Eigenkapital = Startkapital + realisiert + unrealisiert.
+- Kosten und Rundungen wirken gegen das Konto. Treffen Stop und Gewinnziel in derselben Kerze zu, zählt der Stop.
+- Limits werden bei Annahme und erneut zum tatsächlichen Preis geprüft. Nach einem Verlust-Stopp sind nur noch Verkäufe möglich, bis bewusst fortgesetzt wird.
+- Dieselbe Order-ID handelt nie zweimal; anderer Inhalt unter derselben ID wird abgelehnt.
+- Strategien stammen aus einer festen Liste. Code aus Eingaben oder von einer KI wird nie ausgeführt.
+- Ein Test erzwingt die erlaubten Importe: kein Netzwerk, kein Dateizugriff, keine Prozesse, kein Django.
+
+Bekannte Grenzen: nur Kaufpositionen, kein Hebel, eine Kontowährung, keine Teilausführungen, keine Splits oder Dividenden, Aktien nur auf Tagesbasis, Feiertage müssen angegeben werden, keine Vorsorge gegen Survivorship-Bias (Sache der Datenquelle). Schutzorders wirken ab der Kerze nach dem Einstieg. Konten leben nur im Speicher; Trennung nach Benutzern ist damit noch nicht nachgewiesen. Unterstützung/Widerstand fehlen.
+
+## 5. Nächste Phasen
+
+| Phase | Inhalt | Voraussetzung |
+|---|---|---|
+| T2 Marktdaten | Vergleich der Anbieter (Lizenz, gewerbliche Nutzung, Kosten, Limits), Adapter mit aufgezeichneten Antworten, danach Netzwerkzugriff | Eigentümer wählt Anbieter; Freigabe für Netzwerk und mögliche Kosten |
+| T3 Oberfläche | Dashboard de/en/fa mit RTL, Kerzen und Volumen, Backtest-Formular, zuerst nur mit synthetischen Daten und ohne Speicherung | Ausnahme vom Architecture Freeze für App und Route; lokale Diagrammbibliothek |
+| T4 Konten | Modelle für Konto, Order, Ausführung; Trennung je Benutzer; Sperren und Transaktionen | Freigabe der Migration |
+| T5 KI-Assistent | Erklärungen auf Basis berechneter Werte; Marktdaten und Nachrichten gelten als nicht vertrauenswürdig; KI-Ausgabe kann keine Order auslösen | Budgetfreigabe |
+| T6 Strategie-Studio | Kombination geprüfter Regeln, Parametersuche nur mit Walk-Forward | T3, T4 |
+| Broker | nicht geplant | `BROKER_EXECUTION_GO=NO` |
+
+Vor jeder Veröffentlichung ist rechtlich zu klären, ob Analysen oder Signale als Anlageberatung oder Anlageempfehlung gelten (EU/Deutschland). Das ist hier nicht geprüft.
+
+`REAL_TRADING_GO=NO`; `BROKER_EXECUTION_GO=NO`; `LIVE_RELEASE_HOLD=PRESERVED`; `FINANCIAL_OPERATIONAL_HOLD=PRESERVED`; `ARCHITECTURE_FREEZE=HOLD`; `MIGRATION_GO=NO`; `DEPLOY_GO=NO`; `MERGE_GO=NO`.
