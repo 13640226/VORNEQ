@@ -813,8 +813,6 @@ class ProcessDeathTests(unittest.TestCase):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
         done = subprocess.run([sys.executable, "-c", CHILD, boundary, folder.name], cwd=ROOT, timeout=60,
-                              env=dict(os.environ, PYTHONPATH=os.pathsep.join(
-                                  p for p in (str(ROOT), os.environ.get("PYTHONPATH")) if p)),
                               capture_output=True, text=True)
         self.assertEqual(done.returncode, 77, done.stderr)
         self.path, clock = Path(folder.name) / "ledger.db", Clock()
