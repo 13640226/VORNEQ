@@ -22,7 +22,7 @@ Before any future run:
 - Phase C: GitHub checks/ruleset evidence (MA-T20..T25) using fixtures only.
 - Phase D: revocation, anchor and crash recovery (MA-T26..T30, MA-T34..T39, MA-T57..T59).
 - Phase E: merge outcome and terminal states (MA-T31..T33, MA-T49, MA-T52..T54).
-- Phase F: backup, key lifecycle, verifier and Owner availability (MA-T40..MA-T47, MA-T49..MA-T50, MA-T60). MA-T48 is excluded because it is non-executable/residual.
+- Phase F: backup, key lifecycle, verifier and Owner availability (MA-T40..MA-T47, MA-T50, MA-T60). MA-T48 is excluded because it is non-executable/residual.
 - Phase G: exact-tip anchor publication and gate fencing (MA-T61..MA-T63).
 - Phase H: revoke/consume linearization and GitHub API boundary (MA-T64..MA-T65). MA-T66 is excluded because it is a documented residual, not an executable test phase.
 - Phase I: idempotency tuple/payload conflict and serializable retry semantics (MA-T67..MA-T71).
