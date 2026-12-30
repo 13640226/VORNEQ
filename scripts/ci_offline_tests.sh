@@ -176,8 +176,13 @@ fi
 # default discovery does not find them. Invoke the security-critical labels explicitly.
 echo "VORNEQ_GOVERNANCE_REGRESSION_TESTS_START"
 VORNEQ_QUARANTINE_CI_DB_TEST_MODE=DISPOSABLE_DJANGO_TEST_ONLY python manage.py test \
+  config.test_merge_authorization_workflow \
   config.test_merge_authorization \
   config.test_merge_authorization_merge_group \
+  config.test_merge_authorization_anchor_gate \
+  config.test_merge_authorization_consume \
+  config.test_merge_authorization_durable_store \
+  config.test_merge_authorization_outcome \
   config.tests.test_governance_technical_controls \
   --verbosity 2
 echo "VORNEQ_GOVERNANCE_REGRESSION_TESTS_PASS"
