@@ -323,6 +323,19 @@ def require_unique_open_head(pr_number: int, head_sha: str, open_pulls: list[dic
     return Decision(True, "unique open PR for head SHA")
 
 
+@dataclass(frozen=True)
+class SHARevocationEvidence:
+    sha: str
+    status_id: int
+    recorder: str
+
+
+class SHARevoked(RuntimeError):
+    def __init__(self, evidence: SHARevocationEvidence):
+        super().__init__("SHA permanently revoked")
+        self.evidence = evidence
+
+
 class GitHubClient:
     def __init__(self, token: str, repository: str, api_url: str = "https://api.github.com"):
         if not token or not repository:
@@ -451,7 +464,7 @@ class GitHubClient:
                     else:
                         recorder = "OWNER" if actor_id == OWNER_USER_ID else "UNAUTHORIZED_RECORDER"
                     print(f"S06_SHA_REVOKED sha={sha} status_id={status_id} recorder={recorder}", file=sys.stderr)
-                    raise RuntimeError("SHA permanently revoked")
+                    raise SHARevoked(SHARevocationEvidence(sha, status_id, recorder))
             has_next = self._revocation_next_link(link, sha, page)
             if len(batch) < _REVOCATION_PAGE_SIZE:
                 if has_next:
@@ -459,6 +472,54 @@ class GitHubClient:
                 return
             # A full page without a Link still requires a terminal read.
         raise RuntimeError("revocation status pagination limit exceeded")
+
+    def record_sha_revocation(self, sha: str) -> SHARevocationEvidence:
+        """Candidate owner-only S-06 writer; NOT called by any workflow.
+
+        Requires the independently authenticated owner account, exact repository
+        and existing full commit SHA. A previously observed marker is terminal:
+        return its evidence without POST, even if its recorder is not the owner.
+        A non-owner marker never counts as an owner write receipt. No automatic
+        retry on ambiguous POST, no status deletion, no grant or merge action.
+        """
+        if (self.repository != REPOSITORY_NAME or self.api_url != "https://api.github.com"
+                or not isinstance(sha, str) or not _SHA_RE.fullmatch(sha)):
+            raise RuntimeError("invalid permanent revocation target")
+        actor = self._request("GET", "/user")
+        if (not isinstance(actor, dict) or type(actor.get("id")) is not int
+                or actor["id"] != OWNER_USER_ID or actor.get("login") != DEFAULT_OWNER_LOGIN
+                or actor.get("type") != "User"):
+            raise RuntimeError("permanent revocation writer is not verified owner")
+        repository = self._request("GET", f"/repos/{self.repository}")
+        if (not _same_repository(repository) or repository.get("full_name") != REPOSITORY_NAME
+                or not isinstance(repository.get("owner"), dict)
+                or type(repository["owner"].get("id")) is not int
+                or repository["owner"]["id"] != OWNER_USER_ID):
+            raise RuntimeError("permanent revocation repository identity mismatch")
+        commit = self._request("GET", f"/repos/{self.repository}/commits/{sha}")
+        if not isinstance(commit, dict) or commit.get("sha") != sha:
+            raise RuntimeError("permanent revocation commit identity mismatch")
+        try:
+            self.require_sha_not_revoked(sha)
+        except SHARevoked as revoked:
+            return revoked.evidence
+        payload = {"state": "failure", "context": REVOKE_STATUS_CONTEXT,
+                   "description": "Owner permanent SHA revocation"}
+        created = self._request("POST", f"/repos/{self.repository}/statuses/{sha}", payload)
+        if (not isinstance(created, dict) or type(created.get("id")) is not int
+                or created["id"] <= 0 or any(created.get(k) != payload[k] for k in payload)
+                or not isinstance(created.get("creator"), dict)
+                or type(created["creator"].get("id")) is not int
+                or created["creator"]["id"] != OWNER_USER_ID):
+            raise RuntimeError("permanent revocation write unconfirmed")
+        try:
+            self.require_sha_not_revoked(sha)
+        except SHARevoked as revoked:
+            if (revoked.evidence.status_id == created["id"]
+                    and revoked.evidence.recorder == "OWNER"):
+                return revoked.evidence
+            raise RuntimeError("exact owner revocation record not confirmed") from revoked
+        raise RuntimeError("permanent revocation readback missing")
 
     def open_pulls(self) -> list[dict]:
         """List ALL open PRs (all bases), failing closed on API/pagination errors."""
@@ -617,10 +678,45 @@ class GitHubClient:
         return entries
 
     def set_status(self, sha: str, state: str, description: str) -> None:
-        payload = {"state": state, "context": STATUS_CONTEXT, "description": description[:140]}
-        if self.status_target_url:
-            payload["target_url"] = self.status_target_url
-        self._request("POST", f"/repos/{self.repository}/statuses/{sha}", payload)
+        """Publish and verify the exact latest legacy status; not a merge lock."""
+        if (self.repository != REPOSITORY_NAME or self.api_url != "https://api.github.com"
+                or not isinstance(sha, str)
+                or not _SHA_RE.fullmatch(sha) or state not in {"pending", "failure", "success"}
+                or not isinstance(description, str) or not isinstance(self.status_target_url, str)
+                or not re.fullmatch(r"https://github\.com/13640226/VORNEQ/actions/runs/[1-9][0-9]*/attempts/[1-9][0-9]*",
+                                    self.status_target_url)):
+            raise RuntimeError("unverified commit status target or payload")
+        payload = {"state": state, "context": STATUS_CONTEXT, "description": description[:140],
+                   "target_url": self.status_target_url}
+        created = self._request("POST", f"/repos/{self.repository}/statuses/{sha}", payload)
+        if (not isinstance(created, dict) or type(created.get("id")) is not int
+                or created["id"] <= 0 or any(created.get(k) != payload[k] for k in payload)):
+            raise RuntimeError("commit status write response unconfirmed")
+        # The combined endpoint returns the latest status for each context.
+        # If our context is absent (including pagination), deny; never infer.
+        combined = self._request(
+            "GET", f"/repos/{self.repository}/commits/{sha}/status?per_page=100&page=1"
+        )
+        if (not isinstance(combined, dict) or combined.get("sha") != sha
+                or not isinstance(combined.get("statuses"), list)):
+            raise RuntimeError("commit status readback target unconfirmed")
+        matching = []
+        for record in combined["statuses"]:
+            if not isinstance(record, dict) or not isinstance(record.get("context"), str):
+                raise RuntimeError("malformed commit status readback")
+            if record["context"].casefold() == STATUS_CONTEXT:
+                matching.append(record)
+        if (len(matching) != 1 or type(matching[0].get("id")) is not int
+                or matching[0]["id"] != created["id"]
+                or any(matching[0].get(k) != payload[k] for k in payload)):
+            raise RuntimeError("published status is not the confirmed latest context")
+        print(f"M03_STATUS_CONFIRMED sha={sha} state={state} status_id={created['id']}")
+
+    def begin_evaluation(self, sha: str) -> None:
+        # Invalidate an earlier success before potentially lengthy reads, once
+        # exact target and runtime provenance are established. Failure to
+        # publish/read back pending aborts; no new success is attempted.
+        self.set_status(sha, "pending", "authorization re-evaluation in progress")
 
 
 def main() -> int:
@@ -636,8 +732,14 @@ def main() -> int:
             raise RuntimeError("resolver PR number mismatch")
         client = GitHubClient(token, repository)
         identity.verify_run(client)
+        # pull_request_target has an exact head bound independently to the
+        # event AND verified run-attempt PR association. Failure-only signaling
+        # on that historical event SHA is safe even if live PR GET fails.
+        # issue_comment has no independently bound head until live validation.
+        if identity.event_name == "pull_request_target":
+            head_sha = identity.head_sha
         pr = client.pull_request(pr_number)
-        # A stale/foreign/malformed initial target never receives a status.
+        # Never publish pending/success on a stale/foreign/malformed target.
         identity.require_pr(pr, pr_number, identity.head_sha)
         head_sha, base_sha = identity.head_sha, identity.base_sha
         identity.record(pr_number, head_sha)
@@ -652,11 +754,12 @@ def main() -> int:
             client.set_status(head_sha, "failure", "PR does not target main")
             print("DENY: base branch is not main")
             return 1
-        if pr.get("draft"):
+        if pr.get("draft") is not False:
             client.set_status(head_sha, "failure", "draft PR is not merge-ready")
             print("DENY: PR is draft")
             return 1
 
+        client.begin_evaluation(head_sha)
         client.require_sha_not_revoked(head_sha)
         decision = decide(pr_number, head_sha, base_sha, client.issue_comments(pr_number), owner_login)
         if decision.allowed:
@@ -677,7 +780,7 @@ def main() -> int:
                     or latest.get("head", {}).get("sha") != head_sha
                     or latest.get("base", {}).get("ref") != "main"
                     or latest.get("base", {}).get("sha") != base_sha
-                    or latest.get("draft")
+                    or latest.get("draft") is not False
                 ):
                     decision = Decision(False, "PR head, base, draft or state changed during evaluation")
                 else:
@@ -688,6 +791,8 @@ def main() -> int:
                     )
                     if not final_decision.allowed:
                         decision = final_decision
+                    elif final_decision != decision:
+                        decision = Decision(False, "authorization identity changed during evaluation")
         if decision.allowed:
             identity.verify_run(client)
             client.require_sha_not_revoked(head_sha)
@@ -697,6 +802,12 @@ def main() -> int:
             # A failed post-publication read reaches the failure handler.
             # The success-to-failure interval is not atomic; M-03 remains open.
             client.require_sha_not_revoked(head_sha)
+            after = client.pull_request(pr_number)
+            identity.require_pr(after, pr_number, head_sha)
+            if after.get("state") != "open" or after.get("draft") is not False:
+                raise RuntimeError("PR state changed after status publication")
+            if decide(pr_number, head_sha, base_sha, client.issue_comments(pr_number), owner_login) != decision:
+                raise RuntimeError("authorization changed after status publication")
         print(f"{'ALLOW' if decision.allowed else 'DENY'} PR #{pr_number} @ {head_sha}: {decision.reason}")
         # The required GitHub Actions check-run is this job itself. DENY must
         # fail the job so the required check cannot turn green merely because
@@ -710,7 +821,9 @@ def main() -> int:
             try:
                 client.set_status(head_sha, "failure", "evaluation error (fail-closed)")
             except Exception:  # noqa: BLE001 - best effort, already failing closed
-                pass
+                print("M03_FAILURE_STATUS_UNCONFIRMED", file=sys.stderr)
+        else:
+            print("M03_NO_VERIFIED_TARGET_NO_STATUS", file=sys.stderr)
         return 1
 
 

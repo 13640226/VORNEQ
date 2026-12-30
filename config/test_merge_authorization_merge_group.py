@@ -478,6 +478,20 @@ class MergeGroupWorkflowIdentityTests(TestCase):
         client.workflow_run_attempt.assert_called_with(999, 2)
         client.set_status.assert_called_once_with(GROUP, "success", "authorized merge group with 1 PR(s)")
 
+    def test_m03_group_pending_precedes_member_reads(self):
+        env, payload, client = self.fixture()
+        self.assertEqual(self.execute(env, payload, client), 0)
+        names = [c[0] for c in client.mock_calls]
+        self.assertLess(names.index("begin_evaluation"), names.index("merge_queue_members"))
+        client.begin_evaluation.assert_called_once_with(GROUP)
+
+    def test_m03_group_pending_failure_never_evaluates_or_allows(self):
+        env, payload, client = self.fixture()
+        client.begin_evaluation.side_effect = RuntimeError("unconfirmed pending")
+        self.assertEqual(self.execute(env, payload, client), 1)
+        client.merge_queue_members.assert_not_called()
+        client.set_status.assert_called_once_with(GROUP, "failure", "merge-group authorization denied (fail-closed)")
+
     def test_s06_group_revoked_member_or_synthetic_head_denies(self):
         for revoked in (HEAD, GROUP):
             env, payload, client = self.fixture()

@@ -62,6 +62,7 @@ def evaluate(event: dict, client: GitHubClient, owner_login: str = DEFAULT_OWNER
         raise RuntimeError("merge-queue member inventory unavailable or empty")
 
     snapshots: list[tuple[int, str, str, str]] = []
+    authorizations = {}
     seen: set[int] = set()
     for member in members:
         number = member.get("number") if isinstance(member, dict) else None
@@ -84,7 +85,7 @@ def evaluate(event: dict, client: GitHubClient, owner_login: str = DEFAULT_OWNER
         head = (pr.get("head") or {}).get("sha")
         base = pr.get("base") or {}
         pr_base_sha = base.get("sha")
-        if (pr.get("state") != "open" or pr.get("draft")
+        if (pr.get("state") != "open" or pr.get("draft") is not False
                 or base.get("ref") != "main"
                 or not _valid_sha(head) or head != payload_head
                 or not _valid_sha(pr_base_sha) or pr_base_sha != base_sha):
@@ -96,6 +97,7 @@ def evaluate(event: dict, client: GitHubClient, owner_login: str = DEFAULT_OWNER
         if not decision.allowed:
             raise RuntimeError(f"PR #{number} authorization denied: {decision.reason}")
         snapshots.append((number, head, pr_base_sha, queue_state))
+        authorizations[number] = decision
 
     if snapshots[-1][0] != target_number:
         raise RuntimeError("queue-ref target PR does not match final queue entry")
@@ -108,14 +110,14 @@ def evaluate(event: dict, client: GitHubClient, owner_login: str = DEFAULT_OWNER
         if identity is not None:
             identity.require_pr(latest, number, expected_head)
         base = latest.get("base") or {}
-        if (latest.get("state") != "open" or latest.get("draft")
+        if (latest.get("state") != "open" or latest.get("draft") is not False
                 or (latest.get("head") or {}).get("sha") != expected_head
                 or base.get("ref") != "main" or base.get("sha") != expected_base):
             raise RuntimeError(f"PR #{number} changed during final readback")
         decision = decide(number, expected_head, expected_base,
                           client.issue_comments(number), owner_login)
-        if not decision.allowed:
-            raise RuntimeError(f"PR #{number} authorization changed: {decision.reason}")
+        if not decision.allowed or decision != authorizations[number]:
+            raise RuntimeError(f"PR #{number} authorization changed during evaluation")
 
     # Re-fetch the complete open-PR inventory at the final gate, then check
     # every member again. Any API or pagination error raises and fails closed.
@@ -141,13 +143,13 @@ def evaluate(event: dict, client: GitHubClient, owner_login: str = DEFAULT_OWNER
         if identity is not None:
             identity.require_pr(latest, number, expected_head)
         base = latest.get("base") or {}
-        if (latest.get("state") != "open" or latest.get("draft")
+        if (latest.get("state") != "open" or latest.get("draft") is not False
                 or (latest.get("head") or {}).get("sha") != expected_head
                 or base.get("ref") != "main" or base.get("sha") != expected_base):
             raise RuntimeError(f"PR #{number} changed after final inventory readback")
         final_decision = decide(number, expected_head, expected_base,
                                 client.issue_comments(number), owner_login)
-        if not final_decision.allowed:
+        if not final_decision.allowed or final_decision != authorizations[number]:
             raise RuntimeError(f"PR #{number} authorization changed at final gate: {final_decision.reason}")
     return group_sha, f"authorized merge group with {len(snapshots)} PR(s)", tuple(head for _, head, _, _ in snapshots)
 
@@ -164,6 +166,7 @@ def main() -> int:
         client = GitHubClient(token, repository)
         identity.verify_run(client)
         group_sha = identity.head_sha
+        client.begin_evaluation(group_sha)
         sha, reason, member_heads = evaluate(event, client, owner, identity)
         if sha != identity.head_sha:
             raise RuntimeError("decision target differs from workflow group identity")
@@ -183,7 +186,9 @@ def main() -> int:
             try:
                 client.set_status(group_sha, "failure", "merge-group authorization denied (fail-closed)")
             except Exception:
-                pass
+                print("M03_FAILURE_STATUS_UNCONFIRMED", file=sys.stderr)
+        else:
+            print("M03_NO_VERIFIED_TARGET_NO_STATUS", file=sys.stderr)
         return 1
 
 

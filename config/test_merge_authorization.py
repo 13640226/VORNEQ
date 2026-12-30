@@ -231,7 +231,7 @@ class MergeAuthorizationMainFailClosedTests(BoundMainTests):
         with mock.patch.dict("os.environ", self.ENV, clear=True), \
                 mock.patch.object(ma, "GitHubClient", return_value=client):
             self.assertEqual(ma.main(), 1)
-        client.set_status.assert_not_called()
+        client.set_status.assert_called_once_with(HEAD, "failure", "evaluation error (fail-closed)")
         client.issue_comments.assert_not_called()
 
     def test_missing_evaluator_sha_fails_closed_after_target_sha_is_known(self):
@@ -272,7 +272,18 @@ class MergeAuthorizationMainFailClosedTests(BoundMainTests):
         with mock.patch.dict("os.environ", self.ENV, clear=True), \
                 mock.patch.object(ma, "GitHubClient", return_value=client):
             self.assertEqual(ma.main(), 1)
+        client.set_status.assert_called_once_with(HEAD, "failure", "evaluation error (fail-closed)")
+
+    def test_issue_comment_initial_api_failure_has_no_independent_target(self):
+        client = self._client()
+        client.workflow_run_attempt.return_value = bound_run("issue_comment")
+        client.pull_request.side_effect = urllib.error.URLError("initial GET unavailable")
+        with mock.patch.dict("os.environ", bound_env("issue_comment"), clear=True), \
+                mock.patch.object(ma, "read_event", return_value=bound_event("issue_comment")), \
+                mock.patch.object(ma, "GitHubClient", return_value=client):
+            self.assertEqual(ma.main(), 1)
         client.set_status.assert_not_called()
+        client.begin_evaluation.assert_not_called()
 
     def test_status_publication_failure_fails_required_check_run(self):
         client = self._client(comments=[comment(auth())])
@@ -327,6 +338,43 @@ class MergeAuthorizationMainFailClosedTests(BoundMainTests):
                 mock.patch.object(ma, "GitHubClient", return_value=client):
             self.assertEqual(ma.main(), 1)
         self.assertEqual([x.args[1] for x in client.set_status.call_args_list], ["success", "failure"])
+
+    def test_m03_pending_failure_aborts_before_comment_or_success(self):
+        client = self._client(comments=[comment(auth())])
+        client.begin_evaluation.side_effect = RuntimeError("unconfirmed pending")
+        with mock.patch.dict("os.environ", self.ENV, clear=True), \
+                mock.patch.object(ma, "GitHubClient", return_value=client):
+            self.assertEqual(ma.main(), 1)
+        client.begin_evaluation.assert_called_once_with(HEAD)
+        client.issue_comments.assert_not_called()
+        client.set_status.assert_called_once_with(HEAD, "failure", "evaluation error (fail-closed)")
+
+    def test_m03_pending_precedes_revocation_and_comment_read(self):
+        client = self._client(comments=[comment(auth())])
+        with mock.patch.dict("os.environ", self.ENV, clear=True), \
+                mock.patch.object(ma, "GitHubClient", return_value=client):
+            self.assertEqual(ma.main(), 0)
+        names = [c[0] for c in client.mock_calls]
+        self.assertLess(names.index("begin_evaluation"), names.index("require_sha_not_revoked"))
+        self.assertLess(names.index("begin_evaluation"), names.index("issue_comments"))
+
+    def test_h01_changed_authorization_id_at_final_gate_denies(self):
+        client = self._client()
+        client.issue_comments.side_effect = [[comment(auth())],
+            [comment(auth(auth_id="NEW-AUTH-02"), cid=2)]]
+        with mock.patch.dict("os.environ", self.ENV, clear=True), \
+                mock.patch.object(ma, "GitHubClient", return_value=client):
+            self.assertEqual(ma.main(), 1)
+        self.assertEqual(client.set_status.call_args.args[1], "failure")
+
+    def test_h01_deleted_or_revoked_comment_after_publication_attempts_failure(self):
+        for final in ([], [comment(auth()), comment(f"OWNER-AUTH-REVOKE PR #{PR}", cid=2, created=T1)]):
+            client = self._client()
+            client.issue_comments.side_effect = [[comment(auth())], [comment(auth())], final]
+            with mock.patch.dict("os.environ", self.ENV, clear=True), \
+                    mock.patch.object(ma, "GitHubClient", return_value=client):
+                self.assertEqual(ma.main(), 1)
+            self.assertEqual([x.args[1] for x in client.set_status.call_args_list], ["success", "failure"])
 
     def test_main_allow_sets_success_status(self):
         client = self._client(comments=[comment(auth())])
@@ -505,7 +553,7 @@ class MA01MA02HardeningTests(BoundMainTests):
         client = self._client()
         client.pull_request.return_value["base"]["ref"] = "develop"
         self.assertEqual(self._run(client), 1)
-        client.set_status.assert_not_called()
+        client.set_status.assert_called_once_with(HEAD, "failure", "evaluation error (fail-closed)")
         client.issue_comments.assert_not_called()
 
     def test_ma02_retarget_between_fetches_denies(self):
@@ -687,11 +735,17 @@ class WorkflowIdentityTests(TestCase):
             self.identity().verify_run(client)
             request.assert_called_once_with("GET", f"/repos/{ma.REPOSITORY_NAME}/actions/runs/999/attempts/2")
             request.reset_mock()
-            client.set_status(HEAD, "failure", "fixture")
-            request.assert_called_once_with("POST", f"/repos/{ma.REPOSITORY_NAME}/statuses/{HEAD}", {
+            payload = {
                 "state": "failure", "context": ma.STATUS_CONTEXT, "description": "fixture",
                 "target_url": f"https://github.com/{ma.REPOSITORY_NAME}/actions/runs/999/attempts/2",
-            })
+            }
+            record = dict(payload, id=90)
+            request.side_effect = [record, {"sha": HEAD, "statuses": [record]}]
+            client.set_status(HEAD, "failure", "fixture")
+            self.assertEqual(request.call_args_list, [
+                mock.call("POST", f"/repos/{ma.REPOSITORY_NAME}/statuses/{HEAD}", payload),
+                mock.call("GET", f"/repos/{ma.REPOSITORY_NAME}/commits/{HEAD}/status?per_page=100&page=1"),
+            ])
 
     def test_both_workflow_jobs_wire_exact_context(self):
         workflow = (_PATH.parent.parent / ".github/workflows/merge-authorization.yml").read_text(encoding="utf-8")
@@ -702,3 +756,264 @@ class WorkflowIdentityTests(TestCase):
             self.assertIn("actions: read", job)
             self.assertIn("GITHUB_WORKFLOW_REF", job)
             self.assertIn("GITHUB_WORKFLOW_SHA", job)
+
+
+class M03StatusReadbackTests(TestCase):
+    def fixture(self, state="pending"):
+        client = ma.GitHubClient("synthetic", ma.REPOSITORY_NAME)
+        client.status_target_url = f"https://github.com/{ma.REPOSITORY_NAME}/actions/runs/999/attempts/2"
+        record = {"id": 90, "state": state, "context": ma.STATUS_CONTEXT,
+                  "description": "authorization re-evaluation in progress",
+                  "target_url": client.status_target_url}
+        return client, record
+
+    def test_pending_exact_post_and_readback(self):
+        client, record = self.fixture()
+        with mock.patch.object(client, "_request", side_effect=[record, {"sha": HEAD, "statuses": [record]}]) as req:
+            client.begin_evaluation(HEAD)
+        self.assertEqual(req.call_args_list[0].args[2]["state"], "pending")
+        self.assertEqual(req.call_args_list[1].args[0], "GET")
+
+    def test_malformed_or_ambiguous_post_denies_without_readback(self):
+        for record in (None, {}, {"id": True}, {"id": 90, "state": "success"}):
+            client, _ = self.fixture()
+            with mock.patch.object(client, "_request", return_value=record) as req, self.assertRaises(RuntimeError):
+                client.begin_evaluation(HEAD)
+            self.assertEqual(req.call_count, 1)
+
+    def test_stale_wrong_duplicate_or_missing_latest_status_denies(self):
+        client, record = self.fixture()
+        for result in ({"sha": OLD, "statuses": [record]},
+                       {"sha": HEAD, "statuses": []},
+                       {"sha": HEAD, "statuses": [record, dict(record, context=ma.STATUS_CONTEXT.upper())]},
+                       {"sha": HEAD, "statuses": [dict(record, id=89)]},
+                       {"sha": HEAD, "statuses": [dict(record, state="success")]},
+                       {"sha": HEAD, "statuses": [dict(record, target_url="other")]},
+                       {"sha": HEAD, "statuses": [None]}):
+            with self.subTest(result=result), mock.patch.object(client, "_request", side_effect=[record, result]), self.assertRaises(RuntimeError):
+                client.begin_evaluation(HEAD)
+
+    def test_post_or_readback_api_failure_propagates(self):
+        client, record = self.fixture()
+        for effects in ([urllib.error.URLError("post")], [record, urllib.error.URLError("readback")]):
+            with mock.patch.object(client, "_request", side_effect=effects), self.assertRaises(urllib.error.URLError):
+                client.begin_evaluation(HEAD)
+
+    def test_unverified_target_never_posts(self):
+        for target in (None, "https://example.invalid", "https://github.com/13640226/VORNEQ/actions/runs/99"):
+            client, _ = self.fixture()
+            client.status_target_url = target
+            with mock.patch.object(client, "_request") as req, self.assertRaises(RuntimeError):
+                client.begin_evaluation(HEAD)
+            req.assert_not_called()
+        client, _ = self.fixture()
+        client.api_url = "https://example.invalid"
+        with mock.patch.object(client, "_request") as req, self.assertRaises(RuntimeError):
+            client.begin_evaluation(HEAD)
+        req.assert_not_called()
+
+
+class S06OwnerWriterTests(TestCase):
+    def fixture(self):
+        client = ma.GitHubClient("synthetic", ma.REPOSITORY_NAME)
+        actor = {"id": OWNER_ID, "login": OWNER, "type": "User"}
+        repo = {"id": ma.REPOSITORY_ID, "full_name": ma.REPOSITORY_NAME, "owner": {"id": OWNER_ID}}
+        payload = {"state": "failure", "context": ma.REVOKE_STATUS_CONTEXT,
+                   "description": "Owner permanent SHA revocation"}
+        record = dict(payload, id=900, creator={"id": OWNER_ID})
+        return client, [actor, repo, {"sha": HEAD}], payload, record
+
+    def test_owner_write_exact_sha_and_history_readback(self):
+        client, checks, payload, record = self.fixture()
+        with mock.patch.object(client, "_request", side_effect=[*checks, ([], None), record, ([record], None)]) as req:
+            evidence = client.record_sha_revocation(HEAD)
+        self.assertEqual(evidence, ma.SHARevocationEvidence(HEAD, 900, "OWNER"))
+        self.assertEqual(req.call_args_list[4], mock.call("POST", f"/repos/{ma.REPOSITORY_NAME}/statuses/{HEAD}", payload))
+
+    def test_existing_marker_is_terminal_no_post_including_unknown_recorder(self):
+        for creator, label in (({"id": OWNER_ID}, "OWNER"), ({"id": OTHER_ID}, "UNAUTHORIZED_RECORDER"),
+                               (None, "UNKNOWN_RECORDER")):
+            client, checks, _, record = self.fixture()
+            with mock.patch.object(client, "_request", side_effect=[*checks, ([dict(record, creator=creator)], None)]) as req:
+                evidence = client.record_sha_revocation(HEAD)
+            self.assertEqual(evidence.recorder, label)
+            self.assertTrue(all(call.args[0] == "GET" for call in req.call_args_list))
+
+    def test_wrong_owner_repository_or_commit_never_writes(self):
+        for index, value in ((0, {"id": OTHER_ID, "login": OWNER, "type": "User"}),
+                             (1, {"id": 123}), (2, {"sha": OLD})):
+            client, checks, _, _ = self.fixture()
+            checks[index] = value
+            with mock.patch.object(client, "_request", side_effect=checks) as req, self.assertRaises(RuntimeError):
+                client.record_sha_revocation(HEAD)
+            self.assertTrue(all(call.args[0] == "GET" for call in req.call_args_list))
+
+    def test_missing_history_no_write(self):
+        client, checks, _, _ = self.fixture()
+        with mock.patch.object(client, "_request", side_effect=[*checks, urllib.error.URLError("history")]) as req, self.assertRaises(urllib.error.URLError):
+            client.record_sha_revocation(HEAD)
+        self.assertTrue(all(call.args[0] == "GET" for call in req.call_args_list))
+
+    def test_post_error_no_ack_or_automatic_retry(self):
+        client, checks, _, _ = self.fixture()
+        with mock.patch.object(client, "_request", side_effect=[*checks, ([], None), urllib.error.URLError("ambiguous POST")]) as req, self.assertRaises(urllib.error.URLError):
+            client.record_sha_revocation(HEAD)
+        self.assertEqual(sum(call.args[0] == "POST" for call in req.call_args_list), 1)
+
+    def test_write_response_and_exact_readback_required(self):
+        for mode in ("bad-receipt", "missing", "different-marker"):
+            client, checks, _, record = self.fixture()
+            effects = [*checks, ([], None), record]
+            if mode == "bad-receipt":
+                effects[-1] = dict(record, creator={"id": OTHER_ID})
+            else:
+                effects.append(([] if mode == "missing" else [dict(record, id=901)], None))
+            with mock.patch.object(client, "_request", side_effect=effects), self.assertRaises(RuntimeError):
+                client.record_sha_revocation(HEAD)
+
+    def test_writer_refuses_non_github_api_host(self):
+        client, _, _, _ = self.fixture()
+        client.api_url = "https://example.invalid"
+        with mock.patch.object(client, "_request") as req, self.assertRaises(RuntimeError):
+            client.record_sha_revocation(HEAD)
+        req.assert_not_called()
+
+    def test_invalid_target_never_reads_or_writes(self):
+        client, _, _, _ = self.fixture()
+        with mock.patch.object(client, "_request") as req, self.assertRaises(RuntimeError):
+            client.record_sha_revocation("abc")
+        req.assert_not_called()
+
+
+# Offline H-01/S-06 reference model tests in the existing explicit CI label.
+from dataclasses import replace
+import unittest
+
+_LEDGER_PATH = Path(__file__).resolve().parent.parent / "scripts" / "merge_authorization_ledger_model.py"
+_LEDGER_SPEC = importlib.util.spec_from_file_location("vorneq_mae_ledger_model", _LEDGER_PATH)
+L = importlib.util.module_from_spec(_LEDGER_SPEC)
+sys.modules[_LEDGER_SPEC.name] = L
+_LEDGER_SPEC.loader.exec_module(L)
+
+SCOPE = L.Scope(L.REPOSITORY_ID, 12, "AUTH-001", "a" * 40, "b" * 40)
+
+
+def cmd(kind="AUTHORIZE", eid="evt-1", scope=SCOPE, **extra):
+    return L.Command(eid, kind, scope, extra.get("actor", L.OWNER_USER_ID),
+                     extra.get("digest", "c" * 64))
+
+
+def append(entries, anchor, command):
+    return L.plan_append(entries, anchor, command, source_authenticated=True)
+
+
+class LedgerModelTests(unittest.TestCase):
+    def active(self):
+        return append((), L.genesis(), cmd())
+
+    def revoked(self):
+        e, a = self.active()
+        return append(e, a, cmd("REVOKE", "evt-2"))
+
+    def test_absence_not_eligible(self):
+        self.assertFalse(L.eligible_reference((), L.genesis(), SCOPE, sha_revocation_clear=True))
+
+    def test_active_exact_scope_and_sha_clear_only(self):
+        e, a = self.active()
+        self.assertTrue(L.eligible_reference(e, a, SCOPE, sha_revocation_clear=True))
+        for value in (False, None, 1, "true"):
+            self.assertFalse(L.eligible_reference(e, a, SCOPE, sha_revocation_clear=value))
+        self.assertFalse(L.eligible_reference(e, a, replace(SCOPE, pr_number=13), sha_revocation_clear=True))
+
+    def test_revoke_survives_absence_of_source_comments(self):
+        e, a = self.revoked()
+        # The persisted snapshot is the input; no comment objects are needed.
+        self.assertFalse(L.eligible_reference(tuple(e), replace(a), SCOPE, sha_revocation_clear=True))
+
+    def test_same_id_cannot_be_reauthorized(self):
+        e, a = self.revoked()
+        with self.assertRaises(L.LedgerError):
+            append(e, a, cmd(eid="evt-3"))
+
+    def test_revoke_before_authorize_never_resurrects(self):
+        e, a = append((), L.genesis(), cmd("REVOKE", "evt-2"))
+        self.assertFalse(L.eligible_reference(e, a, SCOPE, sha_revocation_clear=True))
+        with self.assertRaises(L.LedgerError):
+            append(e, a, cmd())
+
+    def test_new_id_is_distinct_but_sha_deny_overrides(self):
+        e, a = self.revoked()
+        new = replace(SCOPE, authorization_id="AUTH-002")
+        e, a = append(e, a, cmd(eid="evt-3", scope=new))
+        self.assertFalse(L.eligible_reference(e, a, SCOPE, sha_revocation_clear=True))
+        self.assertFalse(L.eligible_reference(e, a, new, sha_revocation_clear=False))
+        self.assertTrue(L.eligible_reference(e, a, new, sha_revocation_clear=True))
+
+    def test_exact_replay_is_idempotent_including_lost_response(self):
+        e, a = self.revoked()
+        self.assertEqual(append(e, a, cmd("REVOKE", "evt-2")), (e, a))
+        self.assertEqual(append(e, a, cmd()), (e, a))
+
+    def test_conflicting_replay_denies(self):
+        e, a = self.active()
+        with self.assertRaises(L.LedgerError):
+            append(e, a, cmd("REVOKE", "evt-1"))
+
+    def test_cross_scope_id_reuse_denies(self):
+        e, a = self.active()
+        for other in (replace(SCOPE, pr_number=13), replace(SCOPE, head_sha="d"*40),
+                      replace(SCOPE, base_sha="e"*40)):
+            with self.assertRaises(L.LedgerError):
+                append(e, a, cmd("REVOKE", "evt-2", other))
+
+    def test_wrong_actor_or_unverified_intake_denies(self):
+        for actor in (1, str(L.OWNER_USER_ID), True):
+            with self.assertRaises(L.LedgerError):
+                append((), L.genesis(), cmd(actor=actor))
+        for authenticated in (False, None, 1):
+            with self.assertRaises(L.LedgerError):
+                L.plan_append((), L.genesis(), cmd(), source_authenticated=authenticated)
+
+    def test_foreign_repo_bad_sha_and_digest_deny(self):
+        for scope in (replace(SCOPE, repository_id=1), replace(SCOPE, head_sha="a"*7),
+                      replace(SCOPE, pr_number=True)):
+            with self.assertRaises(L.LedgerError):
+                append((), L.genesis(), cmd(scope=scope))
+        with self.assertRaises(L.LedgerError):
+            append((), L.genesis(), cmd(digest="bad"))
+
+    def test_stale_restore_with_new_anchor_denies(self):
+        old, _ = self.active()
+        _, latest = self.revoked()
+        with self.assertRaises(L.LedgerError):
+            L.eligible_reference(old, latest, SCOPE, sha_revocation_clear=True)
+
+    def test_missing_or_unavailable_snapshot_anchor_deny(self):
+        e, a = self.active()
+        for entries, anchor in ((None, a), (e, None), (list(e), a), (e, replace(a, repository_id=1))):
+            with self.assertRaises(L.LedgerError):
+                L.inspect(entries, anchor)
+
+    def test_tamper_drop_duplicate_reorder_deny(self):
+        e, a = self.revoked()
+        for broken in ((replace(e[0], command=cmd(digest="d"*64)), e[1]),
+                       (e[1], e[0]), (e[0], e[0]), (e[1],),
+                       (e[0], replace(e[1], previous_digest=L.GENESIS))):
+            with self.assertRaises(L.LedgerError):
+                L.inspect(broken, a)
+
+    def test_bad_anchor_tip_denies(self):
+        e, a = self.active()
+        with self.assertRaises(L.LedgerError):
+            L.inspect(e, replace(a, digest="f"*64))
+
+    def test_plan_is_not_committed_and_conflicting_plans_need_cas(self):
+        original, anchor = self.active()
+        r, ra = append(original, anchor, cmd("REVOKE", "evt-2"))
+        n, na = append(original, anchor, cmd(eid="evt-3", scope=replace(SCOPE, authorization_id="AUTH-002")))
+        self.assertNotEqual(ra.digest, na.digest)
+        self.assertEqual(len(original), 1)
+        with self.assertRaises(L.LedgerError):
+            L.inspect(n, ra)
+        with self.assertRaises(L.LedgerError):
+            L.inspect(r, na)
