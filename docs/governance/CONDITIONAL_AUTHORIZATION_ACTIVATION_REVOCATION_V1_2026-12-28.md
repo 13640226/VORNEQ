@@ -45,7 +45,8 @@ The existing legacy grammar `OWNER-AUTH-MERGE ...` is not an alias for any comma
 | ACTIVATE before gate evidence timestamp | Remains `CONDITIONAL_RECORDED` | Deny; later evidence cannot revive it |
 | ACTIVATE after all gate evidence | `ACTIVATION_ACCEPTED_MODEL_ONLY` | Model-only; live evaluator remains disconnected |
 | Valid REVOKE for the matching authorization | `REVOKED` | Deny |
-| SHA / PR mismatch, edited comment, wrong author | Ignored as authorization evidence | Deny |
+| SHA / PR mismatch, edited comment, wrong author | Ignored as evidence for a grant | Deny |
+| Edited or imprecise REVOKE by the owner for this PR | `REVOKED` | Deny |
 | Missing or malformed comment inventory | `INDETERMINATE` | Deny |
 
 A rejected activation is not queued. If the owner activates too early, the owner must issue a new ACTIVATE command after all evidence is complete. A later CI success cannot retroactively activate an earlier command.
@@ -69,7 +70,9 @@ The booleans are evidence inputs for unit tests, not claims that those facts hav
 
 ## 6. Identity, ordering, and revocation
 
-Only the configured owner login with GitHub user type `User` and `author_association=OWNER` is eligible. Comments must be unedited (`created_at == updated_at`); malformed timestamps or incomplete comment inventory fail closed. Events are ordered by timestamp and comment ID. Revocation applies only to the same authorization ID, PR, head, and base binding. A revoke record creates a tombstone even if it arrives before the matching conditional record. That authorization ID is permanently rejected within this event history. It cannot be reused or revived by later gate success; a new conditional authorization ID is required.
+**Correction 2026-12-30 (candidate, owner review pending).** Grants stay strict; revocations are read generously, because a missed revocation is the dangerous error. The owner is identified by the immutable account ID 199411505 in addition to the login.
+
+Only the configured owner account (ID and login) with GitHub user type `User` and `author_association=OWNER` is eligible. Grant comments must be unedited (`created_at == updated_at`); malformed timestamps or incomplete comment inventory fail closed. Events are ordered by timestamp and comment ID. An owner comment that starts with `OWNER-AUTH-REVOKE` revokes the named authorization ID for this PR, whatever head or base it names and also when it was edited. Without a readable ID it revokes every ID recorded so far for this PR. A comment that clearly names only another PR does not apply. A deleted revocation comment is still lost; durable revocation (H-01, S-06) remains open. A revoke record creates a tombstone even if it arrives before the matching conditional record. That authorization ID is permanently rejected within this event history. It cannot be reused or revived by later gate success; a new conditional authorization ID is required.
 
 The model requires an explicit `comments_complete=True` input before it can classify any event history as complete; the default is `False`, and an unconfirmed or partial inventory returns `INDETERMINATE`. This flag is a model input, not proof that GitHub pagination was actually exhausted.
 

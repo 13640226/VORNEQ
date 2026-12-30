@@ -18,11 +18,11 @@ T2 = "2026-12-28T10:10:00Z"
 
 def event(action, *, auth_id=AUTH, pr=PR, head=HEAD, base=BASE, cid=1,
           created=T0, updated=None, login=ca.DEFAULT_OWNER_LOGIN,
-          association="OWNER", user_type="User", suffix=""):
+          association="OWNER", user_type="User", suffix="", user_id=ca.OWNER_USER_ID):
     body = ca.command(action, auth_id, pr, head, base) + suffix
     return {
         "id": cid, "body": body,
-        "user": {"login": login, "type": user_type},
+        "user": {"id": user_id, "login": login, "type": user_type},
         "author_association": association,
         "created_at": created, "updated_at": updated or created,
     }
@@ -170,6 +170,38 @@ class ConditionalAuthorizationLifecycleTests(TestCase):
         ])
         self.assertEqual(result.state, "NO_AUTHORIZATION")
         self.assertFalse(result.executable)
+
+    def activated(self, *later):
+        return evaluate(PR, HEAD, BASE, [event("conditional", created=T0, cid=1),
+                                         event("activate", created=T1, cid=2), *later],
+                        evidence(verified_at=T0)).state
+
+    def test_same_login_with_another_account_id_is_not_the_owner(self):
+        self.assertEqual(self.activated(), "ACTIVATION_ACCEPTED_MODEL_ONLY")
+        for user_id in (1, None, True, str(ca.OWNER_USER_ID), float(ca.OWNER_USER_ID)):
+            events = [event(a, created=t, cid=n, user_id=user_id)
+                      for n, (a, t) in enumerate((("conditional", T0), ("activate", T1)), 1)]
+            self.assertEqual(evaluate(PR, HEAD, BASE, events, evidence(verified_at=T0)).state, "NO_AUTHORIZATION")
+
+    def test_imprecise_or_edited_revocation_still_revokes(self):
+        revoke = lambda **kw: event("revoke", created=T2, cid=3, **kw)
+        for later in (revoke(updated="2026-12-28T11:00:00Z"), revoke(base="c" * 40), revoke(head="c" * 40),
+                      revoke(suffix=" please"), dict(revoke(), body=f"OWNER-AUTH-REVOKE PR #{PR}"),
+                      dict(revoke(), body="OWNER-AUTH-REVOKE"), dict(revoke(), body=f"\nOWNER-AUTH-REVOKE\n{AUTH} PR #{PR}")):
+            with self.subTest(body=later["body"]):
+                self.assertEqual(self.activated(later), "REVOKED")
+
+    def test_revocation_of_another_pr_or_by_a_stranger_does_not_apply(self):
+        for later in (event("revoke", pr=PR + 1, created=T2, cid=3), event("revoke", login="x", created=T2, cid=3),
+                      dict(event("revoke", created=T2, cid=3), body="We may OWNER-AUTH-REVOKE later")):
+            self.assertEqual(self.activated(later), "ACTIVATION_ACCEPTED_MODEL_ONLY")
+
+    def test_general_revocation_ends_known_ids_but_not_a_new_decision(self):
+        general = dict(event("revoke", created=T2, cid=3), body=f"OWNER-AUTH-REVOKE PR #{PR}")
+        late = "2026-12-28T10:20:00Z"
+        self.assertEqual(self.activated(general, event("conditional", created=late, cid=4)), "REVOKED")
+        self.assertEqual(self.activated(general, event("conditional", auth_id="COND-TEST-002", created=late, cid=4)),
+                         "CONDITIONAL_RECORDED")
 
     def test_revoked_authorization_id_cannot_be_reused(self):
         result = evaluate(PR, HEAD, BASE, [

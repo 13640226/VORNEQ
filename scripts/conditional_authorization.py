@@ -11,6 +11,9 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 
 DEFAULT_OWNER_LOGIN = "13640226"
+# Immutable account ID, as in scripts/merge_authorization.py. A login can be
+# renamed and taken over; it is checked in addition, never instead.
+OWNER_USER_ID = 199411505
 _SHA = r"[0-9a-f]{40}"
 _ID = r"[A-Za-z0-9][A-Za-z0-9._-]{2,79}"
 _PATTERNS = {
@@ -32,6 +35,9 @@ REQUIRED_CONTEXTS = frozenset({
     "dependencies", "merge-authorization",
     "worker-dependencies (3.14)", "worker-hosted-integration (3.14)",
 })
+# A denial must be easier than a grant: any owner comment that starts like a
+# revocation counts, also when edited, imprecise or written for another base.
+_REVOKE_INTENT = re.compile(r"\s*OWNER-AUTH-REVOKE\b(?P<rest>.*)", re.DOTALL)
 # merge-authorization is emitted by the evaluator after explicit ACTIVATE;
 # requiring it before ACTIVATE would create a circular gate.
 PRE_ACTIVATION_REQUIRED_CONTEXTS = REQUIRED_CONTEXTS - {"merge-authorization"}
@@ -63,10 +69,24 @@ def _owner(comment: dict, owner_login: str) -> bool:
     if not isinstance(user, dict):
         return False
     return (
-        user.get("login") == owner_login
+        type(user.get("id")) is int
+        and user.get("id") == OWNER_USER_ID
+        and user.get("login") == owner_login
         and user.get("type") == "User"
         and comment.get("author_association") == "OWNER"
     )
+
+
+def _revoked_ids(body: str, pr_number: int) -> set[str] | None:
+    """IDs this comment withdraws; an empty set means every ID of this PR."""
+    intent = _REVOKE_INTENT.match(body)
+    if intent is None:
+        return None
+    numbers = {int(n) for n in re.findall(r"PR\s*#(\d{1,9})", intent.group("rest"))}
+    if numbers and pr_number not in numbers:
+        return None  # clearly another pull request
+    exact = re.match(rf"\s+(?P<auth_id>{_ID})\s+PR\s*#", intent.group("rest"))
+    return {exact.group("auth_id")} if exact else set()
 
 
 def _gate_evidence_valid(
@@ -136,16 +156,27 @@ def evaluate(
 
     active_auth = None
     revoked_auth_ids = set()
+    revoked_all = False
+    seen_auth_ids = set()
     activation_comment_id = None
     state = "NO_AUTHORIZATION"
     for created, comment_id, comment in ordered:
         if not _owner(comment, owner_login):
             continue
-        if comment.get("created_at") != comment.get("updated_at"):
-            continue
         body = comment.get("body")
         if not isinstance(body, str):
             continue
+        withdrawn = _revoked_ids(body, pr_number)
+        if withdrawn is not None:
+            revoked_auth_ids |= withdrawn
+            revoked_all = revoked_all or not withdrawn
+            if active_auth is not None and (not withdrawn or active_auth in withdrawn):
+                active_auth = None
+                activation_comment_id = None
+                state = "REVOKED"
+            continue
+        if comment.get("created_at") != comment.get("updated_at"):
+            continue  # an edited grant proves nothing
         for action, pattern in _PATTERNS.items():
             match = pattern.fullmatch(body)
             if not match:
@@ -155,16 +186,11 @@ def evaluate(
                 break
             auth_id = fields["auth_id"]
             if action == "conditional":
-                if auth_id not in revoked_auth_ids:
+                if auth_id not in revoked_auth_ids and not (revoked_all and auth_id in seen_auth_ids):
                     if active_auth != auth_id:
                         state = "CONDITIONAL_RECORDED"
                     active_auth = auth_id
-            elif action == "revoke":
-                revoked_auth_ids.add(auth_id)
-                if active_auth == auth_id:
-                    active_auth = None
-                    activation_comment_id = None
-                    state = "REVOKED"
+                seen_auth_ids.add(auth_id)
             elif action == "activate" and active_auth == auth_id and auth_id not in revoked_auth_ids:
                 valid, reason = _gate_evidence_valid(
                     gate_evidence, pr_number=pr_number, head_sha=head_sha,
