@@ -61,10 +61,10 @@ Folge: Musik und Trading lassen sich unabhängig entwickeln. Änderungen an `cor
 | P0-5 | Drift auf Staging klären (#934), dann C02 (#447) | Zugriff auf Render | Entwicklung |
 | P1-1 | #949 Trading-Kern | Freigabe | Musik, Governance |
 | P1-2 | Rhythm Studio | Freigabe für Push | Trading, Governance |
-| P1-3 | Monatsgrenze im Ledger | Freigabe, kein Schema nötig | Musik, Trading |
+| P0-6 | Ledger-Trennung Stufe 1 mit Monatsgrenze (`LEDGER_TRENNUNG_JE_UMGEBUNG_ENTWURF.md`) | Freigabe, kein Schema nötig | Musik, Trading |
 | P1-4 | Trading-Dashboard | #949 und Architekturausnahme | Musik |
-| P2-1 | 6/8-Takt im Musikmodell | Rhythm Studio | Trading |
-| P2-2 | zweiter Text-Provider | P1-3, Vertrag, Budget | Musik, Trading |
+| P1-5 | 6/8-Takt im Musikmodell, lokal fertig | Rhythm Studio | Trading |
+| P2-2 | zweiter Text-Provider | P0-6, Vertrag, Budget | Musik, Trading |
 | P2-3 | Dokumentimport | Sicherheitsentwurf für fremde Dateien | Musik, Trading |
 
 ## 4. Was ohne Freigabe geht und was nicht
@@ -108,13 +108,13 @@ nicht passt.
 | Production läuft auf dem freigegebenen `c999077f` | `/health/` und Deployment vom 2026-12-25 | keine Abweichung |
 | Pillow 13.0.0 ist die neueste Version auf PyPI | Paketindex am 2026-12-30 | Es gibt keine Version zum Aktualisieren. Einige Verzeichnisse nennen 13.1.0; diese ist nicht veröffentlicht |
 | Die Pillow-Ausnahme endet am 2027-01-31 | `.github/workflows/security.yml` | Danach schlägt die Pflichtprüfung `dependencies` fehl und kein PR ist mehr mergebar. `PIL.ImageMath` wird im Code nicht benutzt |
-| Das Ledger ist für Staging und Production gemeinsam | `apps/ai_ledger/service.py`, ADR-022 | widerspricht der Vorgabe getrennter Kontrolle vor einer bezahlten Staging-Anfrage |
+| Auf einem gemeinsamen Ledger-Konto kann Staging das Production-Budget aufbrauchen; Abrechnungen prüfen die Umgebung nicht | Versuch auf Wegwerf-PostgreSQL, 2026-12-30 | Trennung nach `LEDGER_TRENNUNG_JE_UMGEBUNG_ENTWURF.md` vor jeder bezahlten Staging-Anfrage |
 | Die Datenbankidentität ist nicht unabhängig belegt | #447, letzter Kommentar | C02 bleibt offen |
 
 ## 7. Offene Entscheidungen des Eigentümers
 
-1. Pillow vor dem 2027-01-31: Erscheint bis dahin keine korrigierte Version, muss die Ausnahme befristet erneuert werden. Das vorbereitete gepatchte Paket behebt den Fehler, aber nicht die Prüfung, weil `pip-audit` nur Versionsnummern vergleicht (`docs/security/PILLOW-CVE-2026-137940.md`).
-2. Architekturausnahme für ein Trading-Dashboard mit synthetischen Daten und ohne Speicherung.
+1. Pillow vor dem 2027-01-31: Erscheint bis dahin keine korrigierte Version, muss die Ausnahme befristet erneuert werden. Das vorbereitete gepatchte Paket behebt den Fehler, aber nicht die Prüfung, weil `pip-audit` nur Versionsnummern vergleicht (`docs/security/PILLOW-CVE-2026-137940.md`, Vorlage: `docs/security/PILLOW_ENTSCHEIDUNG_BIS_2027-01-31.md`).
+2. Architekturausnahme für ein Trading-Dashboard: `docs/trading/DASHBOARD_FREEZE_AUSNAHME_ANTRAG.md`.
 3. Unklarer Merge-Ausgang sperrt denselben Commit dauerhaft (D3 aus dem Submission Journal).
 4. Schließen von #933 und #939 ohne Merge.
 
