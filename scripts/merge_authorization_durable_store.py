@@ -27,17 +27,21 @@ from typing import Protocol
 import uuid
 
 from scripts import merge_authorization_anchor_gate as gate
+from scripts import merge_authorization_anchor_recovery as recovery
 from scripts import merge_authorization_consume as consume
 from scripts import merge_authorization_ledger_model as ledger
+from scripts import merge_authorization_submission as submission
 
 APPLICATION_ID = 0x564D4145  # "VMAE"
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 4
 REVISION_DOMAIN = b"VORNEQ-MAE-STORE-REVISION\0V2\0"
 STATE_DOMAIN = b"VORNEQ-MAE-STORE-STATE\0V2\0"
 # Every table that can influence a decision, with a total order. An unlisted
 # table is refused on every access, so none can be left out silently.
 _MATERIAL = {"clock_epoch": "ordinal", "stream": "authorization_id", "event": "authorization_id, sequence",
-             "intent": "event_id", "evidence": "id", "idempotency_conflict": "conflict_id"}
+             "intent": "event_id", "evidence": "id", "idempotency_conflict": "conflict_id",
+             "submission_record": "authorization_id, sequence",
+             "anchor_recovery": "decision_id, sequence"}
 _TYPES = {t.__name__: t for t in ledger.EVENT_TYPES}
 # A new generation may start only when no sibling can still consume or is
 # awaiting an outcome. MERGED is absent on purpose: that target is finished.
@@ -126,7 +130,25 @@ CREATE TABLE idempotency_conflict (
   event_id TEXT NOT NULL REFERENCES intent (event_id),
   kind TEXT NOT NULL CHECK (kind IN ('REQUEST_MISMATCH', 'PAYLOAD_ONLY_MISMATCH')),
   attempted_request_digest TEXT NOT NULL, attempted_payload_digest TEXT NOT NULL);
-""" + "".join(_append_only(t) for t in ("revision_log", "event", "evidence", "idempotency_conflict"))
+CREATE TABLE submission_record (
+  authorization_id TEXT NOT NULL REFERENCES stream (authorization_id),
+  sequence INTEGER NOT NULL CHECK (sequence > 0),
+  consume_event_id TEXT NOT NULL REFERENCES intent (event_id),
+  idempotency_key TEXT NOT NULL, submission_digest TEXT NOT NULL, state TEXT NOT NULL,
+  record_hash TEXT NOT NULL UNIQUE, body TEXT NOT NULL,
+  PRIMARY KEY (authorization_id, sequence));
+CREATE UNIQUE INDEX one_submission_per_consume ON submission_record (consume_event_id) WHERE sequence = 1;
+CREATE UNIQUE INDEX one_submission_per_key ON submission_record (idempotency_key) WHERE sequence = 1;
+CREATE TABLE anchor_recovery (
+  decision_id TEXT NOT NULL,
+  sequence INTEGER NOT NULL CHECK (sequence > 0),
+  authorization_id TEXT NOT NULL REFERENCES stream (authorization_id),
+  decision TEXT NOT NULL,
+  kind TEXT NOT NULL CHECK (kind IN ('START', 'STEP', 'DONE')),
+  checkpoint_id TEXT NOT NULL, body BLOB NOT NULL, signature BLOB NOT NULL,
+  PRIMARY KEY (decision_id, sequence));
+""" + "".join(_append_only(t) for t in ("revision_log", "event", "evidence", "idempotency_conflict",
+                                        "submission_record", "anchor_recovery"))
 
 
 Revision = tuple[int, str]
@@ -505,6 +527,29 @@ class DurableStore:
                 and event.lease_fence == lease.fencing_token
                 and lease.operation_id == "op-" + event.request_digest)
 
+    @staticmethod
+    def _submissions(db, authorization_id: str) -> tuple[submission.Record, ...]:
+        rows = db.execute("SELECT * FROM submission_record WHERE authorization_id=? ORDER BY sequence",
+                          (authorization_id,)).fetchall()
+        records = tuple(submission.record_from(_load(row["body"])) for row in rows)
+        submission.verify(records)
+        for row, item in zip(rows, records):
+            if ((row["sequence"], row["consume_event_id"], row["idempotency_key"], row["submission_digest"],
+                 row["state"], row["record_hash"], row["authorization_id"])
+                    != (item.sequence, item.binding.consume_event_id, item.binding.idempotency_key,
+                        item.submission_digest, item.state, item.record_hash,
+                        item.binding.scope.authorization_id)):
+                raise gate.GateError("SUBMISSION_REGISTRY_MISMATCH")
+        return records
+
+    @staticmethod
+    def _insert_submission(db, item: submission.Record) -> list:
+        db.execute("INSERT INTO submission_record VALUES (?,?,?,?,?,?,?,?)",
+                   (item.binding.scope.authorization_id, item.sequence, item.binding.consume_event_id,
+                    item.binding.idempotency_key, item.submission_digest, item.state, item.record_hash,
+                    submission.record_text(item)))
+        return [item.submission_id, item.sequence, item.record_hash]
+
     # -- LeasedLedger -------------------------------------------------------
 
     def provision(self, key: gate.StreamKey) -> None:
@@ -654,6 +699,10 @@ class DurableStore:
                     if (sibling["generation"] > current.key.generation
                             or consume._state(other) not in _CLOSED_FOR_REPLACEMENT):
                         return False
+                    # A request may still be under way, whatever the owner closed.
+                    sent = self._submissions(db, sibling["authorization_id"])
+                    if sent and sent[-1].state in submission.OPEN_STATES:
+                        return False
             if db.execute("SELECT 1 FROM event WHERE event_id=?", (event.event_id,)).fetchone():
                 return False
             if type(event) is ledger.ConsumeEvent:
@@ -661,6 +710,16 @@ class DurableStore:
                     return False
                 if not self._resolve(db, event, "COMMITTED"):
                     return False
+            if type(event) is ledger.OutcomeEvent:
+                # No outcome without a recorded attempt; both change together.
+                sent = self._submissions(db, scope.authorization_id)
+                if (not sent or sent[-1].state not in submission.OPEN_STATES
+                        or sent[-1].submission_digest != event.submission_digest):
+                    return False
+                record("SUBMISSION", self._insert_submission(db, submission.next_record(
+                    sent, sent[0].binding, submission.RECONCILED, fence=lease.fencing_token,
+                    evidence=event.observation_digest, outcome=event.kind,
+                    created_ms=max(sent[-1].created_ms, self.clock.wall_ms()))))
             text = _event_text(event)
             db.execute("INSERT INTO event VALUES (?,?,?,?,?,?)",
                        (scope.authorization_id, entry.sequence, event.event_id,
@@ -695,6 +754,79 @@ class DurableStore:
                 return False
             record("INCIDENT", [event.event_id, code,
                                 self._evidence(db, event.event_id, "INCIDENT", code, receipts)])
+            return True
+
+    def submission_records(self, key: gate.StreamKey) -> tuple[submission.Record, ...]:
+        with self._view() as db:
+            self._open(db, key)
+            return self._submissions(db, key.scope.authorization_id)
+
+    def submission_records_locked(self, lease: consume.Lease) -> tuple[submission.Record, ...]:
+        with self._view() as db:
+            self._guard(db, lease)
+            return self._submissions(db, lease.key.scope.authorization_id)
+
+    def append_submission_locked(self, lease, expected, item) -> bool:
+        """False only when this transaction proved that nothing was written."""
+        with self._transaction() as (db, record):
+            current = self._guard(db, lease)
+            records = self._submissions(db, lease.key.scope.authorization_id)
+            consumed, state = consume._consume(current), consume._state(current)
+            if (type(item) is not submission.Record or records != expected or consumed is None
+                    or item.state == submission.RECONCILED or item.lease_fence != lease.fencing_token):
+                return False
+            submission.verify((*records, item))
+            b = item.binding
+            if ((b.scope, b.generation, b.consume_event_id, b.request_digest)
+                    != (current.key.scope, current.key.generation, consumed.event_id, consumed.request_digest)):
+                return False
+            if item.state in (submission.PREPARED, submission.INTENT):
+                # Only a consume whose post-anchor evidence is complete counts.
+                if (state != "CONSUMED" or consume._pending_cancel(current)
+                        or db.execute("SELECT 1 FROM evidence WHERE event_id=? AND record='COMPLETION'",
+                                      (consumed.event_id,)).fetchone() is None):
+                    return False
+            elif state not in ("CONSUMED", "QUARANTINED"):
+                return False
+            if not records and db.execute("SELECT 1 FROM submission_record WHERE idempotency_key=?",
+                                          (b.idempotency_key,)).fetchone():
+                return False
+            record("SUBMISSION", self._insert_submission(db, item))
+            return True
+
+    @staticmethod
+    def _recoveries(db, decision: recovery.RecoveryDecision) -> tuple[recovery.RecoveryRecord, ...]:
+        decision.validate()
+        text = _dump(asdict(decision))
+        rows = db.execute("SELECT * FROM anchor_recovery WHERE decision_id=? ORDER BY sequence",
+                          (decision.decision_id,)).fetchall()
+        if any(row["decision"] != text or row["sequence"] != n for n, row in enumerate(rows, 1)):
+            raise gate.GateError("RECOVERY_DECISION_ID_CONFLICT")
+        return tuple(recovery.RecoveryRecord(row["sequence"], row["kind"], row["checkpoint_id"],
+                                             gate.SignedReceipt(row["body"], row["signature"])) for row in rows)
+
+    def recovery_records_locked(self, lease, decision) -> tuple[recovery.RecoveryRecord, ...]:
+        with self._view() as db:
+            self._guard(db, lease)
+            return self._recoveries(db, decision)
+
+    def append_recovery_locked(self, lease, decision, expected, item) -> bool:
+        """False only when this transaction proved that nothing was written."""
+        with self._transaction() as (db, record):
+            current = self._guard(db, lease)
+            records = self._recoveries(db, decision)
+            if (type(item) is not recovery.RecoveryRecord or type(item.receipt) is not gate.SignedReceipt
+                    or records != expected or decision.key != lease.key
+                    or current.checkpoint()["checkpoint_id"] != decision.ledger_checkpoint_id
+                    or item.sequence != len(records) + 1
+                    or (item.kind == recovery.START) != (not records)
+                    or records and records[-1].kind == recovery.DONE):
+                return False
+            db.execute("INSERT INTO anchor_recovery VALUES (?,?,?,?,?,?,?,?)",
+                       (decision.decision_id, item.sequence, decision.key.scope.authorization_id,
+                        _dump(asdict(decision)), item.kind, item.checkpoint_id,
+                        item.receipt.body, item.receipt.signature))
+            record("ANCHOR_RECOVERY", [decision.decision_id, item.sequence, item.kind, item.checkpoint_id])
             return True
 
     def release(self, lease: consume.Lease) -> None:
