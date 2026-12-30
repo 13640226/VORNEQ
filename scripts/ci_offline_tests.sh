@@ -183,6 +183,7 @@ VORNEQ_QUARANTINE_CI_DB_TEST_MODE=DISPOSABLE_DJANGO_TEST_ONLY python manage.py t
   config.test_merge_authorization_durable_store \
   config.test_merge_authorization_outcome \
   config.test_merge_authorization_submission \
+  config.test_merge_authorization_anchor_recovery \
   config.tests.test_governance_technical_controls \
   --verbosity 2
 echo "VORNEQ_GOVERNANCE_REGRESSION_TESTS_PASS"
