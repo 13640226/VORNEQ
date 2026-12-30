@@ -9,7 +9,7 @@ Provides:
 """
 
 from django.contrib import admin, messages
-from django.db import transaction
+from django.db import connection, transaction
 from django.utils import timezone
 from django.utils.html import format_html
 from django.utils.translation import gettext_lazy as _
@@ -129,7 +129,15 @@ class ProductAdmin(admin.ModelAdmin):
             return (*fields, "seller", "title", "slug", "short_description",
                     "description", "category", "tags", "version", "price",
                     "image", "digital_file")
+        if obj is not None and obj.others_hold_access():
+            return (*fields, "digital_file")
         return fields
+
+    def get_object(self, request, object_id, from_field=None):
+        """Lock the row while the change form is saved (admin runs it atomically)."""
+        if request.method == "POST" and connection.in_atomic_block:
+            Product.objects.select_for_update().filter(pk=object_id).first()
+        return super().get_object(request, object_id, from_field)
 
     def get_prepopulated_fields(self, request, obj=None):
         if obj is not None and obj.status == Product.STATUS_APPROVED:
