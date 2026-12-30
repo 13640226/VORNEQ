@@ -10,8 +10,9 @@ from scripts import merge_authorization_anchor_gate as gate
 from scripts import merge_authorization_consume as consume
 from scripts import merge_authorization_ledger_model as ledger
 from scripts import merge_authorization_outcome as outcome
+from scripts import merge_authorization_submission as submission
 
-SUBMISSION, MERGE = "5" * 64, "e" * 40
+MERGE = "e" * 40
 MERGED = {"outcome": "MERGED", "reason_code": "CONFIRMED_BY_GITHUB", "attempt_settled": True,
           "merge_commit_sha": MERGE, "observed_base_sha": SCOPE.base_sha}
 FAILED = {"outcome": "MERGE_FAILED", "reason_code": "REJECTED_BY_GITHUB", "attempt_settled": True,
@@ -24,7 +25,7 @@ class Observer(Authority):
         super().__init__("consume-observer", case.clock, outcome.OUTCOME_DOMAIN)
         self.key, self.pin = case.observer.key, case.observer.pin
         self.case, self.claim, self.calls, self.change = case, claim, 0, {}
-        self.view = outcome.Query(KEY, case.consumed.event_id, SUBMISSION)
+        self.view = outcome.Query(KEY, case.consumed.event_id, case.submission)
 
     def observe_outcome(self, query, lease, nonce):
         self.calls += 1
@@ -39,7 +40,12 @@ class Fixture(store_tests.DurableFixture, base.Fixture):
         super().setUp()
         self.assertEqual(self.run_consume().code, "REFERENCE_CONSUMED_POST_ANCHORED_NO_SUBMISSION")
         self.consumed = consume._consume(self.store.value)
-        self.query = outcome.Query(KEY, self.consumed.event_id, SUBMISSION)
+        # The store accepts an outcome only for a recorded submission intent.
+        self.assertEqual(submission.record_intent(
+            self.store, self.anchor, self.observer, self.request, "merge-key-001", self.sha_clear,
+            self.policy, self.clock, lease_ms=400).code, "SUBMISSION_INTENT_RECORDED_NO_SUBMISSION")
+        self.submission = self.store.submission_records(KEY)[0].submission_digest
+        self.query = outcome.Query(KEY, self.consumed.event_id, self.submission)
 
     def record(self, claim=MERGED, query=None, observer=None, lease_ms=400):
         self.outcomes = observer or Observer(self, claim)
@@ -59,7 +65,7 @@ class RecordTests(Fixture):
         self.assertEqual(self.record(), "MERGED_RECORDED")
         event = self.store.value.entries[-1].command
         self.assertEqual((self.state(), event.merge_commit_sha, event.submission_digest),
-                         ("MERGED", MERGE, SUBMISSION))
+                         ("MERGED", MERGE, self.submission))
         self.assertEqual(self.anchor.value, self.store.value.checkpoint())
         code, receipts = self.store.journal[self.request.client_request_id]["incidents"][-1]
         self.assertEqual((code, consume.receipt_digest(receipts[0][1])),
@@ -186,7 +192,7 @@ class LifecycleTests(Fixture):
 
     def event(self, **change):
         return replace(ledger.OutcomeEvent("outcome-1", "MERGE_FAILED", SCOPE, 1, 9, self.consumed.event_id,
-                                           SUBMISSION, "7" * 64, "REJECTED_BY_GITHUB"), **change)
+                                           self.submission, "7" * 64, "REJECTED_BY_GITHUB"), **change)
 
     def test_model_binds_consume_generation_and_fence(self):
         self.append(self.event())
