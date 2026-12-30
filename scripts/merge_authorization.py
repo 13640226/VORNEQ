@@ -24,9 +24,13 @@ import re
 import sys
 import urllib.error
 import urllib.request
+import urllib.parse
 from dataclasses import dataclass
 
 STATUS_CONTEXT = "merge-authorization"
+REVOKE_STATUS_CONTEXT = "merge-authorization/revoke"
+_REVOCATION_PAGE_SIZE = 100
+_REVOCATION_MAX_PAGES = 50
 DEFAULT_OWNER_LOGIN = "13640226"
 # Immutable GitHub account ID observed from the repository owner readback.
 # Login is an additional consistency check, never a substitute for this ID.
@@ -328,7 +332,8 @@ class GitHubClient:
         self.api_url = api_url.rstrip("/")
         self.status_target_url: str | None = None
 
-    def _request(self, method: str, path: str, payload: dict | None = None):
+    def _request(self, method: str, path: str, payload: dict | None = None,
+                 *, include_link: bool = False):
         data = None if payload is None else json.dumps(payload).encode("utf-8")
         req = urllib.request.Request(
             f"{self.api_url}{path}",
@@ -344,7 +349,10 @@ class GitHubClient:
         )
         with urllib.request.urlopen(req, timeout=30) as resp:  # noqa: S310 - fixed https host
             body = resp.read().decode("utf-8")
-            return json.loads(body) if body else None
+            result = json.loads(body) if body else None
+            if include_link:
+                return result, resp.headers.get("Link")
+            return result
 
     def workflow_run_attempt(self, run_id: int, attempt: int) -> dict:
         return self._request("GET", f"/repos/{self.repository}/actions/runs/{run_id}/attempts/{attempt}")
@@ -368,6 +376,89 @@ class GitHubClient:
             page += 1
             if page > 50:
                 raise RuntimeError("too many comment pages")
+
+    def _revocation_next_link(self, link: str | None, sha: str, page: int) -> bool:
+        """Validate pagination metadata; never follow a URL supplied by the API."""
+        if link is None:
+            return False
+        if not isinstance(link, str) or not link.strip():
+            raise RuntimeError("malformed status pagination link")
+        relations: dict[str, int] = {}
+        for part in link.split(","):
+            match = re.fullmatch(r'<([^<>]+)>;\s*rel="([^"]+)"', part.strip())
+            if not match:
+                raise RuntimeError("malformed status pagination link")
+            url, relation = match.groups()
+            parsed = urllib.parse.urlsplit(url)
+            allowed_paths = {
+                f"/repos/{self.repository}/commits/{sha}/statuses",
+                f"/repositories/{REPOSITORY_ID}/commits/{sha}/statuses",
+            }
+            query = urllib.parse.parse_qs(parsed.query, keep_blank_values=True, strict_parsing=True)
+            page_values = query.get("page", [])
+            if (parsed.scheme != "https" or parsed.netloc != "api.github.com"
+                    or parsed.path not in allowed_paths or parsed.fragment
+                    or set(query) != {"per_page", "page"}
+                    or query["per_page"] != [str(_REVOCATION_PAGE_SIZE)]
+                    or len(page_values) != 1
+                    or not re.fullmatch(r"[1-9][0-9]{0,8}", page_values[0])
+                    or relation not in {"next", "prev", "first", "last"}
+                    or relation in relations):
+                raise RuntimeError("inconsistent status pagination link")
+            relations[relation] = int(page_values[0])
+        if "next" in relations and relations["next"] != page + 1:
+            raise RuntimeError("invalid next status page")
+        if "prev" in relations and relations["prev"] != page - 1:
+            raise RuntimeError("invalid previous status page")
+        if "first" in relations and relations["first"] != 1:
+            raise RuntimeError("invalid first status page")
+        if "last" in relations and (relations["last"] < page
+                                    or (relations["last"] > page) != ("next" in relations)):
+            raise RuntimeError("inconsistent last status page")
+        return "next" in relations
+
+    def require_sha_not_revoked(self, sha: str) -> None:
+        """S-06 read-only deny layer: any case-insensitive marker denies.
+
+        This does not create markers, establish retention or provide an atomic
+        gate. API errors, malformed evidence and ambiguous pagination deny.
+        """
+        if self.repository != REPOSITORY_NAME or not isinstance(sha, str) or not _SHA_RE.fullmatch(sha):
+            raise RuntimeError("invalid revocation target")
+        seen: set[int] = set()
+        for page in range(1, _REVOCATION_MAX_PAGES + 1):
+            batch, link = self._request(
+                "GET",
+                f"/repos/{self.repository}/commits/{sha}/statuses?per_page={_REVOCATION_PAGE_SIZE}&page={page}",
+                include_link=True,
+            )
+            if not isinstance(batch, list) or len(batch) > _REVOCATION_PAGE_SIZE:
+                raise RuntimeError("malformed revocation status page")
+            for item in batch:
+                if not isinstance(item, dict):
+                    raise RuntimeError("malformed revocation status")
+                status_id = item.get("id")
+                context = item.get("context")
+                if (type(status_id) is not int or status_id <= 0 or status_id in seen
+                        or not isinstance(context, str) or not context):
+                    raise RuntimeError("inconsistent revocation status inventory")
+                seen.add(status_id)
+                if context.casefold() == REVOKE_STATUS_CONTEXT:
+                    creator = item.get("creator")
+                    actor_id = creator.get("id") if isinstance(creator, dict) else None
+                    if type(actor_id) is not int or actor_id <= 0:
+                        recorder = "UNKNOWN_RECORDER"
+                    else:
+                        recorder = "OWNER" if actor_id == OWNER_USER_ID else "UNAUTHORIZED_RECORDER"
+                    print(f"S06_SHA_REVOKED sha={sha} status_id={status_id} recorder={recorder}", file=sys.stderr)
+                    raise RuntimeError("SHA permanently revoked")
+            has_next = self._revocation_next_link(link, sha, page)
+            if len(batch) < _REVOCATION_PAGE_SIZE:
+                if has_next:
+                    raise RuntimeError("short nonterminal revocation page")
+                return
+            # A full page without a Link still requires a terminal read.
+        raise RuntimeError("revocation status pagination limit exceeded")
 
     def open_pulls(self) -> list[dict]:
         """List ALL open PRs (all bases), failing closed on API/pagination errors."""
@@ -566,6 +657,7 @@ def main() -> int:
             print("DENY: PR is draft")
             return 1
 
+        client.require_sha_not_revoked(head_sha)
         decision = decide(pr_number, head_sha, base_sha, client.issue_comments(pr_number), owner_login)
         if decision.allowed:
             # MA-01: commit status is SHA-scoped; block duplicate open PR heads.
@@ -598,8 +690,13 @@ def main() -> int:
                         decision = final_decision
         if decision.allowed:
             identity.verify_run(client)
+            client.require_sha_not_revoked(head_sha)
         state = "success" if decision.allowed else "failure"
         client.set_status(head_sha, state, decision.reason)
+        if decision.allowed:
+            # A failed post-publication read reaches the failure handler.
+            # The success-to-failure interval is not atomic; M-03 remains open.
+            client.require_sha_not_revoked(head_sha)
         print(f"{'ALLOW' if decision.allowed else 'DENY'} PR #{pr_number} @ {head_sha}: {decision.reason}")
         # The required GitHub Actions check-run is this job itself. DENY must
         # fail the job so the required check cannot turn green merely because

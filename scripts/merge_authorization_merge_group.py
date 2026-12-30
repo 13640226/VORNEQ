@@ -32,7 +32,7 @@ def _valid_sha(value: object) -> bool:
 
 
 def evaluate(event: dict, client: GitHubClient, owner_login: str = DEFAULT_OWNER_LOGIN,
-             identity: WorkflowIdentity | None = None) -> tuple[str, str]:
+             identity: WorkflowIdentity | None = None) -> tuple[str, str, tuple[str, ...]]:
     if not isinstance(event, dict) or event.get("action") != "checks_requested":
         raise RuntimeError("unexpected merge_group event")
     group = event.get("merge_group")
@@ -56,6 +56,7 @@ def evaluate(event: dict, client: GitHubClient, owner_login: str = DEFAULT_OWNER
     # The webhook payload does not enumerate member PRs. Resolve the queue
     # entries through the target PR's GraphQL MergeQueueEntry and include every
     # preceding entry represented in this merge group.
+    client.require_sha_not_revoked(group_sha)
     members = client.merge_queue_members(target_number)
     if not isinstance(members, list) or not members:
         raise RuntimeError("merge-queue member inventory unavailable or empty")
@@ -89,6 +90,7 @@ def evaluate(event: dict, client: GitHubClient, owner_login: str = DEFAULT_OWNER
                 or not _valid_sha(pr_base_sha) or pr_base_sha != base_sha):
             raise RuntimeError(f"PR #{number} changed or is not eligible")
 
+        client.require_sha_not_revoked(head)
         decision = decide(number, head, pr_base_sha,
                           client.issue_comments(number), owner_login)
         if not decision.allowed:
@@ -147,7 +149,7 @@ def evaluate(event: dict, client: GitHubClient, owner_login: str = DEFAULT_OWNER
                                 client.issue_comments(number), owner_login)
         if not final_decision.allowed:
             raise RuntimeError(f"PR #{number} authorization changed at final gate: {final_decision.reason}")
-    return group_sha, f"authorized merge group with {len(snapshots)} PR(s)"
+    return group_sha, f"authorized merge group with {len(snapshots)} PR(s)", tuple(head for _, head, _, _ in snapshots)
 
 
 def main() -> int:
@@ -162,11 +164,17 @@ def main() -> int:
         client = GitHubClient(token, repository)
         identity.verify_run(client)
         group_sha = identity.head_sha
-        sha, reason = evaluate(event, client, owner, identity)
+        sha, reason, member_heads = evaluate(event, client, owner, identity)
         if sha != identity.head_sha:
             raise RuntimeError("decision target differs from workflow group identity")
         identity.verify_run(client)
+        for head in (*member_heads, sha):
+            client.require_sha_not_revoked(head)
         client.set_status(sha, "success", reason)
+        # Re-read all exact member SHA markers and the synthetic target.
+        # This is not an atomic merge lock; any error attempts group failure.
+        for head in (*member_heads, sha):
+            client.require_sha_not_revoked(head)
         print(f"ALLOW merge group @ {sha}: {reason}")
         return 0
     except (OSError, ValueError, KeyError, TypeError, urllib.error.URLError, RuntimeError) as exc:

@@ -301,12 +301,130 @@ class MergeAuthorizationMainFailClosedTests(BoundMainTests):
                 mock.patch.object(ma, "GitHubClient", return_value=client):
             self.assertEqual(ma.main(), 1)
 
+    def test_s06_marker_before_comment_or_final_read_blocks_success(self):
+        for effects in ([RuntimeError("revoked")], [None, RuntimeError("revoked")]):
+            client = self._client(comments=[comment(auth())])
+            client.require_sha_not_revoked.side_effect = effects
+            with mock.patch.dict("os.environ", self.ENV, clear=True), \
+                    mock.patch.object(ma, "GitHubClient", return_value=client):
+                self.assertEqual(ma.main(), 1)
+            client.set_status.assert_called_once_with(HEAD, "failure", "evaluation error (fail-closed)")
+
+    def test_s06_post_success_marker_replaces_success_with_failure(self):
+        client = self._client(comments=[comment(auth())])
+        client.require_sha_not_revoked.side_effect = [None, None, RuntimeError("revoked")]
+        with mock.patch.dict("os.environ", self.ENV, clear=True), \
+                mock.patch.object(ma, "GitHubClient", return_value=client):
+            self.assertEqual(ma.main(), 1)
+        self.assertEqual([x.args[1] for x in client.set_status.call_args_list], ["success", "failure"])
+        self.assertEqual(client.require_sha_not_revoked.call_args_list, [mock.call(HEAD)] * 3)
+
+    def test_s06_post_read_and_failure_publication_error_fails_job(self):
+        client = self._client(comments=[comment(auth())])
+        client.require_sha_not_revoked.side_effect = [None, None, urllib.error.URLError("post-read unavailable")]
+        client.set_status.side_effect = [None, urllib.error.URLError("failure publication unavailable")]
+        with mock.patch.dict("os.environ", self.ENV, clear=True), \
+                mock.patch.object(ma, "GitHubClient", return_value=client):
+            self.assertEqual(ma.main(), 1)
+        self.assertEqual([x.args[1] for x in client.set_status.call_args_list], ["success", "failure"])
+
     def test_main_allow_sets_success_status(self):
         client = self._client(comments=[comment(auth())])
         with mock.patch.dict("os.environ", self.ENV, clear=True), \
                 mock.patch.object(ma, "GitHubClient", return_value=client):
             self.assertEqual(ma.main(), 0)
         self.assertEqual(client.set_status.call_args.args[1], "success")
+
+
+class S06RevocationReaderTests(TestCase):
+    def client(self):
+        return ma.GitHubClient("synthetic", ma.REPOSITORY_NAME)
+
+    def status(self, sid=1, context="other-check", **extra):
+        return {"id": sid, "context": context, **extra}
+
+    def page_link(self, page, relation="next", sha=HEAD):
+        return f'<https://api.github.com/repos/{ma.REPOSITORY_NAME}/commits/{sha}/statuses?per_page=100&page={page}>; rel="{relation}"'
+
+    def test_s06_case_insensitive_marker_denies_any_state_or_recorder(self):
+        for state in ("success", "failure", "pending", "error", None):
+            for creator in ({"id": OWNER_ID}, {"id": OTHER_ID}, None):
+                with self.subTest(state=state, creator=creator):
+                    client = self.client()
+                    marker = self.status(context="MERGE-Authorization/REVOKE", state=state, creator=creator)
+                    with mock.patch.object(client, "_request", return_value=([marker], None)):
+                        with self.assertRaisesRegex(RuntimeError, "permanently revoked"):
+                            client.require_sha_not_revoked(HEAD)
+
+    def test_s06_empty_or_unrelated_statuses_not_a_grant(self):
+        for batch in ([], [self.status(context="merge-authorization")]):
+            client = self.client()
+            with mock.patch.object(client, "_request", return_value=(batch, None)) as request:
+                self.assertIsNone(client.require_sha_not_revoked(HEAD))
+                request.assert_called_once_with("GET",
+                    f"/repos/{ma.REPOSITORY_NAME}/commits/{HEAD}/statuses?per_page=100&page=1",
+                    include_link=True)
+
+    def test_s06_marker_on_second_page_denies(self):
+        client = self.client()
+        first = [self.status(i) for i in range(1, 101)]
+        marker = self.status(101, "merge-authorization/revoke")
+        with mock.patch.object(client, "_request",
+                side_effect=[(first, self.page_link(2)), ([marker], None)]) as request:
+            with self.assertRaisesRegex(RuntimeError, "permanently revoked"):
+                client.require_sha_not_revoked(HEAD)
+            self.assertEqual(request.call_count, 2)
+
+    def test_s06_full_page_requires_terminal_read_even_without_link(self):
+        client = self.client()
+        first = [self.status(i) for i in range(1, 101)]
+        with mock.patch.object(client, "_request", side_effect=[(first, None), ([], None)]) as request:
+            client.require_sha_not_revoked(HEAD)
+            self.assertEqual(request.call_count, 2)
+
+    def test_s06_malformed_inventory_denies(self):
+        for batch in (None, {}, [None], [{"id": 1}], [self.status(True)],
+                      [self.status(1), self.status(1)], [self.status(i) for i in range(1, 102)]):
+            client = self.client()
+            with self.subTest(batch=batch), mock.patch.object(client, "_request", return_value=(batch, None)):
+                with self.assertRaises(RuntimeError):
+                    client.require_sha_not_revoked(HEAD)
+
+    def test_s06_duplicate_across_pages_denies(self):
+        client = self.client()
+        first = [self.status(i) for i in range(1, 101)]
+        with mock.patch.object(client, "_request", side_effect=[(first, self.page_link(2)), ([self.status(100)], None)]):
+            with self.assertRaises(RuntimeError):
+                client.require_sha_not_revoked(HEAD)
+
+    def test_s06_bad_pagination_or_short_next_page_denies(self):
+        links = ("malformed", self.page_link(3), self.page_link(2, sha=OLD),
+                 self.page_link(2).replace("api.github.com", "unexpected.example"),
+                 self.page_link(2) + ", " + self.page_link(2),
+                 self.page_link(3, relation="last"), self.page_link(2))
+        for link in links:
+            client = self.client()
+            with self.subTest(link=link), mock.patch.object(client, "_request", return_value=([self.status()], link)):
+                with self.assertRaises((RuntimeError, ValueError)):
+                    client.require_sha_not_revoked(HEAD)
+
+    def test_s06_page_limit_and_api_failure_deny(self):
+        client = self.client()
+        first = [self.status(i) for i in range(1, 101)]
+        with mock.patch.object(ma, "_REVOCATION_MAX_PAGES", 1), mock.patch.object(client, "_request", return_value=(first, self.page_link(2))):
+            with self.assertRaisesRegex(RuntimeError, "pagination limit"):
+                client.require_sha_not_revoked(HEAD)
+        with mock.patch.object(client, "_request", side_effect=urllib.error.URLError("unavailable")):
+            with self.assertRaises(urllib.error.URLError):
+                client.require_sha_not_revoked(HEAD)
+
+    def test_s06_invalid_or_foreign_target_does_not_read(self):
+        for repo, sha in (("other/repo", HEAD), (ma.REPOSITORY_NAME, HEAD[:12]), (ma.REPOSITORY_NAME, None)):
+            client = ma.GitHubClient("synthetic", repo)
+            with mock.patch.object(client, "_request") as request:
+                with self.assertRaises(RuntimeError):
+                    client.require_sha_not_revoked(sha)
+                request.assert_not_called()
 
 
 class MA01MA02HardeningTests(BoundMainTests):

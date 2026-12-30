@@ -90,13 +90,14 @@ class MergeGroupEvaluatorTests(TestCase):
 
     def test_valid_group_passes_and_returns_synthetic_sha(self):
         client = self.client()
-        sha, reason = mg.evaluate(event(), client)
+        sha, reason, member_heads = mg.evaluate(event(), client)
         self.assertEqual(sha, GROUP)
         self.assertIn("1 PR", reason)
         self.assertEqual(client.pull_request.call_count, 3)
         self.assertEqual(client.open_pulls.call_count, 1)
         self.assertEqual(client.issue_comments.call_count, 3)
         self.assertEqual(client.merge_queue_members.call_count, 2)
+        self.assertEqual(member_heads, (HEAD,))
         client.merge_queue_members.assert_called_with(PR)
 
     def test_group_rejects_owner_identity_mismatch(self):
@@ -148,12 +149,15 @@ class MergeGroupEvaluatorTests(TestCase):
             {"number": other_number, "state": "open",
              "head": {"sha": other_head}, "base": {"ref": "main", "sha": BASE}},
         ]
-        sha, reason = mg.evaluate(event(), client)
+        sha, reason, member_heads = mg.evaluate(event(), client)
         self.assertEqual(sha, GROUP)
         self.assertIn("2 PR(s)", reason)
         self.assertEqual(client.pull_request.call_count, 6)
         self.assertEqual(client.issue_comments.call_count, 6)
         self.assertEqual(client.merge_queue_members.call_count, 2)
+        self.assertEqual(member_heads, (other_head, HEAD))
+        self.assertIn(mock.call(other_head), client.require_sha_not_revoked.call_args_list)
+        self.assertIn(mock.call(HEAD), client.require_sha_not_revoked.call_args_list)
 
     def test_two_member_group_denies_when_non_target_member_lacks_authorization(self):
         client = self.client()
@@ -278,7 +282,7 @@ class MergeGroupEvaluatorTests(TestCase):
                 client = self.client()
                 member = queue_member(queue_state=state)
                 client.merge_queue_members.side_effect = [[member], [member]]
-                sha, _ = mg.evaluate(event(), client)
+                sha, _, _ = mg.evaluate(event(), client)
                 self.assertEqual(sha, GROUP)
 
     def test_graphql_unknown_or_ineligible_entry_state_fails_closed(self):
@@ -473,6 +477,24 @@ class MergeGroupWorkflowIdentityTests(TestCase):
         self.assertEqual(client.workflow_run_attempt.call_count, 2)
         client.workflow_run_attempt.assert_called_with(999, 2)
         client.set_status.assert_called_once_with(GROUP, "success", "authorized merge group with 1 PR(s)")
+
+    def test_s06_group_revoked_member_or_synthetic_head_denies(self):
+        for revoked in (HEAD, GROUP):
+            env, payload, client = self.fixture()
+            def check(sha):
+                if sha == revoked:
+                    raise RuntimeError("revoked")
+            client.require_sha_not_revoked.side_effect = check
+            self.assertEqual(self.execute(env, payload, client), 1)
+            client.set_status.assert_called_once_with(GROUP, "failure", "merge-group authorization denied (fail-closed)")
+
+    def test_s06_group_post_success_revocation_attempts_failure(self):
+        env, payload, client = self.fixture()
+        client.require_sha_not_revoked.side_effect = [None, None, None, None, RuntimeError("revoked")]
+        self.assertEqual(self.execute(env, payload, client), 1)
+        self.assertEqual([call.args[1] for call in client.set_status.call_args_list], ["success", "failure"])
+        self.assertEqual(client.require_sha_not_revoked.call_args_list,
+                         [mock.call(GROUP), mock.call(HEAD), mock.call(HEAD), mock.call(GROUP), mock.call(HEAD)])
 
     def test_group_wrong_run_event_no_status(self):
         env, payload, client = self.fixture()
