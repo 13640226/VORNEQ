@@ -40,7 +40,7 @@ def from_c01(score, provenance=None):
     except c01.ComposerError:
         raise CoreError("C01_INVALID") from None
     prov = provenance or Provenance("C01_COMPOSER", SYNTHETIC_OWNER, score.version)
-    bar = score.meter.numerator * C01_PPQ
+    bar = score.meter.bar_ticks
     tracks = []
     for i, tr in enumerate(score.tracks):
         evs = []
@@ -89,7 +89,7 @@ def to_c01(score):
     require(ppq == C01_PPQ and len(score.meter_map.points) == 1 and len(score.key_map.points) == 1,
             "C01_UNREPRESENTABLE")
     mp = score.meter_map.points[0]
-    bar = mp.numerator * C01_PPQ
+    bar = c01.TimeSignature(mp.numerator, mp.denominator).bar_ticks
     tracks = []
     for tr in score.tracks:
         require(tr.source_of_truth == "AUTHORED" and not tr.automation, "C01_UNREPRESENTABLE")

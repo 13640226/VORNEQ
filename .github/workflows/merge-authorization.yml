@@ -164,7 +164,7 @@ jobs:
           EVENT_ISSUE_NUMBER: ${{ github.event.issue.number }}
         run: |
           python3 - <<'PY'
-          import json, os, re, urllib.request
+          import json, os, re, time, urllib.request
           api = "https://api.github.com/repos/13640226/VORNEQ"
           context = "merge-authorization"
           sha_re = re.compile(r"[0-9a-f]{40}")
@@ -184,9 +184,13 @@ jobs:
                   return json.loads(response.read().decode("utf-8"))
           def latest_state(sha):
               combined = call(f"/commits/{sha}/status?per_page=100&page=1")
-              states = [item["state"] for item in combined["statuses"]
-                        if item["context"].casefold() == context]
-              return states[0] if len(states) == 1 else None
+              if combined.get("sha") != sha or not isinstance(combined.get("statuses"), list):
+                  raise ValueError("invalid readback target")
+              records = [item for item in combined["statuses"]
+                         if item["context"].casefold() == context]
+              if len(records) != 1 or type(records[0].get("id")) is not int or records[0]["id"] <= 0:
+                  raise ValueError("ambiguous readback")
+              return records[0]
           try:
               sha = os.environ.get("EVENT_HEAD_SHA")
               if not sha:
@@ -197,15 +201,25 @@ jobs:
               if not isinstance(sha, str) or not sha_re.fullmatch(sha):
                   raise ValueError("invalid target")
               try:
-                  already_denied = latest_state(sha) == "failure"
+                  already_denied = latest_state(sha)["state"] == "failure"
               except Exception:
                   already_denied = False
               if not already_denied:
-                  call(f"/statuses/{sha}", {
-                      "state": "failure", "context": context,
-                      "description": "evaluation incomplete (fail-closed)"})
-                  if latest_state(sha) != "failure":
-                      raise ValueError("readback mismatch")
+                  payload = {"state": "failure", "context": context,
+                             "description": "evaluation incomplete (fail-closed)"}
+                  created = call(f"/statuses/{sha}", payload)
+                  if (type(created.get("id")) is not int or created["id"] <= 0
+                          or any(created.get(k) != v for k, v in payload.items())):
+                      raise ValueError("unconfirmed write")
+                  for attempt in range(4):
+                      latest = latest_state(sha)
+                      if latest["id"] == created["id"]:
+                          if any(latest.get(k) != v for k, v in payload.items()):
+                              raise ValueError("readback payload mismatch")
+                          break
+                      if latest["id"] > created["id"] or attempt == 3:
+                          raise ValueError("readback mismatch")
+                      time.sleep(0.5 * (2 ** attempt))
           except Exception as exc:
               raise SystemExit(f"M03_FAILURE_STATUS_UNCONFIRMED: {type(exc).__name__}") from None
           print(f"MAE_WF02_FAILURE_STATUS_CONFIRMED sha={sha}")
