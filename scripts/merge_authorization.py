@@ -22,6 +22,7 @@ import json
 import os
 import re
 import sys
+import time
 import urllib.error
 import urllib.request
 import urllib.parse
@@ -694,22 +695,32 @@ class GitHubClient:
             raise RuntimeError("commit status write response unconfirmed")
         # The combined endpoint returns the latest status for each context.
         # If our context is absent (including pagination), deny; never infer.
-        combined = self._request(
-            "GET", f"/repos/{self.repository}/commits/{sha}/status?per_page=100&page=1"
-        )
-        if (not isinstance(combined, dict) or combined.get("sha") != sha
-                or not isinstance(combined.get("statuses"), list)):
-            raise RuntimeError("commit status readback target unconfirmed")
-        matching = []
-        for record in combined["statuses"]:
-            if not isinstance(record, dict) or not isinstance(record.get("context"), str):
-                raise RuntimeError("malformed commit status readback")
-            if record["context"].casefold() == STATUS_CONTEXT:
-                matching.append(record)
-        if (len(matching) != 1 or type(matching[0].get("id")) is not int
-                or matching[0]["id"] != created["id"]
-                or any(matching[0].get(k) != payload[k] for k in payload)):
-            raise RuntimeError("published status is not the confirmed latest context")
+        # GitHub may expose the previous status briefly after a successful POST.
+        # Retry GET only, never POST; require the exact record and reject newer
+        # or ambiguous records immediately. A bounded delay is not a merge lock.
+        for attempt in range(4):
+            combined = self._request(
+                "GET", f"/repos/{self.repository}/commits/{sha}/status?per_page=100&page=1"
+            )
+            if (not isinstance(combined, dict) or combined.get("sha") != sha
+                    or not isinstance(combined.get("statuses"), list)):
+                raise RuntimeError("commit status readback target unconfirmed")
+            matching = []
+            for record in combined["statuses"]:
+                if not isinstance(record, dict) or not isinstance(record.get("context"), str):
+                    raise RuntimeError("malformed commit status readback")
+                if record["context"].casefold() == STATUS_CONTEXT:
+                    matching.append(record)
+            if len(matching) != 1 or type(matching[0].get("id")) is not int:
+                raise RuntimeError("ambiguous or missing latest status")
+            latest = matching[0]
+            if latest["id"] == created["id"]:
+                if any(latest.get(k) != payload[k] for k in payload):
+                    raise RuntimeError("published status payload mismatch")
+                break
+            if latest["id"] <= 0 or latest["id"] > created["id"] or attempt == 3:
+                raise RuntimeError("published status is not the confirmed latest context")
+            time.sleep(0.5 * (2 ** attempt))
         print(f"M03_STATUS_CONFIRMED sha={sha} state={state} status_id={created['id']}")
 
     def begin_evaluation(self, sha: str) -> None:
@@ -725,12 +736,14 @@ def main() -> int:
     owner_login = os.environ.get("MERGE_AUTH_OWNER_LOGIN", DEFAULT_OWNER_LOGIN)
     head_sha = None
     client = None
+    stage = "workflow_identity"
     try:
         identity = WorkflowIdentity.from_environment(_PR_EVENTS, read_event())
         pr_number = _positive_id(os.environ.get("PR_NUMBER", ""))
         if pr_number != identity.pr_number:
             raise RuntimeError("resolver PR number mismatch")
         client = GitHubClient(token, repository)
+        stage = "verify_run"
         identity.verify_run(client)
         # pull_request_target has an exact head bound independently to the
         # event AND verified run-attempt PR association. Failure-only signaling
@@ -738,6 +751,7 @@ def main() -> int:
         # issue_comment has no independently bound head until live validation.
         if identity.event_name == "pull_request_target":
             head_sha = identity.head_sha
+        stage = "live_pr"
         pr = client.pull_request(pr_number)
         # Never publish pending/success on a stale/foreign/malformed target.
         identity.require_pr(pr, pr_number, identity.head_sha)
@@ -759,7 +773,9 @@ def main() -> int:
             print("DENY: PR is draft")
             return 1
 
+        stage = "pending_status"
         client.begin_evaluation(head_sha)
+        stage = "authorization_evaluation"
         client.require_sha_not_revoked(head_sha)
         decision = decide(pr_number, head_sha, base_sha, client.issue_comments(pr_number), owner_login)
         if decision.allowed:
@@ -797,7 +813,9 @@ def main() -> int:
             identity.verify_run(client)
             client.require_sha_not_revoked(head_sha)
         state = "success" if decision.allowed else "failure"
+        stage = "decision_status"
         client.set_status(head_sha, state, decision.reason)
+        stage = "post_publication_verification"
         if decision.allowed:
             # A failed post-publication read reaches the failure handler.
             # The success-to-failure interval is not atomic; M-03 remains open.
@@ -817,6 +835,7 @@ def main() -> int:
         return 0 if decision.allowed else 1
     except (OSError, urllib.error.URLError, RuntimeError, KeyError, ValueError, TypeError) as exc:
         print(f"DENY (fail-closed): {type(exc).__name__}", file=sys.stderr)
+        print(f"M03_EVALUATION_STAGE={stage}", file=sys.stderr)
         if client is not None and head_sha:
             try:
                 client.set_status(head_sha, "failure", "evaluation error (fail-closed)")

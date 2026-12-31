@@ -305,6 +305,11 @@ class Product(models.Model):
         )
 
 
+    def others_hold_access(self):
+        """Also inactive or expired access: it may be restored later."""
+        return self.entitlements.exclude(user_id=self.seller_id).exists()
+
+
     @property
     def has_digital_file(self):
 
