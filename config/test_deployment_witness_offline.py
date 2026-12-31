@@ -10,6 +10,7 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from scripts.deployment_reconciliation_offline import Scope, Grant, Denied, FakeProvider
 from scripts.deployment_journal_offline import DurableJournal,payload
 from scripts.deployment_witness_offline import Witness,WitnessClient,snapshot,verify_snapshot
+from scripts.deployment_anchor_offline import Anchor
 
 def _seed(key):
     return key.private_bytes(serialization.Encoding.Raw,serialization.PrivateFormat.Raw,serialization.NoEncryption()).hex()
@@ -54,7 +55,7 @@ class WitnessTests(unittest.TestCase):
         self.assertFalse(self.w.verify_ack("g","r"*64,d,b"\x00"*64))
     # W-02: the executor-facing client holds no signing key and cannot mint acknowledgements.
     def test_client_has_no_signing_capability(self):
-        client=WitnessClient(self.w)
+        client=WitnessClient(self.w,Anchor(self.root/"anchor-client.json"))
         self.assertFalse(hasattr(client,"key"))
         self.assertFalse(hasattr(client,"acknowledge"))
         d,ack=client.checkpoint_marker("g","r"*64,snapshot(self.path),"0"*64)
@@ -72,22 +73,23 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from scripts.deployment_journal_offline import DurableJournal,payload
 from scripts.deployment_reconciliation_offline import Scope,Grant,FakeProvider
 from scripts.deployment_witness_offline import Witness,WitnessClient,snapshot
+from scripts.deployment_anchor_offline import Anchor
 k=Ed25519PrivateKey.from_private_bytes(bytes.fromhex(sys.argv[2]))
 wk=Ed25519PrivateKey.from_private_bytes(bytes.fromhex(sys.argv[3]))
 j=DurableJournal(sys.argv[1],k.public_key())
-w=Witness(sys.argv[4],wk)
+client=WitnessClient(Witness(sys.argv[4],wk),Anchor(sys.argv[5]))
 s=Scope('synthetic-repo','staging','fake-staging','a'*40)
 g=Grant('g','n',s,100,'synthetic-owner')
 j.reserve(g,k.sign(payload(g)),s,1,gates=True)
-w.append(snapshot(sys.argv[1]),'0'*64)
+client.append(snapshot(sys.argv[1]),'0'*64)
 try:
-    j.dispatch('g',FakeProvider(),'r',2,witness=WitnessClient(w),gates=True,crash_after_marker=True)
+    j.dispatch('g',FakeProvider(),'r',2,witness=client,gates=True,crash_after_marker=True)
 except SystemExit:
     os._exit(73)
 """
-        result=subprocess.run([sys.executable,"-c",code,str(self.path),_seed(self.key),_seed(self.wkey),str(self.root/"witness.db")],timeout=20,cwd=Path(__file__).resolve().parents[1])
+        result=subprocess.run([sys.executable,"-c",code,str(self.path),_seed(self.key),_seed(self.wkey),str(self.root/"witness.db"),str(self.root/"anchor.json")],timeout=20,cwd=Path(__file__).resolve().parents[1])
         self.assertEqual(result.returncode,73)
         p=FakeProvider()
         with self.assertRaises(Denied):
-            self.j.dispatch("g",p,"r",2,witness=WitnessClient(self.w),gates=True)
+            self.j.dispatch("g",p,"r",2,witness=WitnessClient(self.w,Anchor(self.root/"anchor.json")),gates=True)
         self.assertEqual(p.calls,0)

@@ -15,6 +15,7 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from scripts.deployment_reconciliation_offline import Scope, Grant, FakeProvider, Denied
 from scripts.deployment_journal_offline import DurableJournal, payload
 from scripts.deployment_witness_offline import Witness, WitnessClient
+from scripts.deployment_anchor_offline import Anchor
 
 REPO = Path(__file__).resolve().parents[1]
 
@@ -41,7 +42,8 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from scripts.deployment_journal_offline import DurableJournal, payload
 from scripts.deployment_reconciliation_offline import Scope, Grant, FakeProvider
 from scripts.deployment_witness_offline import Witness, WitnessClient, snapshot
-jp, seed, wseed, wp, point, ev = sys.argv[1:7]
+from scripts.deployment_anchor_offline import Anchor
+jp, seed, wseed, wp, point, ev, ap = sys.argv[1:8]
 k = Ed25519PrivateKey.from_private_bytes(bytes.fromhex(seed))
 wk = Ed25519PrivateKey.from_private_bytes(bytes.fromhex(wseed))
 p = FakeProvider()
@@ -51,16 +53,15 @@ def die():
     os._exit(73)
 hooks = {} if point.startswith("harness:") else {point: die}
 j = DurableJournal(jp, k.public_key(), hooks=hooks)
-w = Witness(wp, wk)
+client = WitnessClient(Witness(wp, wk), Anchor(ap))
 s = Scope("synthetic-repo", "staging", "fake-staging", "a" * 40)
 g = Grant("g", "n", s, 100, "synthetic-owner")
 j.reserve(g, k.sign(payload(g)), s, 1, gates=True)
 if point == "harness:before_reservation_checkpoint":
     die()
-w.append(snapshot(jp), "0" * 64)
+client.append(snapshot(jp), "0" * 64)
 if point == "harness:after_reservation_checkpoint":
     die()
-client = WitnessClient(w)
 j.dispatch("g", p, "r", 2, witness=client, gates=True)
 if point.startswith("reconcile:"):
     j.reconcile("g", p, witness=client)
@@ -78,8 +79,8 @@ class CrashMatrixTests(unittest.TestCase):
     def check_point(self, point):
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)
-            jp, wp, ev = root / "journal.sqlite", root / "witness.sqlite", root / "evidence.json"
-            proc = subprocess.run([sys.executable, "-c", CHILD, str(jp), self.seed, self.wseed, str(wp), point, str(ev)],
+            jp, wp, ev, ap = root / "journal.sqlite", root / "witness.sqlite", root / "evidence.json", root / "anchor.json"
+            proc = subprocess.run([sys.executable, "-c", CHILD, str(jp), self.seed, self.wseed, str(wp), point, str(ev), str(ap)],
                                   cwd=REPO, timeout=60, capture_output=True, text=True)
             self.assertEqual(proc.returncode, 73, f"{point}: {proc.stderr[-800:]}")
             # Persistent synthetic provider evidence, as written by the crashed child.
@@ -87,7 +88,7 @@ class CrashMatrixTests(unittest.TestCase):
             provider = FakeProvider()
             provider.records = {gid: (Scope(**sc), r) for gid, (sc, r) in evidence.items()}
             journal = DurableJournal(jp, self.key.public_key())
-            witness = WitnessClient(Witness(wp, self.wkey))
+            witness = WitnessClient(Witness(wp, self.wkey), Anchor(ap))
             # Consumed grants never return to ACTIVE.
             if point != "reserve:pre_commit":
                 with self.assertRaises(Denied):

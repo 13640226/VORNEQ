@@ -7,6 +7,7 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from scripts.deployment_reconciliation_offline import Scope, Grant, FakeProvider, Denied
 from scripts.deployment_journal_offline import DurableJournal, payload
 from scripts.deployment_witness_offline import Witness, WitnessClient, snapshot, verify_snapshot
+from scripts.deployment_anchor_offline import Anchor
 
 class DurableTests(unittest.TestCase):
     def setUp(self):
@@ -21,7 +22,8 @@ class DurableTests(unittest.TestCase):
         self.wkey=Ed25519PrivateKey.generate()
         # W-02: the executor only holds the client; the signer stays with the witness.
         self.signer=Witness(Path(self.tmp.name)/"witness.sqlite",self.wkey)
-        self.w=WitnessClient(self.signer)
+        # W-03: the client publishes to and verifies against an independent anchor file.
+        self.w=WitnessClient(self.signer,Anchor(Path(self.tmp.name)/"anchor.json"))
         self.p=FakeProvider()
     def open(self):
         return DurableJournal(self.path,self.key.public_key())
@@ -125,7 +127,7 @@ class DurableTests(unittest.TestCase):
         self.reserve()
         same.append(snapshot(self.path),"0"*64)
         with self.assertRaises(Denied):
-            self.j.dispatch("g",self.p,"r",2,witness=WitnessClient(same),gates=True)
+            self.j.dispatch("g",self.p,"r",2,witness=WitnessClient(same,Anchor(Path(self.tmp.name)/"same-anchor.json")),gates=True)
         self.assertEqual(self.p.calls,0)
     # W-01: provider evidence cannot verify a state the witness never recorded.
     def test_unwitnessed_state_not_verified_by_evidence(self):

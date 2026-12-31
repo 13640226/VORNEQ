@@ -33,6 +33,9 @@ class Witness:
                 raise Denied("witness signature") from e
             prev=d
         return rows[-1] if rows else None
+    def row_at(self,seq):
+        with closing(sqlite3.connect(self.path)) as c, c:
+            return c.execute("SELECT seq,prev,snapshot,digest,signature FROM checkpoints WHERE seq=?",(seq,)).fetchone()
     def append(self,snapshot,expected):
         c=sqlite3.connect(self.path,isolation_level=None)
         try:
@@ -65,17 +68,39 @@ class WitnessClient:
     relays the narrow checkpoint_marker operation and verifies with the public key.
     Python cannot enforce process isolation; that remains NOT_QUALIFIED.
     """
-    def __init__(self, witness):
+    def __init__(self, witness, anchor):
         self.__witness = witness
+        self.__anchor = anchor
         self.__public = witness.key.public_key()
     def public_key_bytes(self):
         return self.__public.public_bytes(Encoding.Raw, PublicFormat.Raw)
+    # W-03: every read is checked against the independent anchor.
     def latest(self):
-        return self.__witness.latest()
+        row = self.__witness.latest()
+        self.__check_anchor(row)
+        return row
+    def __check_anchor(self, row):
+        a = self.__anchor.read()
+        if a is None:
+            if row is not None:
+                raise Denied("anchor missing")
+            return
+        seq, digest = a
+        if row is None or row[0] < seq:
+            raise Denied("rollback detected by anchor")
+        witnessed = self.__witness.row_at(seq)
+        if witnessed is None or witnessed[3] != digest:
+            raise Denied("fork detected by anchor")
+    def __publish(self):
+        row = self.__witness.latest()
+        self.__anchor.publish(row[0], row[3])
     def append(self, snapshot, expected):
-        return self.__witness.append(snapshot, expected)
+        d = self.__witness.append(snapshot, expected)
+        self.__publish()
+        return d
     def checkpoint_marker(self, attempt, request_digest, snapshot, expected):
         d = self.__witness.append(snapshot, expected)
+        self.__publish()
         return d, self.__witness.acknowledge(attempt, request_digest, d)
     def verify_ack(self, attempt, request_digest, checkpoint_digest, signature):
         try:
