@@ -385,6 +385,9 @@ msgstr "امتیاز اختیاری از ۱ تا ۱۰."
 msgid "Other"
 msgstr "سایر"
 
+msgid "Other people already have access to this file. Please offer the new version as a new product."
+msgstr "افراد دیگری به این فایل دسترسی دارند. لطفاً نسخهٔ جدید را به‌صورت محصولی تازه عرضه کنید."
+
 msgid "PDF, ZIP, MP3, WAV or EPUB. Maximum size: 100 MB."
 msgstr "PDF، ZIP، MP3، WAV یا EPUB. حداکثر حجم: ۱۰۰ مگابایت."
 

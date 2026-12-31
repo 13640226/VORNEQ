@@ -24,7 +24,7 @@ from xml.etree import ElementTree as ET
 from xml.sax.saxutils import escape, quoteattr
 
 from .errors import ComposerError
-from .models import PPQ, validate_score
+from .models import METERS, PPQ, TimeSignature, validate_score
 from .scales import key_info
 
 MAX_XML_BYTES = 16 * 1024 * 1024
@@ -129,7 +129,7 @@ def export_musicxml(score, *, title=None):
         raise MusicXMLError("invalid title")
     _, minor, fifths, _ = key_info(score.key.name)
     spelling = _FLAT if fifths < 0 else _SHARP
-    measure_len = score.meter.numerator * PPQ
+    measure_len = score.meter.bar_ticks
     out = ['<?xml version="1.0" encoding="UTF-8"?>', '<score-partwise version="4.0">']
     if title:
         out.append(f"<work><work-title>{escape(title)}</work-title></work>")
@@ -174,8 +174,11 @@ def export_musicxml(score, *, title=None):
                                f"</rehearsal></direction-type></direction>")
                 for t in tempos.get(m, ()):
                     offset = t.tick - m * measure_len
+                    beat, dot = t.bpm, ""
+                    if score.meter.beat_ticks != PPQ and t.bpm * 2 % 3 == 0:
+                        beat, dot = t.bpm * 2 // 3, "<beat-unit-dot/>"  # sound tempo below stays per quarter
                     out.append('<direction placement="above"><direction-type><metronome><beat-unit>quarter'
-                               f"</beat-unit><per-minute>{t.bpm}</per-minute></metronome></direction-type>"
+                               f"</beat-unit>{dot}<per-minute>{beat}</per-minute></metronome></direction-type>"
                                + (f"<offset>{offset}</offset>" if offset else "")
                                + f'<sound tempo="{t.bpm}"/></direction>')
             voices = _voices(by_measure.get(m, []))
@@ -246,10 +249,13 @@ def _parse_notes_root(root):
                 raise MusicXMLError("MUSICXML_MEASURE_NUMBER")
             attrs = measure.find("attributes")
             if attrs is not None:
-                if _int(attrs, "divisions") != PPQ or _int(attrs, "time/beat-type") != 4:
+                if _int(attrs, "divisions") != PPQ:
                     raise MusicXMLError("MUSICXML_DIVISIONS")
-                measure_len = _int(attrs, "time/beats") * PPQ
-                facts = (_int(attrs, "key/fifths"), _int(attrs, "time/beats"))
+                meter = (_int(attrs, "time/beats"), _int(attrs, "time/beat-type"))
+                if meter not in METERS:
+                    raise MusicXMLError("MUSICXML_METER")
+                measure_len = TimeSignature(*meter).bar_ticks
+                facts = (_int(attrs, "key/fifths"), *meter)
                 if header is None:
                     header = facts
                 elif header != facts:
@@ -309,17 +315,28 @@ def _parse_notes_root(root):
     return result, header
 
 
+def _shown_quarters(direction, meter):
+    """What the printed metronome mark means in quarters per minute."""
+    text = direction.findtext("direction-type/metronome/per-minute") or ""
+    if not text.isascii() or not text.isdigit() or len(text) > 4:
+        return None
+    dots = len(direction.findall("direction-type/metronome/beat-unit-dot"))
+    if dots and (dots != 1 or meter.beat_ticks == PPQ):
+        return None
+    return Decimal(text) * (Decimal("1.5") if dots else 1)
+
+
 def validate_musicxml(data, score):
     """Round-trip proof: the XML must encode exactly the score's notes."""
     validate_score(score, for_midi=True)
     root = _generated_root(data)
     parsed, header = _parse_notes_root(root)
     _, minor, fifths, _ = key_info(score.key.name)
-    if header != (fifths, score.meter.numerator) or len(parsed) != len(score.tracks):
+    if header != (fifths, score.meter.numerator, score.meter.denominator) or len(parsed) != len(score.tracks):
         raise MusicXMLError("MUSICXML_HEADER_MISMATCH")
     sections = [(s.start_bar, s.name) for s in score.sections]
     tempos = [(t.tick, t.bpm) for t in score.tempos]
-    measure_len = score.meter.numerator * PPQ
+    measure_len = score.meter.bar_ticks
     for i, (tr, part, definition) in enumerate(zip(
             score.tracks, root.findall("part"), root.findall("part-list/score-part")), 1):
         pid = f"P{i}"
@@ -360,7 +377,7 @@ def validate_musicxml(data, score):
                     if (not offset.isascii() or not offset.isdigit() or len(offset) > 10 or
                             bpm is None or not bpm.isascii() or not bpm.isdigit() or len(bpm) > 4 or
                             direction.findtext("direction-type/metronome/beat-unit") != "quarter" or
-                            direction.findtext("direction-type/metronome/per-minute") != bpm or
+                            _shown_quarters(direction, score.meter) != Decimal(bpm) or
                             not 0 <= int(offset) < measure_len):
                         raise MusicXMLError("MUSICXML_TEMPO")
                     actual_tempos.append((m * measure_len + int(offset), int(bpm)))

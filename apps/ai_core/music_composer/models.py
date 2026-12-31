@@ -5,6 +5,7 @@ from .scales import key_info
 
 PPQ=480
 MAX_BARS=256
+METERS=((3,4),(4,4),(6,8))
 MAX_TRACKS=16
 MAX_NOTES=100000
 MAX_BYTES=4*1024*1024
@@ -19,6 +20,15 @@ class Key:
 class TimeSignature:
     numerator: int=4
     denominator: int=4
+
+    @property
+    def bar_ticks(self):
+        return self.numerator*4*PPQ//self.denominator
+
+    @property
+    def beat_ticks(self):
+        """The felt beat: a dotted quarter in 6/8, otherwise a quarter."""
+        return 3*PPQ//2 if (self.numerator,self.denominator)==(6,8) else PPQ
 
 @dataclass(frozen=True)
 class TempoEvent:
@@ -78,7 +88,7 @@ class Score:
 
     @property
     def end_tick(self):
-        return self.bars*self.meter.numerator*self.ppq
+        return self.bars*self.meter.bar_ticks
 
 def integer(value, low, high, field):
     if type(value) is not int or not low<=value<=high:
@@ -112,10 +122,12 @@ def validate_score(score, *, for_midi=False):
     if type(score.key) is not Key or type(score.meter) is not TimeSignature:
         raise ComposerError("invalid key or meter")
     _,_,_,scale=key_info(score.key.name)
-    validate_spec(ComposeSpec(score.key.name,score.style,100,score.bars,score.seed,score.meter.numerator))
+    if (type(score.meter.numerator) is not int or type(score.meter.denominator) is not int
+            or (score.meter.numerator,score.meter.denominator) not in METERS):
+        raise ComposerError("invalid meter")
+    validate_spec(ComposeSpec(score.key.name,score.style,100,score.bars,score.seed))
     if type(score.ppq) is not int or score.ppq!=PPQ or type(score.version) is not str or score.version!=VERSION:
         raise ComposerError("unsupported score version")
-    integer(score.meter.denominator,4,4,"meter denominator")
     end=score.end_tick
     if type(score.tempos) is not tuple or not 1<=len(score.tempos)<=MAX_BARS:
         raise ComposerError("invalid tempo map")
