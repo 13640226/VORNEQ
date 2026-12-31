@@ -12,5 +12,8 @@
     "chrome-launcher": "1.0.0",
     "lighthouse": "^13.6.0",
     "playwright": "1.55.1"
+  },
+  "overrides": {
+    "glob": "15.0.14"
   }
 }
