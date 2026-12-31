@@ -1,0 +1,112 @@
+"""W-06: subprocess crash matrix for the synthetic journal/witness path.
+
+Each point kills a real child process with os._exit(73). The parent then checks
+the invariants that must hold after any crash: no consumed grant is reusable,
+no duplicate or automatic resend, and no VERIFIED state without witnessed evidence.
+"""
+import json
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from cryptography.hazmat.primitives import serialization
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+from scripts.deployment_reconciliation_offline import Scope, Grant, FakeProvider, Denied
+from scripts.deployment_journal_offline import DurableJournal, payload
+from scripts.deployment_witness_offline import Witness
+
+REPO = Path(__file__).resolve().parents[1]
+
+POINTS = [
+    "reserve:pre_commit",
+    "reserve:post_commit",
+    "harness:before_reservation_checkpoint",
+    "harness:after_reservation_checkpoint",
+    "dispatch:post_marker_commit",
+    "dispatch:pre_marker_checkpoint",
+    "dispatch:post_marker_checkpoint",
+    "dispatch:pre_egress",
+    "dispatch:post_accept",
+    "dispatch:post_final_write",
+    "dispatch:post_final_checkpoint",
+    "reconcile:pre_write",
+    "reconcile:post_write",
+]
+
+CHILD = r'''
+import json, os, sys
+from dataclasses import asdict
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+from scripts.deployment_journal_offline import DurableJournal, payload
+from scripts.deployment_reconciliation_offline import Scope, Grant, FakeProvider
+from scripts.deployment_witness_offline import Witness, snapshot
+jp, seed, wp, point, ev = sys.argv[1:6]
+k = Ed25519PrivateKey.from_private_bytes(bytes.fromhex(seed))
+p = FakeProvider()
+def die():
+    with open(ev, "w") as f:
+        json.dump({gid: [asdict(sc), r] for gid, (sc, r) in p.records.items()}, f)
+    os._exit(73)
+hooks = {} if point.startswith("harness:") else {point: die}
+j = DurableJournal(jp, k.public_key(), hooks=hooks)
+w = Witness(wp, k)
+s = Scope("synthetic-repo", "staging", "fake-staging", "a" * 40)
+g = Grant("g", "n", s, 100, "synthetic-owner")
+j.reserve(g, k.sign(payload(g)), s, 1, gates=True)
+if point == "harness:before_reservation_checkpoint":
+    die()
+w.append(snapshot(jp), "0" * 64)
+if point == "harness:after_reservation_checkpoint":
+    die()
+j.dispatch("g", p, "r", 2, witness=w, gates=True)
+if point.startswith("reconcile:"):
+    j.reconcile("g", p, witness=w)
+'''
+
+class CrashMatrixTests(unittest.TestCase):
+    def setUp(self):
+        self.key = Ed25519PrivateKey.generate()
+        self.seed = self.key.private_bytes(serialization.Encoding.Raw, serialization.PrivateFormat.Raw, serialization.NoEncryption()).hex()
+        self.s = Scope("synthetic-repo", "staging", "fake-staging", "a" * 40)
+        self.g = Grant("g", "n", self.s, 100, "synthetic-owner")
+
+    def check_point(self, point):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            jp, wp, ev = root / "journal.sqlite", root / "witness.sqlite", root / "evidence.json"
+            proc = subprocess.run([sys.executable, "-c", CHILD, str(jp), self.seed, str(wp), point, str(ev)],
+                                  cwd=REPO, timeout=60, capture_output=True, text=True)
+            self.assertEqual(proc.returncode, 73, f"{point}: {proc.stderr[-800:]}")
+            # Persistent synthetic provider evidence, as written by the crashed child.
+            evidence = json.loads(ev.read_text()) if ev.exists() else {}
+            provider = FakeProvider()
+            provider.records = {gid: (Scope(**sc), r) for gid, (sc, r) in evidence.items()}
+            journal = DurableJournal(jp, self.key.public_key())
+            witness = Witness(wp, self.key)
+            # Consumed grants never return to ACTIVE.
+            if point != "reserve:pre_commit":
+                with self.assertRaises(Denied):
+                    journal.reserve(self.g, self.key.sign(payload(self.g)), self.s, 1, gates=True)
+            # No automatic resend or duplicate side effect after egress happened.
+            if evidence:
+                with self.assertRaises(Denied):
+                    journal.dispatch("g", provider, "r", 2, witness=witness, gates=True)
+                self.assertEqual(provider.calls, 0)
+            # Reconciliation: VERIFIED only with evidence; unknown never becomes a confirmed failure.
+            try:
+                outcome = journal.reconcile("g", provider, witness=witness)
+            except Denied:
+                outcome = "DENIED"
+            if outcome == "VERIFIED":
+                self.assertTrue(evidence, f"{point}: VERIFIED without provider evidence")
+            self.assertNotEqual(outcome, "FAILED_CONFIRMED")
+            self.assertLessEqual(len(evidence) + provider.calls, 1, f"{point}: duplicate submission")
+
+def _make(point):
+    def test(self):
+        self.check_point(point)
+    return test
+
+for _point in POINTS:
+    setattr(CrashMatrixTests, "test_crash_" + _point.replace(":", "_"), _make(_point))

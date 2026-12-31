@@ -4,7 +4,7 @@ import sqlite3
 from dataclasses import asdict
 from contextlib import contextmanager
 from cryptography.exceptions import InvalidSignature
-from scripts.deployment_reconciliation_offline import Denied, FakeProvider
+from scripts.deployment_reconciliation_offline import Denied, FakeProvider, Scope
 from scripts.deployment_witness_offline import snapshot, verify_snapshot
 import re
 
@@ -12,11 +12,18 @@ def payload(g):
     return b"VORNEQ-SYNTHETIC-GRANT-V1\x00" + json.dumps(asdict(g), sort_keys=True, separators=(",", ":"), ensure_ascii=True).encode("ascii")
 
 class DurableJournal:
-    def __init__(self, path, public_key):
+    def __init__(self, path, public_key, hooks=None):
         self.path, self.key = path, public_key
+        # Fault-injection points for subprocess crash tests; empty in production use.
+        self.hooks = hooks or {}
         with self.tx() as c:
             c.execute("CREATE TABLE IF NOT EXISTS attempts (id TEXT PRIMARY KEY, nonce TEXT UNIQUE NOT NULL, service TEXT UNIQUE NOT NULL, scope TEXT NOT NULL, expires INTEGER NOT NULL, state TEXT NOT NULL, receipt TEXT)")
             c.execute("CREATE TABLE IF NOT EXISTS revoked (id TEXT PRIMARY KEY)")
+
+    def _hook(self, name):
+        f = self.hooks.get(name)
+        if f is not None:
+            f()
 
     @contextmanager
     def tx(self):
@@ -47,8 +54,10 @@ class DurableJournal:
                 if c.execute("SELECT 1 FROM revoked WHERE id=?", (g.id,)).fetchone():
                     raise Denied("revoked")
                 c.execute("INSERT INTO attempts VALUES (?,?,?,?,?,'RESERVED',NULL)", (g.id,g.nonce,expected.service,json.dumps(asdict(expected),sort_keys=True),g.expires))
+                self._hook("reserve:pre_commit")
         except sqlite3.IntegrityError as e:
             raise Denied("replay or occupied service") from e
+        self._hook("reserve:post_commit")
 
     def revoke(self, id):
         with self.tx() as c:
@@ -72,11 +81,14 @@ class DurableJournal:
             if self._authority_row(c, id, now, "RESERVED") is None:
                 raise Denied("dispatch")
             c.execute("UPDATE attempts SET state='DISPATCHING',receipt=? WHERE id=?", (receipt, id))
+        self._hook("dispatch:post_marker_commit")
         if crash_after_marker:
             raise SystemExit(73)
         # W-01: the marker must be independently checkpointed before any egress.
+        self._hook("dispatch:pre_marker_checkpoint")
         last = witness.latest()
         witness.append(snapshot(self.path), last[3] if last else "0" * 64)
+        self._hook("dispatch:post_marker_checkpoint")
         verify_snapshot(self.path, witness)
         # W-05: revalidate authority immediately before egress.
         with self.tx() as c:
@@ -85,23 +97,32 @@ class DurableJournal:
                       ("DISPATCHING" if ok else "SUPPRESSED_BEFORE_SEND", id))
         if ok is None:
             raise Denied("suppressed before send")
-        from scripts.deployment_reconciliation_offline import Scope
+        self._hook("dispatch:pre_egress")
         try:
             provider.submit(id, Scope(**json.loads(ok[0])), receipt)
             state = "PROVIDER_ACCEPTED"
         except Exception:
             state = "UNKNOWN"
+        self._hook("dispatch:post_accept")
         with self.tx() as c:
             c.execute("UPDATE attempts SET state=? WHERE id=? AND state='DISPATCHING'", (state, id))
+        self._hook("dispatch:post_final_write")
         # W-01: the terminal dispatch outcome is checkpointed too; an unwitnessed
         # state leaves the journal unable to dispatch again (fail closed).
         last = witness.latest()
         witness.append(snapshot(self.path), last[3])
+        self._hook("dispatch:post_final_checkpoint")
         return state
 
-    def reconcile(self, id, provider):
-        if type(provider) is not FakeProvider:
-            raise Denied("provider")
+    def reconcile(self, id, provider, *, witness=None):
+        if type(provider) is not FakeProvider or witness is None:
+            raise Denied("provider or witness")
+        # W-01: only a state the witness has recorded may become VERIFIED.
+        try:
+            verify_snapshot(self.path, witness)
+            witnessed = True
+        except Denied:
+            witnessed = False
         with self.tx() as c:
             row = c.execute("SELECT scope,state,receipt FROM attempts WHERE id=?", (id,)).fetchone()
             if not row or row[1] not in ("DISPATCHING", "UNKNOWN", "PROVIDER_ACCEPTED"):
@@ -111,5 +132,11 @@ class DurableJournal:
                 return "UNKNOWN"
             if (json.dumps(asdict(observed[0]), sort_keys=True), observed[1]) != (row[0], row[2]):
                 return "MISMATCH"
+            if not witnessed:
+                return "UNKNOWN"
+            self._hook("reconcile:pre_write")
             c.execute("UPDATE attempts SET state='VERIFIED' WHERE id=?", (id,))
-            return "VERIFIED"
+        self._hook("reconcile:post_write")
+        last = witness.latest()
+        witness.append(snapshot(self.path), last[3])
+        return "VERIFIED"

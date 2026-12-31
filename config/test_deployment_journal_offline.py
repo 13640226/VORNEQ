@@ -6,7 +6,7 @@ from concurrent.futures import ThreadPoolExecutor
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from scripts.deployment_reconciliation_offline import Scope, Grant, FakeProvider, Denied
 from scripts.deployment_journal_offline import DurableJournal, payload
-from scripts.deployment_witness_offline import Witness, snapshot
+from scripts.deployment_witness_offline import Witness, snapshot, verify_snapshot
 
 class DurableTests(unittest.TestCase):
     def setUp(self):
@@ -49,7 +49,7 @@ class DurableTests(unittest.TestCase):
         self.j=self.open()
         with self.assertRaises(Denied):
             self.dispatch()
-        self.assertEqual(self.j.reconcile("g",self.p),"UNKNOWN")
+        self.assertEqual(self.j.reconcile("g",self.p,witness=self.w),"UNKNOWN")
         self.assertEqual(self.p.calls,0)
     def test_timeout(self):
         self.reserve()
@@ -57,7 +57,8 @@ class DurableTests(unittest.TestCase):
         p=FakeProvider(timeout=True)
         self.assertEqual(self.dispatch(p),"UNKNOWN")
         self.j=self.open()
-        self.assertEqual(self.j.reconcile("g",p),"VERIFIED")
+        self.assertEqual(self.j.reconcile("g",p,witness=self.w),"VERIFIED")
+        verify_snapshot(self.path,self.w)
         with self.assertRaises(Denied):
             self.dispatch(p)
         self.assertEqual(p.calls,1)
@@ -88,7 +89,7 @@ class DurableTests(unittest.TestCase):
         self.checkpoint()
         self.dispatch()
         self.p.records["g"]=(self.s,"wrong")
-        self.assertEqual(self.j.reconcile("g",self.p),"MISMATCH")
+        self.assertEqual(self.j.reconcile("g",self.p,witness=self.w),"MISMATCH")
     # W-01: witness is mandatory and no submission occurs without proof.
     def test_dispatch_without_witness_denied(self):
         self.reserve()
@@ -113,5 +114,19 @@ class DurableTests(unittest.TestCase):
         self.checkpoint()
         self.assertEqual(self.dispatch(),"PROVIDER_ACCEPTED")
         self.assertEqual(self.p.calls,1)
-        from scripts.deployment_witness_offline import verify_snapshot
         verify_snapshot(self.path,self.w)
+    # W-01: provider evidence cannot verify a state the witness never recorded.
+    def test_unwitnessed_state_not_verified_by_evidence(self):
+        self.reserve()
+        self.checkpoint()
+        with self.assertRaises(SystemExit):
+            self.j.dispatch("g",self.p,"r",2,witness=self.w,gates=True,crash_after_marker=True)
+        self.j=self.open()
+        self.p.records["g"]=(self.s,"r")
+        self.assertEqual(self.j.reconcile("g",self.p,witness=self.w),"UNKNOWN")
+    def test_reconcile_requires_witness(self):
+        self.reserve()
+        self.checkpoint()
+        self.dispatch()
+        with self.assertRaises(Denied):
+            self.j.reconcile("g",self.p,witness=None)
