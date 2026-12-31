@@ -5,6 +5,10 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+
+# Test-only pins that live in requirements-ci.lock (offline governance tests) but must never
+# enter the Worker runtime or the Django production manifest. Enforced positively in verify().
+CI_ONLY_PINS = {"rfc8785"}
 sys.path.insert(0, str(ROOT))
 from apps.ai_core.image_generation.worker_dependency_lock import read_worker_lock
 
@@ -21,6 +25,8 @@ def base_pins():
         if current:
             pins[current][1].update(re.findall(r"--hash=sha256:([0-9a-f]{64})", line))
     pins.pop("babel", None)
+    for name in CI_ONLY_PINS:
+        pins.pop(name, None)
     return pins
 
 
@@ -29,6 +35,14 @@ def verify():
     for name, (wanted, hashes) in base_pins().items():
         if name not in pins or pins[name][0] != wanted or pins[name][1] not in hashes:
             raise SystemExit("WORKER_BASE_PIN_OR_HASH_DRIFT: " + name)
+    for name in CI_ONLY_PINS:
+        if name in pins:
+            raise SystemExit("CI_ONLY_PIN_IN_WORKER_LOCK: " + name)
+    production = {re.sub(r"[-_.]+", "-", m.group(1)).lower()
+                  for m in re.finditer(r"^([A-Za-z0-9_.-]+)", (ROOT / "requirements.txt").read_text(encoding="utf-8"), re.M)}
+    for name in CI_ONLY_PINS:
+        if name in production:
+            raise SystemExit("CI_ONLY_PIN_IN_PRODUCTION_MANIFEST: " + name)
     if pins.get("openai", (None,))[0] != "3.49.0":
         raise SystemExit("WORKER_SDK_PIN_MISMATCH")
     installed = {re.sub(r"[-_.]+", "-", d.metadata["Name"]).lower(): d.version
