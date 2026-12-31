@@ -1,6 +1,6 @@
 # AI Gateway V2 — Quellprüfung und Entwurf
 
-Stand: 2026-12-30, Basis `main` `5af944c0`. Nur Entwurf: kein Code, kein Provider, keine Kosten.
+Stand: 2026-12-30, geprüft gegen `main` `5af944c0`; `apps/ai_ledger` ist seitdem unverändert. Nur Entwurf: kein Code, kein Provider, keine Kosten.
 
 ## 1. Was heute vorhanden ist
 

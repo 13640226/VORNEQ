@@ -1,6 +1,6 @@
 # Ledger-Trennung je Umgebung — Befund und Entwurf
 
-Stand: 2026-12-30, Basis `main` `5af944c0`. Nur Entwurf: kein Code, keine Migration,
+Stand: 2026-12-30, geprüft gegen `main` `5af944c0`; `apps/ai_ledger` ist seitdem unverändert. Nur Entwurf: kein Code, keine Migration,
 keine Änderung an Render. Setzt die Eigentümer-Entscheidung aus ADR-022 um.
 
 ## 1. Befund

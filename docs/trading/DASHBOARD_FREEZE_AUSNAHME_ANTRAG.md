@@ -1,7 +1,7 @@
 # Antrag: begrenzte Ausnahme vom Architecture Freeze — Trading Dashboard
 
 Stand: 2026-12-30. Status: **PENDING**. Ohne Entscheidung wird nichts eingebunden.
-Entwurf und Abnahmekriterien: `docs/trading/TRADING_DASHBOARD_V1_ENTWURF.md` (PR #949).
+Entwurf und Abnahmekriterien: `docs/trading/TRADING_DASHBOARD_V1_ENTWURF.md` (seit #949 auf `main`).
 
 ```
 SCOPE = TRADING_DASHBOARD_ONLY

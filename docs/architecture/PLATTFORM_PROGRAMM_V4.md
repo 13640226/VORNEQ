@@ -1,6 +1,7 @@
 # VORNEQ Plattformprogramm V4 — Reifegrad, Abhängigkeiten, Freigabegrenzen
 
-Stand: 2026-12-30, Basis `main` `5af944c00c48543dda5392cf5bb6864a8bc45495`.
+Stand: 2026-12-31, nach den Merges von #948, #960, #959, #955, #958, #954, #944, #947, #952 und #949.
+Testzahlen und Codezeilen in Abschnitt 1 sind vom 2026-12-30 (`main` `5af944c0`), sofern nicht anders genannt.
 Dieses Dokument erteilt keine Freigabe. Alle Holds bleiben bestehen.
 
 ## 1. Reifegrad je Modul
@@ -31,8 +32,9 @@ Zahlen: Testmethoden im Modulverzeichnis, Codezeilen ohne Tests und Migrationen.
 | memory | M3 | 71 | 1.407 | Standard aus |
 | music_studio | M3 | 185 | 2.090 | Standard aus, alle vier Schalter |
 | financial_research | M2 | 0 | 114 | LAB, nicht installiert; Rechenkern unter `qualification/` |
-| Trading-Kern (#949) | M3 | 85 | — | nicht auf `main`, keine Oberfläche |
-| Rhythm Studio (lokal) | M2 | 14 | 256 | noch ohne CI |
+| trading_studio (#949) | M2 | 85 | — | auf `main`, von der Anwendung nicht benutzt, keine Oberfläche |
+| marketplace/commerce (#955) | M2 | 33 | — | auf `main`, von der Anwendung nicht benutzt; Sätze sind Hypothesen |
+| Rhythm Studio (#952) | M2 | 24 | 286 | auf `main`, keine Oberfläche; Wiedergabe am Genos nicht geprüft |
 
 `/health/` meldete am 2026-12-30 für beide Umgebungen `ok`. Das ist eine
 Selbstauskunft der Anwendung, kein Funktionsnachweis.
@@ -54,18 +56,16 @@ Folge: Musik und Trading lassen sich unabhängig entwickeln. Änderungen an `cor
 
 | Rang | Arbeit | hängt ab von | parallel möglich mit |
 |---|---|---|---|
-| P0-1 | #948 integrieren | grüne CI auf `main`, Freigabe | allem außer #944 |
-| P0-2 | #944 integrieren | #948 | allem außer #948 |
 | P0-3 | Live-Test des Widerrufs | LAB-Freigabe | allem |
 | P0-4 | Pillow-Ausnahme, Frist 2027-01-31 | Entscheidung des Eigentümers | allem |
 | P0-5 | Drift auf Staging klären (#934), dann C02 (#447) | Zugriff auf Render | Entwicklung |
-| P1-1 | #949 Trading-Kern | Freigabe | Musik, Governance |
-| P1-2 | Rhythm Studio | Freigabe für Push | Trading, Governance |
 | P0-6 | Ledger-Trennung Stufe 1 mit Monatsgrenze (`LEDGER_TRENNUNG_JE_UMGEBUNG_ENTWURF.md`) | Freigabe, kein Schema nötig | Musik, Trading |
-| P1-4 | Trading-Dashboard | #949 und Architekturausnahme | Musik |
-| P1-5 | 6/8-Takt im Musikmodell, lokal fertig | Rhythm Studio | Trading |
+| P1-4 | Trading-Dashboard | Architekturausnahme | Musik |
+| P1-6 | Produktversionen im Marketplace | Freigabe der Migration | Musik, Trading |
 | P2-2 | zweiter Text-Provider | P0-6, Vertrag, Budget | Musik, Trading |
 | P2-3 | Dokumentimport | Sicherheitsentwurf für fremde Dateien | Musik, Trading |
+
+Erledigt: P0-1 (#948), P0-2 (#944), P1-1 (#949), P1-2 und P1-5 (#952). Die Nummern werden nicht neu vergeben.
 
 ## 4. Was ohne Freigabe geht und was nicht
 
@@ -87,10 +87,10 @@ eine KI ersetzen keine geforderte menschliche Prüfung.
 
 | Strang | fertig, wenn |
 |---|---|
-| A Governance | #948 und #944 auf `main`; Widerruf live belegt; #947 vom Eigentümer angenommen; #939 und #933 entschieden; jede offene Feststellung mit eigenem Nachweis geschlossen oder als Restrisiko angenommen |
+| A Governance | #948, #944 und #947 auf `main` (erledigt); Widerruf live belegt; Gültigkeitsdauer bedingter Freigaben entschieden; #939 und #933 entschieden; jede offene Feststellung mit eigenem Nachweis geschlossen oder als Restrisiko angenommen |
 | B AI Core | Monatsgrenze aktiv und getestet; Ledger je Umgebung getrennt; eine einzelne bezahlte Staging-Anfrage innerhalb der Obergrenze abgerechnet; Notstopp dabei geprüft |
-| C Trading | Kern auf `main`; Dashboard erfüllt `docs/trading/TRADING_DASHBOARD_V1_ENTWURF.md` (in #949); synthetische Daten überall gekennzeichnet; kein Pfad zu einem Broker |
-| D Musik | Rhythm Studio auf `main`; exportierte Datei auf einem Genos abgespielt und protokolliert; 6/8 unterstützt |
+| C Trading | Kern auf `main` (erledigt); Dashboard erfüllt `docs/trading/TRADING_DASHBOARD_V1_ENTWURF.md`; synthetische Daten überall gekennzeichnet; kein Pfad zu einem Broker |
+| D Musik | Rhythm Studio und 6/8 auf `main` (erledigt); exportierte Datei auf einem Genos abgespielt und protokolliert |
 | E Bild | Worker-Freigabe (#881) belegt; genau ein bezahltes Bild auf Staging abgerechnet; Pillow ohne Ausnahme |
 | F Wissen | Import eines Formats mit Größen-, Typ- und Rechteprüfung; jede Antwort mit Quelle; Löschung geprüft |
 | G Oberfläche | alle Studios über eine Navigation erreichbar; de, en, fa vollständig; Tastatur und RTL geprüft; Messwerte statt Schätzungen |
@@ -109,6 +109,7 @@ nicht passt.
 | Pillow 13.0.0 ist die neueste Version auf PyPI | Paketindex am 2026-12-30 | Es gibt keine Version zum Aktualisieren. Einige Verzeichnisse nennen 13.1.0; diese ist nicht veröffentlicht |
 | Die Pillow-Ausnahme endet am 2027-01-31 | `.github/workflows/security.yml` | Danach schlägt die Pflichtprüfung `dependencies` fehl und kein PR ist mehr mergebar. `PIL.ImageMath` wird im Code nicht benutzt |
 | Auf einem gemeinsamen Ledger-Konto kann Staging das Production-Budget aufbrauchen; Abrechnungen prüfen die Umgebung nicht | Versuch auf Wegwerf-PostgreSQL, 2026-12-30 | Trennung nach `LEDGER_TRENNUNG_JE_UMGEBUNG_ENTWURF.md` vor jeder bezahlten Staging-Anfrage |
+| Nach jedem Wechsel aus dem Draft-Status bleibt eine alte, fehlgeschlagene Bewertung am Head; der PR ist dann `UNSTABLE` | #948 bis #949, Läufe von `merge-authorization.yml` | Der vertrauenswürdige Lauf muss einmal wiederholt werden. Eine dauerhafte Lösung braucht eine Änderung des Workflows |
 | Die Datenbankidentität ist nicht unabhängig belegt | #447, letzter Kommentar | C02 bleibt offen |
 
 ## 7. Offene Entscheidungen des Eigentümers
