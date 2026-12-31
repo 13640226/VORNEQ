@@ -3,6 +3,7 @@ import hashlib
 import json
 import re
 import sqlite3
+import uuid
 from dataclasses import asdict
 from contextlib import contextmanager
 from cryptography.exceptions import InvalidSignature
@@ -89,7 +90,7 @@ class DurableJournal:
             return None
         return row
 
-    def dispatch(self, id, provider, receipt, now, *, witness=None, gate=None, crash_after_marker=False):
+    def dispatch(self, id, provider, receipt, now, *, witness=None, gate=None, crash_after_marker=False, invocation=None):
         # W-01: witness is mandatory; without it nothing is dispatched.
         if (not isinstance(witness, WitnessClient) or type(provider) is not FakeProvider
             or not isinstance(receipt, str) or not receipt or type(now) is not int):
@@ -118,12 +119,19 @@ class DurableJournal:
         # W-01: the marker must be independently checkpointed before any egress.
         self._hook("dispatch:pre_marker_checkpoint")
         last = witness.latest()
-        # W-01/W-02: the Witness commits the marker and returns its exact acknowledgement.
+        # A4: the Witness commits the marker and signs an acknowledgement bound to this exact
+        # grant, attempt, invocation, generation, scope, policy epoch, request and checkpoint.
         request = hashlib.sha256(receipt.encode("utf-8")).hexdigest()
-        marker_digest, ack = witness.checkpoint_marker(id, request, snapshot(self.path), last[3] if last else "0" * 64)
+        meta = {"grant_id": id, "attempt": id,
+                "invocation": invocation or uuid.uuid4().hex,
+                "generation": self.generation,
+                "scope": json.loads(row[0]),
+                "policy_epoch": self.policy_epoch}
+        marker_digest, seq, predecessor, ack = witness.checkpoint_marker(
+            meta, request, snapshot(self.path), last[3] if last else "0" * 64)
         self._hook("dispatch:post_marker_checkpoint")
         verify_snapshot(self.path, witness)
-        if not witness.verify_ack(id, request, marker_digest, ack):
+        if not witness.verify_dispatch_ack(meta, request, seq, predecessor, marker_digest, ack):
             raise Denied("marker acknowledgement")
         # W-05: revalidate authority and the signed gate immediately before egress.
         with self.tx() as c:

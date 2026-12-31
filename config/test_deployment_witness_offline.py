@@ -48,22 +48,16 @@ class WitnessTests(unittest.TestCase):
         with self.assertRaises(Denied):
             verify_snapshot(self.path,self.w)
     # W-01: marker acknowledgement binds attempt, request and exact checkpoint.
-    def test_ack_binds_exact_checkpoint_and_request(self):
-        d=self.w.append(snapshot(self.path),"0"*64)
-        ack=self.w.acknowledge("g","r"*64,d)
-        self.assertTrue(self.w.verify_ack("g","r"*64,d,ack))
-        self.assertFalse(self.w.verify_ack("h","r"*64,d,ack))
-        self.assertFalse(self.w.verify_ack("g","s"*64,d,ack))
-        self.assertFalse(self.w.verify_ack("g","r"*64,"0"*64,ack))
-        self.assertFalse(self.w.verify_ack("g","r"*64,d,b"\x00"*64))
+    # A4: exhaustive acknowledgement binding lives in test_deployment_witness_ack_offline.py.
     # W-02: the executor-facing client holds no signing key and cannot mint acknowledgements.
     def test_client_has_no_signing_capability(self):
         client=WitnessClient(self.w,Anchor(self.root/"anchor-client.json"))
         self.assertFalse(hasattr(client,"key"))
         self.assertFalse(hasattr(client,"acknowledge"))
-        d,ack=client.checkpoint_marker("g","r"*64,snapshot(self.path),"0"*64)
-        self.assertTrue(client.verify_ack("g","r"*64,d,ack))
-        self.assertFalse(client.verify_ack("g","s"*64,d,ack))
+        meta={"grant_id":"g","attempt":"g","invocation":"inv-1","generation":1,"scope":{"sha":"a"*40},"policy_epoch":1}
+        d,seq,pred,ack=client.checkpoint_marker(meta,"r"*64,snapshot(self.path),"0"*64)
+        self.assertTrue(client.verify_dispatch_ack(meta,"r"*64,seq,pred,d,ack))
+        self.assertFalse(client.verify_dispatch_ack(meta,"s"*64,seq,pred,d,ack))
     # W-02: a checkpoint signed with the grant key is not accepted as witness evidence.
     def test_grant_key_checkpoint_rejected(self):
         forged=Witness(self.root/"forged.db",self.key)
