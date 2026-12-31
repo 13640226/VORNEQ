@@ -69,7 +69,7 @@ Vorschlag für den Start: öffentliche Profile und Verkäufe erst ab 18 Jahren. 
 | ZAG | keine Annahme von Kundengeld ohne Erlaubnis | ja |
 | DSGVO, Jugendmedienschutz, Urheberrecht | noch nicht im Einzelnen geprüft | offen |
 
-**Befund, unabhängig von Social (belegt mit einem Versuch am 2026-12-30):** Die bestehende Bilderzeugung schreibt sichtbar „AI GENERATED“ in jedes Bild. `label_png` in `apps/ai_core/image_generation/storage.py` speichert das Bild dabei neu und **entfernt maschinenlesbare Angaben**: C2PA- und XMP-Daten des Anbieters waren danach verschwunden, VORNEQ setzt keine eigenen. Ob das Art. 50 Abs. 2 der KI-Verordnung verletzt und wen die Pflicht trifft (Anbieter des Modells oder VORNEQ), muss ein Anwalt klären. Technischer Vorschlag: eigene maschinenlesbare Angabe nach dem Neuspeichern schreiben, als eigener kleiner Patch. Markierungen im Bildinhalt selbst (Wasserzeichen) wurden nicht untersucht.
+**Befund, unabhängig von Social:** Die Bilderzeugung schreibt sichtbar „AI GENERATED“ in jedes Bild. Beim Speichern gingen dabei die maschinenlesbaren Angaben des Anbieters (C2PA, XMP) verloren. Seit #958 schreibt VORNEQ eine eigene Angabe nach IPTC in jedes neu erzeugte Bild. Sie ist nicht signiert und entfernbar, und ältere Bilder haben sie nicht. Wirksam wird sie erst mit dem nächsten Deploy. Ob sie Art. 50 Abs. 2 der KI-Verordnung genügt und wen die Pflicht trifft, muss ein Anwalt klären. Markierungen im Bildinhalt selbst (Wasserzeichen) wurden nicht untersucht.
 
 ## 7. Messung
 
@@ -81,7 +81,7 @@ Zeit bis zur ersten Prüfung, Anteil geänderter Entscheidungen nach Widerspruch
 2. Benannte Person und Vertretung für Meldungen.
 3. Anwaltliche Prüfung mit Budget.
 4. Start mit Vorabprüfung neuer Konten.
-5. Patch für die maschinenlesbare Kennzeichnung erzeugter Bilder.
+5. Umgang mit bereits gespeicherten Bildern ohne maschinenlesbare Angabe.
 
 ## Quellen, gelesen am 2026-12-30
 

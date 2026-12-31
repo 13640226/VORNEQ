@@ -1,6 +1,6 @@
 # Social MVP V1 — Architekturentwurf
 
-Stand: 2026-12-30, main `5af944c0`. Status: **DESIGN_ONLY**. `PUBLIC_SOCIAL_LAUNCH_GO = NO`.
+Stand: 2026-12-30, geprüft gegen main `5af944c0`; `apps/profiles`, `apps/content` und `apps/media` sind seitdem unverändert. Status: **DESIGN_ONLY**. `PUBLIC_SOCIAL_LAUNCH_GO = NO`.
 Neue App, Routen und Tabellen brauchen eine Ausnahme vom Architecture Freeze und eine Freigabe der Migration.
 
 ## 1. Bestand
