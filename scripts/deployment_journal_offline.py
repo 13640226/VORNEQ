@@ -1,6 +1,7 @@
 """Offline SQLite reference only; not R5.1 wire protocol or operational authority."""
 import hashlib
 import json
+import re
 import sqlite3
 from dataclasses import asdict
 from contextlib import contextmanager
@@ -8,17 +9,18 @@ from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
 from scripts.deployment_reconciliation_offline import Denied, FakeProvider, Scope
 from scripts.deployment_witness_offline import WitnessClient, snapshot, verify_snapshot
-import re
-
 from scripts.deployment_canonical_offline import canonical_bytes
+from scripts.deployment_gate_offline import verify_gate
 
 def payload(g):
     # W-04: canonical profile with a domain prefix and an explicit schema version.
     return b"VORNEQ-SYNTHETIC-GRANT-V1\x00" + canonical_bytes({"v": 1, **asdict(g)})
 
 class DurableJournal:
-    def __init__(self, path, public_key, hooks=None):
+    def __init__(self, path, public_key, hooks=None, gate_public_key=None, policy_epoch=1, generation=1):
         self.path, self.key = path, public_key
+        self.gate_key = gate_public_key
+        self.policy_epoch, self.generation = policy_epoch, generation
         # Fault-injection points for subprocess crash tests; empty in production use.
         self.hooks = hooks or {}
         with self.tx() as c:
@@ -44,12 +46,23 @@ class DurableJournal:
         finally:
             c.close()
 
-    def reserve(self, g, signature, expected, now, *, gates=False):
+    def revocation_count(self):
+        with self.tx() as c:
+            return c.execute("SELECT COUNT(*) FROM revoked").fetchone()[0]
+
+    # W-05: the gate is checked inside the same transaction as the state change it authorizes,
+    # against the revocation count read in that transaction.
+    def _gate(self, c, gate, scope, now):
+        count = c.execute("SELECT COUNT(*) FROM revoked").fetchone()[0]
+        verify_gate(gate, self.gate_key, policy_epoch=self.policy_epoch, generation=self.generation,
+                    now=now, revocation_version=count, scope=scope)
+
+    def reserve(self, g, signature, expected, now, *, gate=None):
         try:
             self.key.verify(signature, payload(g))
         except (InvalidSignature, TypeError, ValueError) as e:
             raise Denied("signature") from e
-        if (gates is not True or g.scope != expected or g.owner != "synthetic-owner"
+        if (g.scope != expected or g.owner != "synthetic-owner"
             or expected.repository != "synthetic-repo" or expected.environment not in ("staging", "production")
             or expected.service != "fake-" + expected.environment or not re.fullmatch("[0-9a-f]{40}", expected.sha)
             or not g.id or not g.nonce or type(now) is not int or type(g.expires) is not int or now >= g.expires):
@@ -58,6 +71,7 @@ class DurableJournal:
             with self.tx() as c:
                 if c.execute("SELECT 1 FROM revoked WHERE id=?", (g.id,)).fetchone():
                     raise Denied("revoked")
+                self._gate(c, gate, expected, now)
                 c.execute("INSERT INTO attempts VALUES (?,?,?,?,?,'RESERVED',NULL)", (g.id,g.nonce,expected.service,json.dumps(asdict(expected),sort_keys=True),g.expires))
                 self._hook("reserve:pre_commit")
         except sqlite3.IntegrityError as e:
@@ -75,19 +89,27 @@ class DurableJournal:
             return None
         return row
 
-    def dispatch(self, id, provider, receipt, now, *, witness=None, gates=False, crash_after_marker=False):
+    def dispatch(self, id, provider, receipt, now, *, witness=None, gate=None, crash_after_marker=False):
         # W-01: witness is mandatory; without it nothing is dispatched.
-        if (not isinstance(witness, WitnessClient) or type(provider) is not FakeProvider or gates is not True
+        if (not isinstance(witness, WitnessClient) or type(provider) is not FakeProvider
             or not isinstance(receipt, str) or not receipt or type(now) is not int):
             raise Denied("preflight")
-        # W-02: the witness must use a key distinct from the grant key.
-        if witness.public_key_bytes() == self.key.public_bytes(Encoding.Raw, PublicFormat.Raw):
+        # W-02: grant, witness and gate roles use distinct keys.
+        grant_b = self.key.public_bytes(Encoding.Raw, PublicFormat.Raw)
+        witness_b = witness.public_key_bytes()
+        if witness_b == grant_b:
             raise Denied("key role separation")
+        if self.gate_key is not None:
+            gate_b = self.gate_key.public_bytes(Encoding.Raw, PublicFormat.Raw)
+            if gate_b in (grant_b, witness_b):
+                raise Denied("key role separation")
         # W-01: the reservation must already be checkpointed exactly as it is now.
         verify_snapshot(self.path, witness)
         with self.tx() as c:
-            if self._authority_row(c, id, now, "RESERVED") is None:
+            row = self._authority_row(c, id, now, "RESERVED")
+            if row is None:
                 raise Denied("dispatch")
+            self._gate(c, gate, Scope(**json.loads(row[0])), now)
             c.execute("UPDATE attempts SET state='DISPATCHING',receipt=? WHERE id=?", (receipt, id))
         self._hook("dispatch:post_marker_commit")
         if crash_after_marker:
@@ -102,9 +124,14 @@ class DurableJournal:
         verify_snapshot(self.path, witness)
         if not witness.verify_ack(id, request, marker_digest, ack):
             raise Denied("marker acknowledgement")
-        # W-05: revalidate authority immediately before egress.
+        # W-05: revalidate authority and the signed gate immediately before egress.
         with self.tx() as c:
             ok = self._authority_row(c, id, now, "DISPATCHING")
+            if ok is not None:
+                try:
+                    self._gate(c, gate, Scope(**json.loads(ok[0])), now)
+                except Denied:
+                    ok = None
             c.execute("UPDATE attempts SET state=? WHERE id=?",
                       ("DISPATCHING" if ok else "SUPPRESSED_BEFORE_SEND", id))
         if ok is None:

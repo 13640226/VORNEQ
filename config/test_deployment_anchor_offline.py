@@ -10,6 +10,7 @@ from scripts.deployment_reconciliation_offline import Scope, Grant, Denied
 from scripts.deployment_journal_offline import DurableJournal, payload
 from scripts.deployment_witness_offline import Witness, WitnessClient, snapshot, verify_snapshot
 from scripts.deployment_anchor_offline import Anchor
+from scripts.deployment_gate_offline import issue_gate
 
 class AnchorTests(unittest.TestCase):
     def setUp(self):
@@ -23,8 +24,14 @@ class AnchorTests(unittest.TestCase):
         self.wkey = Ed25519PrivateKey.generate()
         self.s = Scope("synthetic-repo", "staging", "fake-staging", "a" * 40)
         self.g = Grant("g", "n", self.s, 100, "synthetic-owner")
-        self.j = DurableJournal(self.jpath, self.key.public_key())
+        self.gkey = Ed25519PrivateKey.generate()  # W-05 gate authority
+        self.j = DurableJournal(self.jpath, self.key.public_key(), gate_public_key=self.gkey.public_key())
         self.client = WitnessClient(Witness(self.wpath, self.wkey), Anchor(self.apath))
+
+    def gate(self, now):
+        return issue_gate(self.gkey, policy_epoch=1, gate_version=1,
+                          revocation_version=self.j.revocation_count(), clock=now, generation=1,
+                          scope=self.s, grant_expires=self.g.expires, evidence_until=10**6)
 
     def checkpoint(self):
         last = self.client.latest()
@@ -46,7 +53,7 @@ class AnchorTests(unittest.TestCase):
 
     # W-03: simultaneous rollback of journal and witness is detected while the anchor is intact.
     def test_simultaneous_journal_witness_rollback_detected(self):
-        self.j.reserve(self.g, self.key.sign(payload(self.g)), self.s, 1, gates=True)
+        self.j.reserve(self.g, self.key.sign(payload(self.g)), self.s, 1, gate=self.gate(1))
         self.checkpoint()
         self.backup("seq1")
         self.j.revoke("x")
@@ -56,7 +63,7 @@ class AnchorTests(unittest.TestCase):
             self.client.latest()
 
     def test_witness_only_rollback_detected(self):
-        self.j.reserve(self.g, self.key.sign(payload(self.g)), self.s, 1, gates=True)
+        self.j.reserve(self.g, self.key.sign(payload(self.g)), self.s, 1, gate=self.gate(1))
         self.checkpoint()
         self.backup("seq1")
         self.j.revoke("x")
@@ -66,7 +73,7 @@ class AnchorTests(unittest.TestCase):
             self.client.latest()
 
     def test_journal_only_rollback_detected_by_snapshot(self):
-        self.j.reserve(self.g, self.key.sign(payload(self.g)), self.s, 1, gates=True)
+        self.j.reserve(self.g, self.key.sign(payload(self.g)), self.s, 1, gate=self.gate(1))
         self.checkpoint()
         self.backup("seq1")
         self.j.revoke("x")
@@ -108,7 +115,7 @@ class AnchorTests(unittest.TestCase):
     # Explicit boundary: if all three files roll back together, a purely local anchor cannot tell.
     # This is recorded as a limitation (NOT_QUALIFIED), not as proof of rollback resistance.
     def test_limitation_full_rollback_not_detected_locally(self):
-        self.j.reserve(self.g, self.key.sign(payload(self.g)), self.s, 1, gates=True)
+        self.j.reserve(self.g, self.key.sign(payload(self.g)), self.s, 1, gate=self.gate(1))
         self.checkpoint()
         shutil.copyfile(self.apath, self.root / "seq1-anchor.json")
         self.backup("seq1")

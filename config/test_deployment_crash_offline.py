@@ -16,6 +16,7 @@ from scripts.deployment_reconciliation_offline import Scope, Grant, FakeProvider
 from scripts.deployment_journal_offline import DurableJournal, payload
 from scripts.deployment_witness_offline import Witness, WitnessClient
 from scripts.deployment_anchor_offline import Anchor
+from scripts.deployment_gate_offline import issue_gate
 
 REPO = Path(__file__).resolve().parents[1]
 
@@ -43,26 +44,30 @@ from scripts.deployment_journal_offline import DurableJournal, payload
 from scripts.deployment_reconciliation_offline import Scope, Grant, FakeProvider
 from scripts.deployment_witness_offline import Witness, WitnessClient, snapshot
 from scripts.deployment_anchor_offline import Anchor
-jp, seed, wseed, wp, point, ev, ap = sys.argv[1:8]
+from scripts.deployment_gate_offline import issue_gate
+jp, seed, wseed, gseed, wp, point, ev, ap = sys.argv[1:9]
 k = Ed25519PrivateKey.from_private_bytes(bytes.fromhex(seed))
 wk = Ed25519PrivateKey.from_private_bytes(bytes.fromhex(wseed))
+gk = Ed25519PrivateKey.from_private_bytes(bytes.fromhex(gseed))
 p = FakeProvider()
 def die():
     with open(ev, "w") as f:
         json.dump({gid: [asdict(sc), r] for gid, (sc, r) in p.records.items()}, f)
     os._exit(73)
 hooks = {} if point.startswith("harness:") else {point: die}
-j = DurableJournal(jp, k.public_key(), hooks=hooks)
+j = DurableJournal(jp, k.public_key(), hooks=hooks, gate_public_key=gk.public_key())
 client = WitnessClient(Witness(wp, wk), Anchor(ap))
 s = Scope("synthetic-repo", "staging", "fake-staging", "a" * 40)
 g = Grant("g", "n", s, 100, "synthetic-owner")
-j.reserve(g, k.sign(payload(g)), s, 1, gates=True)
+def gate(clock):
+    return issue_gate(gk, policy_epoch=1, gate_version=1, revocation_version=j.revocation_count(), clock=clock, generation=1, scope=s, grant_expires=100, evidence_until=10**6)
+j.reserve(g, k.sign(payload(g)), s, 1, gate=gate(1))
 if point == "harness:before_reservation_checkpoint":
     die()
 client.append(snapshot(jp), "0" * 64)
 if point == "harness:after_reservation_checkpoint":
     die()
-j.dispatch("g", p, "r", 2, witness=client, gates=True)
+j.dispatch("g", p, "r", 2, witness=client, gate=gate(2))
 if point.startswith("reconcile:"):
     j.reconcile("g", p, witness=client)
 '''
@@ -70,33 +75,39 @@ if point.startswith("reconcile:"):
 class CrashMatrixTests(unittest.TestCase):
     def setUp(self):
         self.key = Ed25519PrivateKey.generate()
-        self.seed = self.key.private_bytes(serialization.Encoding.Raw, serialization.PrivateFormat.Raw, serialization.NoEncryption()).hex()
-        self.wkey = Ed25519PrivateKey.generate()  # W-02: separate witness signer
-        self.wseed = self.wkey.private_bytes(serialization.Encoding.Raw, serialization.PrivateFormat.Raw, serialization.NoEncryption()).hex()
+        self.wkey = Ed25519PrivateKey.generate()
+        self.gkey = Ed25519PrivateKey.generate()
+        self.seeds = [self._seed(k) for k in (self.key, self.wkey, self.gkey)]
         self.s = Scope("synthetic-repo", "staging", "fake-staging", "a" * 40)
         self.g = Grant("g", "n", self.s, 100, "synthetic-owner")
+
+    def _seed(self, key):
+        return key.private_bytes(serialization.Encoding.Raw, serialization.PrivateFormat.Raw, serialization.NoEncryption()).hex()
 
     def check_point(self, point):
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)
             jp, wp, ev, ap = root / "journal.sqlite", root / "witness.sqlite", root / "evidence.json", root / "anchor.json"
-            proc = subprocess.run([sys.executable, "-c", CHILD, str(jp), self.seed, self.wseed, str(wp), point, str(ev), str(ap)],
+            seed, wseed, gseed = self.seeds
+            proc = subprocess.run([sys.executable, "-c", CHILD, str(jp), seed, wseed, gseed, str(wp), point, str(ev), str(ap)],
                                   cwd=REPO, timeout=60, capture_output=True, text=True)
             self.assertEqual(proc.returncode, 73, f"{point}: {proc.stderr[-800:]}")
             # Persistent synthetic provider evidence, as written by the crashed child.
             evidence = json.loads(ev.read_text()) if ev.exists() else {}
             provider = FakeProvider()
             provider.records = {gid: (Scope(**sc), r) for gid, (sc, r) in evidence.items()}
-            journal = DurableJournal(jp, self.key.public_key())
+            journal = DurableJournal(jp, self.key.public_key(), gate_public_key=self.gkey.public_key())
             witness = WitnessClient(Witness(wp, self.wkey), Anchor(ap))
+            def gate():
+                return issue_gate(self.gkey, policy_epoch=1, gate_version=1, revocation_version=journal.revocation_count(), clock=2, generation=1, scope=self.s, grant_expires=100, evidence_until=10**6)
             # Consumed grants never return to ACTIVE.
             if point != "reserve:pre_commit":
                 with self.assertRaises(Denied):
-                    journal.reserve(self.g, self.key.sign(payload(self.g)), self.s, 1, gates=True)
+                    journal.reserve(self.g, self.key.sign(payload(self.g)), self.s, 1, gate=gate())
             # No automatic resend or duplicate side effect after egress happened.
             if evidence:
                 with self.assertRaises(Denied):
-                    journal.dispatch("g", provider, "r", 2, witness=witness, gates=True)
+                    journal.dispatch("g", provider, "r", 2, witness=witness, gate=gate())
                 self.assertEqual(provider.calls, 0)
             # Reconciliation: VERIFIED only with evidence; unknown never becomes a confirmed failure.
             try:
