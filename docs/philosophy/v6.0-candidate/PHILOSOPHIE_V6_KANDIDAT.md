@@ -107,7 +107,7 @@ Bisher ist kein Erlösmodell ausgewählt (V4.0-R2, Dokument 06). Vorschlag für 
 4. Mitgliedschaften für Kreative.
 5. Gekennzeichnete Werbung zuletzt und nur nach eigener Entscheidung.
 
-Die Zahlen und Annahmen stehen im Offline-Modell der Provision (Zweig `feat/commerce-engine-offline-v1`, `docs/commerce/COMMERCE_OFFLINE_V1.md`).
+Die Zahlen und Annahmen stehen im Offline-Modell der Provision (`docs/commerce/COMMERCE_OFFLINE_V1.md`, seit #955 auf `main`).
 
 ## 7. Entscheidungen des Eigentümers
 
