@@ -25,6 +25,7 @@ POINTS = [
     "reserve:post_commit",
     "harness:before_reservation_checkpoint",
     "harness:after_reservation_checkpoint",
+    "dispatch:pre_marker_commit",
     "dispatch:post_marker_commit",
     "dispatch:pre_marker_checkpoint",
     "dispatch:post_marker_checkpoint",
@@ -34,6 +35,8 @@ POINTS = [
     "dispatch:post_final_checkpoint",
     "reconcile:pre_write",
     "reconcile:post_write",
+    "checkpoint:pre_commit",
+    "checkpoint:post_commit",
 ]
 
 CHILD = r'''
@@ -56,7 +59,7 @@ def die():
     os._exit(73)
 hooks = {} if point.startswith("harness:") else {point: die}
 j = DurableJournal(jp, k.public_key(), hooks=hooks, gate_public_key=gk.public_key())
-client = WitnessClient(Witness(wp, wk), Anchor(ap))
+client = WitnessClient(Witness(wp, wk, hooks=hooks), Anchor(ap))
 s = Scope("synthetic-repo", "staging", "fake-staging", "a" * 40)
 g = Grant("g", "n", s, 100, "synthetic-owner")
 def gate(clock):
@@ -118,6 +121,49 @@ class CrashMatrixTests(unittest.TestCase):
                 self.assertTrue(evidence, f"{point}: VERIFIED without provider evidence")
             self.assertNotEqual(outcome, "FAILED_CONFIRMED")
             self.assertLessEqual(len(evidence) + provider.calls, 1, f"{point}: duplicate submission")
+
+# W-06 recovery: a second process resumes reconciliation and is itself killed mid-write.
+RECOVERY = r'''
+import json, os, sys
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+from scripts.deployment_journal_offline import DurableJournal
+from scripts.deployment_reconciliation_offline import Scope, FakeProvider
+from scripts.deployment_witness_offline import Witness, WitnessClient
+from scripts.deployment_anchor_offline import Anchor
+jp, seed, wseed, gseed, wp, ev, ap = sys.argv[1:8]
+k = Ed25519PrivateKey.from_private_bytes(bytes.fromhex(seed))
+wk = Ed25519PrivateKey.from_private_bytes(bytes.fromhex(wseed))
+gk = Ed25519PrivateKey.from_private_bytes(bytes.fromhex(gseed))
+p = FakeProvider()
+p.records = {gid: (Scope(**sc), r) for gid, (sc, r) in json.load(open(ev)).items()}
+def die():
+    os._exit(73)
+j = DurableJournal(jp, k.public_key(), hooks={"reconcile:pre_write": die}, gate_public_key=gk.public_key())
+j.reconcile("g", p, witness=WitnessClient(Witness(wp, wk), Anchor(ap)))
+'''
+
+def _crash_during_recovery(self):
+    with tempfile.TemporaryDirectory() as d:
+        root = Path(d)
+        jp, wp, ev, ap = root / "journal.sqlite", root / "witness.sqlite", root / "evidence.json", root / "anchor.json"
+        seed, wseed, gseed = self.seeds
+        first = subprocess.run([sys.executable, "-c", CHILD, str(jp), seed, wseed, gseed, str(wp), "dispatch:post_accept", str(ev), str(ap)],
+                               cwd=REPO, timeout=60, capture_output=True, text=True)
+        self.assertEqual(first.returncode, 73, first.stderr[-800:])
+        rec = subprocess.run([sys.executable, "-c", RECOVERY, str(jp), seed, wseed, gseed, str(wp), str(ev), str(ap)],
+                             cwd=REPO, timeout=60, capture_output=True, text=True)
+        self.assertEqual(rec.returncode, 73, rec.stderr[-800:])
+        # A third, clean recovery completes without any second submission.
+        evidence = json.loads(ev.read_text())
+        provider = FakeProvider()
+        provider.records = {gid: (Scope(**sc), r) for gid, (sc, r) in evidence.items()}
+        journal = DurableJournal(jp, self.key.public_key(), gate_public_key=self.gkey.public_key())
+        witness = WitnessClient(Witness(wp, self.wkey), Anchor(ap))
+        self.assertEqual(journal.reconcile("g", provider, witness=witness), "VERIFIED")
+        self.assertEqual(provider.calls, 0)
+        self.assertEqual(len(evidence), 1)
+
+CrashMatrixTests.test_crash_during_recovery = _crash_during_recovery
 
 def _make(point):
     def test(self):

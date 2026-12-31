@@ -111,6 +111,7 @@ class DurableJournal:
                 raise Denied("dispatch")
             self._gate(c, gate, Scope(**json.loads(row[0])), now)
             c.execute("UPDATE attempts SET state='DISPATCHING',receipt=? WHERE id=?", (receipt, id))
+            self._hook("dispatch:pre_marker_commit")
         self._hook("dispatch:post_marker_commit")
         if crash_after_marker:
             raise SystemExit(73)

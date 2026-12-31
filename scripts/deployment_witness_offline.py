@@ -19,8 +19,10 @@ def ack_payload(attempt, request_digest, checkpoint_digest):
     return ACK_DOMAIN + canonical_bytes({"v": 1, "attempt": attempt, "request": request_digest, "checkpoint": checkpoint_digest})
 
 class Witness:
-    def __init__(self,path,key):
+    def __init__(self,path,key,hooks=None):
         self.path,self.key=path,key
+        # Fault-injection points for subprocess crash tests; empty in production use.
+        self.hooks=hooks or {}
         with closing(sqlite3.connect(path)) as c, c:
             c.execute("CREATE TABLE IF NOT EXISTS checkpoints(seq INTEGER PRIMARY KEY, prev TEXT, snapshot TEXT, digest TEXT, signature BLOB)")
     def latest(self):
@@ -50,7 +52,11 @@ class Witness:
                 raise Denied("witness CAS")
             d=digest(seq+1,prev,snapshot)
             c.execute("INSERT INTO checkpoints VALUES(?,?,?,?,?)",(seq+1,prev,snapshot,d,self.key.sign(bytes.fromhex(d))))
+            if "checkpoint:pre_commit" in self.hooks:
+                self.hooks["checkpoint:pre_commit"]()
             c.commit()
+            if "checkpoint:post_commit" in self.hooks:
+                self.hooks["checkpoint:post_commit"]()
             return d
         finally:
             c.close()
