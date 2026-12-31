@@ -1,11 +1,15 @@
-"""Restricted canonical JSON profile for synthetic signed payloads (W-04).
+"""Canonical JSON for synthetic signed payloads (W-04, Workstream A).
 
-This is a serialization profile, not a cryptographic primitive, and it is NOT a reviewed
-RFC 8785 implementation. To avoid RFC 8785's number-serialization rules entirely, floats,
-NaN/Infinity and integers outside the safe range are refused. Object keys are sorted by
-UTF-16 code units, as RFC 8785 requires. Full R5.1 wire-contract compliance remains NOT_QUALIFIED.
+Serialization is delegated to the reviewed, pinned package rfc8785==0.1.4 (Trail of Bits,
+Apache-2.0, no runtime dependencies), which implements RFC 8785 (JCS).
+
+The checks in this module are an APPLICATION-LEVEL SCHEMA RESTRICTION, distinct from RFC 8785
+compliance: floats, integers outside the safe range, non-string keys, unsupported types and
+lone surrogates are refused before serialization. Full R5.1 wire-contract compliance remains
+NOT_QUALIFIED.
 """
 import json
+import rfc8785
 
 MAX_SAFE_INT = 2**53 - 1
 MAX_DEPTH = 32
@@ -35,25 +39,9 @@ def _check(v, depth=0):
         return
     raise ValueError("unsupported type: " + type(v).__name__)
 
-def _enc(v):
-    if v is None:
-        return "null"
-    if v is True:
-        return "true"
-    if v is False:
-        return "false"
-    if type(v) is int:
-        return str(v)
-    if type(v) is str:
-        return json.dumps(v, ensure_ascii=False)
-    if type(v) in (list, tuple):
-        return "[" + ",".join(_enc(x) for x in v) + "]"
-    items = sorted(v.items(), key=lambda kv: kv[0].encode("utf-16-be"))
-    return "{" + ",".join(json.dumps(k, ensure_ascii=False) + ":" + _enc(x) for k, x in items) + "}"
-
 def canonical_bytes(v):
     _check(v)
-    return _enc(v).encode("utf-8")
+    return rfc8785.dumps(v)
 
 def _pairs(pairs):
     out = {}
