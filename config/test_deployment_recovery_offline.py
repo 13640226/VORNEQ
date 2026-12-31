@@ -23,7 +23,7 @@ class RecoveryTests(unittest.TestCase):
         self.apath = self.root / "anchor.json"
         self.key = Ed25519PrivateKey.generate()
         DurableJournal(self.jpath, self.key.public_key())   # creates the journal tables
-        self.raw = Witness(self.root / "witness.db", Ed25519PrivateKey.generate())
+        self.raw = Witness(self.root / "witness.db", Ed25519PrivateKey.generate(), journal=self.jpath)
         self.anchor = Anchor(self.apath)
 
     def raw_append(self, marker):

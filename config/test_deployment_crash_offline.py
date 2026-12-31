@@ -17,6 +17,7 @@ from scripts.deployment_journal_offline import DurableJournal, payload
 from scripts.deployment_witness_offline import Witness, WitnessClient
 from scripts.deployment_anchor_offline import Anchor
 from scripts.deployment_gate_offline import issue_gate
+from config.deployment_offline_fixtures import enroll, load, record
 
 REPO = Path(__file__).resolve().parents[1]
 
@@ -48,6 +49,7 @@ from scripts.deployment_reconciliation_offline import Scope, Grant, FakeProvider
 from scripts.deployment_witness_offline import Witness, WitnessClient, snapshot
 from scripts.deployment_anchor_offline import Anchor
 from scripts.deployment_gate_offline import issue_gate
+from config.deployment_offline_fixtures import load
 jp, seed, wseed, gseed, wp, point, ev, ap = sys.argv[1:9]
 k = Ed25519PrivateKey.from_private_bytes(bytes.fromhex(seed))
 wk = Ed25519PrivateKey.from_private_bytes(bytes.fromhex(wseed))
@@ -58,8 +60,8 @@ def die():
         json.dump({gid: [asdict(sc), r] for gid, (sc, r) in p.records.items()}, f)
     os._exit(73)
 hooks = {} if point.startswith("harness:") else {point: die}
-j = DurableJournal(jp, k.public_key(), hooks=hooks, gate_public_key=gk.public_key())
-client = WitnessClient(Witness(wp, wk, hooks=hooks), Anchor(ap))
+j = DurableJournal(jp, k.public_key(), hooks=hooks, gate_public_key=gk.public_key(), **load(os.path.dirname(jp)))
+client = WitnessClient(Witness(wp, wk, hooks=hooks, journal=jp), Anchor(ap))
 s = Scope("synthetic-repo", "staging", "fake-staging", "a" * 40)
 g = Grant("g", "n", s, 100, "synthetic-owner")
 def gate(clock):
@@ -91,6 +93,7 @@ class CrashMatrixTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)
             jp, wp, ev, ap = root / "journal.sqlite", root / "witness.sqlite", root / "evidence.json", root / "anchor.json"
+            enroll(root, record(self.wkey))
             seed, wseed, gseed = self.seeds
             proc = subprocess.run([sys.executable, "-c", CHILD, str(jp), seed, wseed, gseed, str(wp), point, str(ev), str(ap)],
                                   cwd=REPO, timeout=60, capture_output=True, text=True)
@@ -99,8 +102,8 @@ class CrashMatrixTests(unittest.TestCase):
             evidence = json.loads(ev.read_text()) if ev.exists() else {}
             provider = FakeProvider()
             provider.records = {gid: (Scope(**sc), r) for gid, (sc, r) in evidence.items()}
-            journal = DurableJournal(jp, self.key.public_key(), gate_public_key=self.gkey.public_key())
-            witness = WitnessClient(Witness(wp, self.wkey), Anchor(ap))
+            journal = DurableJournal(jp, self.key.public_key(), gate_public_key=self.gkey.public_key(), **load(root))
+            witness = WitnessClient(Witness(wp, self.wkey, journal=jp), Anchor(ap))
             def gate():
                 return issue_gate(self.gkey, policy_epoch=1, gate_version=1, revocation_version=journal.revocation_count(), clock=2, generation=1, scope=self.s, grant_expires=100, evidence_until=10**6)
             # Consumed grants never return to ACTIVE.
@@ -130,6 +133,7 @@ from scripts.deployment_journal_offline import DurableJournal
 from scripts.deployment_reconciliation_offline import Scope, FakeProvider
 from scripts.deployment_witness_offline import Witness, WitnessClient
 from scripts.deployment_anchor_offline import Anchor
+from config.deployment_offline_fixtures import load
 jp, seed, wseed, gseed, wp, ev, ap = sys.argv[1:8]
 k = Ed25519PrivateKey.from_private_bytes(bytes.fromhex(seed))
 wk = Ed25519PrivateKey.from_private_bytes(bytes.fromhex(wseed))
@@ -138,14 +142,15 @@ p = FakeProvider()
 p.records = {gid: (Scope(**sc), r) for gid, (sc, r) in json.load(open(ev)).items()}
 def die():
     os._exit(73)
-j = DurableJournal(jp, k.public_key(), hooks={"reconcile:pre_write": die}, gate_public_key=gk.public_key())
-j.reconcile("g", p, witness=WitnessClient(Witness(wp, wk), Anchor(ap)))
+j = DurableJournal(jp, k.public_key(), hooks={"reconcile:pre_write": die}, gate_public_key=gk.public_key(), **load(os.path.dirname(jp)))
+j.reconcile("g", p, witness=WitnessClient(Witness(wp, wk, journal=jp), Anchor(ap)))
 '''
 
 def _crash_during_recovery(self):
     with tempfile.TemporaryDirectory() as d:
         root = Path(d)
         jp, wp, ev, ap = root / "journal.sqlite", root / "witness.sqlite", root / "evidence.json", root / "anchor.json"
+        enroll(root, record(self.wkey))
         seed, wseed, gseed = self.seeds
         first = subprocess.run([sys.executable, "-c", CHILD, str(jp), seed, wseed, gseed, str(wp), "dispatch:post_accept", str(ev), str(ap)],
                                cwd=REPO, timeout=60, capture_output=True, text=True)
@@ -157,8 +162,8 @@ def _crash_during_recovery(self):
         evidence = json.loads(ev.read_text())
         provider = FakeProvider()
         provider.records = {gid: (Scope(**sc), r) for gid, (sc, r) in evidence.items()}
-        journal = DurableJournal(jp, self.key.public_key(), gate_public_key=self.gkey.public_key())
-        witness = WitnessClient(Witness(wp, self.wkey), Anchor(ap))
+        journal = DurableJournal(jp, self.key.public_key(), gate_public_key=self.gkey.public_key(), **load(root))
+        witness = WitnessClient(Witness(wp, self.wkey, journal=jp), Anchor(ap))
         self.assertEqual(journal.reconcile("g", provider, witness=witness), "VERIFIED")
         self.assertEqual(provider.calls, 0)
         self.assertEqual(len(evidence), 1)

@@ -5,6 +5,7 @@ epoch, request digest, checkpoint sequence, predecessor and dispatch marker. Any
 must fail. A reservation checkpoint must never verify as a dispatch acknowledgement, and an
 acknowledgement from one invocation must never authorize another.
 """
+import hashlib
 import tempfile
 import unittest
 from pathlib import Path
@@ -14,8 +15,9 @@ from scripts.deployment_witness_offline import (
     Witness, WitnessClient, snapshot, dispatch_ack_payload, GENESIS,
 )
 from scripts.deployment_anchor_offline import Anchor
+from config.deployment_offline_fixtures import open_marker
 
-REQUEST = "r" * 64
+REQUEST = hashlib.sha256(b"synthetic-receipt").hexdigest()
 
 def meta(**overrides):
     m = {
@@ -35,7 +37,8 @@ class AckBindingTests(unittest.TestCase):
         self.wkey = Ed25519PrivateKey.generate()
         self.jpath = self.root / "journal.db"
         DurableJournal(self.jpath, Ed25519PrivateKey.generate().public_key())
-        self.client = WitnessClient(Witness(self.root / "witness.db", self.wkey),
+        open_marker(self.jpath, "grant-1", meta()["scope"], "synthetic-receipt")
+        self.client = WitnessClient(Witness(self.root / "witness.db", self.wkey, journal=self.jpath),
                                     Anchor(self.root / "anchor.json"))
         self.digest, self.seq, self.pred, self.ack = self.client.checkpoint_marker(
             meta(), REQUEST, snapshot(self.jpath), GENESIS)

@@ -9,6 +9,7 @@ from scripts.deployment_journal_offline import DurableJournal, payload
 from scripts.deployment_witness_offline import Witness, WitnessClient, snapshot, verify_snapshot
 from scripts.deployment_anchor_offline import Anchor
 from scripts.deployment_gate_offline import issue_gate
+from config.deployment_offline_fixtures import enroll, record
 
 class DurableTests(unittest.TestCase):
     def setUp(self):
@@ -19,15 +20,16 @@ class DurableTests(unittest.TestCase):
         self.gkey=Ed25519PrivateKey.generate()   # gate authority (W-05)
         self.s=Scope("synthetic-repo","staging","fake-staging","a"*40)
         self.g=Grant("g","n",self.s,100,"synthetic-owner")
+        self.wkey=Ed25519PrivateKey.generate()
+        self.enrolled=enroll(self.tmp.name,record(self.wkey))
         self.j=self.open()
         # W-02: grant signing and checkpoint signing use distinct synthetic keys.
-        self.wkey=Ed25519PrivateKey.generate()
-        self.signer=Witness(Path(self.tmp.name)/"witness.sqlite",self.wkey)
+        self.signer=Witness(Path(self.tmp.name)/"witness.sqlite",self.wkey,journal=self.path)
         # W-03: the client publishes to and verifies against an independent anchor file.
         self.w=WitnessClient(self.signer,Anchor(Path(self.tmp.name)/"anchor.json"))
         self.p=FakeProvider()
     def open(self, hooks=None):
-        return DurableJournal(self.path,self.key.public_key(),hooks=hooks,gate_public_key=self.gkey.public_key())
+        return DurableJournal(self.path,self.key.public_key(),hooks=hooks,gate_public_key=self.gkey.public_key(),**self.enrolled)
     def gate(self, now=2, scope=None, key=None):
         return issue_gate(key or self.gkey, policy_epoch=1, gate_version=1,
                           revocation_version=self.j.revocation_count(), clock=now, generation=1,
@@ -168,7 +170,7 @@ class DurableTests(unittest.TestCase):
         verify_snapshot(self.path,self.w)
     # W-02: a witness sharing the grant key is refused before any submission.
     def test_witness_sharing_grant_key_denied(self):
-        same=Witness(Path(self.tmp.name)/"same.sqlite",self.key)
+        same=Witness(Path(self.tmp.name)/"same.sqlite",self.key,journal=self.path)
         self.reserve()
         same.append(snapshot(self.path),"0"*64)
         with self.assertRaises(Denied):
@@ -218,14 +220,14 @@ class DurableTests(unittest.TestCase):
         self.reserve()
         self.checkpoint()
         revoker=lambda: self.open().revoke("g")
-        j=DurableJournal(self.path,self.key.public_key(),hooks={"dispatch:post_marker_checkpoint":revoker},gate_public_key=self.gkey.public_key())
+        j=DurableJournal(self.path,self.key.public_key(),hooks={"dispatch:post_marker_checkpoint":revoker},gate_public_key=self.gkey.public_key(),**self.enrolled)
         with self.assertRaises(Denied):
             j.dispatch("g",self.p,"r",2,witness=self.w,gate=self.gate(2))
         self.assertEqual(self.p.calls,0)
     def test_gate_key_sharing_grant_key_denied(self):
         self.reserve()
         self.checkpoint()
-        j=DurableJournal(self.path,self.key.public_key(),gate_public_key=self.key.public_key())
+        j=DurableJournal(self.path,self.key.public_key(),gate_public_key=self.key.public_key(),**self.enrolled)
         with self.assertRaises(Denied):
             j.dispatch("g",self.p,"r",2,witness=self.w,gate=self.gate(2,key=self.key))
         self.assertEqual(self.p.calls,0)

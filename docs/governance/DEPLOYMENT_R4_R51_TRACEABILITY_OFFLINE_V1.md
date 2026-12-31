@@ -92,6 +92,20 @@ ausführbar. Deshalb wird keine Gruppe als PASS geführt.
 | R5-T34 | REDEPLOY ohne Policy abgelehnt (grant_schema); test_reopen_replay | Policy-Epoch und Altgrant-Replay extern | NOT_EXECUTED | NOT_QUALIFIED |
 | R5-T35 | Ack-Ablehnung (test_deployment_witness_ack_offline) | Witness-Ausfall und Wiederherstellung fehlen | NOT_EXECUTED | NOT_QUALIFIED |
 
+## Unabhängige Befunde A01 bis A05
+
+Quelle: Quelltextprüfung von PR #963, nachgestellt auf `23efa9bf`. Tests: `config/test_deployment_findings_offline.py`.
+
+| Befund | Umsetzung | Testklasse | Stand | Bleibt offen |
+|---|---|---|---|---|
+| A01 Witness nicht registriert | Signiertes Register; der Schlüssel des Registers ist im Journal hinterlegt | `A01Enrollment` | synthetisch behoben | W-02 bleibt NOT_QUALIFIED; ein Rollback von Journal und Register zusammen ist lokal nicht erkennbar |
+| A02 Unterschrift über ungeprüften Text | Witness liest das Journal selbst und prüft Übergang und Beleg | `A02Attestation` | synthetisch behoben | Provider-Objekt kommt weiter vom Ausführer |
+| A03 Lücke zum Anchor | eine Regel für Lesen, Checkpoint, Versand, Abstimmung und Wiederherstellung | `A03Recovery` | synthetisch behoben | gemeinsamer Rollback aller lokalen Dateien |
+| A04 Widerruf nach letzter Prüfung | keine; nur Grenzen und Testentwurf in `DEPLOYMENT_A04_EGRESS_BOUNDARY_OFFLINE_V1.md` | `A04EgressBoundary` (erwarteter Fehler) | **OPEN** | Abweisung an der Schreibgrenze |
+| A05 Typen im Gate | exakte Typen und Grenzen vor jeder Entscheidung | `A05GateTypes` | synthetisch behoben | Zeitwerte kommen weiter vom Aufrufer |
+
+„Synthetisch behoben“ ist keine Betriebsqualifikation.
+
 ## Zusammenfassung
 
 - R4: die Verdikte sind getrennt angegeben. Nicht jeder PASS-Eintrag ist eine Betriebsqualifikation.

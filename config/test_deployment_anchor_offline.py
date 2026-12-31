@@ -11,6 +11,7 @@ from scripts.deployment_journal_offline import DurableJournal, payload
 from scripts.deployment_witness_offline import Witness, WitnessClient, snapshot, verify_snapshot
 from scripts.deployment_anchor_offline import Anchor
 from scripts.deployment_gate_offline import issue_gate
+from config.deployment_offline_fixtures import enroll, record
 
 class AnchorTests(unittest.TestCase):
     def setUp(self):
@@ -25,8 +26,9 @@ class AnchorTests(unittest.TestCase):
         self.s = Scope("synthetic-repo", "staging", "fake-staging", "a" * 40)
         self.g = Grant("g", "n", self.s, 100, "synthetic-owner")
         self.gkey = Ed25519PrivateKey.generate()  # W-05 gate authority
-        self.j = DurableJournal(self.jpath, self.key.public_key(), gate_public_key=self.gkey.public_key())
-        self.client = WitnessClient(Witness(self.wpath, self.wkey), Anchor(self.apath))
+        self.j = DurableJournal(self.jpath, self.key.public_key(), gate_public_key=self.gkey.public_key(),
+                                **enroll(self.root, record(self.wkey)))
+        self.client = WitnessClient(Witness(self.wpath, self.wkey, journal=self.jpath), Anchor(self.apath))
 
     def gate(self, now):
         return issue_gate(self.gkey, policy_epoch=1, gate_version=1,
