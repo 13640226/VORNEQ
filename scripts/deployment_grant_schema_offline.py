@@ -37,7 +37,8 @@ OPAQUE_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:/-]{0,127}$")
 REPO_NAME_RE = re.compile(r"^[A-Za-z0-9_.-]{1,100}/[A-Za-z0-9_.-]{1,100}$")
 REASON_CODE_RE = re.compile(r"^[A-Z0-9_]{1,64}$")
 INCIDENT_RE = re.compile(r"^[A-Za-z0-9#._/-]{1,128}$")
-TIMESTAMP_RE = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$")
+# ASCII digits only: \d would also accept other Unicode digits, i.e. a second spelling of the same instant.
+TIMESTAMP_RE = re.compile(r"^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$")
 B64URL_RE = re.compile(r"^[A-Za-z0-9_-]+$")
 
 class GrantError(ValueError):

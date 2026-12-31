@@ -21,9 +21,9 @@ als ausgeführt behauptet.
 | DGR-T01 | ALLOW | test_successful_dispatch_is_checkpointed; grant_schema: test_valid_direct_active_is_admissible | realer Provider | PASS | NOT_QUALIFIED |
 | DGR-T02 | DENY | test_signature_tamper; test_wrong_key; grant_schema: test_wrong_signing_key_rejected | — | PASS | NOT_QUALIFIED |
 | DGR-T03 | DENY | test_signature_tamper (SHA-Änderung); test_gate_for_other_scope_denied | — | PASS | NOT_QUALIFIED |
-| DGR-T04 | DENY | keine umgebungsspezifische Prüfung im Test | Umgebungsfall fehlt | NOT_EXECUTED | NOT_VERIFIED |
-| DGR-T05 | DENY | keine service-spezifische Prüfung im Test | Service-Fall fehlt | NOT_EXECUTED | NOT_VERIFIED |
-| DGR-T06 | DENY | keine owner-spezifische Prüfung im Test | Owner-Fall fehlt | NOT_EXECUTED | NOT_VERIFIED |
+| DGR-T04 | DENY | test_unknown_environment_denied | — | PASS | NOT_QUALIFIED |
+| DGR-T05 | DENY | test_service_of_other_environment_denied | — | PASS | NOT_QUALIFIED |
+| DGR-T06 | DENY | test_wrong_owner_denied | — | PASS | NOT_QUALIFIED |
 | DGR-T07 | DENY | test_expiry; test_expired_rejected | — | PASS | NOT_QUALIFIED |
 | DGR-T08 | DENY | test_revocation_persisted | — | PASS | NOT_QUALIFIED |
 | DGR-T09 | DENY | test_reopen_replay | — | PASS | NOT_QUALIFIED |
@@ -38,7 +38,7 @@ als ausgeführt behauptet.
 | DGR-T18 | FAILED | FAILED_CONFIRMED wird vom Modell nicht erzeugt | Zustand fehlt | NOT_EXECUTED | NOT_VERIFIED |
 | DGR-T19 | keine doppelte Übermittlung | test_crash_* (17 Grenzen); test_crash_during_recovery | — | PASS | NOT_QUALIFIED |
 | DGR-T20 | STOP | Speicherfehler-Injektion nicht getestet | Fall fehlt | NOT_EXECUTED | NOT_VERIFIED |
-| DGR-T21 | DENY | keine Umgebungsübergreifende Prüfung | Fall fehlt | NOT_EXECUTED | NOT_VERIFIED |
+| DGR-T21 | DENY | test_staging_grant_for_production_denied | — | PASS | NOT_QUALIFIED |
 | DGR-T22 | ALERT | außerhalb des Offline-Scopes | externer Monitor | NOT_EXECUTED | NOT_VERIFIED |
 | DGR-T23 | ALERT | außerhalb des Offline-Scopes | externer Monitor | NOT_EXECUTED | NOT_VERIFIED |
 | DGR-T24 | DRIFT OPEN | Dokumentationsdrift-Prüfung nicht gebaut | Prüfung fehlt | NOT_EXECUTED | NOT_VERIFIED |

@@ -137,6 +137,14 @@ class GrantContractTests(unittest.TestCase):
         with self.assertRaises(GrantError):
             validate_payload(base(issued_at="2026-12-31T10:00:00+00:00"), direct_active_authorized=True)
 
+    def test_timestamp_with_non_ascii_digits_rejected(self):
+        for field in ("issued_at", "not_before", "expires_at"):
+            for year in ("\u0662\u0660\u0662\u0666", "\uff12\uff10\uff12\uff16", "202\u06f6"):
+                with self.subTest(field=field, year=year):
+                    value = year + base()[field][4:]
+                    with self.assertRaisesRegex(GrantError, "timestamp format: " + field):
+                        self.accept(base(**{field: value}), direct_active_authorized=True)
+
     def test_timestamp_with_fraction_rejected(self):
         with self.assertRaises(GrantError):
             validate_payload(base(issued_at="2026-12-31T10:00:00.000Z"), direct_active_authorized=True)

@@ -47,6 +47,22 @@ class DurableTests(unittest.TestCase):
     def test_wrong_key(self):
         with self.assertRaises(Denied):
             self.j.reserve(self.g,Ed25519PrivateKey.generate().sign(payload(self.g)),self.s,1,gate=self.gate(1))
+    # DGR-T04..T06, T21: signature and gate are valid for the presented scope, so only the
+    # named check can refuse the grant.
+    def assert_scope_denied(self, grant, expected):
+        with self.assertRaisesRegex(Denied, "scope or time"):
+            self.j.reserve(grant,self.key.sign(payload(grant)),expected,1,gate=self.gate(1,scope=expected))
+        self.reserve()  # the service slot was not consumed and the valid grant still works
+    def test_unknown_environment_denied(self):
+        s=replace(self.s,environment="qa",service="fake-qa")
+        self.assert_scope_denied(replace(self.g,scope=s),s)
+    def test_service_of_other_environment_denied(self):
+        s=replace(self.s,service="fake-production")
+        self.assert_scope_denied(replace(self.g,scope=s),s)
+    def test_wrong_owner_denied(self):
+        self.assert_scope_denied(replace(self.g,owner="someone-else"),self.s)
+    def test_staging_grant_for_production_denied(self):
+        self.assert_scope_denied(self.g,replace(self.s,environment="production",service="fake-production"))
     def test_reopen_replay(self):
         self.reserve()
         self.j=self.open()
