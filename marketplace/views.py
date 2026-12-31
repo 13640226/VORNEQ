@@ -331,6 +331,7 @@ def product_create(request):
 # ============================================================
 
 @login_required
+@transaction.atomic
 def product_edit(request, pk):
     """
     Allow sellers to edit only their own product.
@@ -338,8 +339,12 @@ def product_edit(request, pk):
     Every seller edit returns the product to moderation.
     """
 
+    products = Product.objects.all()
+    if request.method == "POST":
+        products = products.select_for_update()
+
     product = get_object_or_404(
-        Product,
+        products,
         pk=pk,
         seller=request.user,
     )
