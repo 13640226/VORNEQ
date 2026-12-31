@@ -371,6 +371,25 @@ class MergeGroupEvaluatorTests(TestCase):
         with self.assertRaises(RuntimeError):
             mg.evaluate(event(), client)
 
+    def test_member_authorized_for_another_base_fails_closed(self):
+        # The owner grant is valid for the PR base, but the group sits on another base.
+        other = "c" * 40
+        client = self.client()
+        client.pull_request.return_value = pr(base=other)
+        records = authorization()
+        records[0]["body"] = records[0]["body"].replace(BASE, other)
+        client.issue_comments.return_value = records
+        with self.assertRaisesRegex(RuntimeError, "changed or is not eligible"):
+            mg.evaluate(event(), client)
+
+    def test_queue_entry_on_another_base_fails_closed(self):
+        client = self.client()
+        member = queue_member()
+        member["base_sha"] = "c" * 40
+        client.merge_queue_members.return_value = [member]
+        with self.assertRaisesRegex(RuntimeError, "queue entry is stale or ineligible"):
+            mg.evaluate(event(), client)
+
     def test_queue_membership_change_at_final_readback_fails_closed(self):
         client = self.client()
         extra = queue_member(head="e" * 40, number=PR + 1)
