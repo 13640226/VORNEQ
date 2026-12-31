@@ -72,7 +72,7 @@ def _conductor(c, score):
     t = _chunk(c, limit)
     _, minor, sf, _ = key_info(score.key.name)
     _meta(t, 3, b"Conductor", 0)
-    _meta(t, 0x58, bytes((score.meter.numerator, 2, 24, 8)), 0)
+    _meta(t, 0x58, bytes((6, 3, 36, 8) if score.meter.denominator == 8 else (score.meter.numerator, 2, 24, 8)), 0)
     _meta(t, 0x59, bytes((sf % 256, int(minor))), 0)
     last = 0
     for tempo in score.tempos:
