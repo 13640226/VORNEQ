@@ -47,3 +47,36 @@ class Anchor:
             if os.path.exists(tmp):
                 os.unlink(tmp)
             raise
+
+def catch_up(anchor, witness, *, operator_ack=False):
+    """Recovery after a crash between a witness commit and the anchor publish.
+
+    Automatic only for the safe case: the anchor trails the witness head by exactly one
+    checkpoint and that checkpoint chains from the anchored digest. A missing anchor is
+    indistinguishable from deletion, so it requires explicit operator acknowledgement and is
+    limited to a single checkpoint. Everything else is refused for manual investigation.
+    Synthetic procedure, not an operational runbook; NOT_QUALIFIED.
+    """
+    head = witness.latest()
+    if head is None:
+        raise Denied("nothing to anchor")
+    current = anchor.read()
+    if current is None:
+        if not operator_ack:
+            raise Denied("anchor missing: operator acknowledgement required")
+        if head[0] != 1:
+            raise Denied("anchor missing with several checkpoints: manual investigation")
+        anchor.publish(head[0], head[3])
+        return "PUBLISHED_BY_OPERATOR"
+    seq, digest = current
+    if seq == head[0]:
+        if digest == head[3]:
+            return "CURRENT"
+        raise Denied("fork: anchor disagrees with witness head")
+    if head[0] == seq + 1:
+        base = witness.row_at(seq)
+        if base is None or base[3] != digest or head[1] != digest:
+            raise Denied("head does not chain from anchor")
+        anchor.publish(head[0], head[3])
+        return "CAUGHT_UP"
+    raise Denied("gap larger than one checkpoint: manual investigation")
