@@ -429,6 +429,36 @@ class StaleSuccessTests(WorkflowCase):
         api.answer = lambda method, *rest: {} if method == "POST" else answer(method, *rest)
         self.assertEqual(self.invalidate(api), "M03_FAILURE_STATUS_UNCONFIRMED: ValueError")
 
+    def test_fallback_delayed_readback_and_negative_cases(self):
+        for mode in ("converges", "stale", "newer", "wrong_sha", "duplicate", "wrong_payload"):
+            with self.subTest(mode=mode):
+                api = FakeGitHub()
+                api.seed("success")
+                answer = api.answer
+                reads = []
+                def altered(method, path, data):
+                    result = answer(method, path, data)
+                    if method == "GET" and path.endswith("/status") and len(api.statuses) > 1:
+                        reads.append(1)
+                        if mode == "stale" or (mode == "converges" and len(reads) == 1):
+                            return {"sha": HEAD, "statuses": api.statuses[:1]}
+                        if mode == "newer":
+                            return {"sha": HEAD, "statuses": [dict(api.statuses[-1], id=99)]}
+                        if mode == "wrong_sha":
+                            return dict(result, sha=OTHER)
+                        if mode == "duplicate":
+                            return dict(result, statuses=result["statuses"] * 2)
+                        if mode == "wrong_payload":
+                            return dict(result, statuses=[dict(api.statuses[-1], description="wrong")])
+                    return result
+                api.answer = altered
+                with mock.patch("time.sleep") as delay:
+                    self.assertEqual(self.invalidate(api), None if mode == "converges" else
+                                     "M03_FAILURE_STATUS_UNCONFIRMED: ValueError")
+                self.assertEqual(len(api.statuses), 2)
+                self.assertEqual(len(reads), 2 if mode == "converges" else 4 if mode == "stale" else 1)
+                self.assertEqual(delay.call_count, len(reads) - 1)
+
     def test_unusable_target_writes_nothing(self):
         for changes, reason in (
                 ({"EVENT_HEAD_SHA": "x"}, "M03_FAILURE_STATUS_UNCONFIRMED: ValueError"),

@@ -8,10 +8,24 @@ from django.conf import settings
 from django.core.files.base import ContentFile
 from django.core.files.storage import storages
 from PIL import Image, ImageDraw
+from PIL.PngImagePlugin import PngInfo
 
 from config.image_storage import MAX_PRESIGNED_URL_TTL_SECONDS
 
 from .providers import validate_png
+
+
+# Saving through Pillow drops the provider's C2PA/XMP data, so every generated
+# image gets its own machine-readable mark (IPTC Digital Source Type in XMP).
+AI_SOURCE_TYPE = "http://cv.iptc.org/newscodes/digitalsourcetype/trainedAlgorithmicMedia"
+AI_XMP = (
+    '<?xpacket begin="\ufeff" id="W5M0MpCehiHzreSzNTczkc9d"?>'
+    '<x:xmpmeta xmlns:x="adobe:ns:meta/">'
+    '<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">'
+    '<rdf:Description rdf:about="" xmlns:Iptc4xmpExt="http://iptc.org/std/Iptc4xmpExt/2008-02-29/" '
+    f'Iptc4xmpExt:DigitalSourceType="{AI_SOURCE_TYPE}"/>'
+    '</rdf:RDF></x:xmpmeta><?xpacket end="r"?>'
+)
 
 
 def durable_storage_ready():
@@ -39,7 +53,7 @@ def image_storage():
 
 
 def label_png(content: bytes, *, mock: bool = False) -> bytes:
-    """Embed a visible, unambiguous AI label in every delivered PNG."""
+    """Visible AI label in every PNG; machine-readable mark unless it is a mock."""
     validate_png(content)
     with Image.open(BytesIO(content)) as image:
         canvas = image.convert("RGBA")
@@ -56,7 +70,10 @@ def label_png(content: bytes, *, mock: bool = False) -> bytes:
     draw.rectangle((x, y, canvas.width, canvas.height), fill=(0, 0, 0, 190))
     draw.text((x + pad, y + pad - box[1]), label, fill=(255, 255, 255, 255))
     result = BytesIO()
-    canvas.save(result, format="PNG")
+    info = PngInfo()
+    if not mock:
+        info.add_itxt("XML:com.adobe.xmp", AI_XMP)
+    canvas.save(result, format="PNG", pnginfo=info)
     return validate_png(result.getvalue())
 
 
