@@ -179,6 +179,7 @@ VORNEQ_QUARANTINE_CI_DB_TEST_MODE=DISPOSABLE_DJANGO_TEST_ONLY python manage.py t
   config.test_merge_authorization_workflow \
   config.test_merge_authorization \
   config.test_merge_authorization_merge_group \
+  config.test_conditional_authorization \
   config.test_merge_authorization_anchor_gate \
   config.test_merge_authorization_consume \
   config.test_merge_authorization_durable_store \
