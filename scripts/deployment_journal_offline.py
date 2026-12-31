@@ -7,7 +7,7 @@ from contextlib import contextmanager
 from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
 from scripts.deployment_reconciliation_offline import Denied, FakeProvider, Scope
-from scripts.deployment_witness_offline import snapshot, verify_snapshot
+from scripts.deployment_witness_offline import WitnessClient, snapshot, verify_snapshot
 import re
 
 def payload(g):
@@ -74,12 +74,11 @@ class DurableJournal:
 
     def dispatch(self, id, provider, receipt, now, *, witness=None, gates=False, crash_after_marker=False):
         # W-01: witness is mandatory; without it nothing is dispatched.
-        if (witness is None or type(provider) is not FakeProvider or gates is not True
+        if (not isinstance(witness, WitnessClient) or type(provider) is not FakeProvider or gates is not True
             or not isinstance(receipt, str) or not receipt or type(now) is not int):
             raise Denied("preflight")
         # W-02: the witness must use a key distinct from the grant key.
-        if (witness.key.public_key().public_bytes(Encoding.Raw, PublicFormat.Raw)
-            == self.key.public_bytes(Encoding.Raw, PublicFormat.Raw)):
+        if witness.public_key_bytes() == self.key.public_bytes(Encoding.Raw, PublicFormat.Raw):
             raise Denied("key role separation")
         # W-01: the reservation must already be checkpointed exactly as it is now.
         verify_snapshot(self.path, witness)
@@ -93,12 +92,11 @@ class DurableJournal:
         # W-01: the marker must be independently checkpointed before any egress.
         self._hook("dispatch:pre_marker_checkpoint")
         last = witness.latest()
-        marker_digest = witness.append(snapshot(self.path), last[3] if last else "0" * 64)
+        # W-01/W-02: the Witness commits the marker and returns its exact acknowledgement.
+        request = hashlib.sha256(receipt.encode("utf-8")).hexdigest()
+        marker_digest, ack = witness.checkpoint_marker(id, request, snapshot(self.path), last[3] if last else "0" * 64)
         self._hook("dispatch:post_marker_checkpoint")
         verify_snapshot(self.path, witness)
-        # W-01: exact acknowledgement of this attempt, this request and this marker checkpoint.
-        request = hashlib.sha256(receipt.encode("utf-8")).hexdigest()
-        ack = witness.acknowledge(id, request, marker_digest)
         if not witness.verify_ack(id, request, marker_digest, ack):
             raise Denied("marker acknowledgement")
         # W-05: revalidate authority immediately before egress.
@@ -126,7 +124,7 @@ class DurableJournal:
         return state
 
     def reconcile(self, id, provider, *, witness=None):
-        if type(provider) is not FakeProvider or witness is None:
+        if type(provider) is not FakeProvider or not isinstance(witness, WitnessClient):
             raise Denied("provider or witness")
         # W-01: only a state the witness has recorded may become VERIFIED.
         try:

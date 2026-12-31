@@ -9,7 +9,7 @@ from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from scripts.deployment_reconciliation_offline import Scope, Grant, Denied, FakeProvider
 from scripts.deployment_journal_offline import DurableJournal,payload
-from scripts.deployment_witness_offline import Witness,snapshot,verify_snapshot
+from scripts.deployment_witness_offline import Witness,WitnessClient,snapshot,verify_snapshot
 
 def _seed(key):
     return key.private_bytes(serialization.Encoding.Raw,serialization.PrivateFormat.Raw,serialization.NoEncryption()).hex()
@@ -52,6 +52,14 @@ class WitnessTests(unittest.TestCase):
         self.assertFalse(self.w.verify_ack("g","s"*64,d,ack))
         self.assertFalse(self.w.verify_ack("g","r"*64,"0"*64,ack))
         self.assertFalse(self.w.verify_ack("g","r"*64,d,b"\x00"*64))
+    # W-02: the executor-facing client holds no signing key and cannot mint acknowledgements.
+    def test_client_has_no_signing_capability(self):
+        client=WitnessClient(self.w)
+        self.assertFalse(hasattr(client,"key"))
+        self.assertFalse(hasattr(client,"acknowledge"))
+        d,ack=client.checkpoint_marker("g","r"*64,snapshot(self.path),"0"*64)
+        self.assertTrue(client.verify_ack("g","r"*64,d,ack))
+        self.assertFalse(client.verify_ack("g","s"*64,d,ack))
     # W-02: a checkpoint signed with the grant key is not accepted as witness evidence.
     def test_grant_key_checkpoint_rejected(self):
         forged=Witness(self.root/"forged.db",self.key)
@@ -63,7 +71,7 @@ class WitnessTests(unittest.TestCase):
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from scripts.deployment_journal_offline import DurableJournal,payload
 from scripts.deployment_reconciliation_offline import Scope,Grant,FakeProvider
-from scripts.deployment_witness_offline import Witness,snapshot
+from scripts.deployment_witness_offline import Witness,WitnessClient,snapshot
 k=Ed25519PrivateKey.from_private_bytes(bytes.fromhex(sys.argv[2]))
 wk=Ed25519PrivateKey.from_private_bytes(bytes.fromhex(sys.argv[3]))
 j=DurableJournal(sys.argv[1],k.public_key())
@@ -73,7 +81,7 @@ g=Grant('g','n',s,100,'synthetic-owner')
 j.reserve(g,k.sign(payload(g)),s,1,gates=True)
 w.append(snapshot(sys.argv[1]),'0'*64)
 try:
-    j.dispatch('g',FakeProvider(),'r',2,witness=w,gates=True,crash_after_marker=True)
+    j.dispatch('g',FakeProvider(),'r',2,witness=WitnessClient(w),gates=True,crash_after_marker=True)
 except SystemExit:
     os._exit(73)
 """
@@ -81,5 +89,5 @@ except SystemExit:
         self.assertEqual(result.returncode,73)
         p=FakeProvider()
         with self.assertRaises(Denied):
-            self.j.dispatch("g",p,"r",2,witness=self.w,gates=True)
+            self.j.dispatch("g",p,"r",2,witness=WitnessClient(self.w),gates=True)
         self.assertEqual(p.calls,0)

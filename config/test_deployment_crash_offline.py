@@ -14,7 +14,7 @@ from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from scripts.deployment_reconciliation_offline import Scope, Grant, FakeProvider, Denied
 from scripts.deployment_journal_offline import DurableJournal, payload
-from scripts.deployment_witness_offline import Witness
+from scripts.deployment_witness_offline import Witness, WitnessClient
 
 REPO = Path(__file__).resolve().parents[1]
 
@@ -40,7 +40,7 @@ from dataclasses import asdict
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from scripts.deployment_journal_offline import DurableJournal, payload
 from scripts.deployment_reconciliation_offline import Scope, Grant, FakeProvider
-from scripts.deployment_witness_offline import Witness, snapshot
+from scripts.deployment_witness_offline import Witness, WitnessClient, snapshot
 jp, seed, wseed, wp, point, ev = sys.argv[1:7]
 k = Ed25519PrivateKey.from_private_bytes(bytes.fromhex(seed))
 wk = Ed25519PrivateKey.from_private_bytes(bytes.fromhex(wseed))
@@ -60,9 +60,10 @@ if point == "harness:before_reservation_checkpoint":
 w.append(snapshot(jp), "0" * 64)
 if point == "harness:after_reservation_checkpoint":
     die()
-j.dispatch("g", p, "r", 2, witness=w, gates=True)
+client = WitnessClient(w)
+j.dispatch("g", p, "r", 2, witness=client, gates=True)
 if point.startswith("reconcile:"):
-    j.reconcile("g", p, witness=w)
+    j.reconcile("g", p, witness=client)
 '''
 
 class CrashMatrixTests(unittest.TestCase):
@@ -86,7 +87,7 @@ class CrashMatrixTests(unittest.TestCase):
             provider = FakeProvider()
             provider.records = {gid: (Scope(**sc), r) for gid, (sc, r) in evidence.items()}
             journal = DurableJournal(jp, self.key.public_key())
-            witness = Witness(wp, self.wkey)
+            witness = WitnessClient(Witness(wp, self.wkey))
             # Consumed grants never return to ACTIVE.
             if point != "reserve:pre_commit":
                 with self.assertRaises(Denied):

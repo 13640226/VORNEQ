@@ -4,6 +4,7 @@ import hashlib
 import json
 import sqlite3
 from cryptography.exceptions import InvalidSignature
+from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
 from scripts.deployment_reconciliation_offline import Denied
 
 ACK_DOMAIN = b"VORNEQ-SYNTHETIC-MARKER-ACK-V1\x00"
@@ -53,6 +54,32 @@ class Witness:
     def verify_ack(self, attempt, request_digest, checkpoint_digest, signature):
         try:
             self.key.public_key().verify(signature, ack_payload(attempt, request_digest, checkpoint_digest))
+            return True
+        except (InvalidSignature, TypeError, ValueError):
+            return False
+
+class WitnessClient:
+    """Executor-facing view (W-02). Holds no signing key and cannot mint acknowledgements.
+
+    Checkpoints and acknowledgements are produced inside the Witness; the client only
+    relays the narrow checkpoint_marker operation and verifies with the public key.
+    Python cannot enforce process isolation; that remains NOT_QUALIFIED.
+    """
+    def __init__(self, witness):
+        self.__witness = witness
+        self.__public = witness.key.public_key()
+    def public_key_bytes(self):
+        return self.__public.public_bytes(Encoding.Raw, PublicFormat.Raw)
+    def latest(self):
+        return self.__witness.latest()
+    def append(self, snapshot, expected):
+        return self.__witness.append(snapshot, expected)
+    def checkpoint_marker(self, attempt, request_digest, snapshot, expected):
+        d = self.__witness.append(snapshot, expected)
+        return d, self.__witness.acknowledge(attempt, request_digest, d)
+    def verify_ack(self, attempt, request_digest, checkpoint_digest, signature):
+        try:
+            self.__public.verify(signature, ack_payload(attempt, request_digest, checkpoint_digest))
             return True
         except (InvalidSignature, TypeError, ValueError):
             return False
