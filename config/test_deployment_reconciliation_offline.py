@@ -70,7 +70,7 @@ class OfflineTests(unittest.TestCase):
         self.reserve()
         self.j.dispatch("g", self.p, receipt="r", gates=True)
         self.p.records["g"] = (self.s, "wrong")
-        self.assertEqual(self.j.reconcile("g", self.p), "MISMATCH")
+        self.assertEqual(self.j.reconcile("g", self.p), "BLOCKED")
 
     def test_missing_observation(self):
         self.reserve()

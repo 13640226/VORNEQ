@@ -76,7 +76,8 @@ class Journal:
             if observed is None:
                 return "UNKNOWN"
             if observed != (scope, receipt):
-                return "MISMATCH"
+                # R4 DGR-T15: a conflicting deploy identity is BLOCKED; state is left unchanged.
+                return "BLOCKED"
             self.rows[grant_id] = (scope, "VERIFIED", receipt)
             return "VERIFIED"
 

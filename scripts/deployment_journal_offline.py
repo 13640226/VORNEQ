@@ -179,7 +179,8 @@ class DurableJournal:
             if observed is None:
                 return "UNKNOWN"
             if (json.dumps(asdict(observed[0]), sort_keys=True), observed[1]) != (row[0], row[2]):
-                return "MISMATCH"
+                # R4 DGR-T15: a conflicting deploy identity is BLOCKED; state is left unchanged.
+                return "BLOCKED"
             if not witnessed:
                 return "UNKNOWN"
             self._hook("reconcile:pre_write")

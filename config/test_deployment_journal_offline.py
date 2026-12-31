@@ -100,7 +100,9 @@ class DurableTests(unittest.TestCase):
         self.checkpoint()
         self.dispatch()
         self.p.records["g"]=(self.s,"wrong")
-        self.assertEqual(self.j.reconcile("g",self.p,witness=self.w),"MISMATCH")
+        self.assertEqual(self.j.reconcile("g",self.p,witness=self.w),"BLOCKED")
+        # The conflict must not verify or change the persisted terminal state.
+        self.assertFalse(self.j.reconcile("g",self.p,witness=self.w)=="VERIFIED")
     # W-01: witness is mandatory and no submission occurs without proof.
     def test_dispatch_without_witness_denied(self):
         self.reserve()

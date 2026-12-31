@@ -32,7 +32,7 @@ als ausgeführt behauptet.
 | DGR-T12 | STOP | FakeProvider-Ausfall vor Übermittlung nicht getestet | Fall fehlt | NOT_EXECUTED | NOT_VERIFIED |
 | DGR-T13 | INDETERMINATE | test_timeout (Ergebnis UNKNOWN) | — | PASS | NOT_QUALIFIED |
 | DGR-T14 | FAIL_CLOSED | keine Simulation fehlerhafter Antworten | Fall fehlt | NOT_EXECUTED | NOT_VERIFIED |
-| DGR-T15 | BLOCKED | test_receipt_mismatch liefert MISMATCH, nicht BLOCKED | Bezeichnung weicht ab | FAIL | NOT_QUALIFIED |
+| DGR-T15 | BLOCKED | test_receipt_mismatch; test_mismatch (In-Memory): Ausgabe BLOCKED, Zustand unverändert, nie VERIFIED | — | PASS | NOT_QUALIFIED |
 | DGR-T16 | BLOCKED | fehlender Beleg führt zu UNKNOWN, nicht BLOCKED | Bezeichnung weicht ab | FAIL | NOT_QUALIFIED |
 | DGR-T17 | DENY | test_missing_observation (In-Memory); test_unwitnessed_state_not_verified_by_evidence | — | PASS | NOT_QUALIFIED |
 | DGR-T18 | FAILED | FAILED_CONFIRMED wird vom Modell nicht erzeugt | Zustand fehlt | NOT_EXECUTED | NOT_VERIFIED |
