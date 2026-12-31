@@ -6,6 +6,7 @@ from concurrent.futures import ThreadPoolExecutor
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from scripts.deployment_reconciliation_offline import Scope, Grant, FakeProvider, Denied
 from scripts.deployment_journal_offline import DurableJournal, payload
+from scripts.deployment_witness_offline import Witness, snapshot
 
 class DurableTests(unittest.TestCase):
     def setUp(self):
@@ -16,11 +17,17 @@ class DurableTests(unittest.TestCase):
         self.s=Scope("synthetic-repo","staging","fake-staging","a"*40)
         self.g=Grant("g","n",self.s,100,"synthetic-owner")
         self.j=self.open()
+        self.w=Witness(Path(self.tmp.name)/"witness.sqlite",self.key)
         self.p=FakeProvider()
     def open(self):
         return DurableJournal(self.path,self.key.public_key())
     def reserve(self):
         self.j.reserve(self.g,self.key.sign(payload(self.g)),self.s,1,gates=True)
+    def checkpoint(self):
+        last=self.w.latest()
+        self.w.append(snapshot(self.path),last[3] if last else "0"*64)
+    def dispatch(self, provider=None, now=2):
+        return self.j.dispatch("g",provider or self.p,"r",now,witness=self.w,gates=True)
     def test_signature_tamper(self):
         sig=self.key.sign(payload(self.g))
         for g in (replace(self.g,expires=200),replace(self.g,nonce="x"),replace(self.g,scope=replace(self.s,sha="b"*40))):
@@ -36,31 +43,37 @@ class DurableTests(unittest.TestCase):
             self.reserve()
     def test_marker_crash(self):
         self.reserve()
+        self.checkpoint()
         with self.assertRaises(SystemExit):
-            self.j.dispatch("g",self.p,"r",2,gates=True,crash_after_marker=True)
+            self.j.dispatch("g",self.p,"r",2,witness=self.w,gates=True,crash_after_marker=True)
         self.j=self.open()
         with self.assertRaises(Denied):
-            self.j.dispatch("g",self.p,"r",2,gates=True)
+            self.dispatch()
         self.assertEqual(self.j.reconcile("g",self.p),"UNKNOWN")
         self.assertEqual(self.p.calls,0)
     def test_timeout(self):
         self.reserve()
+        self.checkpoint()
         p=FakeProvider(timeout=True)
-        self.assertEqual(self.j.dispatch("g",p,"r",2,gates=True),"UNKNOWN")
+        self.assertEqual(self.dispatch(p),"UNKNOWN")
         self.j=self.open()
         self.assertEqual(self.j.reconcile("g",p),"VERIFIED")
         with self.assertRaises(Denied):
-            self.j.dispatch("g",p,"r",2,gates=True)
+            self.dispatch(p)
         self.assertEqual(p.calls,1)
     def test_expiry(self):
         self.reserve()
+        self.checkpoint()
         with self.assertRaises(Denied):
-            self.j.dispatch("g",self.p,"r",100,gates=True)
+            self.dispatch(now=100)
+        self.assertEqual(self.p.calls,0)
     def test_revocation_persisted(self):
         self.reserve()
         self.j.revoke("g")
+        self.checkpoint()
         with self.assertRaises(Denied):
-            self.open().dispatch("g",self.p,"r",2,gates=True)
+            self.open().dispatch("g",self.p,"r",2,witness=self.w,gates=True)
+        self.assertEqual(self.p.calls,0)
     def test_concurrent(self):
         def attempt(_):
             try:
@@ -72,6 +85,33 @@ class DurableTests(unittest.TestCase):
             self.assertEqual(sum(pool.map(attempt,range(32))),1)
     def test_receipt_mismatch(self):
         self.reserve()
-        self.j.dispatch("g",self.p,"r",2,gates=True)
+        self.checkpoint()
+        self.dispatch()
         self.p.records["g"]=(self.s,"wrong")
         self.assertEqual(self.j.reconcile("g",self.p),"MISMATCH")
+    # W-01: witness is mandatory and no submission occurs without proof.
+    def test_dispatch_without_witness_denied(self):
+        self.reserve()
+        self.checkpoint()
+        with self.assertRaises(Denied):
+            self.j.dispatch("g",self.p,"r",2,witness=None,gates=True)
+        self.assertEqual(self.p.calls,0)
+    def test_dispatch_without_reservation_checkpoint_denied(self):
+        self.reserve()
+        with self.assertRaises(Denied):
+            self.dispatch()
+        self.assertEqual(self.p.calls,0)
+    def test_dispatch_with_stale_checkpoint_denied(self):
+        self.reserve()
+        self.checkpoint()
+        self.j.revoke("g")
+        with self.assertRaises(Denied):
+            self.dispatch()
+        self.assertEqual(self.p.calls,0)
+    def test_successful_dispatch_is_checkpointed(self):
+        self.reserve()
+        self.checkpoint()
+        self.assertEqual(self.dispatch(),"PROVIDER_ACCEPTED")
+        self.assertEqual(self.p.calls,1)
+        from scripts.deployment_witness_offline import verify_snapshot
+        verify_snapshot(self.path,self.w)

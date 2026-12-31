@@ -5,6 +5,7 @@ from dataclasses import asdict
 from contextlib import contextmanager
 from cryptography.exceptions import InvalidSignature
 from scripts.deployment_reconciliation_offline import Denied, FakeProvider
+from scripts.deployment_witness_offline import snapshot, verify_snapshot
 import re
 
 def payload(g):
@@ -53,37 +54,62 @@ class DurableJournal:
         with self.tx() as c:
             c.execute("INSERT OR IGNORE INTO revoked VALUES (?)", (id,))
 
-    def dispatch(self, id, provider, receipt, now, *, gates=False, crash_after_marker=False):
-        if type(provider) is not FakeProvider or gates is not True or not isinstance(receipt,str) or not receipt or type(now) is not int:
+    def _authority_row(self, c, id, now, expected_state):
+        row = c.execute("SELECT scope,expires,state FROM attempts WHERE id=?", (id,)).fetchone()
+        revoked = c.execute("SELECT 1 FROM revoked WHERE id=?", (id,)).fetchone()
+        if not row or row[2] != expected_state or now >= row[1] or revoked:
+            return None
+        return row
+
+    def dispatch(self, id, provider, receipt, now, *, witness=None, gates=False, crash_after_marker=False):
+        # W-01: witness is mandatory; without it nothing is dispatched.
+        if (witness is None or type(provider) is not FakeProvider or gates is not True
+            or not isinstance(receipt, str) or not receipt or type(now) is not int):
             raise Denied("preflight")
+        # W-01: the reservation must already be checkpointed exactly as it is now.
+        verify_snapshot(self.path, witness)
         with self.tx() as c:
-            row=c.execute("SELECT scope,expires,state FROM attempts WHERE id=?", (id,)).fetchone()
-            if not row or row[2]!="RESERVED" or now>=row[1] or c.execute("SELECT 1 FROM revoked WHERE id=?", (id,)).fetchone():
+            if self._authority_row(c, id, now, "RESERVED") is None:
                 raise Denied("dispatch")
-            c.execute("UPDATE attempts SET state='DISPATCHING',receipt=? WHERE id=?", (receipt,id))
+            c.execute("UPDATE attempts SET state='DISPATCHING',receipt=? WHERE id=?", (receipt, id))
         if crash_after_marker:
             raise SystemExit(73)
+        # W-01: the marker must be independently checkpointed before any egress.
+        last = witness.latest()
+        witness.append(snapshot(self.path), last[3] if last else "0" * 64)
+        verify_snapshot(self.path, witness)
+        # W-05: revalidate authority immediately before egress.
+        with self.tx() as c:
+            ok = self._authority_row(c, id, now, "DISPATCHING")
+            c.execute("UPDATE attempts SET state=? WHERE id=?",
+                      ("DISPATCHING" if ok else "SUPPRESSED_BEFORE_SEND", id))
+        if ok is None:
+            raise Denied("suppressed before send")
         from scripts.deployment_reconciliation_offline import Scope
         try:
-            provider.submit(id, Scope(**json.loads(row[0])), receipt)
-            state="PROVIDER_ACCEPTED"
+            provider.submit(id, Scope(**json.loads(ok[0])), receipt)
+            state = "PROVIDER_ACCEPTED"
         except Exception:
-            state="UNKNOWN"
+            state = "UNKNOWN"
         with self.tx() as c:
-            c.execute("UPDATE attempts SET state=? WHERE id=? AND state='DISPATCHING'", (state,id))
+            c.execute("UPDATE attempts SET state=? WHERE id=? AND state='DISPATCHING'", (state, id))
+        # W-01: the terminal dispatch outcome is checkpointed too; an unwitnessed
+        # state leaves the journal unable to dispatch again (fail closed).
+        last = witness.latest()
+        witness.append(snapshot(self.path), last[3])
         return state
 
-    def reconcile(self,id,provider):
+    def reconcile(self, id, provider):
         if type(provider) is not FakeProvider:
             raise Denied("provider")
         with self.tx() as c:
-            row=c.execute("SELECT scope,state,receipt FROM attempts WHERE id=?", (id,)).fetchone()
-            if not row or row[1] not in ("DISPATCHING","UNKNOWN","PROVIDER_ACCEPTED"):
+            row = c.execute("SELECT scope,state,receipt FROM attempts WHERE id=?", (id,)).fetchone()
+            if not row or row[1] not in ("DISPATCHING", "UNKNOWN", "PROVIDER_ACCEPTED"):
                 raise Denied("state")
-            observed=provider.observe(id)
+            observed = provider.observe(id)
             if observed is None:
                 return "UNKNOWN"
-            if (json.dumps(asdict(observed[0]),sort_keys=True),observed[1]) != (row[0],row[2]):
+            if (json.dumps(asdict(observed[0]), sort_keys=True), observed[1]) != (row[0], row[2]):
                 return "MISMATCH"
             c.execute("UPDATE attempts SET state='VERIFIED' WHERE id=?", (id,))
             return "VERIFIED"
