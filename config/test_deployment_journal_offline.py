@@ -76,7 +76,8 @@ class DurableTests(unittest.TestCase):
         self.j=self.open()
         with self.assertRaises(Denied):
             self.dispatch()
-        self.assertEqual(self.j.reconcile("g",self.p,witness=self.w),"UNKNOWN")
+        # No receipt exists for the unsent attempt: blocked, and never sent again.
+        self.assertEqual(self.j.reconcile("g",self.p,witness=self.w),"BLOCKED")
         self.assertEqual(self.p.calls,0)
     def test_timeout(self):
         self.reserve()
@@ -119,6 +120,27 @@ class DurableTests(unittest.TestCase):
         self.assertEqual(self.j.reconcile("g",self.p,witness=self.w),"BLOCKED")
         # The conflict must not verify or change the persisted terminal state.
         self.assertFalse(self.j.reconcile("g",self.p,witness=self.w)=="VERIFIED")
+    # DGR-T16: a missing receipt blocks, keeps the recorded state and never resubmits.
+    def test_missing_receipt_blocks_and_preserves_uncertainty(self):
+        for timeout,state in ((True,"UNKNOWN"),(False,"PROVIDER_ACCEPTED")):
+            with self.subTest(state=state):
+                self.setUp()
+                p=FakeProvider(timeout=timeout)
+                self.reserve()
+                self.checkpoint()
+                self.assertEqual(self.dispatch(p),state)
+                late=p.records.pop("g")
+                before=snapshot(self.path)
+                self.assertEqual(self.j.reconcile("g",p,witness=self.w),"BLOCKED")
+                self.assertEqual(snapshot(self.path),before)
+                with self.assertRaises(Denied):
+                    self.dispatch(p)
+                with self.assertRaisesRegex(Denied,"replay or occupied service"):
+                    self.reserve()
+                self.assertEqual(p.calls,1)
+                # Only a matching late receipt resolves the attempt.
+                p.records["g"]=late
+                self.assertEqual(self.j.reconcile("g",p,witness=self.w),"VERIFIED")
     # W-01: witness is mandatory and no submission occurs without proof.
     def test_dispatch_without_witness_denied(self):
         self.reserve()

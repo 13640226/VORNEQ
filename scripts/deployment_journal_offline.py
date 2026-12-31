@@ -177,7 +177,9 @@ class DurableJournal:
                 raise Denied("state")
             observed = provider.observe(id)
             if observed is None:
-                return "UNKNOWN"
+                # R4 DGR-T16: a missing receipt blocks and preserves uncertainty; state is left
+                # unchanged, so a late receipt can still be reconciled. Nothing is resubmitted.
+                return "BLOCKED"
             if (json.dumps(asdict(observed[0]), sort_keys=True), observed[1]) != (row[0], row[2]):
                 # R4 DGR-T15: a conflicting deploy identity is BLOCKED; state is left unchanged.
                 return "BLOCKED"

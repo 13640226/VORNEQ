@@ -75,8 +75,13 @@ class OfflineTests(unittest.TestCase):
     def test_missing_observation(self):
         self.reserve()
         self.j.dispatch("g", self.p, receipt="r", gates=True)
-        self.p.records.clear()
-        self.assertEqual(self.j.reconcile("g", self.p), "UNKNOWN")
+        late = self.p.records.pop("g")
+        self.assertEqual(self.j.reconcile("g", self.p), "BLOCKED")
+        with self.assertRaises(Denied):
+            self.j.dispatch("g", self.p, receipt="r", gates=True)
+        self.assertEqual(self.p.calls, 1)
+        self.p.records["g"] = late
+        self.assertEqual(self.j.reconcile("g", self.p), "VERIFIED")
 
     def test_terminal(self):
         self.test_positive()

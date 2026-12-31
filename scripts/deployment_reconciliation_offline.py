@@ -74,7 +74,9 @@ class Journal:
                 raise Denied("reconciliation denied")
             observed = provider.observe(grant_id)
             if observed is None:
-                return "UNKNOWN"
+                # R4 DGR-T16: a missing receipt blocks and preserves uncertainty; state is left
+                # unchanged, so a late receipt can still be reconciled. Nothing is resubmitted.
+                return "BLOCKED"
             if observed != (scope, receipt):
                 # R4 DGR-T15: a conflicting deploy identity is BLOCKED; state is left unchanged.
                 return "BLOCKED"
