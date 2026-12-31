@@ -403,6 +403,9 @@ msgstr "Optionale Bewertung von 1 bis 10."
 msgid "Other"
 msgstr "Sonstiges"
 
+msgid "Other people already have access to this file. Please offer the new version as a new product."
+msgstr "Andere haben bereits Zugriff auf diese Datei. Bitte bieten Sie die neue Fassung als neues Produkt an."
+
 msgid "PDF, ZIP, MP3, WAV or EPUB. Maximum size: 100 MB."
 msgstr "PDF, ZIP, MP3, WAV oder EPUB. Maximale Größe: 100 MB."
 
