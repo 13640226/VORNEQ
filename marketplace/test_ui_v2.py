@@ -67,6 +67,8 @@ class IndexV2Tests(TestCase):
         for url in (_url("marketplace:index"), _url("marketplace:detail", "en", "paid-thing")):
             with self.subTest(url=url):
                 html = self.client.get(url).content.decode()
+                # The random CSRF token can contain "USD1" by chance; drop only its value.
+                html = re.sub(r'(name="csrfmiddlewaretoken" value=")[A-Za-z0-9]{64}(")', r'\1\2', html)
                 # Ignore only ISO datetime metadata on time elements, not prices,
                 # other attributes, visible text, currency or purchase controls.
                 price_html = re.sub(
