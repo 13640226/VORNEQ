@@ -41,8 +41,9 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from scripts.deployment_journal_offline import DurableJournal, payload
 from scripts.deployment_reconciliation_offline import Scope, Grant, FakeProvider
 from scripts.deployment_witness_offline import Witness, snapshot
-jp, seed, wp, point, ev = sys.argv[1:6]
+jp, seed, wseed, wp, point, ev = sys.argv[1:7]
 k = Ed25519PrivateKey.from_private_bytes(bytes.fromhex(seed))
+wk = Ed25519PrivateKey.from_private_bytes(bytes.fromhex(wseed))
 p = FakeProvider()
 def die():
     with open(ev, "w") as f:
@@ -50,7 +51,7 @@ def die():
     os._exit(73)
 hooks = {} if point.startswith("harness:") else {point: die}
 j = DurableJournal(jp, k.public_key(), hooks=hooks)
-w = Witness(wp, k)
+w = Witness(wp, wk)
 s = Scope("synthetic-repo", "staging", "fake-staging", "a" * 40)
 g = Grant("g", "n", s, 100, "synthetic-owner")
 j.reserve(g, k.sign(payload(g)), s, 1, gates=True)
@@ -68,6 +69,8 @@ class CrashMatrixTests(unittest.TestCase):
     def setUp(self):
         self.key = Ed25519PrivateKey.generate()
         self.seed = self.key.private_bytes(serialization.Encoding.Raw, serialization.PrivateFormat.Raw, serialization.NoEncryption()).hex()
+        self.wkey = Ed25519PrivateKey.generate()  # W-02: separate witness signer
+        self.wseed = self.wkey.private_bytes(serialization.Encoding.Raw, serialization.PrivateFormat.Raw, serialization.NoEncryption()).hex()
         self.s = Scope("synthetic-repo", "staging", "fake-staging", "a" * 40)
         self.g = Grant("g", "n", self.s, 100, "synthetic-owner")
 
@@ -75,7 +78,7 @@ class CrashMatrixTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)
             jp, wp, ev = root / "journal.sqlite", root / "witness.sqlite", root / "evidence.json"
-            proc = subprocess.run([sys.executable, "-c", CHILD, str(jp), self.seed, str(wp), point, str(ev)],
+            proc = subprocess.run([sys.executable, "-c", CHILD, str(jp), self.seed, self.wseed, str(wp), point, str(ev)],
                                   cwd=REPO, timeout=60, capture_output=True, text=True)
             self.assertEqual(proc.returncode, 73, f"{point}: {proc.stderr[-800:]}")
             # Persistent synthetic provider evidence, as written by the crashed child.
@@ -83,7 +86,7 @@ class CrashMatrixTests(unittest.TestCase):
             provider = FakeProvider()
             provider.records = {gid: (Scope(**sc), r) for gid, (sc, r) in evidence.items()}
             journal = DurableJournal(jp, self.key.public_key())
-            witness = Witness(wp, self.key)
+            witness = Witness(wp, self.wkey)
             # Consumed grants never return to ACTIVE.
             if point != "reserve:pre_commit":
                 with self.assertRaises(Denied):

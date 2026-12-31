@@ -17,7 +17,9 @@ class DurableTests(unittest.TestCase):
         self.s=Scope("synthetic-repo","staging","fake-staging","a"*40)
         self.g=Grant("g","n",self.s,100,"synthetic-owner")
         self.j=self.open()
-        self.w=Witness(Path(self.tmp.name)/"witness.sqlite",self.key)
+        # W-02: grant signing and checkpoint signing use distinct synthetic keys.
+        self.wkey=Ed25519PrivateKey.generate()
+        self.w=Witness(Path(self.tmp.name)/"witness.sqlite",self.wkey)
         self.p=FakeProvider()
     def open(self):
         return DurableJournal(self.path,self.key.public_key())
@@ -115,6 +117,14 @@ class DurableTests(unittest.TestCase):
         self.assertEqual(self.dispatch(),"PROVIDER_ACCEPTED")
         self.assertEqual(self.p.calls,1)
         verify_snapshot(self.path,self.w)
+    # W-02: a witness sharing the grant key is refused before any submission.
+    def test_witness_sharing_grant_key_denied(self):
+        same=Witness(Path(self.tmp.name)/"same.sqlite",self.key)
+        self.reserve()
+        same.append(snapshot(self.path),"0"*64)
+        with self.assertRaises(Denied):
+            self.j.dispatch("g",self.p,"r",2,witness=same,gates=True)
+        self.assertEqual(self.p.calls,0)
     # W-01: provider evidence cannot verify a state the witness never recorded.
     def test_unwitnessed_state_not_verified_by_evidence(self):
         self.reserve()

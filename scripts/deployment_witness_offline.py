@@ -3,10 +3,16 @@ from contextlib import closing
 import hashlib
 import json
 import sqlite3
+from cryptography.exceptions import InvalidSignature
 from scripts.deployment_reconciliation_offline import Denied
+
+ACK_DOMAIN = b"VORNEQ-SYNTHETIC-MARKER-ACK-V1\x00"
 
 def digest(seq, prev, snapshot):
     return hashlib.sha256(json.dumps([seq,prev,snapshot],separators=(",",":"),ensure_ascii=True).encode()).hexdigest()
+
+def ack_payload(attempt, request_digest, checkpoint_digest):
+    return ACK_DOMAIN + json.dumps([attempt, request_digest, checkpoint_digest], separators=(",", ":"), ensure_ascii=True).encode("ascii")
 
 class Witness:
     def __init__(self,path,key):
@@ -20,7 +26,10 @@ class Witness:
         for i,(seq,p,s,d,sig) in enumerate(rows,1):
             if seq!=i or p!=prev or d!=digest(seq,p,s):
                 raise Denied("witness chain")
-            self.key.public_key().verify(sig,bytes.fromhex(d))
+            try:
+                self.key.public_key().verify(sig,bytes.fromhex(d))
+            except (InvalidSignature, TypeError, ValueError) as e:
+                raise Denied("witness signature") from e
             prev=d
         return rows[-1] if rows else None
     def append(self,snapshot,expected):
@@ -38,6 +47,15 @@ class Witness:
             return d
         finally:
             c.close()
+    # W-01: acknowledgement binds one attempt, one request and one exact checkpoint.
+    def acknowledge(self, attempt, request_digest, checkpoint_digest):
+        return self.key.sign(ack_payload(attempt, request_digest, checkpoint_digest))
+    def verify_ack(self, attempt, request_digest, checkpoint_digest, signature):
+        try:
+            self.key.public_key().verify(signature, ack_payload(attempt, request_digest, checkpoint_digest))
+            return True
+        except (InvalidSignature, TypeError, ValueError):
+            return False
 
 def snapshot(path):
     with closing(sqlite3.connect(path)) as c, c:

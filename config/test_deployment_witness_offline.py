@@ -11,15 +11,19 @@ from scripts.deployment_reconciliation_offline import Scope, Grant, Denied, Fake
 from scripts.deployment_journal_offline import DurableJournal,payload
 from scripts.deployment_witness_offline import Witness,snapshot,verify_snapshot
 
+def _seed(key):
+    return key.private_bytes(serialization.Encoding.Raw,serialization.PrivateFormat.Raw,serialization.NoEncryption()).hex()
+
 class WitnessTests(unittest.TestCase):
     def setUp(self):
         self.tmp=tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
         self.root=Path(self.tmp.name)
         self.path=self.root/"journal.db"
-        self.key=Ed25519PrivateKey.generate()
+        self.key=Ed25519PrivateKey.generate()      # grant signer
+        self.wkey=Ed25519PrivateKey.generate()     # witness signer (W-02)
         self.j=DurableJournal(self.path,self.key.public_key())
-        self.w=Witness(self.root/"witness.db",self.key)
+        self.w=Witness(self.root/"witness.db",self.wkey)
     def test_rollback(self):
         d=self.w.append(snapshot(self.path),"0"*64)
         backup=self.root/"backup.db"
@@ -39,16 +43,31 @@ class WitnessTests(unittest.TestCase):
     def test_missing(self):
         with self.assertRaises(Denied):
             verify_snapshot(self.path,self.w)
+    # W-01: marker acknowledgement binds attempt, request and exact checkpoint.
+    def test_ack_binds_exact_checkpoint_and_request(self):
+        d=self.w.append(snapshot(self.path),"0"*64)
+        ack=self.w.acknowledge("g","r"*64,d)
+        self.assertTrue(self.w.verify_ack("g","r"*64,d,ack))
+        self.assertFalse(self.w.verify_ack("h","r"*64,d,ack))
+        self.assertFalse(self.w.verify_ack("g","s"*64,d,ack))
+        self.assertFalse(self.w.verify_ack("g","r"*64,"0"*64,ack))
+        self.assertFalse(self.w.verify_ack("g","r"*64,d,b"\x00"*64))
+    # W-02: a checkpoint signed with the grant key is not accepted as witness evidence.
+    def test_grant_key_checkpoint_rejected(self):
+        forged=Witness(self.root/"forged.db",self.key)
+        forged.append(snapshot(self.path),"0"*64)
+        with self.assertRaises(Denied):
+            Witness(self.root/"forged.db",self.wkey).latest()
     def test_real_process_exit(self):
-        seed=self.key.private_bytes(serialization.Encoding.Raw,serialization.PrivateFormat.Raw,serialization.NoEncryption()).hex()
         code="""import os,sys
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from scripts.deployment_journal_offline import DurableJournal,payload
 from scripts.deployment_reconciliation_offline import Scope,Grant,FakeProvider
 from scripts.deployment_witness_offline import Witness,snapshot
 k=Ed25519PrivateKey.from_private_bytes(bytes.fromhex(sys.argv[2]))
+wk=Ed25519PrivateKey.from_private_bytes(bytes.fromhex(sys.argv[3]))
 j=DurableJournal(sys.argv[1],k.public_key())
-w=Witness(sys.argv[3],k)
+w=Witness(sys.argv[4],wk)
 s=Scope('synthetic-repo','staging','fake-staging','a'*40)
 g=Grant('g','n',s,100,'synthetic-owner')
 j.reserve(g,k.sign(payload(g)),s,1,gates=True)
@@ -58,7 +77,7 @@ try:
 except SystemExit:
     os._exit(73)
 """
-        result=subprocess.run([sys.executable,"-c",code,str(self.path),seed,str(self.root/"witness.db")],timeout=20)
+        result=subprocess.run([sys.executable,"-c",code,str(self.path),_seed(self.key),_seed(self.wkey),str(self.root/"witness.db")],timeout=20,cwd=Path(__file__).resolve().parents[1])
         self.assertEqual(result.returncode,73)
         p=FakeProvider()
         with self.assertRaises(Denied):

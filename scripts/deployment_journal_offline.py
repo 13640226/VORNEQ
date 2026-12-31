@@ -1,9 +1,11 @@
 """Offline SQLite reference only; not R5.1 wire protocol or operational authority."""
+import hashlib
 import json
 import sqlite3
 from dataclasses import asdict
 from contextlib import contextmanager
 from cryptography.exceptions import InvalidSignature
+from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
 from scripts.deployment_reconciliation_offline import Denied, FakeProvider, Scope
 from scripts.deployment_witness_offline import snapshot, verify_snapshot
 import re
@@ -75,6 +77,10 @@ class DurableJournal:
         if (witness is None or type(provider) is not FakeProvider or gates is not True
             or not isinstance(receipt, str) or not receipt or type(now) is not int):
             raise Denied("preflight")
+        # W-02: the witness must use a key distinct from the grant key.
+        if (witness.key.public_key().public_bytes(Encoding.Raw, PublicFormat.Raw)
+            == self.key.public_bytes(Encoding.Raw, PublicFormat.Raw)):
+            raise Denied("key role separation")
         # W-01: the reservation must already be checkpointed exactly as it is now.
         verify_snapshot(self.path, witness)
         with self.tx() as c:
@@ -87,9 +93,14 @@ class DurableJournal:
         # W-01: the marker must be independently checkpointed before any egress.
         self._hook("dispatch:pre_marker_checkpoint")
         last = witness.latest()
-        witness.append(snapshot(self.path), last[3] if last else "0" * 64)
+        marker_digest = witness.append(snapshot(self.path), last[3] if last else "0" * 64)
         self._hook("dispatch:post_marker_checkpoint")
         verify_snapshot(self.path, witness)
+        # W-01: exact acknowledgement of this attempt, this request and this marker checkpoint.
+        request = hashlib.sha256(receipt.encode("utf-8")).hexdigest()
+        ack = witness.acknowledge(id, request, marker_digest)
+        if not witness.verify_ack(id, request, marker_digest, ack):
+            raise Denied("marker acknowledgement")
         # W-05: revalidate authority immediately before egress.
         with self.tx() as c:
             ok = self._authority_row(c, id, now, "DISPATCHING")
