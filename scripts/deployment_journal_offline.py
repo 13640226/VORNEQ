@@ -10,8 +10,11 @@ from scripts.deployment_reconciliation_offline import Denied, FakeProvider, Scop
 from scripts.deployment_witness_offline import WitnessClient, snapshot, verify_snapshot
 import re
 
+from scripts.deployment_canonical_offline import canonical_bytes
+
 def payload(g):
-    return b"VORNEQ-SYNTHETIC-GRANT-V1\x00" + json.dumps(asdict(g), sort_keys=True, separators=(",", ":"), ensure_ascii=True).encode("ascii")
+    # W-04: canonical profile with a domain prefix and an explicit schema version.
+    return b"VORNEQ-SYNTHETIC-GRANT-V1\x00" + canonical_bytes({"v": 1, **asdict(g)})
 
 class DurableJournal:
     def __init__(self, path, public_key, hooks=None):

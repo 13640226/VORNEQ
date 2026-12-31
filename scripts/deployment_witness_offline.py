@@ -6,14 +6,17 @@ import sqlite3
 from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
 from scripts.deployment_reconciliation_offline import Denied
+from scripts.deployment_canonical_offline import canonical_bytes
 
 ACK_DOMAIN = b"VORNEQ-SYNTHETIC-MARKER-ACK-V1\x00"
+CHECKPOINT_DOMAIN = b"VORNEQ-SYNTHETIC-CHECKPOINT-V1\x00"
 
 def digest(seq, prev, snapshot):
-    return hashlib.sha256(json.dumps([seq,prev,snapshot],separators=(",",":"),ensure_ascii=True).encode()).hexdigest()
+    # W-04: canonical profile with a domain prefix and an explicit schema version.
+    return hashlib.sha256(CHECKPOINT_DOMAIN + canonical_bytes({"v": 1, "seq": seq, "prev": prev, "snapshot": snapshot})).hexdigest()
 
 def ack_payload(attempt, request_digest, checkpoint_digest):
-    return ACK_DOMAIN + json.dumps([attempt, request_digest, checkpoint_digest], separators=(",", ":"), ensure_ascii=True).encode("ascii")
+    return ACK_DOMAIN + canonical_bytes({"v": 1, "attempt": attempt, "request": request_digest, "checkpoint": checkpoint_digest})
 
 class Witness:
     def __init__(self,path,key):
@@ -113,7 +116,7 @@ def snapshot(path):
     with closing(sqlite3.connect(path)) as c, c:
         c.execute("BEGIN")
         data=[c.execute("SELECT * FROM attempts ORDER BY id").fetchall(),c.execute("SELECT * FROM revoked ORDER BY id").fetchall()]
-    return hashlib.sha256(json.dumps(data,separators=(",",":")).encode()).hexdigest()
+    return hashlib.sha256(canonical_bytes(data)).hexdigest()
 
 def verify_snapshot(path,witness):
     last=witness.latest()
