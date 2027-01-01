@@ -32,6 +32,7 @@ from apps.memory.models import MemoryConsent, MemoryRecord
 from apps.music_studio.models import MusicProject
 from apps.notes.models import Note
 from apps.profiles.models import UserProfile
+from apps.research.models import ResearchProject
 from marketplace.models import Product
 
 logger = logging.getLogger(__name__)
@@ -246,6 +247,7 @@ def erase_account(user_id):
     _erase_notes(identities)
     _erase_products(user)
     MusicProject.objects.filter(owner=user).delete()
+    ResearchProject.objects.filter(owner_identity__in=identities).delete()
     _erase_identity(user, identities)
     _record(COMPLETED, user_id, AuditEvent.Outcome.SUCCEEDED, "PERIOD_ENDED", erased=True)
     # Last step: files in the image storage cannot be rolled back.

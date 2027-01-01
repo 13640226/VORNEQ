@@ -1,7 +1,7 @@
 # Forschungsprojekt V1 (K-01a): Entwurf
 
-Stand: 2027-01-01, geprüft gegen main `7bdc47e4`. Status: **DESIGN_ONLY / OWNER_REVIEW_PENDING**. Nichts davon ist umgesetzt.
-Neue App, Routen und Tabellen brauchen eine Ausnahme vom Architecture Freeze (Abschnitt 12) und eine eigene Freigabe der Migration.
+Stand: 2027-01-01, geprüft gegen main `7bdc47e4`. Der Eigentümer hat am 2027-01-01 die Vorschläge 1 bis 4 aus Abschnitt 13 angenommen und die Umsetzung von Teil 1 **nur lokal** erlaubt.
+Teil 1 (Tabellen, Dienst, Löschung) ist umgesetzt; Seiten und Export fehlen noch. Push, PR, Merge und jede Migration auf Staging oder Production brauchen eigene Freigaben.
 
 ## 1. Ziel
 
@@ -236,13 +236,15 @@ K-01c baut darauf auf: Ein Bericht ist ein gespeicherter Export mit Revision und
 
 K-01b und K-01c folgen nach Abnahme, jeweils mit eigener Freigabe.
 
-Die Migration legt nur neue Tabellen an. Alter Code arbeitet weiter; zurück heißt Schalter aus. Das Schema-Gate aus #968 erfasst sie ohne Änderung, falls es bis dahin aktiv ist.
+Die Migration legt nur neue Tabellen an. Alter Code arbeitet weiter; zurück heißt Schalter aus.
+
+**Reihenfolge beim Ausliefern:** Die Migration muss vor dem neuen Code laufen. Ohne die Tabellen brechen die endgültige Löschung von Konten und der Schritt `research_projects` in `privacy_purge` ab; beide melden das als Fehler. Das Schema-Gate aus #968 erfasst sie ohne Änderung, falls es bis dahin aktiv ist.
 
 **Text der beantragten Ausnahme:** Die Ausnahme vom Architecture Freeze gilt nur für die App `apps/research` mit den Tabellen `ResearchProject` und `ProjectItem`, ihre Routen hinter `VORNEQ_RESEARCH_ENABLED`, die nötigen Sammelabfragen in Dokumenten, Notizen und Chats sowie die Löschung bei Kontoschließung. Sie endet mit der Abnahme von K-01a. Sie erlaubt keine Migration auf Staging oder Production, kein Einschalten, keine KI-Aufrufe und keine Veröffentlichung.
 
-## 13. Offene Entscheidungen des Eigentümers
+## 13. Entscheidungen des Eigentümers
 
-| Nr. | Frage | Vorschlag |
+| Nr. | Frage | Vorschlag, 1 bis 4 angenommen |
 |---|---|---|
 | 1 | Ausnahme vom Freeze wie in Abschnitt 12? | ja |
 | 2 | Name für Nutzer | „Forschung“, „Research“, «پژوهش» |

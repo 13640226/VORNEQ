@@ -134,7 +134,7 @@ class CoverageTests(TestCase):
         "account.EmailAddress", "socialaccount.SocialAccount", "marketplace.Product", "core.Entitlement",
         "profiles.UserProfile", "documents.Document", "documents.DocumentAccess", "ai_core.AIConversation",
         "ai_core.AIImageJob", "memory.MemoryConsent", "memory.MemoryRecord", "music_studio.MusicProject",
-        "core.IdentityHandle", "admin.LogEntry",
+        "core.IdentityHandle", "admin.LogEntry", "research.ResearchProject",
         # kept, points to the nameless placeholder
         "ai_core.AIChatJob", "marketplace.ProductReview", "core.Reputation", "core.ReputationHistory",
         "core.ContextualReputation", "core.QualitySignal", "core.ArtifactBinding", "core.UserIdentity",

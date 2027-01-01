@@ -1,0 +1,370 @@
+"""K-01a, part 1. Numbers refer to docs/architecture/FORSCHUNGSPROJEKT_K01A_V1.md, section 11."""
+import threading
+import uuid
+from datetime import timedelta
+from io import StringIO
+from unittest import mock, skipUnless
+
+from django.contrib import admin
+from django.contrib.auth import get_user_model
+from django.contrib.auth.models import AnonymousUser
+from django.core.exceptions import PermissionDenied
+from django.core.management import call_command
+from django.db import IntegrityError, close_old_connections, connection, transaction
+from django.test import TestCase, TransactionTestCase, override_settings
+from django.utils import timezone
+
+from apps.ai_core.models import AIConversation
+from apps.core import account_deletion
+from apps.core.models import Identity
+from apps.core.services.registry import register_user_identity
+from apps.documents.identity_resolver import IdentityResolver
+from apps.documents.models import Document, DocumentAccess, DocumentAuditLog
+from apps.documents.services import DocumentService
+from apps.notes.models import Note
+from apps.notes.services import NoteService
+from apps.research import services
+from apps.research.models import ProjectItem, ResearchProject
+from apps.research.services import Conflict, Invalid, LimitReached, NotFound, ResearchService as Research
+
+User = get_user_model()
+
+
+def person(name):
+    user = User.objects.create_user(name)
+    register_user_identity(user)
+    return user
+
+
+def things(user, label):
+    """One document, note and conversation: {kind: object}."""
+    return {
+        "document": DocumentService.create_document(user=user, title=f"{label} document", content="x"),
+        "note": NoteService.create_note(user=user, title=f"{label} note", content="x"),
+        "conversation": AIConversation.objects.create(owner=user, title=f"{label} chat"),
+    }
+
+
+class Base(TestCase):
+    def setUp(self):
+        self.anna, self.ben = person("anna"), person("ben")
+        self.project = Research.create(user=self.anna, title="Music", question="Does it help?\nWhen?")
+
+    def revision(self, project=None):
+        return ResearchProject.objects.get(pk=(project or self.project).pk).revision
+
+    def add(self, kind, object_id, user=None, **extra):
+        return Research.add_item(user=user or self.anna, project_id=self.project.pk, revision=self.revision(),
+                                 kind=kind, object_id=object_id, **extra)
+
+    def titles(self):
+        return [entry.title for entry in Research.overview(user=self.anna, project_id=self.project.pk)[1]]
+
+
+class ProjectTests(Base):
+    def test_r01_create_edit_and_read(self):
+        Research.edit(user=self.anna, project_id=self.project.pk, revision=1, title="  موسیقی  ", question="")
+        project = Research.get(user=self.anna, project_id=self.project.pk)
+        self.assertEqual((project.title, project.question, project.revision), ("موسیقی", "", 2))
+        self.assertEqual(list(Research.projects(user=self.anna)), [project])
+        self.assertEqual(list(Research.projects(user=self.ben)), [])
+
+    def test_r01_texts_have_limits(self):
+        for title in ("", "   ", "x" * 201, "a\nb", "a\x00b", "a\ud800", None, 5):
+            with self.subTest(title=title), self.assertRaises(Invalid):
+                Research.create(user=self.anna, title=title)
+        for question in ("x" * 2001, "a\x1bb", None):
+            with self.subTest(question=question), self.assertRaises(Invalid):
+                Research.edit(user=self.anna, project_id=self.project.pk, revision=1, title="ok", question=question)
+        self.assertEqual(ResearchProject.objects.get().revision, 1)
+
+    def test_r02_foreign_deleted_and_invented_projects_answer_alike(self):
+        item = self.add("note", NoteService.create_note(user=self.anna, title="n", content="").pk)
+        gone = Research.create(user=self.ben, title="gone")
+        Research.delete(user=self.ben, project_id=gone.pk, revision=1)
+        before = list(ResearchProject.objects.order_by("pk").values()), list(ProjectItem.objects.values())
+        for project_id in (self.project.pk, gone.pk, uuid.uuid4(), "nonsense", "", None):
+            known = {"user": self.ben, "project_id": project_id}
+            calls = [
+                lambda: Research.get(**known),
+                lambda: Research.overview(**known),
+                lambda: Research.edit(**known, revision=2, title="x", question=""),
+                lambda: Research.add_item(**known, revision=2, kind="note", object_id="1"),
+                lambda: Research.comment_item(**known, revision=2, item_id=item.pk, comment="x"),
+                lambda: Research.remove_item(**known, revision=2, item_id=item.pk),
+                lambda: Research.delete(**known, revision=2),
+            ]
+            if project_id != gone.pk:
+                calls.append(lambda: Research.restore(**known, revision=2))
+            for number, call in enumerate(calls):
+                with self.subTest(project_id=project_id, call=number), self.assertRaises(NotFound) as caught:
+                    call()
+                self.assertEqual(str(caught.exception), "project")
+        self.assertEqual(
+            before, (list(ResearchProject.objects.order_by("pk").values()), list(ProjectItem.objects.values())))
+
+    def test_r02_an_item_is_only_found_in_its_own_project(self):
+        item = self.add("note", NoteService.create_note(user=self.anna, title="n", content="").pk)
+        other = Research.create(user=self.anna, title="other")
+        for item_id in (item.pk, uuid.uuid4(), "nonsense"):
+            with self.subTest(item_id=item_id), self.assertRaises(NotFound):
+                Research.remove_item(user=self.anna, project_id=other.pk, revision=1, item_id=item_id)
+        self.assertTrue(ProjectItem.objects.filter(pk=item.pk).exists())
+
+    def test_r03_needs_an_active_identity(self):
+        Identity.objects.filter(pk=IdentityResolver.resolve(self.anna).pk).update(is_active=False)
+        for user in (self.anna, User.objects.create_user("unbound"), AnonymousUser(), None):
+            with self.subTest(user=str(user)):
+                for call in (lambda: Research.get(user=user, project_id=self.project.pk),
+                             lambda: Research.projects(user=user),
+                             lambda: Research.create(user=user, title="x")):
+                    with self.assertRaises(PermissionDenied):
+                        call()
+
+    def test_r09_an_outdated_change_writes_nothing(self):
+        note = NoteService.create_note(user=self.anna, title="n", content="")
+        item = self.add("note", note.pk)
+        row = ResearchProject.objects.values().get()
+        known = {"user": self.anna, "project_id": self.project.pk}
+        for revision in (1, 3, "2", None, True):
+            for call in (
+                lambda: Research.edit(**known, revision=revision, title="x", question=""),
+                lambda: Research.add_item(**known, revision=revision, kind="note", object_id=note.pk),
+                lambda: Research.comment_item(**known, revision=revision, item_id=item.pk, comment="x"),
+                lambda: Research.remove_item(**known, revision=revision, item_id=item.pk),
+                lambda: Research.delete(**known, revision=revision),
+            ):
+                with self.subTest(revision=revision), self.assertRaises(Conflict):
+                    call()
+        self.assertEqual(ResearchProject.objects.values().get(), row)
+        self.assertEqual(ProjectItem.objects.get().comment, "")
+
+    @override_settings(VORNEQ_RESEARCH_MAX_PROJECTS=2)
+    def test_the_trash_counts_towards_the_limit(self):
+        second = Research.create(user=self.anna, title="second")
+        Research.delete(user=self.anna, project_id=second.pk, revision=1)
+        with self.assertRaises(LimitReached):
+            Research.create(user=self.anna, title="third")
+        Research.create(user=self.ben, title="other people are not affected")
+
+    def test_private_data_is_not_in_the_administration_and_has_no_title_as_text(self):
+        for model in (ResearchProject, ProjectItem):
+            self.assertFalse(admin.site.is_registered(model))
+        self.assertNotIn("Music", f"{self.project} {self.project!r}")
+
+
+class ItemTests(Base):
+    def test_r04_own_objects_show_their_title_of_today(self):
+        own = things(self.anna, "own")
+        for kind, thing in own.items():
+            self.add(kind, thing.pk, comment=" why ")
+        self.assertEqual(self.titles(), ["own document", "own note", "own chat"])
+        self.assertEqual(set(ProjectItem.objects.values_list("comment", flat=True)), {"why"})
+        Note.objects.update(title="renamed")
+        self.assertEqual(self.titles()[1], "renamed")
+
+    def test_r05_foreign_and_merely_shared_objects_look_invented(self):
+        foreign = things(self.ben, "foreign")
+        DocumentAccess.objects.create(document=foreign["document"], identity=IdentityResolver.resolve(self.anna),
+                                      role=DocumentAccess.Role.EDITOR, granted_by=self.ben)
+        cases = [(kind, thing.pk) for kind, thing in foreign.items()]
+        cases += [("document", 10**9), ("note", 10**9), ("conversation", uuid.uuid4())]
+        for kind, object_id in cases:
+            with self.subTest(kind=kind), self.assertRaises(NotFound) as caught:
+                self.add(kind, object_id)
+            self.assertEqual(str(caught.exception), "object")
+        self.assertEqual((ProjectItem.objects.count(), self.revision()), (0, 1))
+
+    def test_r05_a_foreign_reference_in_the_table_still_shows_nothing(self):
+        for kind, thing in things(self.ben, "foreign").items():
+            self.project.items.create(kind=kind, object_id=str(thing.pk))
+        self.assertEqual(self.titles(), [None, None, None])
+
+    def test_r06_unknown_kinds_and_malformed_ids(self):
+        for kind in ("artifact", "", None, "Document"):
+            with self.subTest(kind=kind), self.assertRaises(Invalid):
+                self.add(kind, "1")
+        for kind, object_id in (("note", "1 OR 1=1"), ("note", "-1"), ("note", "0"), ("note", "۱"), ("note", "9" * 19),
+                                ("note", "9" * 40), ("note", None), ("document", ""), ("conversation", "1")):
+            with self.subTest(kind=kind, object_id=object_id), self.assertRaises(NotFound):
+                self.add(kind, object_id)
+        for row in ({"kind": "artifact", "object_id": "1"}, {"kind": "note", "object_id": ""}):
+            with self.subTest(row=row), self.assertRaises(IntegrityError), transaction.atomic():
+                self.project.items.create(**row)
+
+    def test_r07_the_same_object_is_added_once_however_it_is_written(self):
+        own = things(self.anna, "own")
+        first = self.add("note", own["note"].pk, comment="first")
+        chat = self.add("conversation", own["conversation"].pk)
+        revision = self.revision()
+        self.assertEqual(self.add("note", f"00{own['note'].pk}", comment="second").pk, first.pk)
+        self.assertEqual(self.add("conversation", own["conversation"].pk.hex.upper()).pk, chat.pk)
+        self.assertEqual((ProjectItem.objects.count(), self.revision()), (2, revision))
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            self.project.items.create(kind="note", object_id=first.object_id)
+
+    @override_settings(VORNEQ_RESEARCH_MAX_ITEMS=1)
+    def test_r08_the_collection_is_limited(self):
+        own = things(self.anna, "own")
+        self.add("note", own["note"].pk)
+        with self.assertRaises(LimitReached):
+            self.add("document", own["document"].pk)
+
+    def test_r10_objects_that_are_gone_leave_no_title(self):
+        own = things(self.anna, "own")
+        for kind, thing in own.items():
+            self.add(kind, thing.pk)
+        DocumentService.deactivate_document(user=self.anna, document_id=own["document"].pk)
+        NoteService.delete_note(user=self.anna, note_id=own["note"].pk)
+        AIConversation.objects.update(deleted_at=timezone.now())
+        project, entries = Research.overview(user=self.anna, project_id=self.project.pk)
+        self.assertEqual([(entry.available, entry.title) for entry in entries], [(False, None)] * 3)
+        self.assertNotIn("own ", str(list(ProjectItem.objects.values())))
+        Research.remove_item(user=self.anna, project_id=project.pk, revision=project.revision, item_id=entries[0].item.pk)
+        self.assertEqual(len(self.titles()), 2)
+
+    def test_comment_and_remove_touch_only_the_reference(self):
+        note = NoteService.create_note(user=self.anna, title="n", content="text")
+        item = self.add("note", note.pk)
+        Research.comment_item(user=self.anna, project_id=self.project.pk, revision=2, item_id=item.pk, comment="main")
+        self.assertEqual(ProjectItem.objects.get().comment, "main")
+        with self.assertRaises(Invalid):
+            Research.comment_item(user=self.anna, project_id=self.project.pk, revision=3, item_id=item.pk, comment="x" * 501)
+        Research.remove_item(user=self.anna, project_id=self.project.pk, revision=3, item_id=item.pk)
+        self.assertEqual((ProjectItem.objects.count(), self.revision()), (0, 4))
+        self.assertTrue(Note.objects.get(pk=note.pk).is_active)
+
+    def test_r18_the_number_of_queries_does_not_grow(self):
+        own = things(self.anna, "own")
+        for kind, thing in own.items():
+            self.add(kind, thing.pk)
+
+        def queries():
+            with self.assertNumQueries(8):  # project, items, three times the identity, one per kind
+                Research.overview(user=self.anna, project_id=self.project.pk)
+        queries()
+        for number in range(20):
+            self.add("note", NoteService.create_note(user=self.anna, title=f"n{number}", content="").pk)
+        queries()
+
+    def test_looking_at_a_project_is_not_recorded_as_opening_its_documents(self):
+        document = things(self.anna, "own")["document"]
+        self.add("document", document.pk)
+        before = DocumentAuditLog.objects.count()
+        self.titles()
+        self.assertEqual(DocumentAuditLog.objects.count(), before)
+
+    def test_r19_errors_and_logs_never_contain_what_a_person_wrote(self):
+        with self.assertNoLogs(level="INFO"):
+            for call in (lambda: Research.create(user=self.anna, title="SECRET" * 50),
+                         lambda: self.add("note", "SECRET"), lambda: self.add("SECRET", "1"),
+                         lambda: Research.get(user=self.anna, project_id="SECRET")):
+                with self.assertRaises(services.ResearchError) as caught:
+                    call()
+                self.assertNotIn("SECRET", str(caught.exception))
+
+
+class DeletionTests(Base):
+    def setUp(self):
+        super().setUp()
+        self.own = things(self.anna, "own")
+        for kind, thing in self.own.items():
+            self.add(kind, thing.pk)
+
+    def linked(self):
+        return (Document.objects.filter(is_active=True).count(), Note.objects.filter(is_active=True).count(),
+                AIConversation.objects.filter(deleted_at=None).count())
+
+    def trash(self):
+        Research.delete(user=self.anna, project_id=self.project.pk, revision=self.revision())
+
+    def test_r11_trash_and_restore(self):
+        self.trash()
+        with self.assertRaises(NotFound):
+            Research.get(user=self.anna, project_id=self.project.pk)
+        self.assertEqual(list(Research.projects(user=self.anna)), [])
+        self.assertEqual(Research.projects(user=self.anna, trash=True).count(), 1)
+        Research.restore(user=self.anna, project_id=self.project.pk, revision=self.revision())
+        self.assertEqual(self.titles(), ["own document", "own note", "own chat"])
+        with self.assertRaises(NotFound):
+            Research.restore(user=self.anna, project_id=self.project.pk, revision=self.revision())
+
+    def test_r11_the_nightly_job_deletes_only_what_is_due_and_no_linked_object(self):
+        alive = Research.create(user=self.anna, title="alive")
+        before = self.linked()
+
+        def purge(*options):
+            out = StringIO()
+            call_command("privacy_purge", *options, stdout=out)
+            self.assertNotIn("Music", out.getvalue())
+            return out.getvalue()
+
+        self.trash()
+        for days, due in ((29, 0), (31, 1)):
+            ResearchProject.objects.exclude(pk=alive.pk).update(deleted_at=timezone.now() - timedelta(days=days))
+            self.assertIn(f"DRY_RUN research_projects={due}\n", purge("--dry-run"))
+            self.assertEqual(ResearchProject.objects.count(), 2)
+            self.assertIn(f"PURGE research_projects={due}\n", purge())
+            self.assertEqual(ResearchProject.objects.count(), 2 - due)
+        self.assertEqual(list(ResearchProject.objects.all()), [alive])
+        self.assertEqual(ProjectItem.objects.count(), 0)
+        self.assertEqual(self.linked(), before)
+
+    def test_r12_closing_the_account_leaves_no_project_behind(self):
+        bens = Research.create(user=self.ben, title="stays")
+        Research.create(user=self.anna, title="second")
+        self.trash()
+        User.objects.filter(pk=self.anna.pk).update(is_active=False)
+        self.assertTrue(account_deletion.erase_account(self.anna.pk))
+        self.assertEqual(list(ResearchProject.objects.all()), [bens])
+        self.assertEqual(ProjectItem.objects.count(), 0)
+
+    def test_r12_a_legal_hold_keeps_everything_until_it_ends(self):
+        User.objects.filter(pk=self.anna.pk).update(is_active=False)
+        with mock.patch.object(account_deletion, "_check_holds", side_effect=account_deletion.Held("retention_hold")):
+            with self.assertRaises(account_deletion.Held):
+                account_deletion.erase_account(self.anna.pk)
+        self.assertEqual((ResearchProject.objects.count(), ProjectItem.objects.count()), (1, 3))
+
+
+@skipUnless(connection.vendor == "postgresql", "row locks need PostgreSQL")
+class RaceTests(TransactionTestCase):
+    def setUp(self):
+        self.anna = person("anna")
+
+    def together(self, *calls):
+        """Runs all calls at the same time; returns their errors or None."""
+        barrier, results = threading.Barrier(len(calls)), [None] * len(calls)
+
+        def run(number, call):
+            close_old_connections()
+            try:
+                barrier.wait(10)
+                call()
+            except Exception as error:
+                results[number] = type(error)
+            finally:
+                connection.close()
+        threads = [threading.Thread(target=run, args=pair) for pair in enumerate(calls)]
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join(30)
+        self.assertFalse(any(thread.is_alive() for thread in threads))
+        return results
+
+    def test_r08_only_one_of_two_additions_succeeds(self):
+        project = Research.create(user=self.anna, title="p")
+        notes = [NoteService.create_note(user=self.anna, title="n", content="").pk for _ in range(2)]
+        results = self.together(*[
+            lambda pk=pk: Research.add_item(user=self.anna, project_id=project.pk, revision=1, kind="note", object_id=pk)
+            for pk in notes])
+        self.assertCountEqual(results, [None, Conflict])
+        self.assertEqual(ProjectItem.objects.count(), 1)
+
+    @override_settings(VORNEQ_RESEARCH_MAX_PROJECTS=3)
+    def test_r08_the_project_limit_holds_under_load(self):
+        results = self.together(*[lambda: Research.create(user=self.anna, title="p")] * 8)
+        self.assertEqual(results.count(None), 3)
+        self.assertEqual(results.count(LimitReached), 5)
+        self.assertEqual(ResearchProject.objects.count(), 3)
