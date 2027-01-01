@@ -4259,3 +4259,170 @@ msgstr "عضو VORNEQ"
 
 msgid "This name is public on products you publish. Without a name, visitors see “VORNEQ member”."
 msgstr "این نام در محصولاتی که منتشر می‌کنید برای همه دیده می‌شود. اگر نامی ننویسید، بازدیدکنندگان «عضو VORNEQ» را می‌بینند."
+
+msgid "My research"
+msgstr "پژوهش‌های من"
+
+msgid "Research"
+msgstr "پژوهش"
+
+msgid "Collect your documents, notes and chats around one question. Only you can see your projects."
+msgstr "سندها، یادداشت‌ها و گفت‌وگوهای خود را پیرامون یک پرسش گرد آورید. پروژه‌هایتان را فقط خودتان می‌بینید."
+
+msgid "Trash"
+msgstr "سطل بازیافت"
+
+msgid "What would you like to research?"
+msgstr "دربارهٔ چه چیزی می‌خواهید پژوهش کنید؟"
+
+msgid "Start with a question. Then add what you already have: documents, notes and chats."
+msgstr "با یک پرسش شروع کنید. سپس آنچه را از پیش دارید اضافه کنید: سند، یادداشت و گفت‌وگو."
+
+msgid "Create your first project"
+msgstr "ساخت نخستین پروژه"
+
+msgid "Edit project"
+msgstr "ویرایش پروژه"
+
+msgid "Saved at the moment:"
+msgstr "آنچه اکنون ذخیره است:"
+
+msgid "Your text below replaces it when you save again."
+msgstr "اگر دوباره ذخیره کنید، متن شما در پایین جای آن را می‌گیرد."
+
+msgid "Collection"
+msgstr "مجموعه"
+
+msgid "Add something"
+msgstr "افزودن"
+
+msgid "No longer available"
+msgstr "دیگر در دسترس نیست"
+
+msgid "Edit comment"
+msgstr "ویرایش توضیح"
+
+msgid "Add comment"
+msgstr "افزودن توضیح"
+
+msgid "Nothing here yet. Add a document, a note or a chat that belongs to your question."
+msgstr "هنوز چیزی اینجا نیست. سند، یادداشت یا گفت‌وگویی اضافه کنید که به پرسش شما مربوط است."
+
+msgid "Move to trash"
+msgstr "انتقال به سطل بازیافت"
+
+#, python-format
+msgid "You can restore the project for %(trash_days)s days. Your documents, notes and chats stay where they are."
+msgstr "تا %(trash_days)s روز می‌توانید پروژه را برگردانید. سندها، یادداشت‌ها و گفت‌وگوهای شما سر جای خود می‌مانند."
+
+msgid "Add to project"
+msgstr "افزودن به پروژه"
+
+msgid "Only your own things are listed. The project links to them and does not copy them."
+msgstr "اینجا فقط موارد خودتان فهرست می‌شوند. پروژه به آن‌ها پیوند می‌دهد و چیزی را کپی نمی‌کند."
+
+msgid "Search by title"
+msgstr "جستجو در عنوان‌ها"
+
+msgid "In the project"
+msgstr "در پروژه هست"
+
+msgid "Add"
+msgstr "افزودن"
+
+msgid "Nothing with this title."
+msgstr "چیزی با این عنوان پیدا نشد."
+
+msgid "You have no documents yet."
+msgstr "هنوز سندی ندارید."
+
+msgid "You have no notes yet."
+msgstr "هنوز یادداشتی ندارید."
+
+msgid "You have no chats yet."
+msgstr "هنوز گفت‌وگویی ندارید."
+
+msgid "Newer"
+msgstr "جدیدتر"
+
+msgid "Older"
+msgstr "قدیمی‌تر"
+
+msgid "Done"
+msgstr "پایان"
+
+msgid "Comment"
+msgstr "توضیح"
+
+#, python-format
+msgid "Projects are deleted for good after %(trash_days)s days. Your documents, notes and chats are not affected."
+msgstr "پروژه‌ها پس از %(trash_days)s روز برای همیشه پاک می‌شوند. سندها، یادداشت‌ها و گفت‌وگوهای شما تغییری نمی‌کنند."
+
+msgid "Will be deleted on"
+msgstr "تاریخ پاک شدن:"
+
+msgid "Restore"
+msgstr "بازیابی"
+
+msgid "The trash is empty."
+msgstr "سطل بازیافت خالی است."
+
+msgid "Research is not available for this account"
+msgstr "پژوهش برای این حساب در دسترس نیست"
+
+msgid "Your account has no active identity. Please contact the platform administrator."
+msgstr "حساب شما هویت فعالی ندارد. لطفاً با مدیر پلتفرم تماس بگیرید."
+
+msgid "This text contains control characters that cannot be saved."
+msgstr "این متن نویسه‌های کنترلی دارد که ذخیره نمی‌شوند."
+
+#, python-format
+msgid "Please use at most %(limit)s characters."
+msgstr "لطفاً حداکثر %(limit)s نویسه بنویسید."
+
+msgid "What do you want to find out?"
+msgstr "می‌خواهید چه چیزی را بفهمید؟"
+
+msgid "Optional. You can change it at any time."
+msgstr "اختیاری است و هر زمان می‌توانید آن را تغییر دهید."
+
+msgid "Why does this belong here?"
+msgstr "چرا این مورد به این پروژه مربوط است؟"
+
+msgid "This project was changed in the meantime. Nothing was saved. Please check it and try again."
+msgstr "این پروژه در این میان تغییر کرده است. چیزی ذخیره نشد. لطفاً آن را بررسی و دوباره تلاش کنید."
+
+#, python-format
+msgid "You have reached the limit of %(limit)s projects, including the trash."
+msgstr "به سقف %(limit)s پروژه رسیده‌اید؛ سطل بازیافت هم حساب می‌شود."
+
+msgid "Project moved to the trash."
+msgstr "پروژه به سطل بازیافت منتقل شد."
+
+msgid "Project restored."
+msgstr "پروژه بازیابی شد."
+
+msgid "Added to the project."
+msgstr "به پروژه اضافه شد."
+
+#, python-format
+msgid "This project already has the maximum of %(limit)s entries."
+msgstr "این پروژه به سقف %(limit)s مورد رسیده است."
+
+msgid "Chats"
+msgstr "گفت‌وگوها"
+
+msgid "Comment saved."
+msgstr "توضیح ذخیره شد."
+
+msgid "Removed from the project. The original is unchanged."
+msgstr "از پروژه برداشته شد. مورد اصلی تغییری نکرده است."
+
+#, python-format
+msgid "%(counter)s entry"
+msgid_plural "%(counter)s entries"
+msgstr[0] "%(counter)s مورد"
+msgstr[1] "%(counter)s مورد"
+
+msgid "Remove from project"
+msgstr "برداشتن از پروژه"

@@ -1,7 +1,8 @@
 # Forschungsprojekt V1 (K-01a): Entwurf
 
 Stand: 2027-01-01, geprüft gegen main `7bdc47e4`. Der Eigentümer hat am 2027-01-01 die Vorschläge 1 bis 4 aus Abschnitt 13 angenommen und die Umsetzung von Teil 1 **nur lokal** erlaubt.
-Teil 1 (Tabellen, Dienst, Löschung) ist umgesetzt; Seiten und Export fehlen noch. Push, PR, Merge und jede Migration auf Staging oder Production brauchen eigene Freigaben.
+Teil 1 (Tabellen, Dienst, Löschung) liegt in PR #969. Teil 2 (Seiten) hat er am 2027-01-02 ebenfalls nur lokal erlaubt (`OWNER-AUTH-K01A-PART2-LOCAL-20270102`) und ist umgesetzt. Der Export fehlt noch.
+Push, PR, Merge, das Einschalten und jede Migration auf Staging oder Production brauchen eigene Freigaben.
 
 ## 1. Ziel
 
@@ -138,7 +139,7 @@ Festgehaltene Zitate (K-01b) sind Kopien. Wird das Original gelöscht, bleibt da
 | `overview` | Einträge mit ihrem heutigen Zustand |
 | `export` | vollständig oder gar nicht |
 
-Jede Änderung trägt die gelesene `revision`. Passt sie nicht mehr, antwortet der Server mit 409 und zeigt den jetzigen Stand, statt eine Änderung aus einem anderen Fenster zu überschreiben.
+Jede Änderung trägt die gelesene `revision`. Passt sie nicht mehr, antwortet der Server mit 409 und zeigt den jetzigen Stand, statt eine Änderung aus einem anderen Fenster zu überschreiben. Formulare behalten dabei die Eingabe. Knöpfe ohne Formular führen stattdessen mit derselben Meldung zurück auf die Seite, damit keine Adresse entsteht, die nur POST kennt.
 
 Zugriff auf fremde Domänen nur über deren Dienste: `DocumentService`, `NoteService`, `conversations.repository`. Für die Übersicht brauchen diese je eine Sammelabfrage „diese IDs, soweit sie mir gehören“, sonst entsteht eine Abfrage je Eintrag.
 
@@ -148,10 +149,14 @@ Zugriff auf fremde Domänen nur über deren Dienste: `DocumentService`, `NoteSer
 
 | Route | Seite |
 |---|---|
-| `research/` | Liste und Papierkorb |
+| `research/` | Liste |
+| `research/new/`, `research/<id>/edit/` | Projekt erstellen, bearbeiten |
+| `research/trash/` | Papierkorb |
 | `research/<id>/` | Projekt |
 | `research/<id>/add/` | eigene Dokumente, Notizen, Chats auswählen |
-| `research/<id>/export/<json oder markdown>/` | Export |
+| `research/<id>/items/<id>/` | Kommentar |
+| `…/delete/`, `…/restore/`, `…/remove/` | nur POST |
+| `research/<id>/export/<json oder markdown>/` | Export (Teil 3) |
 
 ```
 Wirkt Musik auf die Konzentration?                       [Exportieren]
@@ -238,7 +243,19 @@ K-01b und K-01c folgen nach Abnahme, jeweils mit eigener Freigabe.
 
 Die Migration legt nur neue Tabellen an. Alter Code arbeitet weiter; zurück heißt Schalter aus.
 
-**Reihenfolge beim Ausliefern:** Die Migration muss vor dem neuen Code laufen. Ohne die Tabellen brechen die endgültige Löschung von Konten und der Schritt `research_projects` in `privacy_purge` ab; beide melden das als Fehler. Das Schema-Gate aus #968 erfasst sie ohne Änderung, falls es bis dahin aktiv ist.
+**Reihenfolge beim Ausliefern:** Die Migration muss vor dem neuen Code laufen. Ohne die Tabellen brechen die endgültige Löschung von Konten und der Schritt `research_projects` in `privacy_purge` ab; beide melden das als Fehler. Das gilt auch bei ausgeschaltetem Schalter.
+
+Auf einer Wegwerf-Datenbank (PostgreSQL 16) mit neuem Code, aber ohne die Tabellen, gemessen am 2027-01-02:
+
+| | Schalter aus | Schalter an |
+|---|---|---|
+| Startseite, Dokumente, Notizen | 200 | 200 |
+| `/health/` | 200, **meldet das Fehlen nicht** | 200, **meldet das Fehlen nicht** |
+| `research/` | 404 | **500** |
+| `privacy_purge` | Fehler in `research_projects`, andere Schritte laufen | ebenso |
+| endgültige Löschung eines Kontos | scheitert, nichts wird halb gelöscht | ebenso |
+
+Das Schema-Gate aus #968 erfasst sie ohne Änderung, falls es bis dahin aktiv ist.
 
 **Text der beantragten Ausnahme:** Die Ausnahme vom Architecture Freeze gilt nur für die App `apps/research` mit den Tabellen `ResearchProject` und `ProjectItem`, ihre Routen hinter `VORNEQ_RESEARCH_ENABLED`, die nötigen Sammelabfragen in Dokumenten, Notizen und Chats sowie die Löschung bei Kontoschließung. Sie endet mit der Abnahme von K-01a. Sie erlaubt keine Migration auf Staging oder Production, kein Einschalten, keine KI-Aufrufe und keine Veröffentlichung.
 

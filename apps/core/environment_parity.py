@@ -125,6 +125,7 @@ CATALOG: tuple[Var, ...] = (
     _v("VORNEQ_AI_FEEDBACK_ENABLED", "flag", parity="staging_first"),
     # MEMORY-01: default OFF; all hosted activation remains separate.
     _v("VORNEQ_MEMORY_ENABLED", "flag", parity="staging_first"),
+    _v("VORNEQ_RESEARCH_ENABLED", "flag", parity="staging_first"),
     _v("VORNEQ_MUSIC_STUDIO_ENABLED", "flag", parity="staging_first"),
     _v("VORNEQ_MUSIC_STUDIO_WORKSPACE_ENABLED", "flag", parity="staging_first"),
     _v("VORNEQ_MUSIC_PLAYBACK_ENABLED", "flag", parity="staging_first"),

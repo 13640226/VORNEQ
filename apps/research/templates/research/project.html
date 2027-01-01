@@ -1,0 +1,53 @@
+{% extends "research/base.html" %}
+{% load i18n %}
+{% block page_title %}{{ project.title }}{% endblock %}
+{% block back %}{% url 'research:list' as target %}{% trans "My research" as label %}{% include "research/_back.html" with url=target label=label only %}{% endblock %}
+{% block header %}
+<header class="rs-header">
+    <div>
+        <h1 id="rs-title"><bdi>{{ project.title }}</bdi></h1>
+        {% if project.question %}<p class="rs-question" dir="auto">{{ project.question }}</p>{% endif %}
+    </div>
+    <div class="rs-actions"><a class="rs-btn rs-btn--ghost" href="{% url 'research:edit' project_id=project.pk %}">{% trans "Edit" %}</a></div>
+</header>
+{% endblock %}
+{% block body %}
+<section aria-labelledby="rs-collection">
+    <div class="rs-bar">
+        <h2 id="rs-collection">{% trans "Collection" %} <span class="rs-count">{{ entries|length }}</span></h2>
+        {% if entries %}<a class="rs-btn" href="{% url 'research:add' project_id=project.pk %}">{% trans "Add something" %}</a>{% endif %}
+    </div>
+    {% if entries %}
+    <ul class="rs-card rs-rows">
+        {% for entry in entries %}
+        <li class="rs-row">
+            {% include "research/_kind.html" with kind=entry.item.kind only %}
+            <div class="rs-row__main">
+                {% if not entry.available %}<p class="rs-title rs-gone">{% trans "No longer available" %}</p>
+                {% elif entry.item.kind == "document" %}<p class="rs-title"><a href="{% url 'documents:detail' document_id=entry.item.object_id %}"><bdi>{{ entry.title }}</bdi></a></p>
+                {% elif entry.item.kind == "note" %}<p class="rs-title"><a href="{% url 'notes:detail' note_id=entry.item.object_id %}"><bdi>{{ entry.title }}</bdi></a></p>
+                {% elif vorneq_ai_navigation.chat_destination %}<p class="rs-title"><a href="{{ vorneq_ai_navigation.chat_destination }}?lang={{ LANGUAGE_CODE|slice:':2' }}&amp;c={{ entry.item.object_id }}"><bdi>{{ entry.title }}</bdi></a></p>
+                {% elif vorneq_ai_navigation.history_destination %}<p class="rs-title"><a href="{{ vorneq_ai_navigation.history_destination }}?lang={{ LANGUAGE_CODE|slice:':2' }}&amp;c={{ entry.item.object_id }}"><bdi>{{ entry.title }}</bdi></a></p>
+                {% else %}<p class="rs-title"><bdi>{{ entry.title }}</bdi></p>{% endif %}
+                {% if entry.item.comment %}<p class="rs-comment" dir="auto">{{ entry.item.comment }}</p>{% endif %}
+            </div>
+            <div class="rs-actions">
+                <a class="rs-link" href="{% url 'research:comment' project_id=project.pk item_id=entry.item.pk %}">{% if entry.item.comment %}{% trans "Edit comment" %}{% else %}{% trans "Add comment" %}{% endif %}<span class="vq-visually-hidden">: {{ entry.title|default:"" }}</span></a>
+                <form method="post" action="{% url 'research:remove' project_id=project.pk item_id=entry.item.pk %}">{% csrf_token %}<input type="hidden" name="revision" value="{{ project.revision }}"><button class="rs-link" type="submit">{% trans "Remove from project" %}<span class="vq-visually-hidden">: {{ entry.title|default:"" }}</span></button></form>
+            </div>
+        </li>
+        {% endfor %}
+    </ul>
+    {% else %}
+    <div class="rs-card rs-empty">
+        <p>{% trans "Nothing here yet. Add a document, a note or a chat that belongs to your question." %}</p>
+        <a class="rs-btn" href="{% url 'research:add' project_id=project.pk %}">{% trans "Add something" %}</a>
+    </div>
+    {% endif %}
+</section>
+<form class="rs-foot" method="post" action="{% url 'research:delete' project_id=project.pk %}">
+    {% csrf_token %}<input type="hidden" name="revision" value="{{ project.revision }}">
+    <button class="rs-btn rs-btn--ghost" type="submit" aria-describedby="rs-delete-help">{% trans "Move to trash" %}</button>
+    <p class="rs-meta" id="rs-delete-help">{% blocktrans %}You can restore the project for {{ trash_days }} days. Your documents, notes and chats stay where they are.{% endblocktrans %}</p>
+</form>
+{% endblock %}

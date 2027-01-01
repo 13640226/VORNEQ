@@ -27,6 +27,7 @@
 {% if ai_nav.image_studio_enabled %}
 <li><a class="vq-nav__link" href="{{ ai_nav.image_destination }}?lang={{ LANG|slice:':2' }}" data-vq-nav-capability="ai.image_studio" {% if studio_active %}aria-current="page"{% endif %}><svg class="vq-icon" aria-hidden="true"><use href="#vq-i-image"/></svg><span>{% trans "Image Studio" %}</span></a></li>
 {% endif %}
+{% include "shell/_research_nav.html" %}
 {% include "shell/_music_studio_nav.html" %}
 </ul>
 </li>

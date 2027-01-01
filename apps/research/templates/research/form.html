@@ -1,0 +1,29 @@
+{% extends "research/base.html" %}
+{% load i18n %}
+{% block page_title %}{% if project %}{% trans "Edit project" %}{% else %}{% trans "New project" %}{% endif %}{% endblock %}
+{% block back %}
+{% if project %}{% url 'research:project' project_id=project.pk as target %}{% include "research/_back.html" with url=target label=project.title only %}
+{% else %}{% url 'research:list' as target %}{% trans "My research" as label %}{% include "research/_back.html" with url=target label=label only %}{% endif %}
+{% endblock %}
+{% block header %}<header class="rs-header"><h1 id="rs-title">{% if project %}{% trans "Edit project" %}{% else %}{% trans "New project" %}{% endif %}</h1></header>{% endblock %}
+{% block body %}
+{% if conflict %}
+<div class="rs-message rs-message--error rs-narrow" role="alert">
+    <p>{{ conflict }}</p>
+    <p>{% trans "Saved at the moment:" %} <strong><bdi>{{ project.title }}</bdi></strong></p>
+    {% if project.question %}<p class="rs-question" dir="auto">{{ project.question }}</p>{% endif %}
+    <p>{% trans "Your text below replaces it when you save again." %}</p>
+</div>
+{% endif %}
+<form class="rs-card rs-form rs-narrow" method="post">
+    {% csrf_token %}
+    {% if project %}<input type="hidden" name="revision" value="{{ project.revision }}">{% endif %}
+    {% if form.non_field_errors %}<p class="rs-error" role="alert">{{ form.non_field_errors|join:" " }}</p>{% endif %}
+    {% include "research/_field.html" with field=form.title only %}
+    {% include "research/_field.html" with field=form.question only %}
+    <div class="rs-actions">
+        <button class="rs-btn" type="submit">{% if project %}{% trans "Save" %}{% else %}{% trans "Create project" %}{% endif %}</button>
+        <a class="rs-btn rs-btn--ghost" href="{% if project %}{% url 'research:project' project_id=project.pk %}{% else %}{% url 'research:list' %}{% endif %}">{% trans "Cancel" %}</a>
+    </div>
+</form>
+{% endblock %}

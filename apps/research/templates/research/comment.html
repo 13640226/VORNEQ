@@ -1,0 +1,22 @@
+{% extends "research/base.html" %}
+{% load i18n %}
+{% block page_title %}{% trans "Comment" %}{% endblock %}
+{% block back %}{% url 'research:project' project_id=project.pk as target %}{% include "research/_back.html" with url=target label=project.title only %}{% endblock %}
+{% block header %}<header class="rs-header"><div><h1 id="rs-title">{% trans "Comment" %}</h1><p class="rs-sub">{% if entry.available %}<bdi>{{ entry.title }}</bdi>{% else %}{% trans "No longer available" %}{% endif %}</p></div></header>{% endblock %}
+{% block body %}
+{% if conflict %}
+<div class="rs-message rs-message--error rs-narrow" role="alert">
+    <p>{{ conflict }}</p>
+    {% if entry.item.comment %}<p>{% trans "Saved at the moment:" %} <strong><bdi>{{ entry.item.comment }}</bdi></strong></p>{% endif %}
+    <p>{% trans "Your text below replaces it when you save again." %}</p>
+</div>
+{% endif %}
+<form class="rs-card rs-form rs-narrow" method="post">
+    {% csrf_token %}<input type="hidden" name="revision" value="{{ project.revision }}">
+    {% include "research/_field.html" with field=form.comment only %}
+    <div class="rs-actions">
+        <button class="rs-btn" type="submit">{% trans "Save" %}</button>
+        <a class="rs-btn rs-btn--ghost" href="{% url 'research:project' project_id=project.pk %}">{% trans "Cancel" %}</a>
+    </div>
+</form>
+{% endblock %}
