@@ -37,11 +37,17 @@ Die Entscheidung gilt nur für den Stand, den die Moderation gesehen hat. Änder
 
 ## Umstellung
 
-1. Code und Migrationen `marketplace 0003`, `core 0012` ausrollen. Beide legen nur an: eine Tabelle, eine leere Spalte. Bis Schritt 3 gilt für alte Produkte die bisherige Regel.
-2. `python manage.py backfill_product_releases` ausführen. Es ändert nichts und nennt Produkte ohne gültige Freigabe oder ohne lesbare Datei. Es liest jede Datei einmal und muss dort laufen, wo die Dateien liegen.
-3. Mit `--apply` nachtragen.
+Die Reihenfolge ist wichtig. Läuft der neue Code ohne die Migration, enden Download und Profilseite mit einem Fehler, weil die neue Spalte fehlt. Umgekehrt arbeitet der alte Code mit der neuen Datenbank weiter. Weder Merge noch Deploy führen die Migration aus.
 
-Zurück geht es mit `migrate core 0011` und `migrate marketplace 0002`. Produkte und Zugriffe bleiben erhalten, Fassungen und Sperren gehen verloren: **gesperrte Dateien vorher aus dem Verkauf nehmen.**
+Jeder Schritt braucht eine eigene Freigabe, zuerst für Staging, danach für Produktion:
+
+1. Merge nach `main`. Die Migration der Produktion startet nur von dort.
+2. Migrationen `marketplace 0003` und `core 0012` ausführen. Beide legen nur an: eine Tabelle, eine leere Spalte.
+3. Neuen Code ausrollen. Bis Schritt 5 gilt für alte Produkte die bisherige Regel.
+4. `python manage.py backfill_product_releases` ausführen. Es ändert nichts und nennt Produkte ohne gültige Freigabe oder ohne lesbare Datei. Es liest jede Datei einmal und muss dort laufen, wo die Dateien liegen.
+5. Mit `--apply` nachtragen.
+
+Zurück geht es umgekehrt: zuerst den alten Code ausrollen, dann bei Bedarf `migrate core 0011` und `migrate marketplace 0002`. Produkte und Zugriffe bleiben erhalten, Fassungen und Sperren gehen verloren. Schon der alte Code beachtet Sperren nicht: **gesperrte Produkte vorher aus dem Verkauf nehmen.**
 
 ## Grenzen
 
