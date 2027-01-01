@@ -812,14 +812,24 @@ class EvidenceCommandTests(TransactionTestCase):
         self.assertEqual(found, manifest.migrations)
         for entry in payload["databases"].values():
             self.assertEqual(entry["missing"], {"tables": [], "columns": [], "constraints": []})
-        settings = connection.settings_dict
-        for secret in (settings["USER"], settings["PASSWORD"]):
-            if len(secret) > 3:
-                self.assertNotIn(secret, self.file.read_text())
         receipt = self.write(sg.RECEIPT, started_at=at(0), authorization_id="MIGRATE-01")
         for alias in sg.DATABASES:
             for key in ("identity", "applied"):
                 self.assertEqual(receipt["databases"][alias][key], payload["databases"][alias][key])
+
+    def test_evidence_names_no_user_password_or_host(self):
+        # Unmistakable values on the open connections: in CI user and password equal the product name.
+        marks = {"USER": "mark-user", "PASSWORD": "mark-password", "HOST": "mark-host.invalid", "PORT": "59999"}
+        for alias in self.databases:
+            connections[alias].ensure_connection()
+        with mock.patch.dict(connections["default"].settings_dict, marks), \
+                mock.patch.dict(connections["ai_ledger"].settings_dict, marks):
+            for kind, extra in ((sg.VERIFICATION, {}), (sg.RECEIPT, {"started_at": at(0), "authorization_id": "MIGRATE-01"})):
+                payload = self.write(kind, **extra)
+                text = self.file.read_text(encoding="utf-8")
+                for mark in marks.values():
+                    self.assertNotIn(mark, text)
+                self.assertEqual(payload["databases"]["default"]["identity"]["render_id"], "other")
 
     def test_differences_are_found(self):
         from django.apps import apps
