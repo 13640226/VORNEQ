@@ -6,6 +6,8 @@ database: the cluster appears only as a hash, all other names are public in this
 import hashlib
 import importlib.util
 import json
+import os
+import re
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
@@ -13,7 +15,7 @@ from pathlib import Path
 from django.apps import apps
 from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
-from django.db import connections, router, transaction
+from django.db import DatabaseError, connections, router, transaction
 from django.db.migrations.loader import MigrationLoader
 
 from config.health import render_database_id
@@ -28,6 +30,35 @@ def load_gate():
         sys.modules[name] = module
         spec.loader.exec_module(module)
     return sys.modules[name]
+
+
+def _secrets():
+    """Values that must never appear in the evidence, whatever field they would end up in.
+
+    A weak password can equal a public name (in CI both are the product name); below
+    twelve characters only a whole value counts. Hosts are left out: the Render instance
+    id is part of the host name and is reported on purpose.
+    """
+    found = {connections[alias].settings_dict.get("PASSWORD") for alias in connections} | {settings.SECRET_KEY}
+    found |= {value for name, value in os.environ.items() if re.search("PASSWORD|SECRET|TOKEN|_KEY|_URL", name)}
+    return {value for value in found if value}
+
+
+def _texts(value):
+    if isinstance(value, dict):
+        value = [*value.keys(), *value.values()]
+    if isinstance(value, list):
+        for item in value:
+            yield from _texts(item)
+    elif isinstance(value, str):
+        yield value
+
+
+def refuse_secrets(payload):
+    secrets = _secrets()
+    for text in _texts(payload):
+        if any(text == secret or (len(secret) >= 12 and secret in text) for secret in secrets):
+            raise CommandError("the evidence would contain a secret, nothing was written")
 
 
 def _identity(db, cursor):
@@ -105,6 +136,13 @@ class Command(BaseCommand):
         parser.add_argument("--output", required=True, type=Path)
 
     def handle(self, *args, **options):
+        try:
+            self.write(options)
+        except DatabaseError as error:
+            # The driver's message names host, port and user; workflow logs are public.
+            raise CommandError(f"database error: {type(error).__name__}") from None
+
+    def write(self, options):
         gate, kind = load_gate(), options["kind"]
         receipt = kind == gate.RECEIPT
         if receipt != bool(options["started_at"] and options["authorization_id"]):
@@ -136,6 +174,7 @@ class Command(BaseCommand):
         if receipt:
             payload |= {"authorization_id": options["authorization_id"], "started_at": options["started_at"],
                         "finished_at": f"{finished:%Y-%m-%dT%H:%M:%SZ}", "result": "success"}
+        refuse_secrets(payload)
         text = json.dumps(payload, indent=1, sort_keys=True)
         gate.check_format(gate.parse_json(text.encode()), kind)
         options["output"].write_text(text, encoding="utf-8")

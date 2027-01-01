@@ -67,6 +67,25 @@ OWNER-HOLD <NAME> ACTIVE
 | Hold oder Widerruf während der Prüfung | Kommentare werden zuletzt gelesen, die Deploy-Freigabe danach noch einmal | Sekunden bis zum Aufruf des Hooks |
 | **Deploy am Gate vorbei** | keiner | Render-Dashboard und Render-API fragen das Gate nicht. Laut Audit vom 2026-12-22 liefen 67 von 72 zugeordneten Deploys ohne passende Freigabe |
 
+## Vertraulichkeit der Nachweise
+
+Artefakte und Logs dieses Repositorys sind öffentlich. Deshalb gilt:
+
+1. **Erlaubte Felder:** Jede Ebene hat genaue Schlüssel, zusätzliche Felder werden abgelehnt. Jedes Textfeld hat ein enges Alphabet. Eine Verbindungsadresse, ein Hostname oder eine Fehlermeldung passt in keines.
+2. **Vor dem Schreiben:** Das Kommando vergleicht alle Werte mit den Passwörtern der Verbindungen, dem `SECRET_KEY` und Umgebungsvariablen, deren Name auf ein Geheimnis deutet. Bei einem Treffer wird nichts geschrieben und der Wert nicht genannt.
+3. **Fehler:** Datenbankfehler erscheinen nur mit ihrem Typ, denn die Meldung des Treibers nennt Host und Benutzer. Ablehnungen nennen Codes und geprüfte Namen.
+4. **Tests:** Eindeutige künstliche Werte statt der echten Zugangsdaten der Testdatenbank. Ein fehlgeschlagener Test druckt weder Wert noch Nachweis.
+
+Grenze: Ein Passwort unter zwölf Zeichen wird nur als ganzer Wert erkannt, weil es einem öffentlichen Namen gleichen kann. In der CI ist es der Produktname.
+
+| ID | Fall | Test |
+|---|---|---|
+| SG-C01, C02 | öffentlicher Projekt- und Datenbankname | `test_sgc01_sgc02…` |
+| SG-C03 bis C05 | Zugangsdaten in jedem Textfeld beider Nachweise | `test_sgc03…`, `test_sgc04…`, `test_evidence_names_no…` |
+| SG-C06 | zusätzliche Felder auf jeder Ebene | `test_sgc06…` |
+| SG-C07 | Fehler von GitHub und der Datenbank | `test_sgc07…` (zwei Tests) |
+| SG-C08 bis C15 | fehlende Migration, falsche Datenbank, fehlender Index, falscher Commit, veraltet, verändert, gleichzeitig, widerrufen | AT 2, 5, 14, 7, 8, 9, 17, 18 |
+
 ## Abnahmetests
 
 `AT-nn` entspricht der Nummer in der Anweisung des Eigentümers vom 2027-01-01.

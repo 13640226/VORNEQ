@@ -71,6 +71,10 @@ _DEPENDENCY_FILES = frozenset({"requirements.txt"})
 _HEX40 = re.compile(r"[0-9a-f]{40}")
 _HEX64 = re.compile(r"[0-9a-f]{64}")
 _NAME = re.compile(r"[A-Za-z0-9_]{1,255}")
+# Every text field of the evidence has a narrow alphabet, so no URL, address or message fits in.
+_IDENTITY = {"vendor": re.compile(r"[a-z]{1,20}"), "name": re.compile(r"[A-Za-z0-9_]{1,63}"),
+             "render_id": re.compile(r"dpg-[a-z0-9]{8,40}-[a-z]|other|unknown"), "cluster": _HEX64}
+_SCHEMA_NAME = re.compile(r"[A-Za-z0-9_]{1,63}(?:\.[A-Za-z0-9_]{1,63})?")
 _TIME = re.compile(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ")
 _ID = r"[A-Za-z0-9][A-Za-z0-9._-]{2,79}"
 _MIGRATE_AUTH_RE = re.compile(
@@ -190,7 +194,7 @@ def _applied(value: object) -> frozenset[tuple[str, str]]:
     result = []
     for item in _names(value, "applied"):
         app, dot, name = item.partition(".")
-        need(dot and _NAME.fullmatch(app) and name, "EVIDENCE_MALFORMED", "applied")
+        need(dot and _NAME.fullmatch(app) and _NAME.fullmatch(name), "EVIDENCE_MALFORMED", "applied")
         result.append((app, name))
     return frozenset(result)
 
@@ -200,6 +204,9 @@ def check_format(payload: dict, kind: str) -> None:
     extra = {"authorization_id", "started_at", "finished_at", "result"} if kind == RECEIPT else set()
     _keys(payload, common | extra, kind)
     need(payload["version"] == VERSION and payload["kind"] == kind, "EVIDENCE_MALFORMED", "kind")
+    if kind == RECEIPT:
+        need(isinstance(payload["authorization_id"], str) and re.fullmatch(_ID, payload["authorization_id"]),
+             "EVIDENCE_MALFORMED", "authorization_id")
     _keys(payload["run"], {"workflow", "id", "attempt"}, "run")
     _positive(payload["run"]["id"], "run id")
     _positive(payload["run"]["attempt"], "run attempt")
@@ -209,19 +216,19 @@ def check_format(payload: dict, kind: str) -> None:
     for alias in DATABASES:
         entry = _keys(databases[alias], fields, alias)
         identity = _keys(entry["identity"], {"vendor", "name", "render_id", "cluster", "timeline"}, "identity")
-        need(all(isinstance(identity[k], str) and identity[k] for k in ("vendor", "name", "render_id", "cluster")),
+        need(all(isinstance(identity[k], str) and pattern.fullmatch(identity[k]) for k, pattern in _IDENTITY.items()),
              "EVIDENCE_MALFORMED", "identity")
         _positive(identity["timeline"], "timeline")
         _applied(entry["applied"])
         if kind == VERIFICATION:
             missing = _keys(entry["missing"], {"tables", "columns", "constraints"}, "missing")
             for name, value in missing.items():
-                _names(value, name)
+                need(all(_SCHEMA_NAME.fullmatch(item) for item in _names(value, name)), "EVIDENCE_MALFORMED", name)
             need(isinstance(entry["required"], list), "EVIDENCE_MALFORMED", "required")
             for item in entry["required"]:
                 _keys(item, {"app", "name", "path", "blob"}, "required")
                 need(all(isinstance(item[k], str) and _NAME.fullmatch(item[k]) for k in ("app", "name"))
-                     and (item["path"] is None or isinstance(item["path"], str))
+                     and (item["path"] is None or is_manifest_path(item["path"]))
                      and isinstance(item["blob"], str) and _HEX40.fullmatch(item["blob"]),
                      "EVIDENCE_MALFORMED", "required")
 

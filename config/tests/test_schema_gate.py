@@ -601,6 +601,97 @@ class AcceptanceTests(GateCase):
         self.denied("EVIDENCE_AMBIGUOUS")
 
 
+class ConfidentialityTests(GateCase):
+    """SG-C01 to SG-C07 of the handoff V1.1; SG-C08 to SG-C15 are AT-02, 05, 14, 07, 08, 09, 17 and 18."""
+
+    SENTINEL = "synthetic-sentinel-pw"
+    URL = f"postgres://mark:{SENTINEL}@mark-host.invalid:5432/app"
+
+    def places(self):
+        """Every text value of both kinds of evidence, as (kind, path)."""
+        def walk(value, path):
+            if isinstance(value, dict):
+                for key, item in value.items():
+                    yield from walk(item, (*path, key))
+            elif isinstance(value, list):
+                for index in range(min(len(value), 2)):
+                    yield from walk(value[index], (*path, index))
+            elif isinstance(value, str) or value is None:
+                yield path
+        for kind in ("receipt", "verification"):
+            for path in walk(getattr(World(), kind), ()):
+                yield kind, path
+
+    def test_sgc01_sgc02_public_names_are_accepted(self):
+        for world in (self.w,):
+            for alias, name in (("default", "vorneq"), ("ai_ledger", "vorneq_ai_ledger")):
+                for kind in ("receipt", "verification"):
+                    db(world, kind, alias)["identity"]["name"] = name
+                world.targets["environments"]["staging"]["databases"][alias]["name"] = name
+            world.health["database"]["name"] = "vorneq"
+            world.check()
+
+    def test_sgc03_to_sgc05_credential_in_any_field_is_rejected(self):
+        places = list(self.places())
+        self.assertGreater(len(places), 30)
+        for kind, path in places:
+            for value in (self.SENTINEL, self.URL):
+                with self.subTest(kind=kind, path=path):
+                    world = World()
+                    target = getattr(world, kind)
+                    for key in path[:-1]:
+                        target = target[key]
+                    target[path[-1]] = value
+                    with self.assertRaises(sg.GateDenied) as caught:
+                        world.check()
+                    self.assertFalse(self.SENTINEL in str(caught.exception), "denial repeats the value")
+
+    def test_sgc03_missing_objects_cannot_carry_text(self):
+        for part in ("tables", "columns", "constraints"):
+            db(self.w, "verification")["missing"][part] = [self.URL]
+            self.assertFalse(self.SENTINEL in self.denied("EVIDENCE_MALFORMED"), "denial repeats the value")
+            self.w = World()
+
+    def test_sgc05_format_alone_rejects_addresses(self):
+        """Before any comparison, so the value is refused even where nothing is known about it."""
+        receipt, verification = World().receipt, World().verification
+        for payload, path, value in (
+            *((payload, ("databases", "default", "identity", key), self.URL)
+              for payload in (receipt, verification) for key in ("vendor", "name", "render_id", "cluster")),
+            (receipt, ("databases", "default", "applied"), [f"unknown.{self.URL}"]),
+            (verification, ("databases", "default", "required", 0, "path"), self.URL),
+            (receipt, ("authorization_id",), self.URL), (receipt, ("authorization_id",), None),
+        ):
+            changed = copy.deepcopy(payload)
+            target = changed
+            for key in path[:-1]:
+                target = target[key]
+            target[path[-1]] = value
+            with self.subTest(path), self.assertRaises(sg.GateDenied) as caught:
+                sg.check_format(changed, payload["kind"])
+            self.assertEqual(caught.exception.code, "EVIDENCE_MALFORMED")
+
+    def test_sgc06_additional_fields_are_rejected(self):
+        for name in ("password", "user", "host", "DATABASE_URL", "environ", self.SENTINEL):
+            for where in ((), ("run",), ("databases",), ("databases", "default"), ("databases", "default", "identity"),
+                          ("databases", "default", "missing"), ("databases", "default", "required", 0)):
+                world = World()
+                target = world.verification
+                for key in where:
+                    target = target[key]
+                target[name] = self.SENTINEL
+                with self.subTest(name=name, where=where):
+                    self.assertFalse(self.SENTINEL in self.denied("EVIDENCE_MALFORMED", world), "denial repeats the value")
+
+    def test_sgc07_errors_of_github_are_not_repeated(self):
+        for error in (urllib.error.URLError(self.URL), urllib.error.HTTPError(self.URL, 500, self.SENTINEL, Message(), None),
+                      OSError(self.URL), RuntimeError(self.URL), KeyError(self.SENTINEL)):
+            self.w.errors = {"/git/trees": error}
+            with self.assertRaises(sg.GateDenied) as caught:
+                self.w.check()
+            self.assertFalse(self.SENTINEL in str(caught.exception), "denial repeats the value")
+
+
 class ManifestTests(GateCase):
     def test_future_migrations_need_no_change_of_the_gate(self):
         self.w.files += [("apps/brandnew/migrations/0001_initial.py", "1" * 40), ("library/migrations/0009_x.py", "2" * 40)]
@@ -731,7 +822,7 @@ class TransportTests(TestCase):
         with self.open_with(self.redirect("https://storage.invalid/x"), io.BytesIO(b"zip")):
             self.assertEqual(self.gh.download("/actions/artifacts/1/zip"), b"zip")
         self.assertIn("synthetic-token", self.sent[0].headers["Authorization"])
-        self.assertNotIn("synthetic-token", str(self.sent[1].headers) + self.sent[1].full_url)
+        self.assertFalse("synthetic-token" in str(self.sent[1].headers) + self.sent[1].full_url, "token left GitHub")
 
     def test_unexpected_downloads(self):
         big = io.BytesIO(b"x" * (sg.MAX_ARTIFACT_BYTES + 1))
@@ -827,9 +918,39 @@ class EvidenceCommandTests(TransactionTestCase):
             for kind, extra in ((sg.VERIFICATION, {}), (sg.RECEIPT, {"started_at": at(0), "authorization_id": "MIGRATE-01"})):
                 payload = self.write(kind, **extra)
                 text = self.file.read_text(encoding="utf-8")
-                for mark in marks.values():
-                    self.assertNotIn(mark, text)
+                # Fixed message: a failing test must not print the evidence into a public log.
+                self.assertFalse(any(mark in text for mark in marks.values()), "evidence contains a connection value")
                 self.assertEqual(payload["databases"]["default"]["identity"]["render_id"], "other")
+
+    def test_sgc04_secret_in_a_public_field_writes_nothing(self):
+        """The last guard of the command, if a secret ever reached a field that accepts it."""
+        from apps.core.management.commands import schema_gate_evidence as command
+        sentinel = "syntheticsentinelpw"       # fits the alphabet of a name
+        places = {"_identity": {"vendor": "postgresql", "name": f"db_{sentinel}", "render_id": "other",
+                                "cluster": "c" * 64, "timeline": 1},
+                  "_applied": [f"app.{sentinel}"],
+                  "_missing": {"tables": [sentinel], "columns": [], "constraints": []}}
+        with mock.patch.dict(connections["default"].settings_dict, {"PASSWORD": sentinel}):
+            for name, value in places.items():
+                with self.subTest(name), mock.patch.object(command, name, return_value=value), \
+                        self.assertRaises(CommandError) as caught:
+                    self.write(sg.VERIFICATION)
+                self.assertFalse(sentinel in str(caught.exception), "the error repeats the secret")
+                self.assertFalse(self.file.exists())
+        with mock.patch.dict("os.environ", {"SYNTHETIC_TOKEN": "staging"}), self.assertRaises(CommandError):
+            self.write(sg.VERIFICATION)                  # short: only as a whole value
+
+    def test_sgc07_database_errors_name_no_host_or_user(self):
+        from django.db import OperationalError
+
+        from apps.core.management.commands import schema_gate_evidence as command
+        message = 'connection to server at "mark-host.invalid", user "mark-user" failed'
+        with mock.patch.object(command, "_applied", side_effect=OperationalError(message)), \
+                self.assertRaises(CommandError) as caught:
+            self.write(sg.VERIFICATION)
+        self.assertEqual(str(caught.exception), "database error: OperationalError")
+        self.assertIsNone(caught.exception.__cause__)
+        self.assertTrue(caught.exception.__suppress_context__)
 
     def test_differences_are_found(self):
         from django.apps import apps
