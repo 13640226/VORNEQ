@@ -54,6 +54,7 @@ REPOSITORY = "13640226/VORNEQ"
 OWNER_ID = 199411505
 DATABASES = ("ai_ledger", "default")
 DEPLOY_WORKFLOW = "deploy.yml"
+MIGRATE_JOB = "migrate"
 MIGRATE_WORKFLOWS = {"staging": "migrate-staging.yml", "production": "migrate-production.yml"}
 TARGETS_FILE = Path(__file__).with_name("schema_gate_targets.json")
 # Each of these must be lifted by the owner for exactly this environment and commit.
@@ -462,9 +463,17 @@ class EvidenceGitHub(dc.GitHub):
         latest = self._run(max(runs, key=lambda r: r["run_number"]), workflow)
         need(latest.get("head_sha") == sha, "WRONG_COMMIT", "latest migration run")
         need(latest.get("conclusion") == "success", "MIGRATION_FAILED")
+        # Not the run's updated_at: GitHub changes it even months after the end.
+        jobs = self._complete_page(self.request(
+            "GET", f"/actions/runs/{latest['id']}/attempts/{latest['run_attempt']}/jobs?per_page=100"), "jobs")
+        done = [job for job in jobs if job.get("name") == MIGRATE_JOB]
+        need(len(done) == 1 and done[0].get("run_id") == latest["id"]
+             and done[0].get("run_attempt") == latest["run_attempt"] and done[0].get("head_sha") == sha,
+             "RUN_UNTRUSTED", MIGRATE_JOB)
+        need(done[0].get("conclusion") == "success", "MIGRATION_FAILED")
         return Run(workflow, latest["id"], latest["run_attempt"],
                    parse_time(latest.get("run_started_at"), "RUNS_UNAVAILABLE"),
-                   parse_time(latest.get("updated_at"), "RUNS_UNAVAILABLE"))
+                   parse_time(done[0].get("completed_at"), "RUNS_UNAVAILABLE"))
 
     def deploy_run(self, run_id: int, attempt: int) -> Run:
         """The current run. Only its own read-only job may have verified the schema."""

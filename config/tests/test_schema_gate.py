@@ -91,6 +91,8 @@ class World:
         self.receipt = self.payload(sg.RECEIPT, self.migrations[0], -30) | {
             "authorization_id": "MIGRATE-01", "started_at": at(-35), "finished_at": at(-31), "result": "success"}
         self.verification = self.payload(sg.VERIFICATION, self.deploy, -2)
+        self.job = {"name": "migrate", "run_id": MIGRATION_RUN, "run_attempt": 1, "head_sha": SHA,
+                    "conclusion": "success", "completed_at": at(-30)}
         self.artifacts, self.errors, self.truncated = {}, {}, False
         self.edit_artifact = lambda artifact: artifact
         self.clock = lambda: NOW
@@ -110,7 +112,7 @@ class World:
                 "head_branch": "main", "head_sha": self.sha, "event": "workflow_dispatch",
                 "repository": {"full_name": sg.REPOSITORY}, "head_repository": {"full_name": sg.REPOSITORY},
                 "actor": dict(OWNER), "triggering_actor": dict(OWNER), "run_started_at": at(minutes),
-                "updated_at": at(minutes + 10), "conclusion": conclusion,
+                "updated_at": at(minutes + 90_000), "conclusion": conclusion,     # as seen on old real runs
                 "status": "completed" if conclusion else "in_progress"} | changes
 
     def manifest(self):
@@ -158,6 +160,8 @@ class World:
             return self.comments
         if path.startswith("/actions/workflows/migrate-staging.yml/runs"):
             return {"total_count": len(self.migrations), "workflow_runs": self.migrations}
+        if path == f"/actions/runs/{MIGRATION_RUN}/attempts/1/jobs?per_page=100":
+            return {"total_count": 1, "jobs": [self.job]}
         if path == f"/actions/runs/{DEPLOY_RUN}/attempts/1":
             return self.deploy
         if match := re.fullmatch(r"/actions/runs/(\d+)/artifacts\?per_page=100", path):
@@ -229,6 +233,7 @@ class AcceptanceTests(GateCase):
             failed=lambda w: w.migrations[0].update(conclusion="failure"),
             cancelled=lambda w: w.migrations[0].update(conclusion="cancelled"),
             skipped=lambda w: w.migrations[0].update(conclusion="skipped"),
+            job_skipped=lambda w: w.job.update(conclusion="skipped"),
             says_failed=lambda w: w.receipt.update(result="failed"),
             failed_after_success=lambda w: w.migrations.append(w.run(701, "migrate-staging.yml", -20, "failure")))
         self.w.migrations.append(self.w.run(701, "migrate-staging.yml", -20, None))
@@ -300,7 +305,8 @@ class AcceptanceTests(GateCase):
         world = World()
         for key, minutes in (("started_at", -1445), ("finished_at", -1441), ("created_at", -1440)):
             world.receipt[key] = at(minutes)
-        world.migrations[0].update(run_started_at=at(-1446), updated_at=at(-1439))
+        world.migrations[0].update(run_started_at=at(-1446))
+        world.job["completed_at"] = at(-1440)
         world.comments[0].update(created_at=at(-1500), updated_at=at(-1500))
         self.denied("RECEIPT_STALE", world)
 
@@ -317,7 +323,8 @@ class AcceptanceTests(GateCase):
             finished_later=lambda w: w.receipt.update(finished_at=at(-29)))
 
     def test_verification_must_follow_the_migration(self):
-        self.w.migrations[0].update(run_started_at=at(-3), updated_at=at(1))
+        self.w.migrations[0].update(run_started_at=at(-3))
+        self.w.job["completed_at"] = at(0)
         self.w.receipt.update(started_at=at(-3), finished_at=at(-1), created_at=at(-1))
         self.denied("TIME_CONTRADICTION")
 
@@ -338,6 +345,8 @@ class AcceptanceTests(GateCase):
             event=lambda w: w.migrations[0].update(event="push"),
             actor=lambda w: w.migrations[0].update(actor=OWNER | {"id": 1}),
             rerun_by_other=lambda w: w.migrations[0].update(triggering_actor=OWNER | {"id": 1}),
+            job_of_other_run=lambda w: w.job.update(run_id=1), job_of_other_attempt=lambda w: w.job.update(run_attempt=2),
+            job_of_other_commit=lambda w: w.job.update(head_sha=OTHER), no_migrate_job=lambda w: w.job.update(name="x"),
             deploy_actor=lambda w: w.deploy.update(actor=None),
             deploy_finished=lambda w: w.deploy.update(status="completed"))
         self.each("RECEIPT_MISSING", name=artifact(name="migration-receipt-staging-2"))
@@ -778,6 +787,9 @@ class EvidenceCommandTests(TransactionTestCase):
     def setUp(self):
         if connection.vendor != "postgresql":
             self.skipTest("PostgreSQL only")
+        # Other tests of a full run leave parts of the shared schema unapplied (C02 stage C: memory).
+        for alias in sorted(self.databases):
+            call_command("migrate", database=alias, verbosity=0)
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
         self.file = Path(folder.name, "evidence.json")

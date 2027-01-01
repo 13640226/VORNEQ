@@ -88,7 +88,7 @@ OWNER-HOLD <NAME> ACTIVE
 | 19 | Hold aktiv | `test_at19…`, `test_hold_set_while…` |
 | 20 | unerwartet oder fehlerhaft | `test_at20…` |
 
-Alle GitHub-Antworten in den Tests sind künstlich. Das Verhalten der echten API ist nicht geprüft.
+Alle GitHub-Antworten in den Tests sind künstlich. Am 2027-01-01 wurden echte Läufe, Artefakte und Bäume dieses Repositorys nur lesend verglichen: Die benutzten Felder gibt es, auch `digest` und `head_repository`. Dabei fiel auf, dass `updated_at` alter Läufe Monate nach ihrem Ende liegt. Das Gate benutzt deshalb das Ende des Jobs `migrate`. Ein vollständiger Ablauf gegen die echte API ist **nicht** geprüft.
 
 ## Grenzen
 
