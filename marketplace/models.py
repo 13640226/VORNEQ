@@ -305,6 +305,19 @@ class Product(models.Model):
         )
 
 
+    def current_release(self):
+        return self.releases.order_by("-number").first()
+
+    def release_of_present_file(self):
+        """The current release if it is the file this product has now, else None.
+
+        They differ while a new file waits for review, if the file was removed, and after
+        code without releases approved a new file (a rollback).
+        """
+        release = self.current_release()
+        return release if release is not None and release.file.name == self.digital_file.name else None
+
+
     def others_hold_access(self):
         """Also inactive or expired access: it may be restored later."""
         return self.entitlements.exclude(user_id=self.seller_id).exists()

@@ -461,10 +461,10 @@ class ReleaseDataTests(ReleaseSetup, TestCase):
 
     def test_backfill_reports_first_and_repairs_access(self):
         self.forget()
-        self.assertEqual(self.backfill(), ("would create: 1\n", None))
+        self.assertEqual(self.backfill(), ("would create: 1\naccess without release, would be pinned: 1\n", None))
         self.assertFalse(ProductRelease.objects.exists())
         line = f"product {self.product.pk}: file never verified, needs a review\n"
-        self.assertEqual(self.backfill("--apply"), ("created: 1\n" + line, None))
+        self.assertEqual(self.backfill("--apply"), ("created: 1\naccess without release, now pinned: 1\n" + line, None))
         self.assertEqual(self.backfill("--apply"), ("created: 0\n" + line, None))
         self.assertEqual(Entitlement.objects.get().release, ProductRelease.objects.get())
         self.seller_edit()

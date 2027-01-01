@@ -496,6 +496,8 @@ class Entitlement(models.Model):
             raise ValidationError(
                 "Canonical entitlement references must be provided together or both omitted."
             )
+        if self.release_id is not None and self.release.product_id != self.product_id:
+            raise ValidationError("The release belongs to another product.")
 
     def is_valid(self):
         if not self.is_active:

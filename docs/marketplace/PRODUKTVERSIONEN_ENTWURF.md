@@ -17,7 +17,9 @@ Stand: 2027-01-01. Status: **als Code vorbereitet, nicht ausgerollt**. Migration
 
 `file_reviewed` sagt, ob genau diese Datei geprüft wurde. Bei nachgetragenen Altprodukten steht dort „nein“: Niemand kann beweisen, dass die Moderation damals dieselben Bytes gesehen hat.
 
-**`Entitlement.release`** hält fest, welche Fassung eine Person bekommen hat. Ob das Produkt verkauft wird, spielt für die Auslieferung keine Rolle.
+**`Entitlement.release`** hält fest, welche Fassung eine Person bekommen hat. Ob das Produkt verkauft wird, spielt für die Auslieferung keine Rolle. Eine Fassung eines anderen Produkts wird nie ausgeliefert.
+
+Verkauft und neu vergeben wird nur, wenn die letzte Fassung die jetzige Datei des Produkts ist. Passt beides nicht zusammen, scheitern Veröffentlichung und neuer Zugriff, bis der Nachtrag (siehe Umstellung) gelaufen ist. Ein ohne Datei freigegebenes Produkt gibt keine frühere Datei aus.
 
 **`DeliveryHold`** ist ein Grund, warum niemand die Dateien eines Produkts erhält: Moderation, Sicherheit oder Recht. Jeder Grund steht für sich und wird einzeln aufgehoben. Solange einer offen ist, wird nichts ausgeliefert.
 
@@ -89,6 +91,8 @@ Das Alter einer Datei ist nur ein Hinweis. Eine unauffällige Datei ist damit ni
 
 **Zurück heißt: nur den alten Code ausrollen, die Tabellen bleiben.** Der alte Code kennt Stopps nicht. Er liefert gestoppte Produkte trotzdem nicht aus und kann sie nicht veröffentlichen, weil sie nicht freigegeben sind. Gibt das Team ein solches Produkt mit dem alten Code neu frei, endet dieser Schutz.
 
+**Wieder vor: nach jeder Rückkehr zum neuen Code `backfill_product_releases` erneut ausführen**, erst als Bericht, dann mit `--apply`. Der alte Code legt bei einer Freigabe keine Fassung an. Hat er eine neue Datei freigegeben, wird sie bis dahin nicht verkauft und nicht neu vergeben; wer sie beim alten Code erhalten hat, bekommt sie weiter, solange das Produkt im Verkauf ist. Das Kommando nennt solche Produkte und trägt die Datei als nicht geprüft nach. Bestehende Zuordnungen ändert es nicht.
+
 Die Rückmigration ist dafür nicht nötig. Sie löscht Fassungen, Zuordnungen und Stopps; im Audit-Protokoll bleiben die Ereignisse. Sie bricht ab, solange der alte Code danach ein gestopptes Produkt ausliefern oder jemandem eine andere Datei geben würde.
 
 ## Vorschlag: Schema-Prüfung vor dem Deploy
@@ -104,7 +108,8 @@ Die Freigabe der Migration und die des Deploys bleiben getrennt.
 ## Grenzen
 
 - Altprodukte ohne Nachtrag werden ohne Vergleich der Prüfsumme ausgeliefert.
-- Schließt ein Verkäufer sein Konto, werden seine Dateien gelöscht, auch bei einem offenen rechtlichen Stopp.
+- Schließt ein Verkäufer sein Konto, werden seine Dateien gelöscht, auch bei einem offenen rechtlichen Stopp. Hat noch jemand anderes Zugriff auf ein Produkt, lässt sich das Konto nicht schließen.
+- Ein Produkt mit Fassung oder Stopp lässt sich in der Verwaltung nicht löschen, auch nicht von Superusern.
 - Gesperrte Käufer sehen nur „Download zurzeit nicht verfügbar“, ohne Grund.
 - Geprüft wurde mit lokalem Dateispeicher und PostgreSQL 16, nicht mit dem echten Objektspeicher.
 

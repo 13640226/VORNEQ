@@ -34,10 +34,6 @@ class ReleaseFileChanged(Exception):
     """The file is not the one that was reviewed."""
 
 
-def current_release(product):
-    return product.releases.order_by("-number").first()
-
-
 def open_holds(product):
     return DeliveryHold.objects.filter(product_id=product.pk, lifted_at__isnull=True)
 
@@ -127,7 +123,7 @@ def _user(actor):
 # ------------------------------------------------------------------
 
 def _create(product, review, found, *, by, file_reviewed):
-    last = current_release(product)
+    last = product.current_release()
     release = ProductRelease.objects.create(
         product=product, number=last.number + 1 if last else 1, file=product.digital_file.name,
         sha256=found[0], size=found[1], review=review, file_reviewed=file_reviewed,
@@ -138,7 +134,7 @@ def _create(product, review, found, *, by, file_reviewed):
 
 
 def _pin(release):
-    Entitlement.objects.filter(product_id=release.product_id, release__isnull=True).update(release=release)
+    return Entitlement.objects.filter(product_id=release.product_id, release__isnull=True).update(release=release)
 
 
 def _approved_file(product_id):
@@ -163,7 +159,7 @@ def record_release(product_id, *, actor, seen):
     found = fingerprint(product.digital_file)
     if found != (seen.sha256, seen.size):
         raise ReleaseFileChanged
-    release = current_release(product)
+    release = product.current_release()
     if release is None or (release.file.name, release.sha256, release.file_reviewed) != (
         product.digital_file.name, found[0], True
     ):
@@ -176,14 +172,19 @@ def record_release(product_id, *, actor, seen):
 
 @transaction.atomic
 def record_historical_release(product_id):
-    """Freeze the present file of a product approved before releases existed.
+    """Freeze the present file of a product approved by code that knows no releases.
+
+    That is every product from before this table, and a new file approved during a rollback.
 
     Access continues and the bytes cannot change any more, but the release is marked:
-    that the moderator saw these bytes cannot be proven. None if there is nothing to do.
+    that the moderator saw these bytes cannot be proven. Access that already has a release
+    keeps it. None if there is nothing to do.
     """
     product, review = _approved_file(product_id)
-    if review is None or current_release(product) is not None:
+    if review is None:
         return None
+    if (present := product.release_of_present_file()) is not None:
+        return present if _pin(present) else None
     release = _create(product, review, fingerprint(product.digital_file),
                       by={"type": "system", "identifier": "release-backfill"}, file_reviewed=False)
     _pin(release)
@@ -263,10 +264,14 @@ def deliverable(user, product):
     if not has_valid_entitlement(user, product) or open_holds(product).exists():
         return None
     entitlement = Entitlement.objects.select_related("release").get(user=user, product=product)
-    release = entitlement.release or current_release(product)
+    release = entitlement.release or product.release_of_present_file()
     if release is not None:
+        if release.product_id != product.pk:
+            # Its own holds and entitlements were never asked. Nothing in this code creates this.
+            logger.error("Entitlement %s names a release of another product", entitlement.pk)
+            return None
         return (release.file, release) if release.file else None
-    # Products approved before releases existed: the former rule, until the backfill has run.
+    # A file approved by code without releases: the former rule, until the backfill has run.
     return (product.digital_file, None) if product.is_public and product.digital_file else None
 
 

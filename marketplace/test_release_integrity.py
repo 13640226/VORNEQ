@@ -9,6 +9,7 @@ from unittest import mock
 
 from django.apps import apps
 from django.core import signing
+from django.core.exceptions import ValidationError
 from django.core.files.base import ContentFile
 from django.core.files.storage import FileSystemStorage
 from django.core.management import CommandError, call_command
@@ -409,6 +410,96 @@ class BackfillTests(IntegritySetup, TestCase):
         self.assertIn(f"product {made[1].pk}: no valid approval", text)
         for secret in (self.seller.username, self.buyer.username, self.product.title, "P0", "products/files"):
             self.assertNotIn(secret, text)
+
+
+@override_settings(STORAGES=TEST_STORAGES)
+class ReturnAfterRollbackTests(IntegritySetup, TestCase):
+    """N1 and N2 of the readiness review: code without releases was active in between."""
+
+    backfill = BackfillTests.backfill
+
+    def old_code_approves(self, content=b"second"):
+        """What the code before releases leaves: new file, new approval, no release, unpinned access."""
+        Entitlement.objects.all().delete()
+        self.seller_edit(digital_file=pdf(content))
+        ProductReview.objects.create(product=self.product, moderator=self.staff, decision="approved")
+        Product.objects.filter(pk=self.product.pk).update(status="approved")
+        self.product.refresh_from_db()
+
+    def test_file_without_its_release_is_neither_sold_nor_granted(self):
+        self.old_code_approves()
+        self.assertEqual(self.publish(), 0)
+        with self.assertRaises(ValidationError):
+            grant_entitlement(self.buyer, self.product)
+        self.assertFalse(Entitlement.objects.exists())
+        self.assertIn(f"product {self.product.pk}: present file differs from its last release", self.backfill())
+        self.assertEqual(ProductRelease.objects.count(), 1)           # report only
+        self.backfill("--apply")
+        self.assertEqual(
+            list(ProductRelease.objects.order_by("number").values_list("number", "file_reviewed")), [(1, True), (2, False)])
+        self.assertEqual(self.publish(), 0)                            # not reviewed by this code
+        grant_entitlement(self.buyer, self.product)
+        self.assertEqual(self.download(), b"second")
+        self.assertIn("never verified", self.backfill())
+        self.seller_edit()
+        self.approve()
+        self.assertEqual(self.publish(), 1)
+        self.assertNotIn("never verified", self.backfill())
+
+    def test_buyer_of_the_old_code_receives_what_was_on_sale(self):
+        self.old_code_approves()
+        Product.objects.filter(pk=self.product.pk).update(is_published=True)
+        Entitlement.objects.create(user=self.buyer, product=self.product)
+        self.assertEqual(self.download(), b"second")
+        self.assertIn("now pinned: 1", self.backfill("--apply"))
+        self.assertEqual(Entitlement.objects.get().release.number, 2)
+        transition_publication(actor=self.boss, product_ids=[self.product.pk], publish=False)
+        self.assertEqual(self.download(), b"second")
+
+    def test_access_granted_by_the_old_code_to_the_same_file_is_pinned(self):
+        Entitlement.objects.update(release=None)
+        self.assertEqual(self.download(), b"first")
+        self.assertIn("would create: 0\naccess without release, would be pinned: 1", self.backfill())
+        self.assertIsNone(Entitlement.objects.get().release)
+        self.backfill("--apply")
+        self.assertEqual(Entitlement.objects.get().release, ProductRelease.objects.get())
+        self.assertEqual(self.backfill("--apply"), "created: 0\n")
+        self.assertTrue(ProductRelease.objects.get().file_reviewed)
+
+    def test_backfill_keeps_access_that_has_a_release(self):
+        mine = Entitlement.objects.create(user=self.seller, product=self.product, release=ProductRelease.objects.get())
+        Entitlement.objects.exclude(pk=mine.pk).delete()
+        self.seller_edit(digital_file=pdf(b"second"))
+        ProductReview.objects.create(product=self.product, moderator=self.staff, decision="approved")
+        Product.objects.filter(pk=self.product.pk).update(status="approved")
+        self.backfill("--apply")
+        mine.refresh_from_db()
+        self.assertEqual((mine.release.number, ProductRelease.objects.count()), (1, 2))
+
+    def test_product_approved_without_a_file_hands_out_no_old_file(self):
+        """Also without any rollback: the seller removed the file before anybody had access."""
+        Entitlement.objects.all().delete()
+        self.seller_edit(**{"digital_file-clear": "on"})
+        self.approve()
+        self.assertEqual(self.publish(), 1)
+        self.assertIsNone(grant_entitlement(self.buyer, self.product).release)
+        self.assertEqual(self.download(), 404)
+
+    def test_release_of_another_product_is_never_delivered(self):
+        mine, self.product = self.product, Product.objects.create(
+            seller=self.seller, title="Other", description="d", digital_file=pdf(b"secret other"))
+        self.approve()
+        foreign, self.product = self.product.releases.get(), mine
+        Entitlement.objects.update(release=foreign)
+        with self.assertLogs("marketplace.releases", "ERROR") as logs:
+            self.assertEqual(self.download(), 404)
+        self.assertNotIn("products/files", "".join(logs.output))
+        self.assertIn(f"product {mine.pk}: access names a release of another product", self.backfill("--apply"))
+        self.assertEqual(Entitlement.objects.get().release, foreign)   # reported, not guessed
+        with self.assertRaises(ValidationError):
+            Entitlement.objects.get().full_clean()
+        with self.assertRaises(ValidationError):
+            grant_entitlement(self.buyer, mine)                        # renewing does not hide it
 
 
 @override_settings(STORAGES=TEST_STORAGES)
