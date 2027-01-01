@@ -4323,16 +4323,37 @@ msgstr "توقف تحویل و فروش: امنیت"
 msgid "Stop delivery and sale: legal"
 msgstr "توقف تحویل و فروش: حقوقی"
 
-msgid "Restore delivery (superuser)"
-msgstr "ازسرگیری تحویل (ابرکاربر)"
+msgid "Exactly this file was reviewed"
+msgstr "دقیقاً همین فایل بررسی شده است"
 
-msgid "Restoring delivery requires a superuser."
-msgstr "ازسرگیری تحویل فقط توسط ابرکاربر ممکن است."
+msgid "Delivery stop lifted at"
+msgstr "زمان رفع توقف تحویل"
+
+msgid "Delivery stop"
+msgstr "توقف تحویل"
+
+msgid "Delivery stops"
+msgstr "توقف‌های تحویل"
+
+msgid "Delivery is stopped for security or legal reasons. This stop must be lifted first."
+msgstr "تحویل به دلیل امنیتی یا حقوقی متوقف است. ابتدا باید این توقف برداشته شود."
+
+msgid "The file is not the one you reviewed, so nothing was approved. Please check it again."
+msgstr "این فایل همان فایلی نیست که بررسی کردید، بنابراین چیزی تأیید نشد. لطفاً دوباره بررسی کنید."
+
+msgid "Lift selected stops"
+msgstr "برداشتن توقف‌های انتخاب‌شده"
+
+msgid "You may not lift at least one of these stops. Nothing was changed."
+msgstr "اجازهٔ برداشتن دست‌کم یکی از این توقف‌ها را ندارید. چیزی تغییر نکرد."
 
 #, python-format
-msgid "Delivery stopped for %(count)s release(s)."
-msgstr "تحویل %(count)s نسخه متوقف شد."
+msgid "%(count)s stop(s) lifted."
+msgstr "%(count)s توقف برداشته شد."
 
 #, python-format
-msgid "Delivery restored for %(count)s release(s)."
-msgstr "تحویل %(count)s نسخه از سر گرفته شد."
+msgid "Delivery stopped for %(count)s product(s)."
+msgstr "تحویل %(count)s محصول متوقف شد."
+
+msgid "You may not change products."
+msgstr "اجازهٔ تغییر محصولات را ندارید."

@@ -489,23 +489,11 @@ class ProductReview(models.Model):
 # ============================================================
 
 class ProductRelease(models.Model):
-    """One reviewed file. Created on approval; only its hold may change later.
+    """One approved file, identified by its bytes. Never changes after it was created.
 
     People who have access receive the release they were given, whatever happens to
     the product page afterwards (text edits, a new review, end of sale).
     """
-
-    HOLD_MODERATION = "moderation"
-    HOLD_SECURITY = "security"
-    HOLD_LEGAL = "legal"
-
-    HOLD_CHOICES = [
-        (HOLD_MODERATION, _("Moderation")),
-        (HOLD_SECURITY, _("Security")),
-        (HOLD_LEGAL, _("Legal")),
-    ]
-
-    MUTABLE_FIELDS = {"hold_reason", "held_at"}
 
     product = models.ForeignKey(
         Product,
@@ -523,29 +511,78 @@ class ProductRelease(models.Model):
         related_name="releases",
         verbose_name=_("Product review"),
     )
-    hold_reason = models.CharField(
-        max_length=20, choices=HOLD_CHOICES, blank=True, verbose_name=_("Delivery stopped because of"),
-    )
-    held_at = models.DateTimeField(null=True, blank=True, verbose_name=_("Delivery stopped at"))
+    # False: recorded afterwards for an old approval. Nobody can prove that the
+    # moderator saw exactly these bytes.
+    file_reviewed = models.BooleanField(verbose_name=_("Exactly this file was reviewed"))
     created_at = models.DateTimeField(auto_now_add=True, verbose_name=_("Created at"))
 
     class Meta:
         ordering = ["product_id", "-number"]
         constraints = [
             models.UniqueConstraint(fields=["product", "number"], name="market_release_number_unique"),
-            models.CheckConstraint(
-                condition=models.Q(hold_reason="", held_at__isnull=True)
-                | (~models.Q(hold_reason="") & models.Q(held_at__isnull=False)),
-                name="market_release_hold_complete",
-            ),
         ]
         verbose_name = _("Product release")
         verbose_name_plural = _("Product releases")
 
     def save(self, *args, **kwargs):
-        if not self._state.adding and set(kwargs.get("update_fields") or {"*"}) - self.MUTABLE_FIELDS:
-            raise RuntimeError("ProductRelease is immutable except for its hold.")
+        if not self._state.adding:
+            raise RuntimeError("ProductRelease is immutable.")
         return super().save(*args, **kwargs)
 
     def __str__(self):
         return f"{self.product} #{self.number}"
+
+
+class DeliveryHold(models.Model):
+    """A reason why nobody receives the files of a product. Every reason is lifted on its own.
+
+    While a security or legal hold is open, the product is not approved. So code that
+    does not know this table cannot sell or deliver it either.
+    """
+
+    MODERATION = "moderation"
+    SECURITY = "security"
+    LEGAL = "legal"
+
+    REASON_CHOICES = [
+        (MODERATION, _("Moderation")),
+        (SECURITY, _("Security")),
+        (LEGAL, _("Legal")),
+    ]
+
+    product = models.ForeignKey(
+        Product,
+        on_delete=models.CASCADE,
+        related_name="delivery_holds",
+        verbose_name=_("Product"),
+    )
+    reason = models.CharField(
+        max_length=20, choices=REASON_CHOICES, verbose_name=_("Delivery stopped because of"),
+    )
+    placed_at = models.DateTimeField(auto_now_add=True, verbose_name=_("Delivery stopped at"))
+    lifted_at = models.DateTimeField(null=True, blank=True, verbose_name=_("Delivery stop lifted at"))
+
+    class Meta:
+        ordering = ["-placed_at", "-pk"]
+        default_permissions = ("view",)
+        permissions = [
+            ("place_security_hold", "Can stop delivery for security reasons"),
+            ("lift_security_hold", "Can lift a security stop"),
+            ("place_legal_hold", "Can stop delivery for legal reasons"),
+            ("lift_legal_hold", "Can lift a legal stop"),
+        ]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["product", "reason"], condition=models.Q(lifted_at__isnull=True),
+                name="market_hold_one_open_per_reason",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(reason__in=["moderation", "security", "legal"]),
+                name="market_hold_reason_known",
+            ),
+        ]
+        verbose_name = _("Delivery stop")
+        verbose_name_plural = _("Delivery stops")
+
+    def __str__(self):
+        return f"{self.product}: {self.get_reason_display()}"

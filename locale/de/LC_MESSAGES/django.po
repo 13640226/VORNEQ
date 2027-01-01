@@ -4326,16 +4326,37 @@ msgstr "Auslieferung und Verkauf stoppen: Sicherheit"
 msgid "Stop delivery and sale: legal"
 msgstr "Auslieferung und Verkauf stoppen: Recht"
 
-msgid "Restore delivery (superuser)"
-msgstr "Auslieferung wieder freigeben (Superuser)"
+msgid "Exactly this file was reviewed"
+msgstr "Genau diese Datei wurde geprüft"
 
-msgid "Restoring delivery requires a superuser."
-msgstr "Die Auslieferung kann nur ein Superuser wieder freigeben."
+msgid "Delivery stop lifted at"
+msgstr "Auslieferungsstopp aufgehoben am"
+
+msgid "Delivery stop"
+msgstr "Auslieferungsstopp"
+
+msgid "Delivery stops"
+msgstr "Auslieferungsstopps"
+
+msgid "Delivery is stopped for security or legal reasons. This stop must be lifted first."
+msgstr "Die Auslieferung ist aus Sicherheits- oder Rechtsgründen gestoppt. Dieser Stopp muss zuerst aufgehoben werden."
+
+msgid "The file is not the one you reviewed, so nothing was approved. Please check it again."
+msgstr "Die Datei ist nicht die, die Sie geprüft haben. Es wurde nichts freigegeben. Bitte prüfen Sie erneut."
+
+msgid "Lift selected stops"
+msgstr "Ausgewählte Stopps aufheben"
+
+msgid "You may not lift at least one of these stops. Nothing was changed."
+msgstr "Mindestens einen dieser Stopps dürfen Sie nicht aufheben. Es wurde nichts geändert."
 
 #, python-format
-msgid "Delivery stopped for %(count)s release(s)."
-msgstr "Auslieferung für %(count)s Fassung(en) gestoppt."
+msgid "%(count)s stop(s) lifted."
+msgstr "%(count)s Stopp(s) aufgehoben."
 
 #, python-format
-msgid "Delivery restored for %(count)s release(s)."
-msgstr "Auslieferung für %(count)s Fassung(en) wieder freigegeben."
+msgid "Delivery stopped for %(count)s product(s)."
+msgstr "Auslieferung für %(count)s Produkt(e) gestoppt."
+
+msgid "You may not change products."
+msgstr "Sie dürfen Produkte nicht ändern."

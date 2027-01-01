@@ -1,8 +1,10 @@
 import io
 from unittest import mock
+from urllib.parse import quote
 
 from django.contrib.admin.sites import AdminSite
 from django.contrib.auth import get_user_model
+from django.contrib.auth.models import Permission
 from django.core.exceptions import PermissionDenied
 from django.core.management import CommandError, call_command
 from django.db import IntegrityError, transaction
@@ -13,10 +15,19 @@ from apps.audit.models import AuditEvent
 from apps.core import account_deletion
 from apps.core.models import Entitlement
 from apps.core.services.entitlement import grant_entitlement, revoke_entitlement
-from marketplace.admin import ProductAdmin, ProductReleaseAdmin
-from marketplace.models import Product, ProductRelease, ProductReview
+from marketplace.admin import ProductAdmin
+from marketplace.models import DeliveryHold, Product, ProductRelease, ProductReview
 from marketplace.publication import transition_publication
-from marketplace.releases import _fingerprint, record_release, restore_delivery, stop_delivery
+from marketplace.releases import (
+    fingerprint,
+    lift_holds,
+    may_lift,
+    may_stop,
+    open_holds,
+    record_release,
+    stop_delivery,
+)
+from marketplace.snapshot import Snapshot
 from marketplace.test_sold_file import SoldFileSetup, pdf
 from marketplace.tests import TEST_STORAGES
 
@@ -27,12 +38,26 @@ class ReleaseSetup(SoldFileSetup):
     def setUp(self):
         super().setUp()
         User = get_user_model()
-        self.staff = User.objects.create_user("mod", password="x", is_staff=True)
+        self.staff = self.staff_with("mod", "change_product")
         self.boss = User.objects.create_superuser("boss", password="x")
         Product.objects.filter(pk=self.product.pk).update(status=Product.STATUS_PENDING, is_published=False)
         self.approve()
         self.publish()
         grant_entitlement(self.buyer, self.product)
+
+    def staff_with(self, name, *codenames):
+        user = get_user_model().objects.create_user(name, password="x", is_staff=True)
+        user.user_permissions.set(Permission.objects.filter(
+            content_type__app_label="marketplace", codename__in=codenames))
+        self.assertEqual(user.user_permissions.count(), len(codenames))
+        return user
+
+    def stop(self, reason, actor=None):
+        return stop_delivery(actor=actor or self.boss, product_ids=[self.product.pk], reason=reason)
+
+    def lift(self, *reasons, actor=None):
+        holds = open_holds(self.product).filter(reason__in=reasons)
+        return lift_holds(actor=actor or self.boss, hold_ids=list(holds.values_list("pk", flat=True)))
 
     def review_url(self):
         return reverse("marketplace:review_product", args=[self.product.pk])
@@ -137,7 +162,7 @@ class BuyerDeliveryTests(ReleaseSetup, TestCase):
         page = self.client.get(reverse("profile"))
         self.assertContains(page, link)
         self.assertNotContains(page, self.product.get_absolute_url())
-        stop_delivery(actor=self.staff, product_ids=[self.product.pk], reason="security")
+        self.stop("security")
         self.assertNotContains(self.client.get(reverse("profile")), link)
 
 
@@ -146,31 +171,82 @@ class HoldTests(ReleaseSetup, TestCase):
     def test_hold_works_at_once_for_everyone_and_ends_the_sale(self):
         for reason in ("moderation", "security", "legal"):
             with self.subTest(reason):
-                self.assertEqual(stop_delivery(actor=self.staff, product_ids=[self.product.pk], reason=reason), 1)
+                self.assertEqual(self.stop(reason), 1)
+                self.assertEqual(self.stop(reason), 0)      # repeated: no second hold
                 self.assertEqual(self.download(), 404)
                 self.product.refresh_from_db()
                 self.assertFalse(self.product.is_published)
+                Product.objects.filter(pk=self.product.pk).update(status=Product.STATUS_APPROVED)
                 self.assertEqual(self.publish(), 0)
-                self.assertEqual(restore_delivery(actor=self.boss, release_ids=[ProductRelease.objects.get().pk]), 1)
+                self.assertEqual(self.lift(reason), 1)
                 self.assertEqual(self.download(), b"first")
                 self.assertEqual(self.publish(), 1)
         events = AuditEvent.objects.filter(event_name__startswith="marketplace.delivery.")
-        self.assertEqual(events.filter(event_name__endswith="stopped").count(), 3)
-        self.assertEqual(events.filter(event_name__endswith="restored").count(), 3)
+        for suffix in ("stopped", "restored"):
+            self.assertEqual(
+                sorted(events.filter(event_name__endswith=suffix).values_list("reason_code", flat=True)),
+                ["HOLD_LEGAL", "HOLD_MODERATION", "HOLD_SECURITY"])
+        self.assertEqual({event.actor["identifier"] for event in events}, {self.boss.pk})
 
-    def test_new_approval_lifts_moderation_but_not_security_or_legal(self):
-        for reason, expected in (("moderation", b"first"), ("security", 404), ("legal", 404)):
+    def test_new_approval_lifts_moderation(self):
+        self.stop("moderation", self.staff)
+        self.seller_edit()
+        self.assertEqual(self.download(), 404)
+        self.approve()
+        self.assertEqual(self.download(), b"first")
+
+    def test_approval_is_refused_while_a_security_or_legal_hold_is_open(self):
+        for reason in ("security", "legal"):
             with self.subTest(reason):
-                stop_delivery(actor=self.staff, product_ids=[self.product.pk], reason=reason)
+                self.stop("moderation")
+                self.stop(reason)
                 self.seller_edit()
+                response = self.review("approved")
+                self.assertIn("decision", response.context["review_form"].errors)
                 self.assertEqual(self.download(), 404)
+                self.assertEqual(open_holds(self.product).count(), 2)
+                self.lift(reason)
+                self.assertEqual(self.download(), 404)      # moderation is still open
                 self.approve()
-                self.assertEqual(self.download(), expected)
+                self.assertEqual(self.download(), b"first")
 
-    def test_weaker_reason_does_not_replace_a_stronger_one(self):
-        stop_delivery(actor=self.staff, product_ids=[self.product.pk], reason="legal")
-        self.assertEqual(stop_delivery(actor=self.staff, product_ids=[self.product.pk], reason="moderation"), 0)
-        self.assertEqual(ProductRelease.objects.get().hold_reason, "legal")
+    def test_product_with_a_security_or_legal_hold_is_not_approved_any_more(self):
+        """So the code before this table cannot publish or deliver it after a rollback."""
+        for reason in ("security", "legal"):
+            with self.subTest(reason):
+                self.stop(reason)
+                self.product.refresh_from_db()
+                self.assertEqual((self.product.status, self.product.is_published), (Product.STATUS_REJECTED, False))
+                self.lift(reason)
+                self.product.refresh_from_db()
+                self.assertEqual(self.product.status, Product.STATUS_REJECTED)   # sale needs a new review
+                self.assertEqual(self.download(), b"first")                      # buyers do not wait for it
+
+    def test_holds_are_independent(self):
+        for reason in ("legal", "security", "moderation"):
+            self.assertEqual(self.stop(reason), 1)
+        for reason in ("security", "moderation", "legal"):
+            self.assertEqual(self.download(), 404)
+            self.assertEqual(self.lift(reason), 1)
+        self.assertEqual(self.download(), b"first")
+
+    def test_old_request_to_lift_does_not_touch_a_newer_hold(self):
+        self.stop("security")
+        old = DeliveryHold.objects.get()
+        self.stop("legal")
+        self.assertEqual(lift_holds(actor=self.boss, hold_ids=[old.pk]), 1)
+        self.assertEqual(self.download(), 404)
+        self.lift("legal")
+        self.stop("security")                                # same reason, but a new hold
+        self.assertEqual(lift_holds(actor=self.boss, hold_ids=[old.pk]), 0)
+        self.assertEqual(self.download(), 404)
+
+    def test_hold_covers_products_without_a_release(self):
+        Entitlement.objects.update(release=None)
+        ProductRelease.objects.all().delete()
+        self.stop("legal")
+        Product.objects.filter(pk=self.product.pk).update(status="approved", is_published=True)
+        self.assertEqual(self.download(), 404)
 
     def test_admin_reject_and_reset_stop_delivery_as_before(self):
         for action in ("reject_products", "reset_products_to_pending"):
@@ -189,23 +265,83 @@ class HoldTests(ReleaseSetup, TestCase):
         self.review("rejected", stop_delivery="on")
         self.assertEqual(self.download(), 404)
 
-    def test_who_may_stop_and_restore(self):
-        ids = [self.product.pk]
-        for user in (self.seller, self.buyer):
-            with self.assertRaises(PermissionDenied):
-                stop_delivery(actor=user, product_ids=ids, reason="security")
+    def test_who_may_stop_and_lift(self):
+        security = self.staff_with("sec", "place_security_hold", "lift_security_hold")
+        legal = self.staff_with("law", "place_legal_hold", "lift_legal_hold")
+        nobody = self.staff_with("plain")
+        outsider = get_user_model().objects.create_user("out", password="x")   # permission, but not staff
+        outsider.user_permissions.set(legal.user_permissions.all())
+        allowed = {
+            "moderation": ([self.staff, self.boss], [self.boss]),
+            "security": ([security, self.boss], [security, self.boss]),
+            "legal": ([legal, self.boss], [legal, self.boss]),
+        }
+        everyone = [self.seller, self.buyer, self.staff, security, legal, nobody, outsider, self.boss]
+        for reason, (stoppers, lifters) in allowed.items():
+            for user in everyone:
+                with self.subTest(reason=reason, user=user.username):
+                    if user in stoppers:
+                        self.assertEqual(self.stop(reason, user), 1)
+                    else:
+                        with self.assertRaises(PermissionDenied):
+                            self.stop(reason, user)
+                        self.assertFalse(open_holds(self.product).exists())
+                        self.stop(reason)
+                    if user in lifters:
+                        self.assertEqual(self.lift(reason, actor=user), 1)
+                    else:
+                        with self.assertRaises(PermissionDenied):
+                            self.lift(reason, actor=user)
+                        self.assertEqual(self.lift(reason), 1)
+        for reason in allowed:
+            self.assertFalse(may_stop(outsider, reason) or may_lift(outsider, reason))
         with self.assertRaises(ValueError):
-            stop_delivery(actor=self.staff, product_ids=ids, reason="mood")
-        stop_delivery(actor=self.staff, product_ids=ids, reason="security")
-        with self.assertRaises(PermissionDenied):
-            restore_delivery(actor=self.staff, release_ids=[ProductRelease.objects.get().pk])
-        admin = ProductReleaseAdmin(ProductRelease, AdminSite())
-        self.admin_action("restore", self.staff, admin)
-        self.assertEqual(self.download(), 404)
-        self.admin_action("restore", self.boss, admin)
+            self.stop("mood")
+
+    def post_action(self, user, model, name, ids):
+        self.client.force_login(user)
+        return self.client.post(
+            reverse(f"admin:marketplace_{model}_changelist"), {"action": name, "_selected_action": ids}, follow=True)
+
+    def test_admin_actions_respect_the_permissions(self):
+        security = self.staff_with("sec", "place_security_hold", "lift_security_hold", "view_product", "view_deliveryhold")
+        viewer = self.staff_with("viewer", "view_product", "view_deliveryhold")
+        product = [self.product.pk]
+        offered = {}
+        for user in (viewer, security, self.staff):
+            self.client.force_login(user)
+            form = self.client.get(reverse("admin:marketplace_product_changelist")).context["action_form"]
+            offered[user.username] = {name for name, label in form.fields["action"].choices} & {
+                "reject_products", "reset_products_to_pending", "stop_for_security", "stop_for_legal"}
+        self.assertEqual(offered, {
+            "viewer": set(), "sec": {"stop_for_security"}, "mod": {"reject_products", "reset_products_to_pending"}})
+        for action in ("reject_products", "reset_products_to_pending", "stop_for_security", "stop_for_legal"):
+            self.post_action(viewer, "product", action, product)
+        self.post_action(security, "product", "stop_for_legal", product)
         self.assertEqual(self.download(), b"first")
-        self.admin_action("stop_for_legal", self.staff, admin)
-        self.assertEqual(self.download(), 404)
+        self.post_action(security, "product", "stop_for_security", product)
+        self.assertEqual(list(open_holds(self.product).values_list("reason", flat=True)), ["security"])
+        self.stop("legal")
+        both = list(open_holds(self.product).values_list("pk", flat=True))
+        self.post_action(viewer, "deliveryhold", "lift", both)
+        self.post_action(security, "deliveryhold", "lift", both)        # one of two not allowed: nothing happens
+        self.assertEqual(open_holds(self.product).count(), 2)
+        self.post_action(security, "deliveryhold", "lift", [open_holds(self.product).get(reason="security").pk])
+        self.assertEqual(list(open_holds(self.product).values_list("reason", flat=True)), ["legal"])
+        self.post_action(self.boss, "deliveryhold", "lift", both)
+        self.assertEqual(self.download(), b"first")
+
+    def test_reviewer_without_permission_cannot_stop_delivery(self):
+        plain = self.staff_with("plain")
+        self.seller_edit()
+        self.client.force_login(plain)
+        form = self.client.get(self.review_url()).context["review_form"]
+        self.assertNotIn("stop_delivery", form.fields)
+        self.client.post(self.review_url(), {
+            "decision": "rejected", "notes": "n", "stop_delivery": "on", "seen": form.initial["seen"]})
+        self.product.refresh_from_db()
+        self.assertEqual(self.product.status, Product.STATUS_REJECTED)
+        self.assertEqual(self.download(), b"first")
 
     def test_release_admin_is_read_only_and_hides_the_storage_address(self):
         release = ProductRelease.objects.get()
@@ -231,7 +367,9 @@ class ReviewPageTests(ReleaseSetup, TestCase):
         for shown in ("New title", "light, camera", "products/images/cover.png"):
             self.assertContains(page, shown)
         self.assertNotContains(page, "products/files/")
-        self.assertEqual(b"".join(self.client.get(link).streaming_content), b"first")
+        seen = page.context["review_form"].initial["seen"]
+        self.assertContains(page, f"{link}?seen={quote(seen)}")
+        self.assertEqual(b"".join(self.client.get(link, {"seen": seen}).streaming_content), b"first")
 
     def test_review_file_is_for_staff_and_waiting_products_only(self):
         link = reverse("marketplace:review_file", args=[self.product.pk])
@@ -276,7 +414,8 @@ class ReviewPageTests(ReleaseSetup, TestCase):
     def test_waiting_product_gets_no_release(self):
         Entitlement.objects.all().delete()
         self.seller_edit(digital_file=pdf(b"second"))
-        self.assertIsNone(record_release(self.product.pk))   # the earlier approval was for the first file
+        seen = Snapshot(self.product.pk, self.staff.pk, "", "", 0)
+        self.assertIsNone(record_release(self.product.pk, actor=self.staff, seen=seen))   # the earlier approval was for the first file
         self.assertEqual(ProductRelease.objects.count(), 1)
 
     def test_self_approval_creates_no_release(self):
@@ -291,14 +430,15 @@ class ReleaseDataTests(ReleaseSetup, TestCase):
     def test_release_is_immutable_and_consistent(self):
         release = ProductRelease.objects.get()
         release.sha256 = "0" * 64
-        for arguments in ({}, {"update_fields": ["sha256"]}, {"update_fields": ["hold_reason", "file"]}):
+        for arguments in ({}, {"update_fields": ["sha256"]}, {"update_fields": ["file_reviewed"]}):
             with self.assertRaises(RuntimeError):
                 release.save(**arguments)
-        for change in ({"hold_reason": "legal"}, {"number": 1, "held_at": release.created_at}):
+        self.stop("legal")
+        for reason in ("legal", "mood"):       # second open hold of the same kind, unknown kind
             with self.assertRaises(IntegrityError), transaction.atomic():
-                ProductRelease.objects.filter(pk=release.pk).update(**change)
+                DeliveryHold.objects.create(product=self.product, reason=reason)
         with self.assertRaises(IntegrityError), transaction.atomic():
-            ProductRelease.objects.create(product=self.product, number=1, file="x", sha256="0", size=1, review=release.review)
+            ProductRelease.objects.create(product=self.product, number=1, file="x", sha256="0", size=1, review=release.review, file_reviewed=True)
 
     def forget(self):
         """The database as it is before the backfill."""
@@ -323,8 +463,9 @@ class ReleaseDataTests(ReleaseSetup, TestCase):
         self.forget()
         self.assertEqual(self.backfill(), ("would create: 1\n", None))
         self.assertFalse(ProductRelease.objects.exists())
-        self.assertEqual(self.backfill("--apply"), ("created: 1\n", None))
-        self.assertEqual(self.backfill("--apply"), ("created: 0\n", None))
+        line = f"product {self.product.pk}: file never verified, needs a review\n"
+        self.assertEqual(self.backfill("--apply"), ("created: 1\n" + line, None))
+        self.assertEqual(self.backfill("--apply"), ("created: 0\n" + line, None))
         self.assertEqual(Entitlement.objects.get().release, ProductRelease.objects.get())
         self.seller_edit()
         self.assertEqual(self.download(), b"first")
@@ -377,9 +518,11 @@ class ReleaseConcurrencyTests(ReleaseSetup, TransactionTestCase):
             threads.append(self.in_thread(lambda: grant_entitlement(self.buyer, self.product)))
             threads[0].join(1)
             self.assertTrue(threads[0].is_alive(), "access was granted while the release was being made")
-            return _fingerprint(file)
+            return fingerprint(file)
 
-        with mock.patch("marketplace.releases._fingerprint", read_then_grant):
-            record_release(self.product.pk, actor=self.staff)
+        self.product.refresh_from_db()
+        seen = Snapshot(self.product.pk, self.staff.pk, "", *fingerprint(self.product.digital_file))
+        with mock.patch("marketplace.releases.fingerprint", read_then_grant):
+            record_release(self.product.pk, actor=self.staff, seen=seen)
         threads[0].join(10)
         self.assertEqual(Entitlement.objects.get().release.number, 2)

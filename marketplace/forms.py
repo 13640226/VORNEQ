@@ -11,7 +11,9 @@ from pathlib import Path
 from django import forms
 from django.utils.translation import gettext_lazy as _
 
-from .models import Product, ProductReview
+from . import snapshot
+from .models import DeliveryHold, Product, ProductReview
+from .releases import may_stop, open_holds
 
 
 # ============================================================
@@ -332,7 +334,7 @@ class ProductReviewForm(forms.ModelForm):
     provide notes and a quality score.
     """
 
-    # The state the moderator has seen. A later edit by the seller voids the decision.
+    # Signed snapshot of what the moderator has seen, see ``snapshot``. Any later change voids it.
     seen = forms.CharField(widget=forms.HiddenInput)
 
     stop_delivery = forms.BooleanField(
@@ -341,13 +343,14 @@ class ProductReviewForm(forms.ModelForm):
         help_text=_("Only with a rejection or change request, for example if the file itself is a problem."),
     )
 
-    def __init__(self, *args, product, **kwargs):
+    def __init__(self, *args, product, moderator, **kwargs):
         super().__init__(*args, **kwargs)
-        self.product = product
-        self.initial["seen"] = self._state()
-
-    def _state(self):
-        return self.product.updated_at.isoformat()
+        self.product, self.moderator = product, moderator
+        self.snapshot = None
+        if not self.is_bound:
+            self.initial["seen"] = snapshot.take(product, moderator)
+        if not may_stop(moderator, DeliveryHold.MODERATION):
+            del self.fields["stop_delivery"]
 
     class Meta:
 
@@ -435,15 +438,21 @@ class ProductReviewForm(forms.ModelForm):
             "decision"
         )
 
-        if cleaned_data.get("seen") != self._state():
+        self.snapshot = snapshot.read(cleaned_data.get("seen"), self.product, self.moderator)
+        if self.snapshot is None or self.snapshot.state != snapshot.state(self.product):
             # Show the present state on the next attempt instead of repeating the old one.
             self.data = self.data.copy()
-            self.data[self.add_prefix("seen")] = self._state()
+            self.data[self.add_prefix("seen")] = snapshot.take(self.product, self.moderator)
             self.errors.pop("seen", None)
             self.add_error(None, _("The seller changed this product meanwhile. Please check it again."))
 
         if decision == ProductReview.DECISION_APPROVED and cleaned_data.get("stop_delivery"):
             self.add_error("stop_delivery", _("An approval cannot stop delivery at the same time."))
+
+        if decision == ProductReview.DECISION_APPROVED and open_holds(self.product).exclude(
+            reason=DeliveryHold.MODERATION
+        ).exists():
+            self.add_error("decision", _("Delivery is stopped for security or legal reasons. This stop must be lifted first."))
 
         notes = (
             cleaned_data.get(

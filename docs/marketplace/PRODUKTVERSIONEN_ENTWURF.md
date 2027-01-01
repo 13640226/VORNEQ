@@ -13,9 +13,25 @@ Stand: 2027-01-01. Status: **als Code vorbereitet, nicht ausgerollt**. Migration
 
 ## Modell
 
-Bei der Freigabe entsteht eine `ProductRelease`: Nummer, geprüfte Datei, SHA-256, Größe, Entscheidung. Sie ist danach unveränderlich, nur die Sperre kann sich ändern. Wird dieselbe Datei erneut freigegeben, entsteht keine zweite Fassung.
+**`ProductRelease`** entsteht bei der Freigabe: Nummer, Datei, SHA-256, Größe, Entscheidung. Sie ändert sich nie. Wird dieselbe Datei erneut freigegeben, entsteht keine zweite Fassung.
 
-`Entitlement.release` hält fest, welche Fassung eine Person bekommen hat. Ausgeliefert wird diese Fassung, solange der Zugriff gültig und die Fassung nicht gesperrt ist. Ob das Produkt verkauft wird, spielt keine Rolle.
+`file_reviewed` sagt, ob genau diese Datei geprüft wurde. Bei nachgetragenen Altprodukten steht dort „nein“: Niemand kann beweisen, dass die Moderation damals dieselben Bytes gesehen hat.
+
+**`Entitlement.release`** hält fest, welche Fassung eine Person bekommen hat. Ob das Produkt verkauft wird, spielt für die Auslieferung keine Rolle.
+
+**`DeliveryHold`** ist ein Grund, warum niemand die Dateien eines Produkts erhält: Moderation, Sicherheit oder Recht. Jeder Grund steht für sich und wird einzeln aufgehoben. Solange einer offen ist, wird nichts ausgeliefert.
+
+## Ablauf eines Downloads
+
+1. Zugriff und Stopps prüfen.
+2. Datei in eine private Kopie lesen und dabei SHA-256 und Größe berechnen. Über 4 MiB liegt die Kopie in einer temporären Datei, nicht im Arbeitsspeicher.
+3. Weicht etwas ab, gibt es 404 und einen Eintrag im Audit-Protokoll, ohne Speicheradresse.
+4. Zugriff und Stopps erneut lesen.
+5. Genau diese Kopie senden.
+
+Ein Stopp wirkt damit auf jeden Download, der Schritt 4 noch nicht hinter sich hat. **Eine laufende Übertragung wird nicht abgebrochen**, und gesendete Bytes lassen sich nicht zurückholen. Downloads halten keine Datenbanksperre, ein Stopp muss also nie auf sie warten.
+
+Der Preis: Die Übertragung beginnt erst, wenn die ganze Datei gelesen ist. Jeder Download braucht kurz Platz in Dateigröße (höchstens 100 MB) im temporären Speicher.
 
 ## Was stoppt die Auslieferung?
 
@@ -25,37 +41,78 @@ Bei der Freigabe entsteht eine `ProductRelease`: Nummer, geprüfte Datei, SHA-25
 | Prüfung lehnt die Änderung ab | ja, außer „Auslieferung stoppen“ ist angekreuzt |
 | Superuser beendet den Verkauf | **ja** (vorher nein) |
 | Verwaltung: „Ablehnen“ oder „Zurück in Prüfung“ | nein, bis zur nächsten Freigabe |
-| Verwaltung: „Auslieferung und Verkauf stoppen“ (Sicherheit, Recht) | nein, bis ein Superuser sie wieder freigibt |
+| Verwaltung: „Auslieferung und Verkauf stoppen“ (Sicherheit, Recht) | nein, bis genau dieser Stopp aufgehoben ist |
 
 Wer den Verkauf wegen einer schädlichen Datei beendet, muss also zusätzlich die Auslieferung stoppen.
 
-Stoppen darf das Team, freigeben nach einer Sperre wegen Sicherheit oder Recht nur ein Superuser. Jede Änderung steht im Audit-Protokoll.
+Ein Stopp wegen Sicherheit oder Recht setzt das Produkt auf „abgelehnt“. Eine Freigabe ist erst wieder möglich, wenn der Stopp aufgehoben ist. Nach dem Aufheben erhalten Käufer ihre Datei sofort, für den Verkauf ist eine neue Prüfung nötig.
+
+## Wer darf was?
+
+| | Verkäufer, Käufer | Moderation | Sicherheit | Recht | Superuser |
+|---|---|---|---|---|---|
+| nötig | – | Team + `change_product` | Team + eigenes Recht | Team + eigenes Recht | – |
+| Stopp „Moderation“ setzen | nein | ja | nein | nein | ja |
+| Stopp „Moderation“ aufheben | nein | nur durch neue Freigabe | nein | nein | ja |
+| Stopp „Sicherheit“ setzen, aufheben | nein | nein | ja | nein | ja |
+| Stopp „Recht“ setzen, aufheben | nein | nein | nein | ja | ja |
+| Verkauf beginnen, normal beenden | nein | nein | nein | nein | ja |
+| Prüfseite: lesen, freigeben, ablehnen | nein | ja | ja (jedes Teammitglied) | ja (jedes Teammitglied) | ja |
+
+- Setzen und Aufheben sind getrennte Rechte: `place_security_hold`, `lift_security_hold`, `place_legal_hold`, `lift_legal_hold`. **Nach der Migration hat sie niemand außer Superusern.** Der Eigentümer vergibt sie.
+- Enthält eine Sammelaktion einen Stopp ohne Recht, wird keiner aufgehoben.
+- Aufgehoben wird ein bestimmter Stopp, nicht „alle“. Eine veraltete Seite kann einen neueren Stopp also nicht aufheben.
+- Jede Änderung steht im Audit-Protokoll.
+- Offen: Prüfen und freigeben darf weiterhin jedes Teammitglied. Das war schon vorher so.
 
 ## Prüfseite
 
-Die Entscheidung gilt nur für den Stand, den die Moderation gesehen hat. Ändert der Verkäufer inzwischen etwas, wird sie abgelehnt. Die Datei ist für das Team abrufbar, solange das Produkt auf Prüfung wartet. Ist sie nicht lesbar, wird nichts freigegeben.
+Die Seite trägt einen vom Server signierten Stand: Produkt, Moderator, alle gezeigten Angaben, letzte Entscheidung, SHA-256 und Größe der Datei. Der Link zur Datei und die Entscheidung prüfen beide dagegen. So sind die gelesene, die freigegebene und die ausgelieferte Datei dieselben Bytes. Jede Abweichung verwirft die Entscheidung, auch wenn sich das Änderungsdatum nicht bewegt hat.
+
+Nicht gebunden sind die Bytes des Produktbilds, nur sein Name.
 
 ## Umstellung
 
-Die Reihenfolge ist wichtig. Läuft der neue Code ohne die Migration, enden Download und Profilseite mit einem Fehler, weil die neue Spalte fehlt. Umgekehrt arbeitet der alte Code mit der neuen Datenbank weiter. Weder Merge noch Deploy führen die Migration aus.
+Die Reihenfolge ist wichtig. Läuft der neue Code ohne die Migration, enden Download und Profilseite mit Fehler 500. `/health/` antwortet dabei weiter mit 200 und zeigt nur `schema_all_apps: missing_table`. Umgekehrt arbeitet der alte Code mit der neuen Datenbank weiter. Weder Merge noch Deploy führen die Migration aus.
 
 Jeder Schritt braucht eine eigene Freigabe, zuerst für Staging, danach für Produktion:
 
 1. Merge nach `main`. Die Migration der Produktion startet nur von dort.
-2. Migrationen `marketplace 0003` und `core 0012` ausführen. Beide legen nur an: eine Tabelle, eine leere Spalte.
-3. Neuen Code ausrollen. Bis Schritt 5 gilt für alte Produkte die bisherige Regel.
-4. `python manage.py backfill_product_releases` ausführen. Es ändert nichts und nennt Produkte ohne gültige Freigabe oder ohne lesbare Datei. Es liest jede Datei einmal und muss dort laufen, wo die Dateien liegen.
-5. Mit `--apply` nachtragen.
+2. Migrationen `marketplace 0003` und `core 0012` ausführen. Sie legen zwei Tabellen und eine leere Spalte an. Die Spalte braucht kurz eine exklusive Sperre auf `core_entitlement`; offene Transaktionen lassen sie warten. Bricht eine Migration ab, bleibt nichts Halbes zurück und der Befehl kann wiederholt werden.
+3. Neuen Code ausrollen. Bis Schritt 5 gilt für alte Produkte die bisherige Regel, ohne Vergleich der Prüfsumme.
+4. `python manage.py backfill_product_releases` ausführen. Es ändert nichts und nennt Produkte ohne gültige Freigabe, ohne lesbare Datei oder mit einer Datei, die jünger ist als ihre Freigabe. Es muss dort laufen, wo die Dateien liegen.
+5. Mit `--apply` nachtragen. Käufer behalten ihren Zugriff, die Dateien sind ab jetzt gegen Austausch geschützt. Das Kommando listet sie als nie geprüft, bis eine echte Prüfung folgt. Laufender Verkauf geht weiter, ein neuer Verkaufsstart verlangt die Prüfung.
 
-Zurück geht es umgekehrt: zuerst den alten Code ausrollen, dann bei Bedarf `migrate core 0011` und `migrate marketplace 0002`. Produkte und Zugriffe bleiben erhalten, Fassungen und Sperren gehen verloren. Schon der alte Code beachtet Sperren nicht: **gesperrte Produkte vorher aus dem Verkauf nehmen.**
+Das Alter einer Datei ist nur ein Hinweis. Eine unauffällige Datei ist damit nicht bewiesen.
+
+## Zurück
+
+**Zurück heißt: nur den alten Code ausrollen, die Tabellen bleiben.** Der alte Code kennt Stopps nicht. Er liefert gestoppte Produkte trotzdem nicht aus und kann sie nicht veröffentlichen, weil sie nicht freigegeben sind. Gibt das Team ein solches Produkt mit dem alten Code neu frei, endet dieser Schutz.
+
+Die Rückmigration ist dafür nicht nötig. Sie löscht Fassungen, Zuordnungen und Stopps; im Audit-Protokoll bleiben die Ereignisse. Sie bricht ab, solange der alte Code danach ein gestopptes Produkt ausliefern oder jemandem eine andere Datei geben würde.
+
+## Vorschlag: Schema-Prüfung vor dem Deploy
+
+Nicht umgesetzt, gehört in einen eigenen PR zur Deploy-Steuerung. `deploy_control.py preflight` darf bereits Workflow-Läufe lesen. Es könnte ohne Datenbankzugang verlangen:
+
+- Enthält der freigegebene Stand gegenüber dem laufenden neue Dateien unter `*/migrations/`, muss ein erfolgreicher Lauf von `migrate-staging.yml` beziehungsweise `migrate-production.yml` vorliegen.
+- Der Lauf muss zur selben Umgebung und zum selben Commit gehören und nach der letzten Änderung dieser Dateien gestartet sein.
+- Fehlt der Nachweis oder passt er nicht, wird nicht ausgerollt.
+
+Die Freigabe der Migration und die des Deploys bleiben getrennt.
 
 ## Grenzen
 
-- Die Auslieferung vergleicht die Prüfsumme nicht bei jedem Download. Direkte Änderungen im Speicher fallen nicht auf.
+- Altprodukte ohne Nachtrag werden ohne Vergleich der Prüfsumme ausgeliefert.
+- Schließt ein Verkäufer sein Konto, werden seine Dateien gelöscht, auch bei einem offenen rechtlichen Stopp.
 - Gesperrte Käufer sehen nur „Download zurzeit nicht verfügbar“, ohne Grund.
+- Geprüft wurde mit lokalem Dateispeicher und PostgreSQL 16, nicht mit dem echten Objektspeicher.
 
 ## Offene Entscheidungen des Eigentümers
 
 1. Bekommen Käufer neue Fassungen kostenlos? Bis dahin bleibt das Ersetzen einer Datei gesperrt, auf die andere Zugriff haben.
-2. Wie werden Käufer über eine Sperre informiert?
-3. Freigabe der Migration, zuerst in Staging.
+2. Behalten Käufer den Zugriff, wenn ein Produkt normal aus dem Verkauf geht? Der Code sagt zurzeit ja.
+3. Wie werden Käufer über einen Stopp informiert?
+4. Wie laufen Erstattung, Streitfall und Löschverlangen?
+5. Wer erhält die vier Rechte für Sicherheit und Recht?
+6. Freigabe der Migration, zuerst in Staging.

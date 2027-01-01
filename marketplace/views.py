@@ -33,8 +33,8 @@ SORT_OPTIONS = (
 _SORT_ORDER = {key: order for key, _label, order in SORT_OPTIONS}
 
 from .forms import ProductForm, ProductReviewForm
-from .models import Product, ProductRelease, ProductReview
-from .releases import ReleaseFileUnavailable, record_release, stop_delivery
+from .models import DeliveryHold, Product, ProductReview
+from .releases import ReleaseFileChanged, ReleaseFileUnavailable, record_release, stop_delivery
 # Historical benchmark/smoke fixtures may already be published in older
 # databases; public views use the shared visibility selector (no mutation).
 from .selectors import public_products as _public_products
@@ -496,6 +496,7 @@ def review_product(request, pk):
         review_form = ProductReviewForm(
             request.POST,
             product=product,
+            moderator=request.user,
         )
 
 
@@ -613,14 +614,16 @@ def review_product(request, pk):
                     try:
                         # A failed release also takes back review, status and message.
                         with transaction.atomic():
-                            record_release(product.pk, actor=request.user)
-                    except ReleaseFileUnavailable:
+                            record_release(product.pk, actor=request.user, seen=review_form.snapshot)
+                    except (ReleaseFileChanged, ReleaseFileUnavailable) as error:
                         transaction.set_rollback(True)
                         list(messages.get_messages(request))
-                        messages.error(request, _("The file could not be read, so nothing was approved."))
+                        messages.error(request, _("The file could not be read, so nothing was approved.")
+                                       if isinstance(error, ReleaseFileUnavailable) else
+                                       _("The file is not the one you reviewed, so nothing was approved. Please check it again."))
                         return redirect("marketplace:review_product", pk=product.pk)
-                elif review_form.cleaned_data["stop_delivery"]:
-                    stop_delivery(actor=request.user, product_ids=[product.pk], reason=ProductRelease.HOLD_MODERATION)
+                elif review_form.cleaned_data.get("stop_delivery"):
+                    stop_delivery(actor=request.user, product_ids=[product.pk], reason=DeliveryHold.MODERATION)
 
 
             return redirect(
@@ -630,7 +633,7 @@ def review_product(request, pk):
 
     else:
 
-        review_form = ProductReviewForm(product=product)
+        review_form = ProductReviewForm(product=product, moderator=request.user)
 
 
     # --------------------------------------------------------

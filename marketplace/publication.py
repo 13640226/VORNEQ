@@ -73,7 +73,9 @@ def transition_publication(*, actor, product_ids, publish, reason_code=None, sta
             if review is None:
                 continue
             release = product.releases.order_by("-number").first()
-            if release is not None and release.hold_reason:
+            if release is not None and not release.file_reviewed:
+                continue  # recorded afterwards; needs a real review first
+            if product.delivery_holds.filter(lifted_at__isnull=True).exists():
                 continue  # would sell something that is not delivered
             Product.objects.filter(pk=product.pk).update(
                 is_published=True, published_at=timezone.now()

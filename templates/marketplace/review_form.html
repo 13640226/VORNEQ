@@ -36,7 +36,7 @@
       {% if product.short_description %}<p>{{ product.short_description }}</p>{% endif %}
       <div>{{ product.description|linebreaks }}</div>
       {% if product.digital_file %}
-        <a href="{% url 'marketplace:review_file' product.pk %}" class="marketplace-workspace__button marketplace-workspace__button--secondary">{% trans "Download the file for review" %}</a>
+        <a href="{% url 'marketplace:review_file' product.pk %}?seen={{ review_form.seen.value|urlencode }}" class="marketplace-workspace__button marketplace-workspace__button--secondary">{% trans "Download the file for review" %}</a>
       {% else %}
         <p>{% trans "This product has no file." %}</p>
       {% endif %}

@@ -17,7 +17,7 @@ from apps.core.services.public_graph import PublicGraphUnavailable, get_public_g
 from apps.search.services import UnifiedSearch
 from apps.verification.services.activity import get_verification_activity
 from marketplace.models import Product
-from marketplace.releases import deliverable_file
+from marketplace.releases import deliverable
 
 
 SEARCH_TYPES = {"article", "product", "libraryitem", "mediaasset", "audio"}
@@ -374,7 +374,7 @@ def profile(request):
 
     entitlements_shown = list(entitlements[:8])
     for entitlement in entitlements_shown:
-        entitlement.can_download = deliverable_file(request.user, entitlement.product) is not None
+        entitlement.can_download = deliverable(request.user, entitlement.product) is not None
 
     context = {
         "profile_user": request.user,

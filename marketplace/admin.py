@@ -9,14 +9,15 @@ Provides:
 """
 
 from django.contrib import admin, messages
+from django.core.exceptions import PermissionDenied
 from django.db import connection, transaction
 from django.utils import timezone
 from django.utils.html import format_html
 from django.utils.translation import gettext_lazy as _
 
-from .models import Product, ProductRelease, ProductReview
+from .models import DeliveryHold, Product, ProductRelease, ProductReview
 from .publication import transition_publication
-from .releases import restore_delivery, stop_delivery
+from .releases import lift_holds, may_lift, may_stop, stop_delivery
 
 
 # ============================================================================
@@ -224,6 +225,8 @@ class ProductAdmin(admin.ModelAdmin):
         "unpublish_products",
         "reject_products",
         "reset_products_to_pending",
+        "stop_for_security",
+        "stop_for_legal",
     )
 
     # ------------------------------------------------------------------------
@@ -324,18 +327,41 @@ class ProductAdmin(admin.ModelAdmin):
             level=messages.SUCCESS,
         )
 
+    def has_moderate_permission(self, request):
+        return may_stop(request.user, DeliveryHold.MODERATION)
+
+    def has_stop_security_permission(self, request):
+        return may_stop(request.user, DeliveryHold.SECURITY)
+
+    def has_stop_legal_permission(self, request):
+        return may_stop(request.user, DeliveryHold.LEGAL)
+
+    def _stop(self, request, queryset, reason):
+        count = stop_delivery(
+            actor=request.user, product_ids=list(queryset.values_list("pk", flat=True)), reason=reason)
+        self.message_user(
+            request, _("Delivery stopped for %(count)s product(s).") % {"count": count}, level=messages.WARNING)
+
+    @admin.action(description=_("Stop delivery and sale: security"), permissions=["stop_security"])
+    def stop_for_security(self, request, queryset):
+        self._stop(request, queryset, DeliveryHold.SECURITY)
+
+    @admin.action(description=_("Stop delivery and sale: legal"), permissions=["stop_legal"])
+    def stop_for_legal(self, request, queryset):
+        self._stop(request, queryset, DeliveryHold.LEGAL)
+
     def _hold(self, request, products):
         """Moderation intervenes, so delivery stops too until the file is approved again."""
         stop_delivery(
             actor=request.user, product_ids=list(products.values_list("pk", flat=True)),
-            reason=ProductRelease.HOLD_MODERATION,
+            reason=DeliveryHold.MODERATION,
         )
 
-    @admin.action(description=_("Reject selected products"))
+    @admin.action(description=_("Reject selected products"), permissions=["moderate"])
     def reject_products(self, request, queryset):
         """Revocation and moderation state change are one atomic operation."""
-        if not request.user.is_staff:
-            self.message_user(request, _("Staff is required."), level=messages.ERROR)
+        if not self.has_moderate_permission(request):
+            self.message_user(request, _("You may not change products."), level=messages.ERROR)
             return
         with transaction.atomic():
             ids = list(queryset.values_list("pk", flat=True))
@@ -356,10 +382,10 @@ class ProductAdmin(admin.ModelAdmin):
             level=messages.WARNING,
         )
 
-    @admin.action(description=_("Return selected products to pending review"))
+    @admin.action(description=_("Return selected products to pending review"), permissions=["moderate"])
     def reset_products_to_pending(self, request, queryset):
-        if not request.user.is_staff:
-            self.message_user(request, _("Staff is required."), level=messages.ERROR)
+        if not self.has_moderate_permission(request):
+            self.message_user(request, _("You may not change products."), level=messages.ERROR)
             return
         with transaction.atomic():
             ids = list(queryset.values_list("pk", flat=True))
@@ -382,23 +408,10 @@ class ProductAdmin(admin.ModelAdmin):
 
 
 # ============================================================================
-# PRODUCT RELEASE ADMIN
+# PRODUCT RELEASE AND DELIVERY HOLD ADMIN
 # ============================================================================
 
-@admin.register(ProductRelease)
-class ProductReleaseAdmin(admin.ModelAdmin):
-    """Read-only list of reviewed files, with the switch for their delivery."""
-
-    list_display = ("product", "number", "hold_reason", "held_at", "size", "created_at")
-    list_filter = ("hold_reason", "created_at")
-    search_fields = ("product__title", "sha256")
-    ordering = ("-created_at",)
-    list_select_related = ("product",)
-    # Not the file itself: its storage address must not appear on a page.
-    fields = ("product", "number", "sha256", "size", "review", "hold_reason", "held_at", "created_at")
-    readonly_fields = fields
-    actions = ("stop_for_security", "stop_for_legal", "restore")
-
+class ReadOnlyAdmin(admin.ModelAdmin):
     def has_add_permission(self, request):
         return False
 
@@ -408,26 +421,43 @@ class ProductReleaseAdmin(admin.ModelAdmin):
     def has_delete_permission(self, request, obj=None):
         return False
 
-    def _stop(self, request, queryset, reason):
-        count = stop_delivery(
-            actor=request.user, product_ids=list(queryset.values_list("product_id", flat=True)), reason=reason)
-        self.message_user(request, _("Delivery stopped for %(count)s release(s).") % {"count": count}, level=messages.WARNING)
 
-    @admin.action(description=_("Stop delivery and sale: security"), permissions=["view"])
-    def stop_for_security(self, request, queryset):
-        self._stop(request, queryset, ProductRelease.HOLD_SECURITY)
+@admin.register(ProductRelease)
+class ProductReleaseAdmin(ReadOnlyAdmin):
+    list_display = ("product", "number", "file_reviewed", "size", "created_at")
+    list_filter = ("file_reviewed", "created_at")
+    search_fields = ("product__title", "sha256")
+    ordering = ("-created_at",)
+    list_select_related = ("product",)
+    # Not the file itself: its storage address must not appear on a page.
+    fields = ("product", "number", "sha256", "size", "review", "file_reviewed", "created_at")
+    readonly_fields = fields
 
-    @admin.action(description=_("Stop delivery and sale: legal"), permissions=["view"])
-    def stop_for_legal(self, request, queryset):
-        self._stop(request, queryset, ProductRelease.HOLD_LEGAL)
 
-    @admin.action(description=_("Restore delivery (superuser)"), permissions=["view"])
-    def restore(self, request, queryset):
-        if not request.user.is_superuser:
-            self.message_user(request, _("Restoring delivery requires a superuser."), level=messages.ERROR)
+@admin.register(DeliveryHold)
+class DeliveryHoldAdmin(ReadOnlyAdmin):
+    """Every stop with its reason. Lifting one leaves all others in place."""
+
+    list_display = ("product", "reason", "placed_at", "lifted_at")
+    list_filter = ("reason", ("lifted_at", admin.EmptyFieldListFilter))
+    search_fields = ("product__title",)
+    list_select_related = ("product",)
+    fields = ("product", "reason", "placed_at", "lifted_at")
+    readonly_fields = fields
+    actions = ("lift",)
+
+    def has_lift_permission(self, request):
+        return any(may_lift(request.user, reason) for reason in dict(DeliveryHold.REASON_CHOICES))
+
+    @admin.action(description=_("Lift selected stops"), permissions=["lift"])
+    def lift(self, request, queryset):
+        try:
+            count = lift_holds(actor=request.user, hold_ids=list(queryset.values_list("pk", flat=True)))
+        except PermissionDenied:
+            self.message_user(
+                request, _("You may not lift at least one of these stops. Nothing was changed."), level=messages.ERROR)
             return
-        count = restore_delivery(actor=request.user, release_ids=list(queryset.values_list("pk", flat=True)))
-        self.message_user(request, _("Delivery restored for %(count)s release(s).") % {"count": count}, level=messages.SUCCESS)
+        self.message_user(request, _("%(count)s stop(s) lifted.") % {"count": count}, level=messages.SUCCESS)
 
 
 # ============================================================================
