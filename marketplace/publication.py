@@ -72,6 +72,9 @@ def transition_publication(*, actor, product_ids, publish, reason_code=None, sta
             review = latest_valid_approval(product)
             if review is None:
                 continue
+            release = product.releases.order_by("-number").first()
+            if release is not None and release.hold_reason:
+                continue  # would sell something that is not delivered
             Product.objects.filter(pk=product.pk).update(
                 is_published=True, published_at=timezone.now()
             )

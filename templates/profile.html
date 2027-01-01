@@ -141,8 +141,8 @@
           <div class="profile-list">
             {% for entitlement in entitlements %}
               <article class="profile-list__item">
-                <div><h3><a href="{{ entitlement.product.get_absolute_url }}">{{ entitlement.product.title }}</a></h3><p>{% if entitlement.expires_at %}{% blocktrans with date=entitlement.expires_at|date:"SHORT_DATE_FORMAT" %}Access until {{ date }}{% endblocktrans %}{% else %}{% trans "Active access" %}{% endif %}</p></div>
-                {% if entitlement.product.digital_file %}<a class="profile-btn" href="{% url 'marketplace:download_product' entitlement.product.id %}">{% trans "Download" %}</a>{% endif %}
+                <div><h3>{% if entitlement.product.is_public %}<a href="{{ entitlement.product.get_absolute_url }}">{{ entitlement.product.title }}</a>{% else %}{{ entitlement.product.title }}{% endif %}</h3><p>{% if entitlement.expires_at %}{% blocktrans with date=entitlement.expires_at|date:"SHORT_DATE_FORMAT" %}Access until {{ date }}{% endblocktrans %}{% else %}{% trans "Active access" %}{% endif %}</p></div>
+                {% if entitlement.can_download %}<a class="profile-btn" href="{% url 'marketplace:download_product' entitlement.product.id %}">{% trans "Download" %}</a>{% elif entitlement.product.digital_file %}<span>{% trans "Download currently unavailable" %}</span>{% endif %}
               </article>
             {% endfor %}
           </div>

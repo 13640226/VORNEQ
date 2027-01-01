@@ -482,3 +482,70 @@ class ProductReview(models.Model):
 
         verbose_name = _("Product review")
         verbose_name_plural = _("Product reviews")
+
+
+# ============================================================
+# PRODUCT RELEASE
+# ============================================================
+
+class ProductRelease(models.Model):
+    """One reviewed file. Created on approval; only its hold may change later.
+
+    People who have access receive the release they were given, whatever happens to
+    the product page afterwards (text edits, a new review, end of sale).
+    """
+
+    HOLD_MODERATION = "moderation"
+    HOLD_SECURITY = "security"
+    HOLD_LEGAL = "legal"
+
+    HOLD_CHOICES = [
+        (HOLD_MODERATION, _("Moderation")),
+        (HOLD_SECURITY, _("Security")),
+        (HOLD_LEGAL, _("Legal")),
+    ]
+
+    MUTABLE_FIELDS = {"hold_reason", "held_at"}
+
+    product = models.ForeignKey(
+        Product,
+        on_delete=models.CASCADE,
+        related_name="releases",
+        verbose_name=_("Product"),
+    )
+    number = models.PositiveIntegerField(verbose_name=_("Number"))
+    file = models.FileField(upload_to="products/files/", verbose_name=_("Digital file"))
+    sha256 = models.CharField(max_length=64, verbose_name="SHA-256")
+    size = models.PositiveBigIntegerField(verbose_name=_("Size in bytes"))
+    review = models.ForeignKey(
+        ProductReview,
+        on_delete=models.RESTRICT,
+        related_name="releases",
+        verbose_name=_("Product review"),
+    )
+    hold_reason = models.CharField(
+        max_length=20, choices=HOLD_CHOICES, blank=True, verbose_name=_("Delivery stopped because of"),
+    )
+    held_at = models.DateTimeField(null=True, blank=True, verbose_name=_("Delivery stopped at"))
+    created_at = models.DateTimeField(auto_now_add=True, verbose_name=_("Created at"))
+
+    class Meta:
+        ordering = ["product_id", "-number"]
+        constraints = [
+            models.UniqueConstraint(fields=["product", "number"], name="market_release_number_unique"),
+            models.CheckConstraint(
+                condition=models.Q(hold_reason="", held_at__isnull=True)
+                | (~models.Q(hold_reason="") & models.Q(held_at__isnull=False)),
+                name="market_release_hold_complete",
+            ),
+        ]
+        verbose_name = _("Product release")
+        verbose_name_plural = _("Product releases")
+
+    def save(self, *args, **kwargs):
+        if not self._state.adding and set(kwargs.get("update_fields") or {"*"}) - self.MUTABLE_FIELDS:
+            raise RuntimeError("ProductRelease is immutable except for its hold.")
+        return super().save(*args, **kwargs)
+
+    def __str__(self):
+        return f"{self.product} #{self.number}"

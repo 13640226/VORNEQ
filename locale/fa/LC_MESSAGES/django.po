@@ -4259,3 +4259,80 @@ msgstr "عضو VORNEQ"
 
 msgid "This name is public on products you publish. Without a name, visitors see “VORNEQ member”."
 msgstr "این نام در محصولاتی که منتشر می‌کنید برای همه دیده می‌شود. اگر نامی ننویسید، بازدیدکنندگان «عضو VORNEQ» را می‌بینند."
+
+msgid "Number"
+msgstr "شماره"
+
+msgid "Size in bytes"
+msgstr "اندازه به بایت"
+
+msgid "Legal"
+msgstr "حقوقی"
+
+msgid "Delivery stopped because of"
+msgstr "دلیل توقف تحویل"
+
+msgid "Delivery stopped at"
+msgstr "زمان توقف تحویل"
+
+msgid "Product release"
+msgstr "نسخهٔ محصول"
+
+msgid "Product releases"
+msgstr "نسخه‌های محصول"
+
+msgid "Review product"
+msgstr "بررسی محصول"
+
+msgid "Check the text and the file before you decide."
+msgstr "پیش از تصمیم، متن و فایل را بررسی کنید."
+
+msgid "Download the file for review"
+msgstr "دریافت فایل برای بررسی"
+
+msgid "This product has no file."
+msgstr "این محصول فایلی ندارد."
+
+msgid "Save decision"
+msgstr "ثبت تصمیم"
+
+msgid "Earlier decisions"
+msgstr "تصمیم‌های پیشین"
+
+msgid "Download currently unavailable"
+msgstr "دریافت در حال حاضر ممکن نیست"
+
+msgid "Also stop delivery to people who already have access"
+msgstr "تحویل به کسانی که از قبل دسترسی دارند هم متوقف شود"
+
+msgid "Only with a rejection or change request, for example if the file itself is a problem."
+msgstr "فقط همراه با رد یا درخواست تغییر، مثلاً وقتی خود فایل مشکل دارد."
+
+msgid "The seller changed this product meanwhile. Please check it again."
+msgstr "فروشنده در این فاصله محصول را تغییر داده است. لطفاً دوباره بررسی کنید."
+
+msgid "An approval cannot stop delivery at the same time."
+msgstr "تأیید نمی‌تواند هم‌زمان تحویل را متوقف کند."
+
+msgid "The file could not be read, so nothing was approved."
+msgstr "فایل خوانده نشد، پس چیزی تأیید نشد."
+
+msgid "Stop delivery and sale: security"
+msgstr "توقف تحویل و فروش: امنیت"
+
+msgid "Stop delivery and sale: legal"
+msgstr "توقف تحویل و فروش: حقوقی"
+
+msgid "Restore delivery (superuser)"
+msgstr "ازسرگیری تحویل (ابرکاربر)"
+
+msgid "Restoring delivery requires a superuser."
+msgstr "ازسرگیری تحویل فقط توسط ابرکاربر ممکن است."
+
+#, python-format
+msgid "Delivery stopped for %(count)s release(s)."
+msgstr "تحویل %(count)s نسخه متوقف شد."
+
+#, python-format
+msgid "Delivery restored for %(count)s release(s)."
+msgstr "تحویل %(count)s نسخه از سر گرفته شد."

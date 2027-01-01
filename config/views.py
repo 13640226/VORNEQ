@@ -17,6 +17,7 @@ from apps.core.services.public_graph import PublicGraphUnavailable, get_public_g
 from apps.search.services import UnifiedSearch
 from apps.verification.services.activity import get_verification_activity
 from marketplace.models import Product
+from marketplace.releases import deliverable_file
 
 
 SEARCH_TYPES = {"article", "product", "libraryitem", "mediaasset", "audio"}
@@ -371,11 +372,15 @@ def profile(request):
         .order_by("domain", "verification_method__name")
     )
 
+    entitlements_shown = list(entitlements[:8])
+    for entitlement in entitlements_shown:
+        entitlement.can_download = deliverable_file(request.user, entitlement.product) is not None
+
     context = {
         "profile_user": request.user,
         "seller_products": products[:8],
         "seller_product_count": products.count(),
-        "entitlements": entitlements[:8],
+        "entitlements": entitlements_shown,
         "entitlement_count": entitlements.count(),
         "contextual_reputations": reputations,
         "reputation_context_count": reputations.count(),

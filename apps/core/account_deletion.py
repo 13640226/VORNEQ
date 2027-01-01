@@ -32,7 +32,7 @@ from apps.memory.models import MemoryConsent, MemoryRecord
 from apps.music_studio.models import MusicProject
 from apps.notes.models import Note
 from apps.profiles.models import UserProfile
-from marketplace.models import Product
+from marketplace.models import Product, ProductRelease
 
 logger = logging.getLogger(__name__)
 
@@ -99,9 +99,12 @@ def _delete_local_files(user):
     files = [profile.avatar for profile in UserProfile.objects.filter(user=user)]
     for product in Product.objects.filter(seller=user):
         files += [product.image, product.digital_file]
-    files = [(item.storage, item.name) for item in files if item]
+        files += [release.file for release in product.releases.all()]
+    # A release usually names the same file as its product.
+    files = list(dict.fromkeys((item.storage, item.name) for item in files if item))
     UserProfile.objects.filter(user=user).update(avatar="")
     Product.objects.filter(seller=user).update(image="", digital_file="")
+    ProductRelease.objects.filter(product__seller=user).update(file="")
 
     def delete_files():
         for storage, name in files:

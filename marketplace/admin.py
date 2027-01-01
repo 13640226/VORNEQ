@@ -14,8 +14,9 @@ from django.utils import timezone
 from django.utils.html import format_html
 from django.utils.translation import gettext_lazy as _
 
-from .models import Product, ProductReview
+from .models import Product, ProductRelease, ProductReview
 from .publication import transition_publication
+from .releases import restore_delivery, stop_delivery
 
 
 # ============================================================================
@@ -323,6 +324,13 @@ class ProductAdmin(admin.ModelAdmin):
             level=messages.SUCCESS,
         )
 
+    def _hold(self, request, products):
+        """Moderation intervenes, so delivery stops too until the file is approved again."""
+        stop_delivery(
+            actor=request.user, product_ids=list(products.values_list("pk", flat=True)),
+            reason=ProductRelease.HOLD_MODERATION,
+        )
+
     @admin.action(description=_("Reject selected products"))
     def reject_products(self, request, queryset):
         """Revocation and moderation state change are one atomic operation."""
@@ -336,6 +344,7 @@ class ProductAdmin(admin.ModelAdmin):
                 actor=request.user, product_ids=ids, publish=False,
                 reason_code="PRODUCT_REJECTED", staff_revoke=True,
             )
+            self._hold(request, Product.objects.filter(pk__in=ids).exclude(status=Product.STATUS_REJECTED))
             count = Product.objects.filter(pk__in=ids).exclude(
                 status=Product.STATUS_REJECTED,
             ).update(
@@ -359,6 +368,7 @@ class ProductAdmin(admin.ModelAdmin):
                 actor=request.user, product_ids=ids, publish=False,
                 reason_code="PRODUCT_RESET", staff_revoke=True,
             )
+            self._hold(request, Product.objects.filter(pk__in=ids).exclude(status=Product.STATUS_PENDING))
             count = Product.objects.filter(pk__in=ids).exclude(
                 status=Product.STATUS_PENDING,
             ).update(
@@ -369,6 +379,55 @@ class ProductAdmin(admin.ModelAdmin):
             _("%(count)s product(s) returned to pending review.") % {"count": count},
             level=messages.INFO,
         )
+
+
+# ============================================================================
+# PRODUCT RELEASE ADMIN
+# ============================================================================
+
+@admin.register(ProductRelease)
+class ProductReleaseAdmin(admin.ModelAdmin):
+    """Read-only list of reviewed files, with the switch for their delivery."""
+
+    list_display = ("product", "number", "hold_reason", "held_at", "size", "created_at")
+    list_filter = ("hold_reason", "created_at")
+    search_fields = ("product__title", "sha256")
+    ordering = ("-created_at",)
+    list_select_related = ("product",)
+    # Not the file itself: its storage address must not appear on a page.
+    fields = ("product", "number", "sha256", "size", "review", "hold_reason", "held_at", "created_at")
+    readonly_fields = fields
+    actions = ("stop_for_security", "stop_for_legal", "restore")
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+    def _stop(self, request, queryset, reason):
+        count = stop_delivery(
+            actor=request.user, product_ids=list(queryset.values_list("product_id", flat=True)), reason=reason)
+        self.message_user(request, _("Delivery stopped for %(count)s release(s).") % {"count": count}, level=messages.WARNING)
+
+    @admin.action(description=_("Stop delivery and sale: security"), permissions=["view"])
+    def stop_for_security(self, request, queryset):
+        self._stop(request, queryset, ProductRelease.HOLD_SECURITY)
+
+    @admin.action(description=_("Stop delivery and sale: legal"), permissions=["view"])
+    def stop_for_legal(self, request, queryset):
+        self._stop(request, queryset, ProductRelease.HOLD_LEGAL)
+
+    @admin.action(description=_("Restore delivery (superuser)"), permissions=["view"])
+    def restore(self, request, queryset):
+        if not request.user.is_superuser:
+            self.message_user(request, _("Restoring delivery requires a superuser."), level=messages.ERROR)
+            return
+        count = restore_delivery(actor=request.user, release_ids=list(queryset.values_list("pk", flat=True)))
+        self.message_user(request, _("Delivery restored for %(count)s release(s).") % {"count": count}, level=messages.SUCCESS)
 
 
 # ============================================================================

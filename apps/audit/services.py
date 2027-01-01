@@ -83,6 +83,24 @@ EVENT_SCHEMAS = {
         "reason_codes": {"PRODUCT_UNPUBLISHED", "PRODUCT_REJECTED", "PRODUCT_RESET"},
         "outcomes": {AuditEvent.Outcome.REVOKED},
     },
+    "marketplace.release.created": {
+        "required_keys": {"product_id", "number"},
+        "allowed_keys": {"product_id": int, "number": int},
+        "reason_codes": {"FILE_APPROVED"},
+        "outcomes": {AuditEvent.Outcome.CREATED},
+    },
+    "marketplace.delivery.stopped": {
+        "required_keys": {"product_id", "number"},
+        "allowed_keys": {"product_id": int, "number": int},
+        "reason_codes": {"HOLD_MODERATION", "HOLD_SECURITY", "HOLD_LEGAL"},
+        "outcomes": {AuditEvent.Outcome.REVOKED},
+    },
+    "marketplace.delivery.restored": {
+        "required_keys": {"product_id", "number"},
+        "allowed_keys": {"product_id": int, "number": int},
+        "reason_codes": {"HOLD_MODERATION", "HOLD_SECURITY", "HOLD_LEGAL"},
+        "outcomes": {AuditEvent.Outcome.CHANGED},
+    },
 }
 
 ACTOR_TYPES = {"user", "system"}

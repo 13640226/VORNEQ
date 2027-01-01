@@ -42,7 +42,7 @@
               <div><dt>{% trans "Price" %}</dt><dd>{{ product.price }}</dd></div>
               <div><dt>{% trans "Submitted" %}</dt><dd>{{ product.created_at|date:"SHORT_DATETIME_FORMAT" }}</dd></div>
             </dl>
-            <a href="{% url 'admin:marketplace_product_change' product.pk %}" class="marketplace-workspace__button marketplace-workspace__button--primary">{% trans "Review in Django Admin" %}</a>
+            <a href="{% url 'marketplace:review_product' product.pk %}" class="marketplace-workspace__button marketplace-workspace__button--primary">{% trans "Review product" %}</a>
           </div>
         </article>
       {% empty %}

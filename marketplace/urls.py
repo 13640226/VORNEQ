@@ -19,6 +19,7 @@ urlpatterns = [
     path("seller/<int:pk>/edit/", views.product_edit, name="product_edit"),
     path("review/", views.review_queue, name="review_queue"),
     path("review/<int:pk>/", views.review_product, name="review_product"),
+    path("review/<int:pk>/file/", delivery.review_file, name="review_file"),
     path(
         "download/<int:product_id>/",
         delivery.download_product,

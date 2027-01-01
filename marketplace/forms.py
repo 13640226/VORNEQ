@@ -332,6 +332,23 @@ class ProductReviewForm(forms.ModelForm):
     provide notes and a quality score.
     """
 
+    # The state the moderator has seen. A later edit by the seller voids the decision.
+    seen = forms.CharField(widget=forms.HiddenInput)
+
+    stop_delivery = forms.BooleanField(
+        required=False,
+        label=_("Also stop delivery to people who already have access"),
+        help_text=_("Only with a rejection or change request, for example if the file itself is a problem."),
+    )
+
+    def __init__(self, *args, product, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.product = product
+        self.initial["seen"] = self._state()
+
+    def _state(self):
+        return self.product.updated_at.isoformat()
+
     class Meta:
 
         model = ProductReview
@@ -417,6 +434,16 @@ class ProductReviewForm(forms.ModelForm):
         decision = cleaned_data.get(
             "decision"
         )
+
+        if cleaned_data.get("seen") != self._state():
+            # Show the present state on the next attempt instead of repeating the old one.
+            self.data = self.data.copy()
+            self.data[self.add_prefix("seen")] = self._state()
+            self.errors.pop("seen", None)
+            self.add_error(None, _("The seller changed this product meanwhile. Please check it again."))
+
+        if decision == ProductReview.DECISION_APPROVED and cleaned_data.get("stop_delivery"):
+            self.add_error("stop_delivery", _("An approval cannot stop delivery at the same time."))
 
         notes = (
             cleaned_data.get(

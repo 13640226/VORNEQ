@@ -1,0 +1,84 @@
+{% extends "shell/app_base.html" %}
+{% load static i18n %}
+
+{% block title %}{% trans "Review product" %} — VORNEQ{% endblock %}
+
+{% block extra_head %}
+{{ block.super }}
+<link rel="stylesheet" href="{% static 'css/marketplace.css' %}">
+<link rel="stylesheet" href="{% static 'css/marketplace-v8.css' %}">
+{% endblock %}
+
+{% block body_class %}vq-marketplace-workspace{% endblock %}
+{% block content %}
+<section class="marketplace-workspace">
+  <div class="marketplace-workspace__shell">
+    <header class="marketplace-workspace__header">
+      <p class="marketplace-header__eyebrow">VORNEQ / {% trans "Moderation" %}</p>
+      <h1 class="marketplace-workspace__title">{{ product.title }}</h1>
+      <p class="marketplace-workspace__subtitle">{% trans "Check the text and the file before you decide." %}</p>
+    </header>
+
+    {% for message in messages %}<p role="{% if message.level_tag == 'error' %}alert{% else %}status{% endif %}">{{ message }}</p>{% endfor %}
+
+    <div class="marketplace-review-card__body">
+      <dl class="marketplace-review-card__facts">
+        <div><dt>{% trans "Seller" %}</dt><dd>{{ product.seller.username }}</dd></div>
+        <div><dt>{% trans "Price" %}</dt><dd>{{ product.price }}</dd></div>
+        <div><dt>{% trans "Category" %}</dt><dd>{{ product.get_category_display }}</dd></div>
+        {% if product.tags %}<div><dt>{% trans "Tags" %}</dt><dd>{{ product.tags }}</dd></div>{% endif %}
+        {% if product.version %}<div><dt>{% trans "Version" %}</dt><dd>{{ product.version }}</dd></div>{% endif %}
+        <div><dt>{% trans "Updated" %}</dt><dd>{{ product.updated_at|date:"SHORT_DATETIME_FORMAT" }}</dd></div>
+      </dl>
+      {% if product.image %}
+        <div class="marketplace-review-card__media"><img src="{{ product.image.url }}" alt="{{ product.title }}" class="marketplace-review-card__image"></div>
+      {% endif %}
+      {% if product.short_description %}<p>{{ product.short_description }}</p>{% endif %}
+      <div>{{ product.description|linebreaks }}</div>
+      {% if product.digital_file %}
+        <a href="{% url 'marketplace:review_file' product.pk %}" class="marketplace-workspace__button marketplace-workspace__button--secondary">{% trans "Download the file for review" %}</a>
+      {% else %}
+        <p>{% trans "This product has no file." %}</p>
+      {% endif %}
+    </div>
+
+    <div class="marketplace-form-card">
+      <form method="post" class="marketplace-form">
+        {% csrf_token %}
+        {% if review_form.non_field_errors %}
+          <div class="marketplace-form__errors" role="alert">
+            {% for error in review_form.non_field_errors %}<p>{{ error }}</p>{% endfor %}
+          </div>
+        {% endif %}
+        <div class="marketplace-form__fields">
+          {% for field in review_form %}
+            {% if field.is_hidden %}
+              {{ field }}
+            {% else %}
+              <div class="marketplace-form__field{% if field.field.widget.input_type == 'checkbox' %} marketplace-form__field--checkbox{% endif %}">
+                {{ field.label_tag }}
+                {{ field }}
+                {% for error in field.errors %}<span class="marketplace-form__field-error">{{ error }}</span>{% endfor %}
+                {% if field.help_text %}<span class="marketplace-form__help">{{ field.help_text }}</span>{% endif %}
+              </div>
+            {% endif %}
+          {% endfor %}
+        </div>
+        <div class="marketplace-workspace__actions">
+          <button type="submit" class="marketplace-workspace__button marketplace-workspace__button--primary">{% trans "Save decision" %}</button>
+          <a href="{% url 'marketplace:review_queue' %}" class="marketplace-workspace__button marketplace-workspace__button--secondary">{% trans "Cancel" %}</a>
+        </div>
+      </form>
+    </div>
+
+    {% if review_history %}
+      <h2>{% trans "Earlier decisions" %}</h2>
+      <ul>
+        {% for review in review_history %}
+          <li>{{ review.reviewed_at|date:"SHORT_DATETIME_FORMAT" }} · {{ review.get_decision_display }} · {{ review.moderator.username }}{% if review.notes %}: {{ review.notes }}{% endif %}</li>
+        {% endfor %}
+      </ul>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}
