@@ -4429,3 +4429,54 @@ msgstr[1] "%(counter)s Einträge"
 
 msgid "Remove from project"
 msgstr "Aus Projekt entfernen"
+
+msgid "Export project"
+msgstr "Projekt exportieren"
+
+msgid "You receive a file with your question, your collection and your comments. VORNEQ does not keep a copy of it."
+msgstr "Sie erhalten eine Datei mit Ihrer Frage, Ihrer Sammlung und Ihren Kommentaren. VORNEQ behält keine Kopie davon."
+
+msgid "The file can then contain everything you wrote there. Share it only with people who may read it."
+msgstr "Die Datei kann dann alles enthalten, was Sie dort geschrieben haben. Geben Sie sie nur an Personen weiter, die es lesen dürfen."
+
+msgid "Format"
+msgstr "Format"
+
+msgid "Markdown, for reading"
+msgstr "Markdown, zum Lesen"
+
+msgid "JSON, exact, for other programs"
+msgstr "JSON, exakt, für andere Programme"
+
+msgid "Include the texts of documents, notes and chats"
+msgstr "Texte der Dokumente, Notizen und Chats einschließen"
+
+msgid "This export would be too large. Leave out the texts or split the project."
+msgstr "Dieser Export wäre zu groß. Lassen Sie die Texte weg oder teilen Sie das Projekt auf."
+
+msgid "Another export is still running. Please try again in a moment."
+msgstr "Ein anderer Export läuft noch. Bitte versuchen Sie es gleich noch einmal."
+
+msgid "The address is not a safe web address and was left out."
+msgstr "Die Adresse ist keine sichere Webadresse und wurde weggelassen."
+
+msgid "Project"
+msgstr "Projekt"
+
+msgid "Attached files, not included"
+msgstr "Angehängte Dateien, nicht enthalten"
+
+msgid "The chat is not available at the moment; its messages are missing here."
+msgstr "Der Chat ist zurzeit nicht verfügbar; seine Nachrichten fehlen hier."
+
+msgid "You"
+msgstr "Sie"
+
+msgid "AI answer, not checked"
+msgstr "KI-Antwort, nicht geprüft"
+
+msgid "incomplete"
+msgstr "unvollständig"
+
+msgid "Sources named in this chat:"
+msgstr "In diesem Chat genannte Quellen:"

@@ -3,6 +3,8 @@
 With the flag off every address answers 404, even before the sign-in page. Changes are
 POST only and name the revision the page was built from.
 """
+import hashlib
+import logging
 import re
 from datetime import timedelta
 from functools import wraps
@@ -11,18 +13,22 @@ from urllib.parse import urlencode
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.core.cache import cache
 from django.core.exceptions import PermissionDenied
-from django.http import Http404
+from django.http import Http404, HttpResponse
 from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.utils.translation import gettext as _
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods
 
-from .forms import CommentForm, ProjectForm
+from . import export
+from .forms import CommentForm, ExportForm, ProjectForm
 from .models import ProjectItem
 from .services import Conflict, LimitReached, NotFound, ResearchService
 from .vorneq_app import enabled
+
+logger = logging.getLogger("vorneq.research")
 
 READ, CHANGE, FORM = ("GET", "HEAD"), ("POST",), ("GET", "HEAD", "POST")
 
@@ -203,6 +209,53 @@ def item_comment(request, project_id, item_id):
                 messages.success(request, _("Comment saved."))
                 return redirect("research:project", project_id=project_id)
     return render(request, "research/comment.html", {**context, "form": form}, status=status)
+
+
+EXPORTS = {"markdown": (export.as_markdown, "text/markdown", "md"), "json": (export.as_json, "application/json", "json")}
+
+
+def _one_export(user, work):
+    """Runs one export per person at a time. Without the cache there is no export."""
+    key = f"vorneq:research-export:{user.pk}"
+    try:
+        free = cache.add(key, 1, timeout=60)
+    except Exception as error:  # the cache backends raise different errors
+        logger.error("research export guard unavailable: %s", type(error).__name__)
+        return None
+    if not free:
+        return None
+    try:
+        return work()
+    finally:
+        cache.delete(key)
+
+
+@page(*FORM)
+def project_export(request, project_id):
+    """POST because it costs work and records the reading; the file is never stored."""
+    project = ResearchService.get(user=request.user, project_id=project_id)
+    form, status = ExportForm(request.POST if request.method == "POST" else None), 200
+    if request.method == "POST":
+        status = 400
+        if form.is_valid():
+            write, content_type, ending = EXPORTS[form.cleaned_data["format"]]
+            try:
+                data = _one_export(request.user, lambda: write(export.collect(
+                    user=request.user, project_id=project_id, texts=form.cleaned_data["texts"])))
+            except export.TooLarge:
+                form.add_error(None, _("This export would be too large. Leave out the texts or split the project."))
+                status = 413
+            else:
+                if data is not None:
+                    digest = hashlib.sha256(data).hexdigest()
+                    response = HttpResponse(data, content_type=f"{content_type}; charset=utf-8")
+                    response["Content-Disposition"] = (
+                        f'attachment; filename="vorneq-research-{project.pk}-{digest[:12]}.{ending}"')
+                    response["X-VORNEQ-Export-SHA256"] = digest
+                    return response
+                form.add_error(None, _("Another export is still running. Please try again in a moment."))
+                status = 429
+    return render(request, "research/export.html", {"project": project, "form": form}, status=status)
 
 
 @page(*CHANGE)

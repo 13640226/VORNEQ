@@ -58,6 +58,20 @@ def owned_conversations(owner):
     return _owned(owner).filter(deleted_at__isnull=True)
 
 
+def owned_messages(owner, conversation_ids):
+    """Messages of the owner's conversations outside the trash, in reading order."""
+    return AIMessage.objects.filter(
+        conversation__in=owned_conversations(owner).filter(pk__in=conversation_ids),
+    ).order_by("conversation_id", "sequence")
+
+
+def owned_attachment_counts(owner, conversation_ids):
+    """{id: number of attached files} of the same conversations."""
+    return dict(AIConversationAttachment.objects.filter(
+        conversation__in=owned_conversations(owner).filter(pk__in=conversation_ids),
+    ).values_list("conversation_id").annotate(models.Count("pk")).order_by())
+
+
 def owned_titles(owner, conversation_ids):
     """{id as text: title} of the owner's conversations outside the trash."""
     return {str(pk): title for pk, title in

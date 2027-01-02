@@ -1,7 +1,7 @@
 # Forschungsprojekt V1 (K-01a): Entwurf
 
 Stand: 2027-01-01, geprüft gegen main `7bdc47e4`. Der Eigentümer hat am 2027-01-01 die Vorschläge 1 bis 4 aus Abschnitt 13 angenommen und die Umsetzung von Teil 1 **nur lokal** erlaubt.
-Teil 1 (Tabellen, Dienst, Löschung) liegt in PR #969. Teil 2 (Seiten) hat er am 2027-01-02 ebenfalls nur lokal erlaubt (`OWNER-AUTH-K01A-PART2-LOCAL-20270102`) und ist umgesetzt. Der Export fehlt noch.
+Teil 1 (Tabellen, Dienst, Löschung) liegt in PR #969. Teil 2 (Seiten) hat er am 2027-01-02 ebenfalls nur lokal erlaubt (`OWNER-AUTH-K01A-PART2-LOCAL-20270102`) und liegt in PR #970. Teil 3 (Export) ist lokal umgesetzt (`OWNER-AUTH-K01A-PART3-LOCAL-20270102`).
 Push, PR, Merge, das Einschalten und jede Migration auf Staging oder Production brauchen eigene Freigaben.
 
 ## 1. Ziel
@@ -156,7 +156,7 @@ Zugriff auf fremde Domänen nur über deren Dienste: `DocumentService`, `NoteSer
 | `research/<id>/add/` | eigene Dokumente, Notizen, Chats auswählen |
 | `research/<id>/items/<id>/` | Kommentar |
 | `…/delete/`, `…/restore/`, `…/remove/` | nur POST |
-| `research/<id>/export/<json oder markdown>/` | Export (Teil 3) |
+| `research/<id>/export/` | Export wählen und herunterladen |
 
 ```
 Wirkt Musik auf die Konzentration?                       [Exportieren]
@@ -181,11 +181,28 @@ Anmeldung an der Plattform über `vorneq_app.py`, aber nur bei `VORNEQ_RESEARCH_
 
 ## 10. Export
 
-- **JSON** mit Versionskennung `vorneq.research/1` und **Markdown** zum Lesen.
-- Enthalten: Titel, Frage, Einträge mit Art, ID, heutigem Titel und Kommentar; in K-01b Aussagen, Zitate, Verknüpfungen, Kennzeichen. Nicht enthalten: der Inhalt verknüpfter Dokumente und Chats; dafür haben sie eigene Exporte oder brauchen sie noch.
-- Feste Reihenfolge, kein Zeitpunkt des Exports im Inhalt. Gleicher Stand ergibt dieselben Bytes; die SHA-256 steht im Dateinamen und im Kopf der Antwort.
-- Ist das Ergebnis zu groß, kommt ein Fehler und nie ein unvollständiger Export.
-- Markdown maskiert Steuerzeichen, damit ein Titel keine Überschrift, kein Link und kein HTML wird.
+Der Eigentümer hat am 2027-01-02 den Umfang erweitert (`OWNER-AUTH-K01A-PART3-LOCAL-20270102`): Auf Wunsch enthält der Export auch die Texte der verknüpften Dokumente, Notizen und Chats.
+
+| Form | Zweck |
+|---|---|
+| **JSON**, Kennung `vorneq.research/1` | exakt, für andere Programme, in jeder Sprache gleich |
+| **Markdown** | zum Lesen, in der Sprache der Seite; fremder Text ist maskiert |
+
+**Enthalten:** Projekt (ID, Titel, Frage, Revision, Zeiten), Einträge (Art, ID, heutiger Titel, Kommentar, Zeiten), auf Wunsch die Texte. Bei Chats: Rolle, Text, ob die Antwort vollständig ist, und die gespeicherten Quellen mit Titel, Adresse, Herausgeber und Zitat. Quellen gelten als **nicht geprüft**, KI-Antworten sind als solche beschriftet.
+
+**Nicht enthalten:** Namen und IDs von Personen, Modell, Anfrage- und Abrechnungsnummern, Fehlercodes, interne Felder der Quellen. Angehängte Dateien fehlen ebenfalls; ihre Zahl steht dabei. Geheimnisse, die jemand selbst in einen Text geschrieben hat, erkennt der Export nicht; die Seite weist darauf hin.
+
+**Regeln**
+
+- Jedes Objekt wird beim Export noch einmal über seine Ursprungs-App geprüft. Was fehlt, fremd oder nur geteilt ist, erscheint als „nicht mehr verfügbar“ ohne Titel und Text.
+- Texte von Chats gibt es nur, wenn die Person Chats zurzeit öffnen darf. Sonst sagt die Datei, dass sie fehlen.
+- Nur POST mit CSRF-Prüfung. Das Projekt ist währenddessen gesperrt, und je Person läuft ein Export zur selben Zeit.
+- Grenzen: 5 MiB und 10 000 Nachrichten. Große Texte werden abgelehnt, bevor sie geladen sind. Es gibt nie eine unvollständige Datei.
+- Die Datei wird nicht gespeichert und nicht protokolliert. Das Lesen eines Dokumententextes steht im Verlauf des Dokuments (`research_export_v1`), gilt aber nicht als „zuletzt geöffnet“.
+- Gleicher Stand ergibt dieselben Bytes. Die SHA-256 steht im Kopf der Antwort, ihre ersten zwölf Zeichen im Dateinamen.
+- In Markdown bleibt jeder fremde Text nur Text: kein HTML, keine Bilder, keine versteckten Ziele. Nur gewöhnliche `https`-Adressen werden zu Links, die ihr Ziel vollständig zeigen.
+
+Gemessen auf PostgreSQL 16 mit 100 Dokumenten und 100 Chats (4000 Nachrichten): 4,2 MiB JSON in 0,3 s mit 18 MiB Speicher, 3,8 MiB Markdown in 0,7 s mit 29 MiB.
 
 K-01c baut darauf auf: Ein Bericht ist ein gespeicherter Export mit Revision und Prüfsumme. Jeder Satz mit Beleg nennt Zitat und Quelle, jeder ohne Beleg sein Kennzeichen.
 

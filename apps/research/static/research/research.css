@@ -62,6 +62,10 @@
 .rs-field label { font-weight: 600; }
 .rs :is(.rs-field, .rs-search) :is(input, textarea) { box-sizing: border-box; width: 100%; min-height: 2.75rem; padding: .55rem .75rem; border: 1px solid var(--color-border-strong); border-radius: 8px; background: var(--vq-bg); color: inherit; font: inherit; line-height: 1.5; }
 .rs-field textarea { resize: vertical; }
+.rs-choices { display: grid; gap: .25rem; min-width: 0; margin: 0; padding: 0; border: 0; }
+.rs-choices legend { padding: 0; margin-block-end: .25rem; font-weight: 600; }
+.rs-choices label { display: flex; align-items: center; gap: .6rem; min-height: 2.75rem; cursor: pointer; }
+.rs-choices input { flex: none; inline-size: 1.25rem; block-size: 1.25rem; margin: 0; accent-color: var(--vq-accent); }
 .rs-error { color: var(--color-error); font-weight: 600; }
 
 .rs-messages { display: grid; gap: .5rem; margin-block-end: 1.25rem !important; }

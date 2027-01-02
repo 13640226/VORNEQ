@@ -31,5 +31,13 @@ class ProjectForm(forms.Form):
                          help_text=_("Optional. You can change it at any time."))
 
 
+class ExportForm(forms.Form):
+    format = forms.ChoiceField(
+        label=_("Format"), widget=forms.RadioSelect, initial="markdown",
+        choices=[("markdown", _("Markdown, for reading")), ("json", _("JSON, exact, for other programs"))])
+    texts = forms.BooleanField(
+        label=_("Include the texts of documents, notes and chats"), required=False, initial=True)
+
+
 class CommentForm(forms.Form):
     comment = TextField(label=_("Why does this belong here?"), limit=500, required=False)
