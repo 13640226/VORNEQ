@@ -276,7 +276,9 @@ K-01b und K-01c folgen nach Abnahme, jeweils mit eigener Freigabe.
 
 Die Migration legt nur neue Tabellen an. Alter Code arbeitet weiter; zurück heißt Schalter aus.
 
-**Reihenfolge beim Ausliefern:** Migration, dann Cron Job, dann Web. Der Cron Job wird nicht von `deploy.yml` aktualisiert (`docs/OPERATIONS_STATE.md`). Läuft der Code versehentlich ohne die Tabellen, arbeitet die Kontolöschung weiter: Ohne Tabelle gibt es kein Projekt. `privacy_purge` meldet dann `research_tables=missing`, und `/health/` zeigt es im Feld `schema_all_apps`, antwortet aber weiter mit 200. Jeder andere Datenbankfehler bricht die Löschung eines Kontos weiterhin ab.
+**Reihenfolge beim Ausliefern:** Web, dann Migration, dann Cron Job, zuerst auf Staging. Die Migration läuft in der Render-Shell, und die kennt sie erst nach dem Deploy; Schritte und Befehle stehen in `docs/runbooks/production-migrations-shell.md`. Der Cron Job wird nicht von `deploy.yml` aktualisiert (`docs/OPERATIONS_STATE.md`). Zwischen Deploy und Migration fehlen die Tabellen. Dann scheitert in der Django-Verwaltung das Löschen einer Identity mit Fehler 500, gelöscht wird nichts. Die Kontolöschung arbeitet weiter: Ohne Tabelle gibt es kein Projekt. `privacy_purge` meldet dann `research_tables=missing`, und `/health/` zeigt es im Feld `schema_all_apps`, antwortet aber weiter mit 200. Jeder andere Datenbankfehler bricht die Löschung eines Kontos weiterhin ab.
+
+**Erledigt:** `research.0001_initial` ist seit 2027-01-02 auf Staging und Production angewendet, der Cron Job ist neu gebaut, und beide Umgebungen melden `schema_all_apps: ok`. Teil 2 und 3 bringen keine weitere Migration mit.
 
 Gemessen am 2027-01-02 auf einer Wegwerf-Datenbank (PostgreSQL 16), neuer Code:
 
@@ -290,7 +292,7 @@ Gemessen am 2027-01-02 auf einer Wegwerf-Datenbank (PostgreSQL 16), neuer Code:
 
 **Ein `/health/` mit 200 beweist also nicht, dass das Schema vollständig ist.** Vor und nach jedem Deploy muss `schema_all_apps` gelesen werden und `ok` sein. Auch das ist eine Selbstauskunft der Anwendung und kein unabhängiger Nachweis.
 
-Das Schema-Gate aus #968 erfasst sie ohne Änderung, falls es bis dahin aktiv ist.
+Das Schema-Gate aus #968 erfasst die Tabellen ohne Änderung, falls es bis dahin aktiv ist.
 
 **Text der beantragten Ausnahme:** Die Ausnahme vom Architecture Freeze gilt nur für die App `apps/research` mit den Tabellen `ResearchProject` und `ProjectItem`, ihre Routen hinter `VORNEQ_RESEARCH_ENABLED`, die nötigen Sammelabfragen in Dokumenten, Notizen und Chats sowie die Löschung bei Kontoschließung. Sie endet mit der Abnahme von K-01a. Sie erlaubt keine Migration auf Staging oder Production, kein Einschalten, keine KI-Aufrufe und keine Veröffentlichung.
 

@@ -46,8 +46,7 @@ Regelsatz `VORNEQ-MAIN-PROTECTION-V1`: 13 Pflichtprüfungen, keine Ausnahmen, nu
 - **C02** und **SC_07** (kritisch), **GOV_BREACH_01**: kein Dokument schließt sie.
 - **Bedeutung der Release-Gates:** `DEPLOY_GO=NO` steht weiter in älteren Dokumenten, während einzelne Deploys mit eigener Freigabe laufen. Der Eigentümer muss das klären.
 - **Wiederherstellung** aus einer echten Sicherung ist nicht nachgewiesen. Der CI-Test nutzt künstliche Daten.
-- **Pillow-Ausnahme** (CVE-2026-137940) endet am 31.01.2027. Danach schlägt die Pflichtprüfung `dependencies` fehl.
-- **Dependabot:** drei mittlere Meldungen, Einzelheiten nicht geprüft.
+- **Pillow** (CVE-2026-137940): im Code seit 2027-01-02 mit Version 13.1.0 behoben, die Ausnahme in der Prüfung ist entfernt. Die drei mittleren Dependabot-Meldungen betrafen nur diesen Fehler. In Staging und Production wirkt es erst nach einem Deploy.
 
 ## Unbekannt
 

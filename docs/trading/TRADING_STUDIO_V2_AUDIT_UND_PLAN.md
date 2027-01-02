@@ -97,6 +97,48 @@ Neu:
 
 Nicht enthalten: Kreuzprüfung der neuen Indikatoren gegen eine fremde Bibliothek. Geprüft sind sie gegen eine zweite eigene Rechnung in exakten Brüchen, Parabolic SAR und Fibonacci gegen Handrechnungen.
 
+## 4a. WP1: Genauigkeit und Nachvollziehbarkeit (2027-01-02)
+
+Lokaler Stand auf `7bdc47e4`, nur Rechenkern und Tests. Dieser Abschnitt ergänzt Abschnitt 4 und geht ihm vor, wo beide sich widersprechen.
+
+### Namen
+
+| Name | Bedeutung |
+|---|---|
+| Trading Studio | der Rechenkern `apps/trading_studio`; keine App, keine Route, keine Speicherung |
+| Financial Research Lab | das ältere Labor in `qualification/financial_research_core` und `apps/financial_research`; eigene Regeln, nicht mit dem Trading Studio verrechnet |
+| Financial Intelligence Studio | Karte auf der Startseite (Entwurf ohne Link) und Titel des Labor-Dashboards; nicht das Trading Studio |
+| Paper Trading | die Funktion: ein simuliertes Konto mit erfundenen Kursen, kein eigenes Produkt |
+| Synthetisch | erfundene Kurse; Ergebnisse sagen nichts über einen Markt |
+
+### Was die Angaben bedeuten
+
+- **Volumengrenze:** Sie kommt aus der letzten abgeschlossenen Kerze. Das Volumen der laufenden Kerze ist bei ihrer Eröffnung unbekannt. Auch das ist ein Modell und keine Beobachtung eines Orderbuchs.
+- **Zeit einer Ausführung:** `AT_OPEN` hat eine Zeit. `INSIDE_BAR` hat nur ein Intervall. Dass Stops vor Zielen zählen, ist eine vorsichtige Annahme und keine beobachtete Reihenfolge.
+- **Fortsetzen:** `resume` beginnt Tagesverlust und Drawdown neu und wird mit Grund gezählt. `max_total_loss` ist aus; eingeschaltet misst es immer ab dem Startkapital, und kein Fortsetzen hebt es auf.
+- **Verlustgrenzen sind Auslöser:** Geprüft wird am Ende einer Kerze, verkauft wird nichts zwangsweise. Der tatsächliche Verlust kann größer sein; `Breach` nennt beides.
+- **Identität:** Digests zeigen, ob Eingaben und Ergebnis gleich sind, nicht ob sie richtig sind. Der Code-SHA ist eine Angabe des Aufrufers (`STATED_BY_CALLER`) und wird nicht geprüft.
+- **Versuche:** Walk-Forward behält jeden Versuch je Abschnitt. Versuche außerhalb dieses Aufrufs kennt es nicht.
+- **Vergleichsmaße:** Cash, voll investierter Kauf und gleiche mittlere Beteiligung. Die Beteiligung ist die tatsächliche im Mittel, nicht der Anteil je Einstieg (Vorgabe 20 %). Sie steht erst am Ende fest; so hätte niemand handeln können. Keines der Vergleichsmaße beachtet die Volumengrenze.
+- **`time_in_market` und `capital_exposure`** sind verschieden: Anteil der Kerzen mit irgendeiner Position und mittlerer investierter Anteil des Eigenkapitals.
+- **Verhältniszahlen** in `ratios` erscheinen erst ab 30 gültigen Beobachtungen. 30 ist eine Anzeigeregel und kein Nachweis. Es gibt keine Konfidenzintervalle und keine Wahrscheinlichkeiten. `win_rate`, `profit_factor` und `expectancy` bleiben als Rohwerte ohne diese Schwelle im Bericht; anzuzeigen ist `ratios`.
+
+### Bekannte Unbekannte
+
+| Offen | Folge |
+|---|---|
+| Echte Spreads, Orderbuchtiefe, Marktwirkung, Verzögerung | Slippage ist ein fester Satz; echte Kosten können höher sein |
+| Verlauf innerhalb einer Kerze | Reihenfolge mehrerer Ausführungen in einer Kerze ist Annahme |
+| Erster Kurs eines Instruments | davor ist kein Volumen bekannt; eine Order vor der ersten Kerze wird abgelehnt |
+| Zusammenhang aufeinanderfolgender Renditen | Sharpe und Sortino rechnen mit unabhängigen Renditen |
+| Mehrfaches Ausprobieren | die Zahl der Versuche ist sichtbar, das Ergebnis wird nicht dafür korrigiert |
+| Splits, Dividenden, Zinsen, Steuern, Währungen | nicht modelliert |
+| Ende des Programms | Konto, Grenzen und Protokoll gehen verloren; ein neues Konto weiß nichts vom alten |
+| Übereinstimmung mit echten Märkten | nicht geprüft; es gibt nur synthetische Kurse |
+| Decimal-Einstellungen des Aufrufers in `indicators.py` | dort wird mit fester Genauigkeit, aber der Rundungsart des Aufrufers gerechnet, wenn eine Funktion direkt aufgerufen wird; Konto und Backtest legen beides fest |
+
+In zwölf Tests in `test_core.py` liegt das kleine Volumen seit WP1 eine Kerze früher, passend zum neuen Volumenmodell; ihre Erwartungen sind unverändert. `test_wp1_thin_bars.py` prüft dieselben Szenarien.
+
 ## 5. Nächste Phasen
 
 | Phase | Inhalt | Voraussetzung |
