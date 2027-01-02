@@ -137,7 +137,7 @@ Lokaler Stand auf `7bdc47e4`, nur Rechenkern und Tests. Dieser Abschnitt ergänz
 | Übereinstimmung mit echten Märkten | nicht geprüft; es gibt nur synthetische Kurse |
 | Decimal-Einstellungen des Aufrufers in `indicators.py` | dort wird mit fester Genauigkeit, aber der Rundungsart des Aufrufers gerechnet, wenn eine Funktion direkt aufgerufen wird; Konto und Backtest legen beides fest |
 
-Zwölf Tests in `test_core.py` legen das kleine Volumen noch auf die laufende Kerze und schlagen deshalb fehl, bis der Eigentümer über die Anpassung ihrer Eingaben entschieden hat. Dieselben Szenarien mit unveränderten Erwartungen stehen in `test_wp1_thin_bars.py`.
+In zwölf Tests in `test_core.py` liegt das kleine Volumen seit WP1 eine Kerze früher, passend zum neuen Volumenmodell; ihre Erwartungen sind unverändert. `test_wp1_thin_bars.py` prüft dieselben Szenarien.
 
 ## 5. Nächste Phasen
 
