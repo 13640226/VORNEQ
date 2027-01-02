@@ -109,7 +109,7 @@ def deviation(values, period):
 @_exact
 def bollinger(values, period=20, width=Decimal(2)):
     """(lower, middle, upper)."""
-    require(type(width) is Decimal and width > 0, "WIDTH")
+    require(type(width) is Decimal and width.is_finite() and width > 0, "WIDTH")
     middle, spread = sma(values, period), deviation(values, period)
     return ([None if m is None else m - width * s for m, s in zip(middle, spread)], middle,
             [None if m is None else m + width * s for m, s in zip(middle, spread)])
