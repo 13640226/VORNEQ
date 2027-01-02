@@ -1,6 +1,6 @@
 # Produktfassungen und Zugriff der Käufer
 
-Stand: 2027-01-02. Status: **als Code vorbereitet, nicht ausgerollt**. Migration und Nachtrag der Altdaten brauchen je eine eigene Freigabe des Eigentümers.
+Stand: 2027-01-02. Status: **seit 2027-01-02 auf Staging und Production ausgerollt**, Commit `80ce35ed`, mit beiden Migrationen. Ein Nachtrag mit `--apply` wurde nicht ausgeführt; auf Staging war er laut Bericht nicht nötig, auf Production hatte kein Produkt eine Datei.
 
 ## Befund
 
@@ -114,13 +114,13 @@ Die Freigabe der Migration und die des Deploys bleiben getrennt.
 - Schließt ein Verkäufer sein Konto, werden seine Dateien gelöscht, auch bei einem offenen rechtlichen Stopp. Hat noch jemand anderes Zugriff auf ein Produkt, lässt sich das Konto nicht schließen.
 - Ein Produkt mit Fassung oder Stopp lässt sich in der Verwaltung nicht löschen, auch nicht von Superusern.
 - Gesperrte Käufer sehen nur „Download zurzeit nicht verfügbar“, ohne Grund.
-- Geprüft wurde mit lokalem Dateispeicher und PostgreSQL 16, nicht mit dem echten Objektspeicher.
+- Geprüft wurde mit lokalem Dateispeicher, auf Staging und mit einer Nachbildung von S3, nicht mit dem echten Objektspeicher von Production.
 
 ## Offene Entscheidungen des Eigentümers
 
 1. Bekommen Käufer neue Fassungen kostenlos? Bis dahin bleibt das Ersetzen einer Datei gesperrt, auf die andere Zugriff haben.
-2. Behalten Käufer den Zugriff, wenn ein Produkt normal aus dem Verkauf geht? Der Code sagt zurzeit ja.
+2. Entschieden am 2027-01-02 (PR #967): Käufer behalten den Zugriff, wenn ein Produkt normal aus dem Verkauf geht.
 3. Wie werden Käufer über einen Stopp informiert?
 4. Wie laufen Erstattung, Streitfall und Löschverlangen?
 5. Wer erhält die vier Rechte für Sicherheit und Recht?
-6. Freigabe der Migration, zuerst in Staging.
+6. Erledigt am 2027-01-02: Migration auf Staging und Production.

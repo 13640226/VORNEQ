@@ -207,8 +207,12 @@ Going back: deploy the previous commit and keep the tables; the older code works
 with the old fault that a buyer gets 404 after a text change. Do not reverse the migrations.
 After every return to the new code run the backfill again, first as a report.
 
-Tested on 2027-01-02 only on a disposable PostgreSQL 16 with artificial data. Not yet run on
-Staging or Production.
+Done on 2027-01-02 with commit `80ce35ed`, by the owner in the Render Shell: first Staging,
+then Production, each without an error. On Staging the backfill report said `would create: 0`,
+so `--apply` was not needed. The Production report was not recorded. On Staging a trial with
+temporary data, undone at the end, covered review, approval, buyer download and a text change.
+Tested only locally: a held lock, wrong commit and database, and the same trial against an
+imitation of S3.
 
 ## Restoring the GitHub path
 
