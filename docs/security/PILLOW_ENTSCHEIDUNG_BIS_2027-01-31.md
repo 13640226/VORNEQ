@@ -1,5 +1,7 @@
 # Pillow CVE-2026-137940 — Entscheidungsvorlage
 
+> **Erledigt am 2027-01-02 über Weg A.** Pillow 13.1.0 ist erschienen und eingetragen, die Ausnahme ist entfernt. Nachgestellt mit den offiziellen Paketen: 13.0.0 stürzt bei `INT32_MIN / -1` ab, 13.1.0 nicht. Die Freigabe für Weg B wird nicht gebraucht. Der Text darunter bleibt als damaliger Stand.
+
 Stand: 2026-12-30. Ändert keine Ausnahme und keine Prüfung.
 
 ## Lage
