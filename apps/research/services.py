@@ -11,7 +11,7 @@ from typing import NamedTuple
 
 from django.conf import settings
 from django.db import connections, router, transaction
-from django.db.models import F
+from django.db.models import Count, F
 from django.utils import timezone
 
 from apps.ai_core.conversations import repository as conversations
@@ -31,6 +31,14 @@ _TITLES = {
     Kind.NOTE: lambda user, ids: NoteService.owned_titles(user=user, note_ids=ids),
     Kind.CONVERSATION: lambda user, ids: conversations.owned_titles(user, ids),
 }
+
+# The same rule as a list, for choosing something new.
+_OWNED = {
+    Kind.DOCUMENT: lambda user: DocumentService.owned_documents(user=user),
+    Kind.NOTE: NoteService.list_notes,
+    Kind.CONVERSATION: conversations.owned_conversations,
+}
+CHOICES_PER_PAGE = 20
 
 
 class ResearchError(Exception):
@@ -62,7 +70,7 @@ class Entry(NamedTuple):
         return self.title is not None
 
 
-def _text(value, *, limit, lines=False, required=False):
+def clean_text(value, *, limit, lines=False, required=False):
     if not isinstance(value, str):
         raise Invalid("text")
     value = value.replace("\r\n", "\n").strip()
@@ -111,7 +119,16 @@ class ResearchService:
 
     @classmethod
     def projects(cls, *, user, trash=False):
-        return cls._owned(user).filter(deleted_at__isnull=not trash)
+        """Last changed first. Said explicitly: grouping drops the order of the model."""
+        return (cls._owned(user).filter(deleted_at__isnull=not trash)
+                .annotate(item_count=Count("items")).order_by("-updated_at", "id"))
+
+    @classmethod
+    def trashed(cls, *, user, project_id):
+        """One project in the trash, with ``item_count``."""
+        project = cls._find(user, project_id, trash=True)
+        project.item_count = project.items.count()
+        return project
 
     @classmethod
     def overview(cls, *, user, project_id):
@@ -123,6 +140,29 @@ class ResearchService:
             for kind, lookup in _TITLES.items()
         }
         return project, [Entry(item, titles[item.kind].get(item.object_id)) for item in items]
+
+    @classmethod
+    def entry(cls, *, user, project_id, item_id):
+        """The project and one entry of its collection."""
+        project, entries = cls.overview(user=user, project_id=project_id)
+        for entry in entries:
+            if str(entry.item.pk) == str(item_id):
+                return project, entry
+        raise NotFound("item")
+
+    @classmethod
+    def choices(cls, *, user, project_id, kind, query="", page=1):
+        """(project, own objects with ``chosen`` set, whether more follow), newest first."""
+        project = cls._find(user, project_id)
+        if kind not in Kind.values:
+            raise Invalid("kind")
+        found = _OWNED[kind](user).select_related(None).filter(title__icontains=query).order_by("-updated_at", "pk")
+        start = (page - 1) * CHOICES_PER_PAGE
+        rows = list(found.only("pk", "title", "updated_at")[start:start + CHOICES_PER_PAGE + 1])
+        chosen = set(project.items.filter(kind=kind).values_list("object_id", flat=True))
+        for row in rows:
+            row.chosen = str(row.pk) in chosen
+        return project, rows[:CHOICES_PER_PAGE], len(rows) > CHOICES_PER_PAGE
 
     # -- changing ------------------------------------------------------------
 
@@ -143,8 +183,8 @@ class ResearchService:
     @classmethod
     @transaction.atomic
     def create(cls, *, user, title, question=""):
-        title = _text(title, limit=200, required=True)
-        question = _text(question, limit=2000, lines=True)
+        title = clean_text(title, limit=200, required=True)
+        question = clean_text(question, limit=2000, lines=True)
         owner = IdentityResolver.resolve(user)
         # Serializes the count. The trash counts too, so restoring never exceeds the limit.
         # ``no_key``: other rows that point to this identity can still be added meanwhile.
@@ -156,8 +196,8 @@ class ResearchService:
     @classmethod
     @transaction.atomic
     def edit(cls, *, user, project_id, revision, title, question):
-        title = _text(title, limit=200, required=True)
-        question = _text(question, limit=2000, lines=True)
+        title = clean_text(title, limit=200, required=True)
+        question = clean_text(question, limit=2000, lines=True)
         project = cls._change(user, project_id, revision)
         project.title, project.question = title, question
         return cls._save(project, "title", "question")
@@ -169,7 +209,7 @@ class ResearchService:
 
         A different comment for it is refused instead of being dropped; see ``comment_item``.
         """
-        comment = _text(comment, limit=500)
+        comment = clean_text(comment, limit=500)
         project = cls._change(user, project_id, revision)
         object_id = _object_id(kind, object_id)
         if object_id not in _TITLES[kind](user, [object_id]):
@@ -194,7 +234,7 @@ class ResearchService:
     @classmethod
     @transaction.atomic
     def comment_item(cls, *, user, project_id, revision, item_id, comment):
-        comment = _text(comment, limit=500)
+        comment = clean_text(comment, limit=500)
         project = cls._change(user, project_id, revision)
         item = cls._item(project, item_id)
         item.comment = comment
@@ -225,6 +265,14 @@ class ResearchService:
         project = cls._change(user, project_id, revision, trash=True)
         project.deleted_at = None
         return cls._save(project, "deleted_at")
+
+    @classmethod
+    @transaction.atomic
+    def erase(cls, *, user, project_id, revision):
+        """Deletes a project for good, but only out of the trash. The linked originals stay."""
+        project = cls._change(user, project_id, revision, trash=True)
+        audit.record_deletion([project.pk], audit.OWNER_ERASED)
+        project.delete()
 
 
 # -- cleaning up, called by the nightly job and by the account deletion ---------

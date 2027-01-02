@@ -82,6 +82,25 @@ class AuditTests(base.Base):
         self.purge()
         self.assertEqual(entries()[5:], [("TRASH_EXPIRED", True, "privacy_purge")])
 
+    def test_deleting_for_good_by_hand(self):
+        def erase(revision=None):
+            Research.erase(user=self.anna, project_id=self.project.pk, revision=revision or self.revision())
+        with self.assertRaises(NotFound):
+            erase()  # not in the trash
+        self.trash()
+        with self.assertRaises(Conflict):
+            erase(revision=99)
+        for target in (mock.patch.object(audit, "record_audit_event", side_effect=DatabaseError),
+                       mock.patch.object(ResearchProject, "delete", side_effect=DatabaseError)):
+            with target, self.assertRaises(DatabaseError), transaction.atomic():
+                erase()
+        self.assertEqual((ResearchProject.objects.count(), len(events())), (1, 1))
+        erase()
+        with self.assertRaises(NotFound):
+            erase(revision=2)
+        self.assertEqual(entries(), [("OWNER_TRASHED", False, "owner"), ("OWNER_ERASED", True, "owner")])
+        self.assertEqual({event.target["identifier"] for event in events()}, {str(self.project.pk)})
+
     def test_one_event_for_each_project_and_none_twice(self):
         projects = [self.project, *(Research.create(user=self.anna, title="p") for _ in range(3))]
         account_deletion.purge_due_accounts(self.close(self.anna))
@@ -267,3 +286,14 @@ class AuditRaceTests(TransactionTestCase):
         self.assertEqual((waited, errors, found), (True, {}, [1, 0]))
         self.assertEqual(entries(), [("ACCOUNT_MISSING", False, "privacy_purge")])
         self.assertEqual(ResearchProject.objects.get().revision, 2)
+
+    def test_by_hand_and_by_the_nightly_job_at_once_leave_one_event(self):
+        by_hand = lambda: Research.erase(user=self.anna, project_id=pk, revision=3)  # noqa: E731
+        for first, second, reason, error in (
+                (by_hand, services.purge_expired, "OWNER_ERASED", {}),
+                (services.purge_expired, by_hand, "TRASH_EXPIRED", {"second": NotFound})):
+            with self.subTest(reason=reason):
+                pk = self.expired_project()
+                self.assertEqual(self.second_waits_for_first(first, second), (True, error))
+                self.assertEqual([event.reason_code for event in events()
+                                  if event.metadata["permanent"] and event.target["identifier"] == str(pk)], [reason])

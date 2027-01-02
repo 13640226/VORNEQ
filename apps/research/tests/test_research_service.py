@@ -646,6 +646,21 @@ class RaceTests(TransactionTestCase):
         self.assertEqual((waited, errors, deleted), (True, {"second": NotFound}, [1]))
         self.assertEqual((ResearchProject.objects.count(), ProjectItem.objects.count()), (0, 0))
 
+    def test_ar05_restoring_and_deleting_for_good_at_the_same_time(self):
+        calls = {"restore": lambda pk: Research.restore(user=self.anna, project_id=pk, revision=3),
+                 "erase": lambda pk: Research.erase(user=self.anna, project_id=pk, revision=3),
+                 "purge": lambda pk: services.purge_expired()}
+        for first, second, error, left in (("restore", "erase", NotFound, 1), ("erase", "restore", NotFound, 0),
+                                           ("erase", "erase", NotFound, 0), ("purge", "erase", NotFound, 0),
+                                           ("erase", "purge", None, 0)):
+            with self.subTest(first=first, second=second):
+                ResearchProject.objects.all().delete()
+                pk = self.expired_project()
+                waited, errors = self.second_waits_for_first(lambda: calls[first](pk), lambda: calls[second](pk))
+                self.assertEqual((waited, errors), (True, {"second": error} if error else {}))
+                self.assertEqual((ResearchProject.objects.count(), ProjectItem.objects.count()), (left, left))
+                self.assertEqual(Note.objects.filter(is_active=True).count(), Note.objects.count())
+
     def test_ar14_a_change_at_the_last_moment_keeps_the_project(self):
         project = Research.create(user=self.anna, title="p")
         moments, deleted = {project.owner_identity_id: timezone.now()}, []

@@ -4223,8 +4223,8 @@ msgstr "Name, E-Mail-Adresse, Profil und Anmeldeprotokolle"
 msgid "AI conversations, AI images and the memory of the assistant"
 msgstr "KI-Gespräche, KI-Bilder und das Gedächtnis des Assistenten"
 
-msgid "Documents, notes, music projects and unpublished products"
-msgstr "Dokumente, Notizen, Musikprojekte und unveröffentlichte Produkte"
+msgid "Documents, notes, research projects, music projects and unpublished products"
+msgstr "Dokumente, Notizen, Forschungsprojekte, Musikprojekte und unveröffentlichte Produkte"
 
 msgid "Documents that you shared are deleted for the other people too."
 msgstr "Dokumente, die Sie geteilt haben, werden auch für die anderen Personen gelöscht."
@@ -4262,3 +4262,194 @@ msgstr "VORNEQ-Mitglied"
 
 msgid "This name is public on products you publish. Without a name, visitors see “VORNEQ member”."
 msgstr "Dieser Name ist bei Ihren veröffentlichten Produkten für alle sichtbar. Ohne Namen sehen Besucher „VORNEQ-Mitglied“."
+
+msgid "My research"
+msgstr "Meine Forschung"
+
+msgid "Research"
+msgstr "Forschung"
+
+msgid "Collect your documents, notes and chats around one question. Only you can see your projects."
+msgstr "Sammeln Sie Ihre Dokumente, Notizen und Chats zu einer Frage. Nur Sie sehen Ihre Projekte."
+
+msgid "Trash"
+msgstr "Papierkorb"
+
+msgid "What would you like to research?"
+msgstr "Was möchten Sie erforschen?"
+
+msgid "Start with a question. Then add what you already have: documents, notes and chats."
+msgstr "Beginnen Sie mit einer Frage. Fügen Sie dann hinzu, was Sie schon haben: Dokumente, Notizen und Chats."
+
+msgid "Create your first project"
+msgstr "Erstes Projekt erstellen"
+
+msgid "Edit project"
+msgstr "Projekt bearbeiten"
+
+msgid "Saved at the moment:"
+msgstr "Zurzeit gespeichert:"
+
+msgid "Your text below replaces it when you save again."
+msgstr "Ihr Text unten ersetzt diesen Stand, wenn Sie erneut speichern."
+
+msgid "Collection"
+msgstr "Sammlung"
+
+msgid "Add something"
+msgstr "Etwas hinzufügen"
+
+msgid "No longer available"
+msgstr "Nicht mehr verfügbar"
+
+msgid "Edit comment"
+msgstr "Kommentar bearbeiten"
+
+msgid "Add comment"
+msgstr "Kommentar hinzufügen"
+
+msgid "Nothing here yet. Add a document, a note or a chat that belongs to your question."
+msgstr "Noch nichts vorhanden. Fügen Sie ein Dokument, eine Notiz oder einen Chat hinzu, der zu Ihrer Frage gehört."
+
+msgid "Move to trash"
+msgstr "In den Papierkorb"
+
+#, python-format
+msgid "You can restore the project for %(trash_days)s days. Your documents, notes and chats stay where they are."
+msgstr "Sie können das Projekt %(trash_days)s Tage lang wiederherstellen. Ihre Dokumente, Notizen und Chats bleiben erhalten."
+
+msgid "Add to project"
+msgstr "Zum Projekt hinzufügen"
+
+msgid "Only your own things are listed. The project links to them and does not copy them."
+msgstr "Hier stehen nur Ihre eigenen Inhalte. Das Projekt verweist auf sie und kopiert sie nicht."
+
+msgid "Search by title"
+msgstr "Nach Titel suchen"
+
+msgid "In the project"
+msgstr "Im Projekt"
+
+msgid "Add"
+msgstr "Hinzufügen"
+
+msgid "Nothing with this title."
+msgstr "Nichts mit diesem Titel gefunden."
+
+msgid "You have no documents yet."
+msgstr "Sie haben noch keine Dokumente."
+
+msgid "You have no notes yet."
+msgstr "Sie haben noch keine Notizen."
+
+msgid "You have no chats yet."
+msgstr "Sie haben noch keine Chats."
+
+msgid "Newer"
+msgstr "Neuere"
+
+msgid "Older"
+msgstr "Ältere"
+
+msgid "Done"
+msgstr "Fertig"
+
+msgid "Comment"
+msgstr "Kommentar"
+
+#, python-format
+msgid "Projects are deleted for good after %(trash_days)s days. Your documents, notes and chats are not affected."
+msgstr "Projekte werden nach %(trash_days)s Tagen endgültig gelöscht. Ihre Dokumente, Notizen und Chats sind nicht betroffen."
+
+msgid "Will be deleted on"
+msgstr "Wird gelöscht am"
+
+msgid "Restore"
+msgstr "Wiederherstellen"
+
+msgid "The trash is empty."
+msgstr "Der Papierkorb ist leer."
+
+msgid "Research is not available for this account"
+msgstr "Forschung ist für dieses Konto nicht verfügbar"
+
+msgid "Your account has no active identity. Please contact the platform administrator."
+msgstr "Ihr Konto hat keine aktive Identität. Bitte wenden Sie sich an die Verwaltung der Plattform."
+
+msgid "This text contains control characters that cannot be saved."
+msgstr "Dieser Text enthält Steuerzeichen, die nicht gespeichert werden können."
+
+#, python-format
+msgid "Please use at most %(limit)s characters."
+msgstr "Bitte höchstens %(limit)s Zeichen verwenden."
+
+msgid "What do you want to find out?"
+msgstr "Was möchten Sie herausfinden?"
+
+msgid "Optional. You can change it at any time."
+msgstr "Freiwillig. Sie können es jederzeit ändern."
+
+msgid "Why does this belong here?"
+msgstr "Warum gehört das hierher?"
+
+msgid "This project was changed in the meantime. Nothing was saved. Please check it and try again."
+msgstr "Dieses Projekt wurde inzwischen geändert. Es wurde nichts gespeichert. Bitte prüfen Sie es und versuchen Sie es erneut."
+
+#, python-format
+msgid "You have reached the limit of %(limit)s projects, including the trash."
+msgstr "Sie haben die Grenze von %(limit)s Projekten erreicht, den Papierkorb eingerechnet."
+
+msgid "Project moved to the trash."
+msgstr "Projekt in den Papierkorb verschoben."
+
+msgid "Project restored."
+msgstr "Projekt wiederhergestellt."
+
+msgid "Added to the project."
+msgstr "Zum Projekt hinzugefügt."
+
+#, python-format
+msgid "This project already has the maximum of %(limit)s entries."
+msgstr "Dieses Projekt hat bereits die Höchstzahl von %(limit)s Einträgen."
+
+msgid "Chats"
+msgstr "Chats"
+
+msgid "Comment saved."
+msgstr "Kommentar gespeichert."
+
+msgid "Removed from the project. The original is unchanged."
+msgstr "Aus dem Projekt entfernt. Das Original ist unverändert."
+
+#, python-format
+msgid "%(counter)s entry"
+msgid_plural "%(counter)s entries"
+msgstr[0] "%(counter)s Eintrag"
+msgstr[1] "%(counter)s Einträge"
+
+msgid "Remove from project"
+msgstr "Aus Projekt entfernen"
+
+msgid "Delete for good"
+msgstr "Endgültig löschen"
+
+msgid "Yes, delete this project for good"
+msgstr "Ja, dieses Projekt endgültig löschen"
+
+msgid "Please tick the box if you want to delete the project for good."
+msgstr "Bitte setzen Sie den Haken, wenn Sie das Projekt endgültig löschen möchten."
+
+msgid "Project deleted for good. Your documents, notes and chats are unchanged."
+msgstr "Projekt endgültig gelöscht. Ihre Dokumente, Notizen und Chats sind unverändert."
+
+msgid "This happens at once and you cannot undo it. The following is deleted:"
+msgstr "Das geschieht sofort und lässt sich nicht rückgängig machen. Gelöscht werden:"
+
+msgid "Title and question of the project"
+msgstr "Titel und Frage des Projekts"
+
+msgid "Your documents, notes and chats stay where they are."
+msgstr "Ihre Dokumente, Notizen und Chats bleiben erhalten."
+
+msgid "including your comments"
+msgstr "samt Ihren Kommentaren"

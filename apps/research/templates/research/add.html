@@ -1,0 +1,35 @@
+{% extends "research/base.html" %}
+{% load i18n %}
+{% block page_title %}{% trans "Add to project" %}{% endblock %}
+{% block back %}{% url 'research:project' project_id=project.pk as target %}{% include "research/_back.html" with url=target label=project.title only %}{% endblock %}
+{% block header %}<header class="rs-header"><div><h1 id="rs-title">{% trans "Add to project" %}</h1><p class="rs-sub">{% trans "Only your own things are listed. The project links to them and does not copy them." %}</p></div></header>{% endblock %}
+{% block body %}
+<nav class="rs-tabs" aria-label="{% trans 'Kind' %}">{% for active, label, url in tabs %}<a href="{{ url }}"{% if active %} aria-current="true"{% endif %}>{{ label }}</a>{% endfor %}</nav>
+<form class="rs-search" method="get" role="search">
+    <input type="hidden" name="kind" value="{{ kind }}">
+    <label class="vq-visually-hidden" for="rs-q">{% trans "Search by title" %}</label>
+    <input id="rs-q" type="search" name="q" value="{{ query }}" maxlength="100" dir="auto" placeholder="{% trans 'Search by title' %}">
+    <button class="rs-btn rs-btn--ghost" type="submit">{% trans "Search" %}</button>
+</form>
+{% if choices %}
+<ul class="rs-card rs-rows">
+    {% for choice in choices %}
+    <li class="rs-row">
+        {% include "research/_kind.html" with kind=kind only %}
+        <div class="rs-row__main">
+            <p class="rs-title"><bdi>{{ choice.title }}</bdi></p>
+            <p class="rs-meta">{% trans "Updated" %} <bdi dir="ltr">{{ choice.updated_at|date:"Y-m-d" }}</bdi></p>
+        </div>
+        <div class="rs-actions">
+            {% if choice.chosen %}<span class="rs-added"><span aria-hidden="true">✓</span> {% trans "In the project" %}</span>
+            {% else %}<form method="post" action="{{ here }}">{% csrf_token %}<input type="hidden" name="revision" value="{{ project.revision }}"><input type="hidden" name="object_id" value="{{ choice.pk|stringformat:'s' }}"><button class="rs-btn rs-btn--ghost" type="submit">{% trans "Add" %}<span class="vq-visually-hidden">: {{ choice.title }}</span></button></form>{% endif %}
+        </div>
+    </li>
+    {% endfor %}
+</ul>
+{% else %}
+<div class="rs-card rs-empty"><p>{% if query %}{% trans "Nothing with this title." %}{% elif kind == "document" %}{% trans "You have no documents yet." %}{% elif kind == "note" %}{% trans "You have no notes yet." %}{% else %}{% trans "You have no chats yet." %}{% endif %}</p></div>
+{% endif %}
+{% if newer or older %}<nav class="rs-pages" aria-label="{% trans 'Pages' %}">{% if newer %}<a class="rs-btn rs-btn--ghost" href="{{ newer }}">{% trans "Newer" %}</a>{% endif %}{% if older %}<a class="rs-btn rs-btn--ghost" href="{{ older }}">{% trans "Older" %}</a>{% endif %}</nav>{% endif %}
+<p><a class="rs-btn" href="{% url 'research:project' project_id=project.pk %}">{% trans "Done" %}</a></p>
+{% endblock %}

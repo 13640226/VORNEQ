@@ -1,0 +1,13 @@
+{% extends "shell/app_base.html" %}
+{% load static i18n %}
+{% block title %}{% block page_title %}{% trans "Research" %}{% endblock %} — VORNEQ{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'research/research.css' %}">{% endblock %}
+{% block body_class %}vq-research{% endblock %}
+{% block content %}
+<section class="rs" aria-labelledby="rs-title">
+    {% block back %}{% endblock %}
+    {% block header %}{% endblock %}
+    {% if messages %}<ul class="rs-messages" role="status">{% for message in messages %}<li class="rs-message{% if message.level_tag == 'error' %} rs-message--error{% endif %}">{{ message }}</li>{% endfor %}</ul>{% endif %}
+    {% block body %}{% endblock %}
+</section>
+{% endblock %}

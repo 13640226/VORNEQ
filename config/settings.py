@@ -590,7 +590,10 @@ VORNEQ_AI_CHAT_MODEL_CONTEXT_TOKENS = os.environ.get("VORNEQ_AI_CHAT_MODEL_CONTE
 VORNEQ_AI_CONVERSATION_MAX_MESSAGES = 500
 VORNEQ_AI_CONVERSATIONS_PER_USER = 200
 VORNEQ_AI_CONVERSATION_TRASH_DAYS = 30
-# K-01a: no page exists yet. The trash counts towards the number of projects.
+# K-01a: default OFF; routes and navigation exist only when on at start-up. Apply the
+# migration research.0001 before the code (docs/architecture/FORSCHUNGSPROJEKT_K01A_V1.md).
+VORNEQ_RESEARCH_ENABLED = env_bool("VORNEQ_RESEARCH_ENABLED", False)
+# The trash counts towards the number of projects.
 VORNEQ_RESEARCH_MAX_PROJECTS = 100
 VORNEQ_RESEARCH_MAX_ITEMS = 200
 VORNEQ_RESEARCH_TRASH_DAYS = 30

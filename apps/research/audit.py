@@ -15,10 +15,11 @@ from apps.audit.services import EVENT_SCHEMAS, expire_audit_events, record_audit
 EVENT = "research.project.deleted"
 
 # reason: (who did it, deleted for good)
-OWNER_TRASHED, OWNERLESS = "OWNER_TRASHED", "ACCOUNT_MISSING"
+OWNER_TRASHED, OWNER_ERASED, OWNERLESS = "OWNER_TRASHED", "OWNER_ERASED", "ACCOUNT_MISSING"
 TRASH_EXPIRED, ACCOUNT_ERASED, ACCOUNT_LEFTOVER = "TRASH_EXPIRED", "ACCOUNT_ERASED", "ACCOUNT_LEFTOVER"
 _REASONS = {
     OWNER_TRASHED: ("owner", False),
+    OWNER_ERASED: ("owner", True),
     OWNERLESS: ("privacy_purge", False),
     TRASH_EXPIRED: ("privacy_purge", True),
     ACCOUNT_ERASED: ("account_deletion", True),
