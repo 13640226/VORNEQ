@@ -1,0 +1,34 @@
+{
+  "version": "vorneq.schema-gate/v1",
+  "repository": "13640226/VORNEQ",
+  "environments": {
+    "staging": {
+      "databases": {
+        "ai_ledger": {
+          "name": null,
+          "render_id": null,
+          "cluster": null
+        },
+        "default": {
+          "name": null,
+          "render_id": null,
+          "cluster": null
+        }
+      }
+    },
+    "production": {
+      "databases": {
+        "ai_ledger": {
+          "name": null,
+          "render_id": null,
+          "cluster": null
+        },
+        "default": {
+          "name": null,
+          "render_id": null,
+          "cluster": null
+        }
+      }
+    }
+  }
+}
