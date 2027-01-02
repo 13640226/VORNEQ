@@ -122,9 +122,9 @@ python manage.py showmigrations research && echo DONE || echo STOP
 
 Expected: `SHA-OK`, `DB: <DB>`, `PLAN-OK`, `Applying research.0001_initial... OK`,
 `[X] 0001_initial` and `DONE`. After up to ten minutes `/health/` shows
-`schema_all_apps: ok`. Then rebuild the cron job `vorneq-conversations-purge` (Deploys, not
-"Trigger Run", which would delete expired data at once). `privacy_purge --dry-run` in the
-Shell must end without error and without `research_tables=missing`.
+`schema_all_apps: ok`. Then rebuild the cron job `vorneq-conversations-purge`: open
+"Deploys" and press "Manual Build". Do not press "Trigger Run"; it would delete expired data
+at once. `privacy_purge --dry-run` in the Shell must end without error and without `research_tables=missing`.
 
 If it stops with `canceling statement due to lock timeout`, nothing was changed. Find out
 what holds the lock before another attempt.
