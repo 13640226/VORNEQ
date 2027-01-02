@@ -11,7 +11,7 @@ from qualification.financial_research_core.core import require
 
 from . import indicators
 from .market import Series
-from .paper import ACTIVE, BUY, LIMIT, MARKET, SELL, STOP, Costs, Limits, Order, PaperAccount, _share, exact
+from .paper import ACTIVE, BUY, LIMIT, MARKET, SELL, STOP, Breach, Costs, Limits, Order, PaperAccount, _share, exact
 
 ENTER, EXIT, HOLD = "ENTER", "EXIT", "HOLD"
 MAX_BACKTEST_BARS = 3000  # indicators are recomputed per bar on purpose
@@ -74,6 +74,7 @@ class Report:
     sortino: Decimal | None
     benchmark_return: Decimal
     halted: str
+    breaches: tuple[Breach, ...]  # every loss limit that was exceeded, with time and real loss
 
 
 def _ratios(equity, periods_per_year):
@@ -206,7 +207,8 @@ def _report(parts, start, account, equity, held_bars, costs) -> Report:
             expectancy=sum(closed) / len(closed) if closed else None,
             profit_factor=wins / losses if losses else None, sharpe=sharpe, sortino=sortino,
             # Several instruments: the same share of money in each.
-            benchmark_return=sum(_benchmark(s, start, costs) for s, _ in parts) / len(parts), halted=account.halted)
+            benchmark_return=sum(_benchmark(s, start, costs) for s, _ in parts) / len(parts), halted=account.halted,
+            breaches=account.breaches)
 
 
 @dataclass(frozen=True)

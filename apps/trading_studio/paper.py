@@ -88,7 +88,10 @@ class Costs:
 
 @dataclass(frozen=True)
 class Limits:
-    """Shares of current equity, except drawdown (peak) and daily loss (day start)."""
+    """Shares of current equity, except drawdown (peak), daily loss (day start) and total loss (start).
+
+    The loss limits are triggers, checked when a bar ends. The real loss can be larger.
+    """
     max_position: Decimal = Decimal("0.25")
     max_exposure: Decimal = Decimal("1")
     max_asset_class: Decimal = Decimal("1")
@@ -96,10 +99,13 @@ class Limits:
     max_drawdown: Decimal = Decimal("0.2")
     max_open_orders: int = 20
     max_price_age: timedelta = timedelta(days=4)
+    max_total_loss: Decimal | None = None  # of the initial cash; off unless set, and no resume lifts it
 
     def __post_init__(self):
         for name in ("max_position", "max_exposure", "max_asset_class", "max_daily_loss", "max_drawdown"):
             _share(getattr(self, name), "LIMIT_RANGE")
+        if self.max_total_loss is not None:
+            _share(self.max_total_loss, "LIMIT_RANGE")
         require(type(self.max_open_orders) is int and 1 <= self.max_open_orders <= 1000, "LIMIT_RANGE")
         require(type(self.max_price_age) is timedelta and self.max_price_age > timedelta(0), "LIMIT_RANGE")
 
@@ -208,8 +214,40 @@ class Position:
     cost: Decimal  # including buy fees
 
 
+@dataclass(frozen=True)
+class Breach:
+    """A loss limit was exceeded when a bar ended."""
+    reason: str
+    at: datetime  # end of the bar, when it was noticed
+    limit: Decimal  # allowed share
+    reference: Decimal  # equity the loss is measured from
+    equity: Decimal
+
+    @property
+    @exact
+    def observed(self) -> Decimal:
+        """Share that was really lost."""
+        return 1 - self.equity / self.reference
+
+    @property
+    @exact
+    def overshoot(self) -> Decimal:
+        return self.observed - self.limit
+
+
+@dataclass(frozen=True)
+class Resume:
+    reason: str
+    halted: str  # what had stopped the account
+    at: datetime | None
+
+
 class PaperAccount:
-    """One user's simulated account. The owner is checked by the caller."""
+    """One user's simulated account. The owner is checked by the caller.
+
+    It lives in memory only: when the program ends, the account is gone, with its
+    limits and everything measured against them. That is no ``resume``.
+    """
 
     def __init__(self, cash: Decimal, *, currency: str = "USD", costs: Costs = Costs(), limits: Limits = Limits()):
         self._lock = RLock()
@@ -225,6 +263,9 @@ class PaperAccount:
         self.day: date | None = None
         self.now: datetime | None = None
         self.halted = ""
+        self.breaches: tuple[Breach, ...] = ()
+        self.resumes: tuple[Resume, ...] = ()
+        self._noticed: set[str] = set()  # limits already reported since the last resume
         self.log: list[tuple[datetime | None, str, str]] = []
 
     # -- valuation ---------------------------------------------------------
@@ -300,10 +341,17 @@ class PaperAccount:
                 self._close(ticket, CANCELLED, "HALTED")
 
     @_serial
-    def resume(self) -> None:
-        """Deliberate restart: loss limits are measured from here on."""
+    def resume(self, reason: str = "UNSPECIFIED") -> None:
+        """Deliberate restart: daily loss and drawdown are measured from here on.
+
+        The total loss always counts from the initial cash, so it cannot be resumed.
+        """
+        require(type(reason) is str and 0 < len(reason) <= 64, "RESUME_REASON")
+        require("TOTAL_LOSS" not in self._noticed, "TOTAL_LOSS")
+        self.resumes += (Resume(reason, self.halted, self.now),)
         self.halted, self.peak, self.day_start = "", self.equity, self.equity
-        self._note("RESUME", "")
+        self._noticed.clear()
+        self._note("RESUME", reason)
 
     def _risk(self, instrument: Instrument, purchases) -> str:
         """Reason to refuse these purchases together, or an empty string."""
@@ -328,10 +376,13 @@ class PaperAccount:
     def _check_losses(self) -> None:
         equity = self.equity
         self.peak = max(self.peak, equity)
-        if equity < self.day_start * (1 - self.limits.max_daily_loss):
-            self.halt("DAILY_LOSS")
-        if equity < self.peak * (1 - self.limits.max_drawdown):
-            self.halt("DRAWDOWN")
+        for reason, limit, reference in (("TOTAL_LOSS", self.limits.max_total_loss, self.initial),
+                                         ("DAILY_LOSS", self.limits.max_daily_loss, self.day_start),
+                                         ("DRAWDOWN", self.limits.max_drawdown, self.peak)):
+            if limit is not None and reason not in self._noticed and equity < reference * (1 - limit):
+                self._noticed.add(reason)
+                self.breaches += (Breach(reason, self.now, limit, reference, equity),)
+                self.halt(reason)
 
     # -- orders --------------------------------------------------------------
 
