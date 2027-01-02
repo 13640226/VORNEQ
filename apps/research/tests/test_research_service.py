@@ -425,6 +425,63 @@ class CleanupTests(Base):
         self.assertIn("research_leftovers=0", self.purge())
         self.assertEqual(ResearchProject.objects.count(), 1)
 
+    # AR-14
+    def reopen(self):
+        """An administrator makes the erased account usable again."""
+        self.anna.refresh_from_db()
+        self.anna.is_active = True
+        self.anna.save()
+        Identity.objects.filter(user_binding__user=self.anna).update(is_active=True)
+
+    def test_projects_made_after_the_erasure_stay_when_the_account_is_closed_again(self):
+        account_deletion.purge_due_accounts(self.close(self.anna))
+        self.reopen()
+        note = NoteService.create_note(user=self.anna, title="n", content="text")
+        kept, trashed = (Research.create(user=self.anna, title=title) for title in ("kept", "trashed"))
+        for project in (kept, trashed):
+            Research.add_item(user=self.anna, project_id=project.pk, revision=1, kind="note", object_id=note.pk)
+        Research.delete(user=self.anna, project_id=trashed.pk, revision=2)
+        User.objects.filter(pk=self.anna.pk).update(is_active=False)  # by an administrator, no request
+        before = [list(model.objects.order_by("pk").values()) for model in (ResearchProject, ProjectItem)]
+        self.assertIn("DRY_RUN research_leftovers=0\n", self.purge("--dry-run"))
+        self.assertIn("PURGE research_leftovers=0\n", self.purge())
+        self.assertEqual([list(model.objects.order_by("pk").values()) for model in (ResearchProject, ProjectItem)], before)
+
+    def test_only_what_is_older_than_the_erasure_is_a_leftover(self):
+        later = self.close(self.anna)
+        with mock.patch.object(services, "erase_owned_by"):  # a release that does not know projects
+            self.assertEqual(account_deletion.purge_due_accounts(later), (1, 0, 0))
+        self.reopen()
+        new = Research.create(user=self.anna, title="new start")
+        self.assertIn("PURGE research_leftovers=0\n", self.purge())  # never from an account in use
+        self.assertEqual(ResearchProject.objects.count(), 2)
+        User.objects.filter(pk=self.anna.pk).update(is_active=False)
+        self.assertIn("DRY_RUN research_leftovers=1\n", self.purge("--dry-run"))
+        self.assertIn("PURGE research_leftovers=1\n", self.purge())
+        self.assertEqual(list(ResearchProject.objects.all()), [new])
+
+    def test_every_account_has_its_own_moment_of_erasure(self):
+        account_deletion.purge_due_accounts(self.close(self.anna))
+        self.reopen()
+        new = Research.create(user=self.anna, title="new start")
+        User.objects.filter(pk=self.anna.pk).update(is_active=False)
+        Research.create(user=self.ben, title="left behind")  # older than the erasure of ben, younger than the one of anna
+        later = self.close(self.ben)
+        with mock.patch.object(services, "erase_owned_by"):
+            self.assertEqual(account_deletion.purge_due_accounts(later), (1, 0, 0))
+        self.assertIn("PURGE research_leftovers=1\n", self.purge())
+        self.assertEqual(list(ResearchProject.objects.all()), [new])
+
+    def test_a_second_erasure_leaves_no_project(self):
+        account_deletion.purge_due_accounts(self.close(self.anna))
+        self.reopen()
+        Research.create(user=self.anna, title="new start")
+        due = account_deletion.request_deletion(self.anna)
+        self.purge()
+        self.assertEqual(ResearchProject.objects.count(), 1)  # the period of the new request has just begun
+        self.assertEqual(account_deletion.purge_due_accounts(due), (1, 0, 0))
+        self.assertEqual(ResearchProject.objects.count(), 0)
+
     # AR-04
     def test_projects_without_an_account_go_to_the_trash_and_then_away(self):
         self.anna.delete()

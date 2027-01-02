@@ -295,12 +295,20 @@ def _erase(projects):
     return len(ids)
 
 
-def erase_owned_by(identities, *, dry_run=False):
+def erase_owned_by(identities):
     """Permanently delete all projects of these identities; returns their number."""
     if not tables_exist():
         return 0
-    projects = ResearchProject.objects.filter(owner_identity__in=list(identities))
-    return projects.count() if dry_run else _erase(projects)
+    return _erase(ResearchProject.objects.filter(owner_identity__in=list(identities)))
+
+
+def erase_older_than(moments, *, dry_run=False):
+    """Permanently delete projects created before the moment of their owner, {identity id: moment}."""
+    if not tables_exist():
+        return 0
+    rows = ResearchProject.objects.filter(owner_identity__in=moments).values_list("pk", "owner_identity_id", "created_at")
+    old = [pk for pk, owner, created_at in rows if created_at < moments[owner]]
+    return len(old) if dry_run else _erase(ResearchProject.objects.filter(pk__in=old))
 
 
 def purge_expired(*, now=None, dry_run=False):
