@@ -48,7 +48,12 @@ def grant_entitlement(
     """Grant by the legacy key and enrich the same row with canonical references."""
     # Same lock as every change of the product file, so nobody gets access to a
     # file that is being replaced at this moment.
-    type(product).objects.select_for_update().get(pk=product.pk)
+    locked = type(product).objects.select_for_update().get(pk=product.pk)
+    release = locked.current_release()
+    if locked.status == locked.STATUS_APPROVED and release is not None and locked.release_of_present_file() is None:
+        if locked.digital_file:
+            raise ValidationError("The approved file of this product has no release yet.")
+        release = None  # approved without a file, so there is nothing to hand out
 
     canonical_identity, canonical_artifact = _canonical_pair_for_grant(
         user,
@@ -63,6 +68,7 @@ def grant_entitlement(
         defaults={
             "identity": canonical_identity,
             "artifact": canonical_artifact,
+            "release": release,
             "expires_at": expires_at,
             "metadata": metadata or {},
             "is_active": True,
@@ -92,6 +98,11 @@ def grant_entitlement(
         entitlement.identity = canonical_identity
         entitlement.artifact = canonical_artifact
         update_fields.extend(["identity", "artifact"])
+
+    # Access that is renewed keeps the file it was given before.
+    if entitlement.release_id is None and release is not None:
+        entitlement.release = release
+        update_fields.append("release")
 
     entitlement.full_clean()
     entitlement.save(update_fields=update_fields)

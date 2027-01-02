@@ -2,6 +2,7 @@ from unittest.mock import patch
 
 from django.contrib.admin.sites import AdminSite
 from django.contrib.auth import get_user_model
+from django.contrib.auth.models import Permission
 from django.test import RequestFactory, TestCase
 
 from apps.audit.models import AuditEvent
@@ -15,6 +16,9 @@ class ProductPublicationAdminTests(TestCase):
         User = get_user_model()
         self.seller = User.objects.create_user(username="regular-seller", password="pass123")
         self.staff = User.objects.create_user(username="regular-staff", password="pass123", is_staff=True)
+        # Rejecting and resetting require the right to change products, not only the staff flag.
+        self.staff.user_permissions.add(Permission.objects.get(
+            content_type__app_label="marketplace", codename="change_product"))
         self.owner = User.objects.create_superuser(
             username="publication-owner", email="owner@example.invalid", password="pass123"
         )

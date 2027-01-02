@@ -305,6 +305,19 @@ class Product(models.Model):
         )
 
 
+    def current_release(self):
+        return self.releases.order_by("-number").first()
+
+    def release_of_present_file(self):
+        """The current release if it is the file this product has now, else None.
+
+        They differ while a new file waits for review, if the file was removed, and after
+        code without releases approved a new file (a rollback).
+        """
+        release = self.current_release()
+        return release if release is not None and release.file.name == self.digital_file.name else None
+
+
     def others_hold_access(self):
         """Also inactive or expired access: it may be restored later."""
         return self.entitlements.exclude(user_id=self.seller_id).exists()
@@ -482,3 +495,107 @@ class ProductReview(models.Model):
 
         verbose_name = _("Product review")
         verbose_name_plural = _("Product reviews")
+
+
+# ============================================================
+# PRODUCT RELEASE
+# ============================================================
+
+class ProductRelease(models.Model):
+    """One approved file, identified by its bytes. Never changes after it was created.
+
+    People who have access receive the release they were given, whatever happens to
+    the product page afterwards (text edits, a new review, end of sale).
+    """
+
+    product = models.ForeignKey(
+        Product,
+        on_delete=models.CASCADE,
+        related_name="releases",
+        verbose_name=_("Product"),
+    )
+    number = models.PositiveIntegerField(verbose_name=_("Number"))
+    file = models.FileField(upload_to="products/files/", verbose_name=_("Digital file"))
+    sha256 = models.CharField(max_length=64, verbose_name="SHA-256")
+    size = models.PositiveBigIntegerField(verbose_name=_("Size in bytes"))
+    review = models.ForeignKey(
+        ProductReview,
+        on_delete=models.RESTRICT,
+        related_name="releases",
+        verbose_name=_("Product review"),
+    )
+    # False: recorded afterwards for an old approval. Nobody can prove that the
+    # moderator saw exactly these bytes.
+    file_reviewed = models.BooleanField(verbose_name=_("Exactly this file was reviewed"))
+    created_at = models.DateTimeField(auto_now_add=True, verbose_name=_("Created at"))
+
+    class Meta:
+        ordering = ["product_id", "-number"]
+        constraints = [
+            models.UniqueConstraint(fields=["product", "number"], name="market_release_number_unique"),
+        ]
+        verbose_name = _("Product release")
+        verbose_name_plural = _("Product releases")
+
+    def save(self, *args, **kwargs):
+        if not self._state.adding:
+            raise RuntimeError("ProductRelease is immutable.")
+        return super().save(*args, **kwargs)
+
+    def __str__(self):
+        return f"{self.product} #{self.number}"
+
+
+class DeliveryHold(models.Model):
+    """A reason why nobody receives the files of a product. Every reason is lifted on its own.
+
+    While a security or legal hold is open, the product is not approved. So code that
+    does not know this table cannot sell or deliver it either.
+    """
+
+    MODERATION = "moderation"
+    SECURITY = "security"
+    LEGAL = "legal"
+
+    REASON_CHOICES = [
+        (MODERATION, _("Moderation")),
+        (SECURITY, _("Security")),
+        (LEGAL, _("Legal")),
+    ]
+
+    product = models.ForeignKey(
+        Product,
+        on_delete=models.CASCADE,
+        related_name="delivery_holds",
+        verbose_name=_("Product"),
+    )
+    reason = models.CharField(
+        max_length=20, choices=REASON_CHOICES, verbose_name=_("Delivery stopped because of"),
+    )
+    placed_at = models.DateTimeField(auto_now_add=True, verbose_name=_("Delivery stopped at"))
+    lifted_at = models.DateTimeField(null=True, blank=True, verbose_name=_("Delivery stop lifted at"))
+
+    class Meta:
+        ordering = ["-placed_at", "-pk"]
+        default_permissions = ("view",)
+        permissions = [
+            ("place_security_hold", "Can stop delivery for security reasons"),
+            ("lift_security_hold", "Can lift a security stop"),
+            ("place_legal_hold", "Can stop delivery for legal reasons"),
+            ("lift_legal_hold", "Can lift a legal stop"),
+        ]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["product", "reason"], condition=models.Q(lifted_at__isnull=True),
+                name="market_hold_one_open_per_reason",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(reason__in=["moderation", "security", "legal"]),
+                name="market_hold_reason_known",
+            ),
+        ]
+        verbose_name = _("Delivery stop")
+        verbose_name_plural = _("Delivery stops")
+
+    def __str__(self):
+        return f"{self.product}: {self.get_reason_display()}"

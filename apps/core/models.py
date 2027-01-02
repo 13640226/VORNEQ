@@ -443,6 +443,14 @@ class Entitlement(models.Model):
         blank=True,
         related_name="entitlements",
     )
+    # The reviewed file this person was given; stays the same when the product changes.
+    release = models.ForeignKey(
+        "marketplace.ProductRelease",
+        on_delete=models.RESTRICT,
+        null=True,
+        blank=True,
+        related_name="entitlements",
+    )
     granted_at = models.DateTimeField(auto_now_add=True)
     expires_at = models.DateTimeField(null=True, blank=True)
     is_active = models.BooleanField(default=True)
@@ -488,6 +496,8 @@ class Entitlement(models.Model):
             raise ValidationError(
                 "Canonical entitlement references must be provided together or both omitted."
             )
+        if self.release_id is not None and self.release.product_id != self.product_id:
+            raise ValidationError("The release belongs to another product.")
 
     def is_valid(self):
         if not self.is_active:

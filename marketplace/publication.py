@@ -72,6 +72,14 @@ def transition_publication(*, actor, product_ids, publish, reason_code=None, sta
             review = latest_valid_approval(product)
             if review is None:
                 continue
+            release = product.current_release()
+            if release is not None and product.digital_file:
+                if release.file.name != product.digital_file.name:
+                    continue  # buyers would receive another file than the one on sale
+                if not release.file_reviewed:
+                    continue  # recorded afterwards; needs a real review first
+            if product.delivery_holds.filter(lifted_at__isnull=True).exists():
+                continue  # would sell something that is not delivered
             Product.objects.filter(pk=product.pk).update(
                 is_published=True, published_at=timezone.now()
             )

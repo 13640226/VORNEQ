@@ -136,6 +136,80 @@ Done on 2027-01-02 with commit `f1486ae7`, by the owner in the Render Shell: fir
 then Production, each without an error. The case of a held lock was tested only locally, on a
 disposable PostgreSQL 16.
 
+## Two additive migrations with a short window: `marketplace.0003` and `core.0012`
+
+For the change in PR #967. They create two tables and one empty column in `core_entitlement`
+and change no existing row. Do it on Staging first, then on Production. Deploy, preflight,
+apply and backfill each need their own approval.
+
+**The window.** The Shell only has the deployed code, so the deploy comes first. From that
+moment until the migration is applied, profile, product page and download answer signed-in
+people with error 500. Visitors, the home page and the market list work. `/health/` keeps
+answering 200 with `status: ok`; only `schema_all_apps` says `missing_table`. A green deploy run
+and a green smoke test therefore do not show that the migration is missing. Without the
+migration these pages stay broken: go on at once, or deploy the previous commit again.
+
+Keep the window short: choose a quiet hour, open the Shell right after the deploy run is
+green and have both commands below ready with their values filled in. On Production the owner
+can write the approvals for preflight and apply before the deploy, each naming the commit.
+The commands stop by themselves if commit, database or plan differ.
+
+Before Production: everything below finished on Staging, and the time of the latest backup
+shown by Render is noted.
+
+Preflight (read-only):
+
+```sh
+export DJANGO_SETTINGS_MODULE=config.settings_render
+[ "$RENDER_GIT_COMMIT" = "<SHA>" ] && echo SHA-OK && \
+python manage.py shell -c "from django.db import connection as x; c=x.cursor(); c.execute('select current_database()'); n=c.fetchone()[0]; print('DB:', n); assert n == '<DB>'" && \
+python manage.py migration_preflight && \
+python manage.py migrate core 0012_product_release --plan && echo DONE || echo STOP
+```
+
+Expected: `SHA-OK`, `DB: <DB>`, a plan that names only `marketplace.0003_product_release` and
+`core.0012_product_release`, and `DONE`. The list above the plan also shows `ai_ledger`.
+
+Apply:
+
+```sh
+export DJANGO_SETTINGS_MODULE=config.settings_render
+[ "$RENDER_GIT_COMMIT" = "<SHA>" ] && echo SHA-OK && \
+python manage.py shell -c "from django.db import connection as x; c=x.cursor(); c.execute('select current_database()'); n=c.fetchone()[0]; print('DB:', n); assert n == '<DB>'" && \
+case "$(python manage.py migrate core 0012_product_release --plan | grep -E '^[a-z_]+\.[0-9]' | tr '\n' ' ')" in "marketplace.0003_product_release core.0012_product_release "|"core.0012_product_release ") echo PLAN-OK;; *) false;; esac && \
+PGOPTIONS="-c lock_timeout=5s -c statement_timeout=60s" python manage.py migrate core 0012_product_release --noinput && \
+python manage.py showmigrations marketplace core | grep -E 'marketplace|core|0003_product_release|0012_product_release' && echo DONE || echo STOP
+```
+
+Expected: `PLAN-OK`, `Applying ... OK` for both, `[X]` in front of both and `DONE`. Then open
+the profile page while signed in. `schema_all_apps` needs up to ten minutes to say `ok`.
+
+If it stops with `canceling statement due to lock timeout`, the first migration may already be
+applied. Nothing is half done: run the same command again. It accepts that case.
+Run after a full success it ends with `STOP` and without `PLAN-OK`, because nothing is left to do;
+`python manage.py showmigrations marketplace core` tells the two cases apart.
+
+Backfill, after the window and without hurry. First the report, which changes nothing:
+
+```sh
+python manage.py backfill_product_releases
+```
+
+It lists products whose approval or file is missing. Read the report, then, with its own
+approval, add `--apply`. Access that people already have stays. `file never verified, needs a
+review` is expected for every old product. If it says `file not readable`, stop and find out
+where the files are.
+
+Last, rebuild the cron job `vorneq-conversations-purge` ("Deploys", "Manual Build") on the same
+day, before 03:17 UTC. Its old build does not know the new tables.
+
+Going back: deploy the previous commit and keep the tables; the older code works with them,
+with the old fault that a buyer gets 404 after a text change. Do not reverse the migrations.
+After every return to the new code run the backfill again, first as a report.
+
+Tested on 2027-01-02 only on a disposable PostgreSQL 16 with artificial data. Not yet run on
+Staging or Production.
+
 ## Restoring the GitHub path
 
 Only with a new owner decision: add a network path from GitHub Actions to the database
