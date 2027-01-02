@@ -1,4 +1,6 @@
 from django.core.exceptions import ValidationError
+from django.db import router
+from django.db.models import QuerySet
 
 from .models import AuditEvent
 
@@ -155,6 +157,19 @@ def record_audit_event(
     event.full_clean()
     event.save()
     return event
+
+
+def expire_audit_events(event_name, *, before, dry_run=False):
+    """Hard deletion after the retention period (ADR-015, B.4); returns the number of events.
+
+    The only way around the append-only guard. It works for one kind of event at a time and
+    only for those whose schema says ``expires``; all others cannot be deleted here.
+    """
+    if not EVENT_SCHEMAS.get(event_name, {}).get("expires"):
+        raise ValidationError(f"Events of this kind do not expire: {event_name}")
+    due = QuerySet(AuditEvent, using=router.db_for_write(AuditEvent)).filter(event_name=event_name, timestamp__lt=before)
+    return due.count() if dry_run else due.delete()[0]
+
 
 # P0 local quarantine audit schemas. No production command is exposed.
 for _suffix, _reason, _outcome in (

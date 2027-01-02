@@ -16,7 +16,7 @@ from apps.ai_core.conversations.service import purge_expired
 from apps.ai_core.models import AIConversation
 from apps.core.account_deletion import due_account_ids, erase_research_leftovers, purge_due_accounts
 from apps.memory import services as memory_services
-from apps.research import services as research_services
+from apps.research import audit as research_audit, services as research_services
 from config.health import release_identifier
 
 
@@ -51,6 +51,9 @@ class Command(BaseCommand):
         def research_without_owner():
             return research_services.trash_ownerless(now=now, dry_run=dry_run)
 
+        def research_audit_events():
+            return research_audit.expire(now=now, dry_run=dry_run)
+
         def sign_in_records():
             total = 0
             for model in (AccessAttempt, AccessFailureLog, AccessLog):
@@ -75,7 +78,7 @@ class Command(BaseCommand):
         # DEP-02: the cron job is deployed separately; its log shows which code ran.
         self.stdout.write(f"PRIVACY_PURGE release={release_identifier()}")
         for step in (conversations, memories, research_projects, research_leftovers, research_without_owner,
-                     sign_in_records, sessions, accounts):
+                     research_audit_events, sign_in_records, sessions, accounts):
             try:
                 self.stdout.write(f"PRIVACY_PURGE{'_DRY_RUN' if dry_run else ''} {step.__name__}={step()}")
             except DatabaseError:

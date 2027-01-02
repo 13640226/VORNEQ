@@ -128,6 +128,23 @@ Eine Chat-Quelle wird nur über Nachricht und Quellen-ID übernommen. Der Server
 | Wiederherstellen und endgültiges Löschen zur selben Zeit | wer zuerst sperrt, gewinnt; das Projekt ist danach ganz da oder ganz weg |
 | Dokument steht unter `RetentionHold` | das Projekt ist nicht betroffen, das Dokument bleibt geschützt |
 
+**Audit (AR-12).** Jedes Löschen eines Projekts schreibt ein Ereignis `research.project.deleted` in das vorhandene `AuditEvent`, in derselben Transaktion. Scheitert das Ereignis, bleibt das Projekt; wird das Löschen zurückgerollt, gibt es kein Ereignis. Gespeichert werden Projekt-ID, Ereignis-ID, Zeit in UTC, `permanent`, ein fester Grund und das Ergebnis. Nicht gespeichert werden Titel, Frage, Kommentare, verknüpfte Objekte, Konto, Identität, Name und E-Mail.
+
+| Grund | Auslöser | `permanent` |
+|---|---|---|
+| `OWNER_TRASHED` | Person legt das Projekt in den Papierkorb | nein |
+| `OWNER_ERASED` | Person löscht es aus dem Papierkorb endgültig | ja |
+| `TRASH_EXPIRED` | `privacy_purge`, Papierkorb abgelaufen | ja |
+| `ACCOUNT_ERASED` | endgültige Kontolöschung | ja |
+| `ACCOUNT_LEFTOVER` | `privacy_purge`, Rest eines gelöschten Kontos | ja |
+| `ACCOUNT_MISSING` | `privacy_purge`, zur Identität gehört kein Konto mehr | nein |
+
+**Aufbewahrung:** 90 Tage ab dem Ereignis, wie bei Anmeldeprotokollen; danach löscht `privacy_purge` es endgültig (`research_audit_events`), entsprechend ADR-015, Abschnitt B.4. Das gilt nur für diese Ereignisse; alle anderen Arten lehnt `expire_audit_events` ab. Sicherungen enthalten sie, bis sie ablaufen. Läuft der Cron Job nicht, endet auch nichts.
+
+**Zugriff:** In der Anwendung kann niemand diese Ereignisse lesen, auch nicht in der Administration. Zugang hat nur, wer direkt auf die Datenbank zugreifen darf. Eine Ansicht oder ein Export braucht eine eigene Freigabe.
+
+Abgelehnte oder gescheiterte Versuche stehen nicht im Audit. Ein gescheiterter nächtlicher Schritt steht im Protokoll des Cron Jobs.
+
 Festgehaltene Zitate (K-01b) sind Kopien. Wird das Original gelöscht, bleibt das Zitat im Projekt, bis Zitat oder Projekt gelöscht werden. Darauf weist die Oberfläche beim Festhalten und beim Löschen des Originals hin. Ob das gewollt ist, entscheidet der Eigentümer (Abschnitt 13).
 
 **Die Löschung bei Kontoschließung und der endgültige Papierkorb gehören in denselben PR wie die Tabellen.** Sonst blieben Daten gelöschter Konten zurück.
@@ -241,6 +258,9 @@ K-01c baut darauf auf: Ein Bericht ist ein gespeicherter Export mit Revision und
 | R-26 | Wiederherstellen gegen endgültiges Löschen, beide Reihenfolgen (PostgreSQL) | ganz da oder ganz weg |
 | R-27 | endgültig löschen: ohne Bestätigung, veraltet, nicht im Papierkorb, fremd, ohne CSRF | nichts geschieht |
 | R-28 | endgültig löschen gleichzeitig mit Wiederherstellen oder dem nächtlichen Lauf (PostgreSQL) | ganz da oder ganz weg, Originale unverändert |
+| R-29 | jede Art zu löschen | genau ein Ereignis mit eigenem Grund, ohne Inhalte |
+| R-30 | Ereignis scheitert, Löschen wird zurückgerollt, zwei Läufe zugleich | beides oder nichts, nie doppelt |
+| R-31 | Ereignisse älter als 90 Tage | werden gelöscht; jüngere und alle anderen Arten bleiben |
 
 **Zusätzlich für K-01b:** Zitat nicht im Original; Original danach geändert; Aussage nach dem Verknüpfen geändert; Chat-Quelle aus fremder oder unfertiger Nachricht; Aussage mit stützender und widersprechender Stelle; Hypothese mit Beleg bleibt Hypothese; Versuch, ein Kennzeichen direkt zu setzen.
 
