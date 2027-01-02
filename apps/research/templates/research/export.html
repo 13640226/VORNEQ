@@ -1,0 +1,24 @@
+{% extends "research/base.html" %}
+{% load i18n %}
+{% block page_title %}{% trans "Export project" %}{% endblock %}
+{% block back %}{% url 'research:project' project_id=project.pk as target %}{% include "research/_back.html" with url=target label=project.title only %}{% endblock %}
+{% block header %}<header class="rs-header"><div><h1 id="rs-title">{% trans "Export project" %}</h1><p class="rs-sub">{% trans "You receive a file with your question, your collection and your comments. VORNEQ does not keep a copy of it." %}</p></div></header>{% endblock %}
+{% block body %}
+<form class="rs-card rs-form rs-narrow" method="post">
+    {% csrf_token %}
+    {% if form.non_field_errors %}<p class="rs-error" role="alert">{{ form.non_field_errors|join:" " }}</p>{% endif %}
+    <fieldset class="rs-choices">
+        <legend>{{ form.format.label }}</legend>
+        {% for choice in form.format %}<label>{{ choice.tag }} <span>{{ choice.choice_label }}</span></label>{% endfor %}
+        {% if form.format.errors %}<p class="rs-error" role="alert">{{ form.format.errors|join:" " }}</p>{% endif %}
+    </fieldset>
+    <div class="rs-choices">
+        <label>{{ form.texts }} <span>{{ form.texts.label }}</span></label>
+        <p class="rs-meta">{% trans "The file can then contain everything you wrote there. Share it only with people who may read it." %}</p>
+    </div>
+    <div class="rs-actions">
+        <button class="rs-btn" type="submit">{% trans "Download" %}</button>
+        <a class="rs-btn rs-btn--ghost" href="{% url 'research:project' project_id=project.pk %}">{% trans "Back" %}</a>
+    </div>
+</form>
+{% endblock %}

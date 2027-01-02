@@ -6,7 +6,7 @@ from django.utils import timezone
 from apps.core.models import Identity
 
 from .artifact_sync import DocumentArtifactSync
-from .audit_service import CAPABILITY_READ_AUDIT_SOURCE, DocumentAuditService
+from .audit_service import CAPABILITY_READ_AUDIT_SOURCE, RESEARCH_EXPORT_AUDIT_SOURCE, DocumentAuditService
 from .identity_resolver import IdentityResolver
 from .models import (
     Document,
@@ -121,6 +121,26 @@ class DocumentService:
         ).distinct()
 
     @classmethod
+    def owned_documents(cls, *, user):
+        """Active documents this user owns; documents others share are not included."""
+        return Document.objects.filter(is_active=True, owner_identity=IdentityResolver.resolve(user))
+
+    @classmethod
+    def record_research_export(cls, *, user, documents):
+        """Every read of a text is recorded, also when it leaves with a research project."""
+        identity = IdentityResolver.resolve(user)
+        for document in documents:
+            DocumentAuditService.record(
+                document=document, actor_identity=identity, event_type=DocumentAuditLog.EventType.VIEWED,
+                metadata={"source": RESEARCH_EXPORT_AUDIT_SOURCE})
+
+    @classmethod
+    def owned_titles(cls, *, user, document_ids):
+        """{id as text: title} of those documents that are active and owned, not only shared."""
+        return {str(pk): title for pk, title in
+                cls.owned_documents(user=user).filter(pk__in=document_ids).values_list("pk", "title")}
+
+    @classmethod
     def personal_home_recent_documents(cls, *, user, limit=5):
         """Return currently readable documents ordered by creation time."""
         if limit <= 0:
@@ -144,10 +164,10 @@ class DocumentService:
             )
             # Explicit CASE avoids NULL/missing-JSON-key semantics of exclude().
             # Legacy VIEWED events with metadata={} stay included on SQLite
-            # and PostgreSQL. Only positively marked capability reads vanish.
+            # and PostgreSQL. Only positively marked reads without opening vanish.
             .annotate(
                 _is_capability_read=Case(
-                    When(metadata__source=CAPABILITY_READ_AUDIT_SOURCE, then=Value(True)),
+                    When(metadata__source__in=(CAPABILITY_READ_AUDIT_SOURCE, RESEARCH_EXPORT_AUDIT_SOURCE), then=Value(True)),
                     default=Value(False),
                     output_field=BooleanField(),
                 )

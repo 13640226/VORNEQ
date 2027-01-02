@@ -67,6 +67,10 @@ class PageTests(TestCase):
             self.assertContains(response, "14")
             self.assertIn("no-store", response["Cache-Control"])
 
+    def test_research_projects_are_named_among_what_is_deleted(self):
+        for lang, words in (("de", "Forschungsprojekte"), ("fa", "پروژه‌های پژوهشی"), ("en", "research projects")):
+            self.assertContains(self.client.get(f"/{lang}/profile/delete/"), words)
+
     def test_wrong_confirmation_changes_nothing(self):
         response = self.client.post(URL, {"confirmation": "wrong"})
         self.assertContains(response, "Dieses Passwort ist nicht richtig.")
@@ -134,7 +138,7 @@ class CoverageTests(TestCase):
         "account.EmailAddress", "socialaccount.SocialAccount", "marketplace.Product", "core.Entitlement",
         "profiles.UserProfile", "documents.Document", "documents.DocumentAccess", "ai_core.AIConversation",
         "ai_core.AIImageJob", "memory.MemoryConsent", "memory.MemoryRecord", "music_studio.MusicProject",
-        "core.IdentityHandle", "admin.LogEntry",
+        "core.IdentityHandle", "admin.LogEntry", "research.ResearchProject",
         # kept, points to the nameless placeholder
         "ai_core.AIChatJob", "marketplace.ProductReview", "core.Reputation", "core.ReputationHistory",
         "core.ContextualReputation", "core.QualitySignal", "core.ArtifactBinding", "core.UserIdentity",

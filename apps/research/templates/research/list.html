@@ -1,0 +1,33 @@
+{% extends "research/base.html" %}
+{% load i18n %}
+{% block header %}
+<header class="rs-header">
+    <div>
+        <h1 id="rs-title">{% trans "My research" %}</h1>
+        <p class="rs-sub">{% trans "Collect your documents, notes and chats around one question. Only you can see your projects." %}</p>
+    </div>
+    <div class="rs-actions">
+        <a class="rs-btn rs-btn--ghost" href="{% url 'research:trash' %}">{% trans "Trash" %}{% if trash_count %} <span class="rs-count">{{ trash_count }}</span>{% endif %}</a>
+        {% if projects %}<a class="rs-btn" href="{% url 'research:create' %}">{% trans "New project" %}</a>{% endif %}
+    </div>
+</header>
+{% endblock %}
+{% block body %}
+{% if projects %}
+<ul class="rs-projects">
+    {% for project in projects %}
+    <li class="rs-card rs-project">
+        <h2><a href="{% url 'research:project' project_id=project.pk %}"><bdi>{{ project.title }}</bdi></a></h2>
+        {% if project.question %}<p class="rs-excerpt" dir="auto">{{ project.question|truncatechars:160 }}</p>{% endif %}
+        <p class="rs-meta">{% blocktrans count counter=project.item_count %}{{ counter }} entry{% plural %}{{ counter }} entries{% endblocktrans %} · {% trans "Updated" %} <time datetime="{{ project.updated_at|date:'c' }}"><bdi dir="ltr">{{ project.updated_at|date:"Y-m-d" }}</bdi></time></p>
+    </li>
+    {% endfor %}
+</ul>
+{% else %}
+<div class="rs-card rs-empty">
+    <h2>{% trans "What would you like to research?" %}</h2>
+    <p>{% trans "Start with a question. Then add what you already have: documents, notes and chats." %}</p>
+    <a class="rs-btn" href="{% url 'research:create' %}">{% trans "Create your first project" %}</a>
+</div>
+{% endif %}
+{% endblock %}

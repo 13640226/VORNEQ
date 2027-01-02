@@ -1,0 +1,2 @@
+{% load i18n %}
+<span class="rs-kind"><svg class="vq-icon" aria-hidden="true"><use href="#vq-i-{% if kind == 'document' %}doc{% elif kind == 'note' %}note{% else %}chat{% endif %}"/></svg><span>{% if kind == "document" %}{% trans "Document" %}{% elif kind == "note" %}{% trans "Note" %}{% else %}{% trans "Chat" %}{% endif %}</span></span>

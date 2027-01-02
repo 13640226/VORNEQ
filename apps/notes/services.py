@@ -57,6 +57,12 @@ class NoteService:
             raise PermissionDenied("You do not have access to this note.") from exc
 
     @classmethod
+    def owned_titles(cls, *, user, note_ids):
+        """{id as text: title} of those notes that are active and owned by this user."""
+        return {str(pk): title for pk, title in
+                cls.list_notes(user).filter(pk__in=note_ids).values_list("pk", "title")}
+
+    @classmethod
     @transaction.atomic
     def create_note(cls, *, user, title, content):
         identity = cls.identity_for_user(user)
