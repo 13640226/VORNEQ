@@ -1,6 +1,6 @@
 # Produktfassungen und Zugriff der Käufer
 
-Stand: 2027-01-01. Status: **als Code vorbereitet, nicht ausgerollt**. Migration und Nachtrag der Altdaten brauchen je eine eigene Freigabe des Eigentümers.
+Stand: 2027-01-02. Status: **als Code vorbereitet, nicht ausgerollt**. Migration und Nachtrag der Altdaten brauchen je eine eigene Freigabe des Eigentümers.
 
 ## Befund
 
@@ -75,15 +75,18 @@ Nicht gebunden sind die Bytes des Produktbilds, nur sein Name.
 
 ## Umstellung
 
-Die Reihenfolge ist wichtig. Läuft der neue Code ohne die Migration, enden Download und Profilseite mit Fehler 500. `/health/` antwortet dabei weiter mit 200 und zeigt nur `schema_all_apps: missing_table`. Umgekehrt arbeitet der alte Code mit der neuen Datenbank weiter. Weder Merge noch Deploy führen die Migration aus.
+**Reihenfolge: Merge, Deploy, sofort danach Migration, dann Nachtrag und Cron Job.** Die Migration läuft in der Render Shell, und dort liegt nur der schon ausgerollte Code. Frühere Fassungen verlangten die Migration vor dem Deploy; dafür gibt es keinen Weg. Der Eigentümer hat sich am 2027-01-02 für dieses Vorgehen mit kurzem Zeitfenster entschieden statt für zwei getrennte Ausrollungen. Das ist keine Freigabe der Schritte.
 
-Jeder Schritt braucht eine eigene Freigabe, zuerst für Staging, danach für Produktion:
+**Im Zeitfenster zwischen Deploy und Migration** enden Profil, Produktseite und Download für alle Angemeldeten mit Fehler 500. Startseite, Marktplatzliste und Besucher ohne Anmeldung sind nicht betroffen. `/health/` antwortet dabei weiter mit 200 und `status: ok` und zeigt nur `schema_all_apps: missing_table`. Umgekehrt arbeitet der alte Code mit der neuen Datenbank weiter. Weder Merge noch Deploy führen die Migration aus.
 
-1. Merge nach `main`. Die Migration der Produktion startet nur von dort.
-2. Migrationen `marketplace 0003` und `core 0012` ausführen. Sie legen zwei Tabellen und eine leere Spalte an. Die Spalte braucht kurz eine exklusive Sperre auf `core_entitlement`; offene Transaktionen lassen sie warten. Bricht eine Migration ab, bleibt nichts Halbes zurück und der Befehl kann wiederholt werden.
-3. Neuen Code ausrollen. Bis Schritt 5 gilt für alte Produkte die bisherige Regel, ohne Vergleich der Prüfsumme.
+Jeder Schritt braucht eine eigene Freigabe, zuerst für Staging, danach für Produktion. Die genauen Befehle stehen in `docs/runbooks/production-migrations-shell.md`.
+
+1. Merge nach `main`.
+2. Neuen Code ausrollen, zu einer ruhigen Zeit.
+3. Sofort danach die Migrationen `marketplace 0003` und `core 0012` ausführen. Sie legen zwei Tabellen und eine leere Spalte an. Die Spalte braucht kurz eine exklusive Sperre auf `core_entitlement`; nach fünf Sekunden Warten bricht der Befehl ab. Es bleibt nichts Halbes zurück, und er kann wiederholt werden. Gelingt die Migration nicht, den alten Code wieder ausrollen. Bis Schritt 5 gilt für alte Produkte die bisherige Regel, ohne Vergleich der Prüfsumme.
 4. `python manage.py backfill_product_releases` ausführen. Es ändert nichts und nennt Produkte ohne gültige Freigabe, ohne lesbare Datei oder mit einer Datei, die jünger ist als ihre Freigabe. Es muss dort laufen, wo die Dateien liegen.
 5. Mit `--apply` nachtragen. Käufer behalten ihren Zugriff, die Dateien sind ab jetzt gegen Austausch geschützt. Das Kommando listet sie als nie geprüft, bis eine echte Prüfung folgt. Laufender Verkauf geht weiter, ein neuer Verkaufsstart verlangt die Prüfung.
+6. Cron Job `vorneq-conversations-purge` neu bauen, vor dem nächsten nächtlichen Lauf.
 
 Das Alter einer Datei ist nur ein Hinweis. Eine unauffällige Datei ist damit nicht bewiesen.
 
