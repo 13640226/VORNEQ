@@ -29,6 +29,8 @@ Render One-Off Jobs are API-only and are not used here.
 
 1. Merge the PR.
 2. Deploy the commit (owner approval). Check the live commit and `/health/`.
+   The deploy run ends with a notice about `schema_all_apps`. `MIGRATION FEHLT` is expected
+   here and means: go on with step 3 now. The run itself stays green.
 3. Run **Preflight** (below). Read-only.
 4. Owner reviews the Preflight output and approves Apply.
 5. Run **Apply** (below).

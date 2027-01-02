@@ -88,6 +88,7 @@ jobs:
           sparse-checkout: |
             scripts/deploy_control.py
             scripts/smoke_test.py
+            scripts/deploy_schema_notice.py
           sparse-checkout-cone-mode: false
 
       - name: Record GitHub deployment
@@ -140,3 +141,13 @@ jobs:
           gh api -X POST "repos/$GITHUB_REPOSITORY/deployments/$DEPLOYMENT_ID/statuses" \
             -f state="$state" -f description="$AUTH_ID: $state" > /dev/null
           echo "Deployment $DEPLOYMENT_ID ($DEPLOY_ENVIRONMENT @ $DEPLOY_SHA): $state"
+
+      # Information only, after the result is recorded: a missing migration must
+      # be visible in the run, but never turns a correct deploy into a failed one.
+      - name: Notice about open migrations
+        if: success()
+        continue-on-error: true
+        timeout-minutes: 4
+        env:
+          BASE_URL: ${{ vars.BASE_URL }}
+        run: python3 -I scripts/deploy_schema_notice.py --environment "$DEPLOY_ENVIRONMENT" --sha "$DEPLOY_SHA"
