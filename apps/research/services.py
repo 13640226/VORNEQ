@@ -255,12 +255,16 @@ def erase_owned_by(identities):
     return _erase(ResearchProject.objects.filter(owner_identity__in=list(identities)), audit.ACCOUNT_ERASED)
 
 
-def erase_older_than(moments, *, dry_run=False):
-    """Permanently delete projects created before the moment of their owner, {identity id: moment}."""
+@transaction.atomic
+def erase_unchanged_since(moments, *, dry_run=False):
+    """Permanently delete projects last changed before the moment of their owner, {identity id: moment}."""
     if not tables_exist():
         return 0
-    rows = ResearchProject.objects.filter(owner_identity__in=moments).values_list("pk", "owner_identity_id", "created_at")
-    old = [pk for pk, owner, created_at in rows if created_at < moments[owner]]
+    projects = ResearchProject.objects.filter(owner_identity__in=moments).order_by("pk")
+    if not dry_run:
+        projects = projects.select_for_update()  # a change at this very moment counts
+    rows = projects.values_list("pk", "owner_identity_id", "updated_at")
+    old = [pk for pk, owner, updated_at in rows if updated_at < moments[owner]]
     return len(old) if dry_run else _erase(ResearchProject.objects.filter(pk__in=old), audit.ACCOUNT_LEFTOVER)
 
 

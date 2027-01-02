@@ -150,13 +150,13 @@ def erase_research_leftovers(*, dry_run=False):
 
     The nightly job is deployed separately and an account is erased only once, so a later
     run has to look again. An erased account can be made active again and later be closed
-    without a request, so only projects older than the erasure count. Returns their number.
+    without a request, so only projects unchanged since the erasure count. Returns their number.
     """
     if not research_services.tables_exist():
         return 0
     erased = {pk: event.timestamp for pk, event in _latest_events().items() if event.event_name == COMPLETED}
     identities = Identity.objects.filter(user_binding__user__in=erased, user_binding__user__is_active=False)
-    return research_services.erase_older_than(
+    return research_services.erase_unchanged_since(
         {pk: erased[user_id] for pk, user_id in identities.values_list("pk", "user_binding__user_id")}, dry_run=dry_run)
 
 

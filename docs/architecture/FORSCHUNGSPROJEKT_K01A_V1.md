@@ -120,8 +120,8 @@ Eine Chat-Quelle wird nur über Nachricht und Quellen-ID übernommen. Der Server
 | Eintrag wird entfernt | nur der Verweis verschwindet |
 | Projekt wird gelöscht | 30 Tage Papierkorb wie beim Chat, danach endgültig; **Dokumente, Notizen und Chats bleiben** |
 | Konto wird gelöscht | Projekte werden mit `erase_account` vollständig entfernt |
-| Konto wurde mit einem älteren Release gelöscht, das Projekte nicht kannte | `privacy_purge` entfernt die Reste in der nächsten Nacht (`research_leftovers`), aber nur Projekte von vor der Löschung |
-| Gelöschtes Konto wird wieder aktiviert und später ohne Löschantrag geschlossen | neue Projekte bleiben wie bei jedem geschlossenen Konto |
+| Konto wurde mit einem älteren Release gelöscht, das Projekte nicht kannte | `privacy_purge` entfernt die Reste in der nächsten Nacht (`research_leftovers`), aber nur Projekte, die seit der Löschung niemand geändert hat |
+| Gelöschtes Konto wird wieder aktiviert und später ohne Löschantrag geschlossen | neue Projekte und alte, an denen die Person weitergearbeitet hat, bleiben wie bei jedem geschlossenen Konto; ein geändertes altes Projekt behält dabei auch seinen früheren Inhalt |
 | Zur Identität gehört kein Konto mehr | Projekte kommen in den Papierkorb und nach 30 Tagen endgültig weg (`research_without_owner`); war es ein Versehen, lassen sie sich wiederherstellen |
 | Wiederherstellen und endgültiges Löschen zur selben Zeit | wer zuerst sperrt, gewinnt; das Projekt ist danach ganz da oder ganz weg |
 | Dokument steht unter `RetentionHold` | das Projekt ist nicht betroffen, das Dokument bleibt geschützt |
