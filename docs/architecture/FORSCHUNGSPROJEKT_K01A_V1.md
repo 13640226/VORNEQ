@@ -1,7 +1,7 @@
 # Forschungsprojekt V1 (K-01a): Entwurf
 
 Stand: 2027-01-01, geprüft gegen main `7bdc47e4`. Der Eigentümer hat am 2027-01-01 die Vorschläge 1 bis 4 aus Abschnitt 13 angenommen und die Umsetzung von Teil 1 **nur lokal** erlaubt.
-Teil 1 (Tabellen, Dienst, Löschung) liegt in PR #969. Teil 2 (Seiten) hat er am 2027-01-02 ebenfalls nur lokal erlaubt (`OWNER-AUTH-K01A-PART2-LOCAL-20270102`) und liegt in PR #970. Teil 3 (Export) ist lokal umgesetzt (`OWNER-AUTH-K01A-PART3-LOCAL-20270102`).
+Teil 1 (Tabellen, Dienst, Löschung) liegt in PR #969. Teil 2 (Seiten) hat er am 2027-01-02 ebenfalls nur lokal erlaubt (`OWNER-AUTH-K01A-PART2-LOCAL-20270102`) und liegt in PR #970. Teil 3 (Export) (`OWNER-AUTH-K01A-PART3-LOCAL-20270102`) liegt in PR #971.
 Push, PR, Merge, das Einschalten und jede Migration auf Staging oder Production brauchen eigene Freigaben.
 
 ## 1. Ziel
@@ -120,7 +120,11 @@ Eine Chat-Quelle wird nur über Nachricht und Quellen-ID übernommen. Der Server
 | Objekt wird im Ursprung gelöscht oder deaktiviert | Eintrag bleibt als „nicht mehr verfügbar“, ohne Titel; lässt sich entfernen |
 | Eintrag wird entfernt | nur der Verweis verschwindet |
 | Projekt wird gelöscht | 30 Tage Papierkorb wie beim Chat, danach endgültig; **Dokumente, Notizen und Chats bleiben** |
+| Person löscht ein Projekt im Papierkorb endgültig | sofort weg, nur nach ausdrücklicher Bestätigung und mit passender `revision`; der Platz wird frei, die Originale bleiben |
 | Konto wird gelöscht | Projekte werden mit `erase_account` vollständig entfernt |
+| Konto wurde mit einem älteren Release gelöscht, das Projekte nicht kannte | `privacy_purge` entfernt die Reste in der nächsten Nacht (`research_leftovers`) |
+| Zur Identität gehört kein Konto mehr | Projekte kommen in den Papierkorb und nach 30 Tagen endgültig weg (`research_without_owner`); war es ein Versehen, lassen sie sich wiederherstellen |
+| Wiederherstellen und endgültiges Löschen zur selben Zeit | wer zuerst sperrt, gewinnt; das Projekt ist danach ganz da oder ganz weg |
 | Dokument steht unter `RetentionHold` | das Projekt ist nicht betroffen, das Dokument bleibt geschützt |
 
 Festgehaltene Zitate (K-01b) sind Kopien. Wird das Original gelöscht, bleibt das Zitat im Projekt, bis Zitat oder Projekt gelöscht werden. Darauf weist die Oberfläche beim Festhalten und beim Löschen des Originals hin. Ob das gewollt ist, entscheidet der Eigentümer (Abschnitt 13).
@@ -135,7 +139,7 @@ Festgehaltene Zitate (K-01b) sind Kopien. Wird das Original gelöscht, bleibt da
 |---|---|
 | `create`, `rename` | Grenzen prüfen |
 | `add_item`, `remove_item`, `comment_item` | Projektzeile sperren, dann Anzahl prüfen |
-| `delete`, `restore`, `purge` | Papierkorb |
+| `delete`, `restore`, `erase`, `purge` | Papierkorb; `erase` nur aus dem Papierkorb |
 | `overview` | Einträge mit ihrem heutigen Zustand |
 | `export` | vollständig oder gar nicht |
 
@@ -152,6 +156,7 @@ Zugriff auf fremde Domänen nur über deren Dienste: `DocumentService`, `NoteSer
 | `research/` | Liste |
 | `research/new/`, `research/<id>/edit/` | Projekt erstellen, bearbeiten |
 | `research/trash/` | Papierkorb |
+| `research/<id>/erase/` | endgültig löschen, mit eigener Rückfrage |
 | `research/<id>/` | Projekt |
 | `research/<id>/add/` | eigene Dokumente, Notizen, Chats auswählen |
 | `research/<id>/items/<id>/` | Kommentar |
@@ -230,7 +235,7 @@ K-01c baut darauf auf: Ein Bericht ist ein gespeicherter Export mit Revision und
 | R-04 | eigenes Dokument, Notiz, Chat hinzufügen | erscheint mit heutigem Titel |
 | R-05 | fremdes oder nur geteiltes Objekt hinzufügen | „nicht gefunden“ |
 | R-06 | unbekannte Art, falsche ID-Form | abgelehnt, auch direkt in der Datenbank |
-| R-07 | dasselbe Objekt zweimal | ein Eintrag |
+| R-07 | dasselbe Objekt zweimal | ein Eintrag; ein abweichender Kommentar wird abgelehnt und nicht verschluckt |
 | R-08 | zwei Verbindungen fügen den letzten freien Eintrag hinzu (PostgreSQL) | genau einer gelingt |
 | R-09 | veraltete `revision` | 409, nichts überschrieben |
 | R-10 | Dokument danach deaktiviert, Notiz gelöscht, Chat im Papierkorb | „nicht mehr verfügbar“, kein Titel in Seite oder Export |
@@ -245,6 +250,13 @@ K-01c baut darauf auf: Ein Bericht ist ein gespeicherter Export mit Revision und
 | R-19 | Protokolle bei Erfolg und Fehler | keine Inhalte |
 | R-20 | Tastatur, Bildschirmleser, WCAG 2.2 AA mit axe | ohne schwere Befunde |
 | R-21 | Migration vor und zurück, alter Code mit neuen Tabellen | funktioniert |
+| R-22 | neuer Code ohne Tabellen | Konto wird vollständig gelöscht, das Fehlen wird gemeldet |
+| R-23 | anderer Datenbankfehler beim Löschen eines Kontos | nichts wird gelöscht, Fehler wird gemeldet |
+| R-24 | Reste eines mit altem Code gelöschten Kontos | verschwinden; Projekte aller anderen Konten bleiben |
+| R-25 | Identität ohne Konto | Papierkorb, nach 30 Tagen weg; nach einem Versehen wiederherstellbar |
+| R-26 | Wiederherstellen gegen endgültiges Löschen, beide Reihenfolgen (PostgreSQL) | ganz da oder ganz weg |
+| R-27 | endgültig löschen: ohne Bestätigung, veraltet, nicht im Papierkorb, fremd, ohne CSRF | nichts geschieht |
+| R-28 | endgültig löschen gleichzeitig mit Wiederherstellen oder dem nächtlichen Lauf (PostgreSQL) | ganz da oder ganz weg, Originale unverändert |
 
 **Zusätzlich für K-01b:** Zitat nicht im Original; Original danach geändert; Aussage nach dem Verknüpfen geändert; Chat-Quelle aus fremder oder unfertiger Nachricht; Aussage mit stützender und widersprechender Stelle; Hypothese mit Beleg bleibt Hypothese; Versuch, ein Kennzeichen direkt zu setzen.
 
@@ -260,17 +272,19 @@ K-01b und K-01c folgen nach Abnahme, jeweils mit eigener Freigabe.
 
 Die Migration legt nur neue Tabellen an. Alter Code arbeitet weiter; zurück heißt Schalter aus.
 
-**Reihenfolge beim Ausliefern:** Die Migration muss vor dem neuen Code laufen. Ohne die Tabellen brechen die endgültige Löschung von Konten und der Schritt `research_projects` in `privacy_purge` ab; beide melden das als Fehler. Das gilt auch bei ausgeschaltetem Schalter.
+**Reihenfolge beim Ausliefern:** Migration, dann Cron Job, dann Web. Der Cron Job wird nicht von `deploy.yml` aktualisiert (`docs/OPERATIONS_STATE.md`). Läuft der Code versehentlich ohne die Tabellen, arbeitet die Kontolöschung weiter: Ohne Tabelle gibt es kein Projekt. `privacy_purge` meldet dann `research_tables=missing`, und `/health/` zeigt es im Feld `schema_all_apps`, antwortet aber weiter mit 200. Jeder andere Datenbankfehler bricht die Löschung eines Kontos weiterhin ab.
 
-Auf einer Wegwerf-Datenbank (PostgreSQL 16) mit neuem Code, aber ohne die Tabellen, gemessen am 2027-01-02:
+Gemessen am 2027-01-02 auf einer Wegwerf-Datenbank (PostgreSQL 16), neuer Code:
 
-| | Schalter aus | Schalter an |
+| | mit Tabellen | ohne Tabellen |
 |---|---|---|
 | Startseite, Dokumente, Notizen | 200 | 200 |
-| `/health/` | 200, **meldet das Fehlen nicht** | 200, **meldet das Fehlen nicht** |
-| `research/` | 404 | **500** |
-| `privacy_purge` | Fehler in `research_projects`, andere Schritte laufen | ebenso |
-| endgültige Löschung eines Kontos | scheitert, nichts wird halb gelöscht | ebenso |
+| `research/`, Schalter aus | 404 | 404 |
+| `research/`, Schalter an | 200 | **500** |
+| `/health/`: Status und `status` | 200, `ok` | **200, `ok`** |
+| `/health/`: Feld `schema_all_apps` | `ok` | **`missing_table`** |
+
+**Ein `/health/` mit 200 beweist also nicht, dass das Schema vollständig ist.** Vor und nach jedem Deploy muss `schema_all_apps` gelesen werden und `ok` sein. Auch das ist eine Selbstauskunft der Anwendung und kein unabhängiger Nachweis.
 
 Das Schema-Gate aus #968 erfasst sie ohne Änderung, falls es bis dahin aktiv ist.
 

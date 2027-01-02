@@ -1,0 +1,27 @@
+{% extends "research/base.html" %}
+{% load i18n %}
+{% block page_title %}{% trans "Delete for good" %}{% endblock %}
+{% block back %}{% url 'research:trash' as target %}{% trans "Trash" as label %}{% include "research/_back.html" with url=target label=label only %}{% endblock %}
+{% block header %}<header class="rs-header"><div><h1 id="rs-title">{% trans "Delete for good" %}</h1><p class="rs-sub"><bdi>{{ project.title }}</bdi></p></div></header>{% endblock %}
+{% block body %}
+{% if conflict %}<p class="rs-message rs-message--error rs-narrow" role="alert">{{ conflict }}</p>{% endif %}
+<form class="rs-card rs-form rs-narrow" method="post">
+    {% csrf_token %}<input type="hidden" name="revision" value="{{ project.revision }}">
+    <div class="rs-facts">
+        <p>{% trans "This happens at once and you cannot undo it. The following is deleted:" %}</p>
+        <ul>
+            <li>{% trans "Title and question of the project" %}</li>
+            <li>{% blocktrans count counter=project.item_count %}{{ counter }} entry{% plural %}{{ counter }} entries{% endblocktrans %} ({% trans "including your comments" %})</li>
+        </ul>
+        <p>{% trans "Your documents, notes and chats stay where they are." %}</p>
+    </div>
+    <div class="rs-field">
+        <label class="rs-check">{{ form.confirm }} <span>{{ form.confirm.label }}</span></label>
+        {% if form.confirm.errors %}<p class="rs-error" role="alert">{{ form.confirm.errors|join:" " }}</p>{% endif %}
+    </div>
+    <div class="rs-actions">
+        <button class="rs-btn rs-btn--danger" type="submit">{% trans "Delete for good" %}</button>
+        <a class="rs-btn rs-btn--ghost" href="{% url 'research:trash' %}">{% trans "Cancel" %}</a>
+    </div>
+</form>
+{% endblock %}

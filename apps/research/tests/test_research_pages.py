@@ -31,7 +31,7 @@ from .test_research_service import person, things
 
 User = get_user_model()
 GET_PAGES = ("list", "create", "trash", "project", "edit", "add", "comment", "export")
-POST_PAGES = ("create", "edit", "add", "comment", "delete", "restore", "remove", "export")
+POST_PAGES = ("create", "edit", "add", "comment", "delete", "restore", "remove", "export", "erase")
 
 
 @override_settings(VORNEQ_RESEARCH_ENABLED=True, ROOT_URLCONF="apps.research.tests.urls")
@@ -216,6 +216,90 @@ class ProjectPageTests(Pages):
         self.assertContains(self.client.get(self.url("project")), "{{ 7|add:7 }}")
 
 
+class EraseTests(Pages):
+    """AR-05: deleting a project for good, only out of the trash and only after asking."""
+
+    def setUp(self):
+        super().setUp()
+        Research.delete(user=self.anna, project_id=self.project.pk, revision=self.revision())
+
+    def erase(self, client=None, **data):
+        return (client or self.client).post(self.url("erase"), {"revision": self.revision(), "confirm": "on", **data}, follow=True)
+
+    def originals(self):
+        return (list(Document.objects.values()), list(Note.objects.values()), list(AIConversation.objects.values()))
+
+    def test_after_the_confirmation_the_project_is_gone_and_the_originals_stay(self):
+        other = Research.create(user=self.anna, title="other")
+        before = self.originals()
+        self.assertContains(self.client.get(self.url("trash")), self.url("erase"))
+        page = self.client.get(self.url("erase"))
+        for text in ("Music &amp; reading", "1 entry", "you cannot undo it", "stay where they are"):
+            self.assertContains(page, text)
+        response = self.erase()
+        self.assertRedirects(response, self.url("trash"))
+        self.assertContains(response, "deleted for good")
+        self.assertEqual(list(ResearchProject.objects.all()), [other])
+        self.assertEqual(ProjectItem.objects.count(), 0)
+        self.assertEqual(self.originals(), before)
+        self.assertEqual(self.client.get(self.url("erase")).status_code, 404)
+
+    def test_nothing_happens_without_the_confirmation(self):
+        before = self.state()
+        self.client.get(self.url("erase") + "?confirm=on")
+        for data in ({}, {"confirm": ""}, {"confirm": "false"}):
+            response = self.client.post(self.url("erase"), {"revision": self.revision(), **data})
+            self.assertContains(response, "Please tick the box", status_code=400)
+        self.assertEqual(self.state(), before)
+
+    def test_an_outdated_page_asks_again_with_an_empty_box(self):
+        Research.restore(user=self.anna, project_id=self.project.pk, revision=self.revision())
+        Research.edit(user=self.anna, project_id=self.project.pk, revision=self.revision(), title="Newer", question="")
+        Research.delete(user=self.anna, project_id=self.project.pk, revision=self.revision())
+        before = self.state()
+        for revision in (3, "", "-1", "abc"):
+            response = self.erase(revision=revision)
+            self.assertContains(response, "Nothing was saved", status_code=409)
+            self.assertContains(response, "Newer", status_code=409)
+            self.assertNotContains(response, "checked", status_code=409)
+        self.assertEqual(self.state(), before)
+
+    def test_a_project_outside_the_trash_cannot_be_deleted_for_good(self):
+        Research.restore(user=self.anna, project_id=self.project.pk, revision=self.revision())
+        before = self.state()
+        self.assertEqual(self.client.get(self.url("erase")).status_code, 404)
+        self.assertEqual(self.erase().status_code, 404)
+        self.assertEqual(self.state(), before)
+
+    def test_other_people_visitors_and_forged_requests_change_nothing(self):
+        other, strict = Client(), Client(enforce_csrf_checks=True)
+        other.force_login(self.ben)
+        strict.force_login(self.anna)
+        before = self.state()
+        self.assertEqual(other.get(self.url("erase")).status_code, 404)
+        self.assertEqual(self.erase(other).status_code, 404)
+        self.assertEqual(other.post(self.url("erase", uuid.uuid4()), {"confirm": "on", "revision": 1}).status_code, 404)
+        self.assertIn("/accounts/login/", Client().post(self.url("erase"), {"confirm": "on"})["Location"])
+        self.assertEqual(self.erase(strict).status_code, 403)
+        with override_settings(VORNEQ_RESEARCH_ENABLED=False):
+            self.assertEqual(self.client.get(self.url("erase")).status_code, 404)
+            self.assertEqual(self.erase().status_code, 404)
+        self.assertEqual(self.state(), before)
+
+    @override_settings(VORNEQ_RESEARCH_MAX_PROJECTS=1)
+    def test_it_makes_room_for_a_new_project(self):
+        self.assertEqual(self.client.post(self.url("create"), {"title": "new"}).status_code, 409)
+        self.erase()
+        self.assertEqual(self.client.post(self.url("create"), {"title": "new"}).status_code, 302)
+
+    def test_the_question_is_asked_in_three_languages(self):
+        for language, words in (("en", "Delete for good"), ("de", "Endgültig löschen"), ("fa", "حذف دائمی")):
+            page = self.client.get(self.url("erase", language=language))
+            self.assertContains(page, words)
+            self.assertIn("no-store", page["Cache-Control"])
+            self.assertEqual(len(re.findall(r"<h1\b", page.content.decode())), 1)
+
+
 class CollectionPageTests(Pages):
     def test_r04_choose_add_comment_and_remove(self):
         page = self.client.get(self.url("add") + "?kind=document")
@@ -338,6 +422,9 @@ class RenderedFormTests(Pages):
         self.submit(client, url("trash"), url("restore"))
         project = ResearchProject.objects.get(pk=self.project.pk)
         self.assertEqual((project.title, project.deleted_at), ("Renamed", None))
+        self.submit(client, url("project"), url("delete"))
+        self.submit(client, url("erase"), url("erase"), confirm="on")
+        self.assertFalse(ResearchProject.objects.filter(pk=self.project.pk).exists())
 
 
 class LanguageTests(Pages):
