@@ -266,6 +266,8 @@ class PaperAccount:
         self.breaches: tuple[Breach, ...] = ()
         self.resumes: tuple[Resume, ...] = ()
         self._noticed: set[str] = set()  # limits already reported since the last resume
+        # In the order the account worked through them. Inside a bar that is no observed order.
+        self.executions: list[tuple[Order, Fill]] = []
         self.log: list[tuple[datetime | None, str, str]] = []
 
     # -- valuation ---------------------------------------------------------
@@ -542,6 +544,7 @@ class PaperAccount:
                 self.positions[instrument] = Position(held.quantity - quantity, held.cost - cost)
         fill = Fill(quantity, price, value, fee, opened if timing == AT_OPEN else None, realized, timing,
                     opened, closed, reference, abs(value - _money(quantity * reference)))
+        self.executions.append((order, fill))
         ticket = replace(ticket, fills=(*ticket.fills, fill))
         complete = ticket.remaining == 0
         ticket = self._close(ticket, FILLED if complete else PARTIALLY_FILLED, "")
