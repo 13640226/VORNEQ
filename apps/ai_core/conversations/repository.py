@@ -53,6 +53,12 @@ def get_conversation(owner, conversation_id, *, include_deleted=False, for_updat
         raise ConversationNotFound("conversation not found") from exc
 
 
+def owned_titles(owner, conversation_ids):
+    """{id as text: title} of the owner's conversations outside the trash."""
+    return {str(pk): title for pk, title in _owned(owner).filter(
+        pk__in=conversation_ids, deleted_at__isnull=True).values_list("pk", "title")}
+
+
 def list_messages(owner, conversation_id, *, after_sequence=0, limit=MAX_PAGE, include_deleted=False):
     conversation = get_conversation(owner, conversation_id, include_deleted=include_deleted)
     limit = max(1, min(int(limit), 1000))

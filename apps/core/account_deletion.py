@@ -32,6 +32,7 @@ from apps.memory.models import MemoryConsent, MemoryRecord
 from apps.music_studio.models import MusicProject
 from apps.notes.models import Note
 from apps.profiles.models import UserProfile
+from apps.research import services as research_services
 from marketplace.models import Product
 
 logger = logging.getLogger(__name__)
@@ -137,11 +138,31 @@ def cancel_if_pending(user_id):
     return True
 
 
-def due_account_ids(now=None):
-    """Closed accounts whose latest event is a request with an expired period."""
-    now, latest = now or timezone.now(), {}
+def _latest_events():
+    latest = {}
     for event in AuditEvent.objects.filter(event_name__in=EVENTS).order_by("timestamp", "pk").iterator():
         latest[event.target["identifier"]] = event
+    return latest
+
+
+def erase_research_leftovers(*, dry_run=False):
+    """Projects of accounts that were erased by a release which did not know projects yet.
+
+    The nightly job is deployed separately and an account is erased only once, so a later
+    run has to look again. An erased account can be made active again and later be closed
+    without a request, so only projects unchanged since the erasure count. Returns their number.
+    """
+    if not research_services.tables_exist():
+        return 0
+    erased = {pk: event.timestamp for pk, event in _latest_events().items() if event.event_name == COMPLETED}
+    identities = Identity.objects.filter(user_binding__user__in=erased, user_binding__user__is_active=False)
+    return research_services.erase_unchanged_since(
+        {pk: erased[user_id] for pk, user_id in identities.values_list("pk", "user_binding__user_id")}, dry_run=dry_run)
+
+
+def due_account_ids(now=None):
+    """Closed accounts whose latest event is a request with an expired period."""
+    now, latest = now or timezone.now(), _latest_events()
     ids = [pk for pk, event in latest.items() if event.event_name == REQUESTED and _due_at(event) <= now]
     return list(get_user_model().objects.filter(pk__in=ids, is_active=False)
                 .order_by("pk").values_list("pk", flat=True))
@@ -246,6 +267,7 @@ def erase_account(user_id):
     _erase_notes(identities)
     _erase_products(user)
     MusicProject.objects.filter(owner=user).delete()
+    research_services.erase_owned_by(identities)
     _erase_identity(user, identities)
     _record(COMPLETED, user_id, AuditEvent.Outcome.SUCCEEDED, "PERIOD_ENDED", erased=True)
     # Last step: files in the image storage cannot be rolled back.

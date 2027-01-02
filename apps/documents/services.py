@@ -121,6 +121,13 @@ class DocumentService:
         ).distinct()
 
     @classmethod
+    def owned_titles(cls, *, user, document_ids):
+        """{id as text: title} of those documents that are active and owned, not only shared."""
+        return {str(pk): title for pk, title in Document.objects.filter(
+            pk__in=document_ids, is_active=True, owner_identity=IdentityResolver.resolve(user),
+        ).values_list("pk", "title")}
+
+    @classmethod
     def personal_home_recent_documents(cls, *, user, limit=5):
         """Return currently readable documents ordered by creation time."""
         if limit <= 0:

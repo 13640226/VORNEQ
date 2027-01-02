@@ -104,6 +104,7 @@ INSTALLED_APPS = [
     "apps.content.apps.ContentConfig",
     "apps.media.apps.MediaConfig",
     "apps.notes.apps.NotesConfig",
+    "apps.research.apps.ResearchConfig",
     "apps.documents.apps.DocumentsConfig",
     "apps.search.apps.SearchConfig",
     "apps.ai_core.apps.AICoreConfig",
@@ -589,6 +590,11 @@ VORNEQ_AI_CHAT_MODEL_CONTEXT_TOKENS = os.environ.get("VORNEQ_AI_CHAT_MODEL_CONTE
 VORNEQ_AI_CONVERSATION_MAX_MESSAGES = 500
 VORNEQ_AI_CONVERSATIONS_PER_USER = 200
 VORNEQ_AI_CONVERSATION_TRASH_DAYS = 30
+# K-01a: no page exists yet. The trash counts towards the number of projects.
+VORNEQ_RESEARCH_MAX_PROJECTS = 100
+VORNEQ_RESEARCH_MAX_ITEMS = 200
+VORNEQ_RESEARCH_TRASH_DAYS = 30
+VORNEQ_RESEARCH_AUDIT_DAYS = 90  # AR-12: events about deleted projects, as long as sign-in records
 VORNEQ_AI_CONTEXT_TURNS = 6
 VORNEQ_AI_CONTEXT_MAX_CHARS = 3000
 # MEMORY-01 (docs/ai/MEMORY_01_DESIGN.md): default OFF in every environment, only
