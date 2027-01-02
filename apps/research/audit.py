@@ -4,8 +4,13 @@ An event holds the id of the project, the time, the kind of deletion and a fixed
 It never holds what a person wrote, which objects were linked or whose project it was.
 It is written in the transaction of the deletion: both happen, or neither does.
 """
+from datetime import timedelta
+
+from django.conf import settings
+from django.utils import timezone
+
 from apps.audit.models import AuditEvent
-from apps.audit.services import EVENT_SCHEMAS, record_audit_event
+from apps.audit.services import EVENT_SCHEMAS, expire_audit_events, record_audit_event
 
 EVENT = "research.project.deleted"
 
@@ -23,6 +28,7 @@ _REASONS = {
 EVENT_SCHEMAS[EVENT] = {
     "required_keys": {"permanent"}, "allowed_keys": {"permanent": bool},
     "reason_codes": set(_REASONS), "outcomes": {AuditEvent.Outcome.SUCCEEDED},
+    "expires": True,
 }
 
 
@@ -35,3 +41,9 @@ def record_deletion(project_ids, reason):
             actor={"type": "user" if actor == "owner" else "system", "identifier": actor},
             target={"type": "ResearchProject", "identifier": str(project_id)},
             metadata={"permanent": permanent})
+
+
+def expire(*, now=None, dry_run=False):
+    """Deletes events whose retention period is over; returns their number."""
+    before = (now or timezone.now()) - timedelta(days=settings.VORNEQ_RESEARCH_AUDIT_DAYS)
+    return expire_audit_events(EVENT, before=before, dry_run=dry_run)

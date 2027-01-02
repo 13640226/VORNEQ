@@ -12,8 +12,8 @@ from django.db import DatabaseError, connection, transaction
 from django.test import TransactionTestCase
 from django.utils import timezone
 
-from apps.audit.models import AuditEvent
-from apps.audit.services import record_audit_event
+from apps.audit.models import AuditEvent, AuditEventMutationForbidden
+from apps.audit.services import EVENT_SCHEMAS, expire_audit_events, record_audit_event
 from apps.core import account_deletion
 from apps.core.models import UserIdentity
 from apps.research import audit, services
@@ -200,6 +200,42 @@ class AuditTests(base.Base):
 
     def test_nobody_reads_the_events_in_the_application(self):
         self.assertFalse(admin.site.is_registered(AuditEvent))
+
+    def aged(self, days, event_name=audit.EVENT):
+        """One event of this age; the time cannot be changed afterwards."""
+        event = AuditEvent(event_name=event_name, actor={"type": "system", "identifier": "t"}, outcome="succeeded",
+                           target={"type": "t", "identifier": self.anna.pk}, timestamp=timezone.now() - timedelta(days=days))
+        event.save()
+        return event.pk
+
+    def test_events_end_after_their_time_and_only_these(self):
+        others = [self.aged(4000, name) for name in (account_deletion.COMPLETED, "memory.record.deleted", "unknown")]
+        old, young = self.aged(91), self.aged(89)
+        self.assertIn("DRY_RUN research_audit_events=1\n", self.purge("--dry-run"))
+        self.assertTrue(AuditEvent.objects.filter(pk=old).exists())
+        self.assertIn("PURGE research_audit_events=1\n", self.purge())
+        self.assertCountEqual(AuditEvent.objects.values_list("pk", flat=True), [*others, young])
+        self.assertIn("PURGE research_audit_events=0\n", self.purge())
+
+    def test_no_other_kind_of_event_can_be_ended(self):
+        self.aged(4000, account_deletion.COMPLETED)
+        for name in (set(EVENT_SCHEMAS) - {audit.EVENT}) | {"unknown", ""}:
+            with self.subTest(name=name), self.assertRaises(ValidationError):
+                expire_audit_events(name, before=timezone.now())
+        self.assertEqual(AuditEvent.objects.count(), 1)
+
+    def test_the_events_cannot_be_changed_or_deleted_otherwise(self):
+        self.trash()
+        rows = AuditEvent.objects.filter(event_name=audit.EVENT)
+        for call in (rows.delete, rows.get().delete, rows.get().save, lambda: rows.update(reason_code="x")):
+            with self.assertRaises(AuditEventMutationForbidden):
+                call()
+        self.assertEqual(entries(), [("OWNER_TRASHED", False, "owner")])
+
+    def test_a_failure_to_end_events_is_reported(self):
+        with mock.patch.object(audit, "expire_audit_events", side_effect=DatabaseError):
+            with self.assertRaisesMessage(CommandError, "research_audit_events"):
+                self.purge()
 
 
 @skipUnless(connection.vendor == "postgresql", "row locks need PostgreSQL")
