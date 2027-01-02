@@ -10,8 +10,8 @@ from datetime import timedelta
 from typing import NamedTuple
 
 from django.conf import settings
-from django.db import transaction
-from django.db.models import Count
+from django.db import connections, router, transaction
+from django.db.models import Count, F
 from django.utils import timezone
 
 from apps.ai_core.conversations import repository as conversations
@@ -179,7 +179,8 @@ class ResearchService:
         question = clean_text(question, limit=2000, lines=True)
         owner = IdentityResolver.resolve(user)
         # Serializes the count. The trash counts too, so restoring never exceeds the limit.
-        Identity.objects.select_for_update().get(pk=owner.pk)
+        # ``no_key``: other rows that point to this identity can still be added meanwhile.
+        Identity.objects.select_for_update(no_key=True).get(pk=owner.pk)
         if ResearchProject.objects.filter(owner_identity=owner).count() >= settings.VORNEQ_RESEARCH_MAX_PROJECTS:
             raise LimitReached("projects")
         return ResearchProject.objects.create(owner_identity=owner, title=title, question=question)
@@ -196,13 +197,18 @@ class ResearchService:
     @classmethod
     @transaction.atomic
     def add_item(cls, *, user, project_id, revision, kind, object_id, comment=""):
-        """Returns the item; the same object again changes nothing."""
+        """Returns the item; the same object again changes nothing.
+
+        A different comment for it is refused instead of being dropped; see ``comment_item``.
+        """
         comment = clean_text(comment, limit=500)
         project = cls._change(user, project_id, revision)
         object_id = _object_id(kind, object_id)
         if object_id not in _TITLES[kind](user, [object_id]):
             raise NotFound("object")
         if (present := project.items.filter(kind=kind, object_id=object_id).first()) is not None:
+            if comment and comment != present.comment:
+                raise Invalid("present")
             return present
         if project.items.count() >= settings.VORNEQ_RESEARCH_MAX_ITEMS:
             raise LimitReached("items")
@@ -251,14 +257,54 @@ class ResearchService:
         return cls._save(project, "deleted_at")
 
 
+# -- cleaning up, called by the nightly job and by the account deletion ---------
+
+def tables_exist():
+    """False as long as the migration of this app was not applied.
+
+    Then there is no project either, and nothing to clean up. Only this one case is
+    skipped; every other database error still stops the caller.
+    """
+    connection = connections[router.db_for_write(ResearchProject)]
+    return ResearchProject._meta.db_table in connection.introspection.table_names()
+
+
+@transaction.atomic
+def _erase(projects):
+    """Locked first: a project restored at this very moment does not match any more."""
+    ids = list(projects.select_for_update().order_by("pk").values_list("pk", flat=True))
+    ResearchProject.objects.filter(pk__in=ids).delete()
+    return len(ids)
+
+
+def erase_owned_by(identities, *, dry_run=False):
+    """Permanently delete all projects of these identities; returns their number."""
+    if not tables_exist():
+        return 0
+    projects = ResearchProject.objects.filter(owner_identity__in=list(identities))
+    return projects.count() if dry_run else _erase(projects)
+
+
 def purge_expired(*, now=None, dry_run=False):
     """Permanently delete projects whose time in the trash is over; returns their number."""
+    if not tables_exist():
+        return 0
     before = (now or timezone.now()) - timedelta(days=settings.VORNEQ_RESEARCH_TRASH_DAYS)
     expired = ResearchProject.objects.filter(deleted_at__isnull=False, deleted_at__lt=before)
+    return expired.count() if dry_run else _erase(expired)
+
+
+def trash_ownerless(*, now=None, dry_run=False):
+    """Projects nobody can open, because their identity belongs to no account any more.
+
+    They go to the trash and not away at once: if an administrator only cut the link by
+    mistake, the person finds them there for the usual time.
+    """
+    if not tables_exist():
+        return 0
+    now = now or timezone.now()
+    nobody = Identity.objects.filter(user_binding__user__isnull=True)
+    projects = ResearchProject.objects.filter(owner_identity__in=nobody, deleted_at__isnull=True)
     if dry_run:
-        return expired.count()
-    with transaction.atomic():
-        # Locked first: a project restored at this very moment is not deleted.
-        ids = list(expired.select_for_update().order_by("pk").values_list("pk", flat=True))
-        ResearchProject.objects.filter(pk__in=ids).delete()
-    return len(ids)
+        return projects.count()
+    return projects.update(deleted_at=now, updated_at=now, revision=F("revision") + 1)
