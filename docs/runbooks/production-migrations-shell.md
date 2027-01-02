@@ -63,6 +63,60 @@ export DJANGO_SETTINGS_MODULE=config.settings_render && python manage.py shell -
 Expected: `DB: vorneq_production_db`, one `Applying ... OK` per planned migration,
 `migrate --check` exits without error.
 
+## One additive migration, with limits: `research.0001_initial`
+
+For the change in PR #969. It creates two tables and one foreign key to `core_identity`
+and changes no existing row. Do it on Staging first, then on Production. The rules above
+apply: deploy, preflight and apply each need their own approval.
+
+Two differences to the general commands: only this migration is applied, and PostgreSQL
+gives up instead of waiting for a lock. If it gives up, the whole migration is undone.
+
+**Until it is applied,** do not delete an Identity in the Django administration. It fails
+with error 500, because Django looks into the missing table. Nothing is deleted then.
+
+Before Production: note the time of the latest backup shown by Render.
+
+Preflight (read-only). `<SHA>` is the approved commit:
+
+```sh
+export DJANGO_SETTINGS_MODULE=config.settings_render
+[ "$RENDER_GIT_COMMIT" = "<SHA>" ] && echo SHA-OK || echo STOP
+python manage.py shell -c "from django.db import connection as x; c=x.cursor(); c.execute('select current_database()'); print('DB:', c.fetchone()[0])"
+python manage.py migration_preflight
+python manage.py migrate --plan
+```
+
+Expected:
+
+- `SHA-OK`
+- `DB: vorneq_production_db`, or on Staging the name that `/health/` of Staging shows
+- `Pending migrations: 1 operation(s) in migration plan.` and only `apply: research.0001_initial`
+
+Stop if anything differs. `inspect_migration_preflight` knows only older migrations, so its
+`RESULT: SAFE` says nothing about this one.
+
+Apply (only after a separate approval of the preflight output):
+
+```sh
+PGOPTIONS="-c lock_timeout=5s -c statement_timeout=60s" python manage.py migrate research 0001_initial --noinput
+python manage.py migrate --check && echo NOTHING-PENDING
+```
+
+Expected: `Applying research.0001_initial... OK` and `NOTHING-PENDING`. After up to ten
+minutes `/health/` shows `schema_all_apps: ok`. Then rebuild the cron job
+`vorneq-conversations-purge` and check `release=` in its log; `research_tables=missing`
+must not appear.
+
+If it stops with `canceling statement due to lock timeout`, nothing was changed. Find out
+what holds the lock before another attempt.
+
+Going back: deploy the previous commit and keep the tables; the older code works with them.
+Never run `migrate research zero`. It deletes all projects.
+
+Tested on 2027-01-02 on a disposable PostgreSQL 16 with synthetic data, including the lock
+case. Not yet tested in a Render Shell or on the PostgreSQL version of the real databases.
+
 ## Restoring the GitHub path
 
 Only with a new owner decision: add a network path from GitHub Actions to the database
