@@ -426,12 +426,13 @@ class CleanupTests(Base):
         self.assertEqual(ResearchProject.objects.count(), 1)
 
     # AR-14
-    def reopen(self):
+    def reopen(self, user=None):
         """An administrator makes the erased account usable again."""
-        self.anna.refresh_from_db()
-        self.anna.is_active = True
-        self.anna.save()
-        Identity.objects.filter(user_binding__user=self.anna).update(is_active=True)
+        user = user or self.anna
+        user.refresh_from_db()
+        user.is_active = True
+        user.save()
+        Identity.objects.filter(user_binding__user=user).update(is_active=True)
 
     def test_projects_made_after_the_erasure_stay_when_the_account_is_closed_again(self):
         account_deletion.purge_due_accounts(self.close(self.anna))
@@ -447,7 +448,7 @@ class CleanupTests(Base):
         self.assertIn("PURGE research_leftovers=0\n", self.purge())
         self.assertEqual([list(model.objects.order_by("pk").values()) for model in (ResearchProject, ProjectItem)], before)
 
-    def test_only_what_is_older_than_the_erasure_is_a_leftover(self):
+    def test_only_what_is_unchanged_since_the_erasure_is_a_leftover(self):
         later = self.close(self.anna)
         with mock.patch.object(services, "erase_owned_by"):  # a release that does not know projects
             self.assertEqual(account_deletion.purge_due_accounts(later), (1, 0, 0))
@@ -459,6 +460,27 @@ class CleanupTests(Base):
         self.assertIn("DRY_RUN research_leftovers=1\n", self.purge("--dry-run"))
         self.assertIn("PURGE research_leftovers=1\n", self.purge())
         self.assertEqual(list(ResearchProject.objects.all()), [new])
+
+    def test_a_leftover_somebody_worked_on_again_stays(self):
+        used = {"edited": lambda p: Research.edit(user=self.ben, project_id=p.pk, revision=1, title="new", question=""),
+                "added": lambda p: Research.add_item(user=self.ben, project_id=p.pk, revision=1, kind="note", object_id=note),
+                "trashed": lambda p: Research.delete(user=self.ben, project_id=p.pk, revision=1)}
+        unused = {"untouched": lambda p: None,
+                  "read": lambda p: Research.overview(user=self.ben, project_id=p.pk),
+                  "refused": lambda p: self.assertRaises(Conflict, Research.delete, user=self.ben, project_id=p.pk, revision=9)}
+        projects = {name: Research.create(user=self.ben, title=name) for name in (*used, *unused)}
+        later = self.close(self.ben)
+        with mock.patch.object(services, "erase_owned_by"):
+            self.assertEqual(account_deletion.purge_due_accounts(later), (1, 0, 0))
+        self.reopen(self.ben)
+        note = NoteService.create_note(user=self.ben, title="n", content="").pk
+        for name, act in (used | unused).items():
+            act(projects[name])
+        User.objects.filter(pk=self.ben.pk).update(is_active=False)
+        self.assertIn("DRY_RUN research_leftovers=3\n", self.purge("--dry-run"))
+        self.assertIn("PURGE research_leftovers=3\n", self.purge())
+        left = ResearchProject.objects.exclude(pk=self.project.pk).values_list("pk", flat=True)
+        self.assertCountEqual(left, [projects[name].pk for name in used])
 
     def test_every_account_has_its_own_moment_of_erasure(self):
         account_deletion.purge_due_accounts(self.close(self.anna))
@@ -638,6 +660,15 @@ class RaceTests(TransactionTestCase):
                 self.assertEqual((waited, errors), (True, {"second": error} if error else {}))
                 self.assertEqual((ResearchProject.objects.count(), ProjectItem.objects.count()), (left, left))
                 self.assertEqual(Note.objects.filter(is_active=True).count(), Note.objects.count())
+
+    def test_ar14_a_change_at_the_last_moment_keeps_the_project(self):
+        project = Research.create(user=self.anna, title="p")
+        moments, deleted = {project.owner_identity_id: timezone.now()}, []
+        waited, errors = self.second_waits_for_first(
+            lambda: Research.edit(user=self.anna, project_id=project.pk, revision=1, title="new", question=""),
+            lambda: deleted.append(services.erase_unchanged_since(moments)))
+        self.assertEqual((waited, errors, deleted), (True, {}, [0]))
+        self.assertEqual(ResearchProject.objects.get().title, "new")
 
     def test_ar11_creating_a_project_does_not_hold_up_a_new_document(self):
         def document():
