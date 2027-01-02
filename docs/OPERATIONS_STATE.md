@@ -51,7 +51,7 @@ Regelsatz `VORNEQ-MAIN-PROTECTION-V1`: 13 Pflichtprüfungen, keine Ausnahmen, nu
 ## Offen
 
 - **C02** und **SC_07** (kritisch), **GOV_BREACH_01**: kein Dokument schließt sie.
-- **Bedeutung der Release-Gates:** `DEPLOY_GO=NO` steht weiter in älteren Dokumenten, während einzelne Deploys mit eigener Freigabe laufen. Der Eigentümer muss das klären.
+- **Bedeutung der Release-Gates:** `DEPLOY_GO=NO` steht weiter in älteren Dokumenten, während einzelne Deploys mit eigener Freigabe laufen. Die Bedeutung regelt `docs/governance/FREIGABEORDNUNG_V1.md`, sobald die dort verlangte Entscheidung des Eigentümers vorliegt. Die Werte selbst bleiben unverändert.
 - **Wiederherstellung** aus einer echten Sicherung ist nicht nachgewiesen. Der CI-Test nutzt künstliche Daten.
 - **Pillow** (CVE-2026-137940): seit 2027-01-02 mit Version 13.1.0 behoben und mit den Deploys vom selben Tag in den Webdiensten von Staging und Production, außerdem im Build des Cron Jobs. Der Image Worker wurde dabei nicht aktualisiert; er steht auf HOLD und hat einen eigenen Freigabeweg (`docs/operations/WORKER_R3_RELEASE_TIERS.md`).
 - **Research in Production einschalten:** eigene Entscheidung des Eigentümers, nach der Erprobung auf Staging.
