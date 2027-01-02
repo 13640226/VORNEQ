@@ -1,5 +1,6 @@
 """K-01a, part 1. Numbers refer to docs/architecture/FORSCHUNGSPROJEKT_K01A_V1.md, section 11."""
 import threading
+import time
 import uuid
 from datetime import timedelta
 from io import StringIO
@@ -10,13 +11,14 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.models import AnonymousUser
 from django.core.exceptions import PermissionDenied
 from django.core.management import call_command
-from django.db import IntegrityError, close_old_connections, connection, transaction
+from django.db import DatabaseError, IntegrityError, close_old_connections, connection, transaction
 from django.test import TestCase, TransactionTestCase, override_settings
 from django.utils import timezone
 
 from apps.ai_core.models import AIConversation
+from apps.audit.models import AuditEvent
 from apps.core import account_deletion
-from apps.core.models import Identity
+from apps.core.models import Identity, UserIdentity
 from apps.core.services.registry import register_user_identity
 from apps.documents.identity_resolver import IdentityResolver
 from apps.documents.models import Document, DocumentAccess, DocumentAuditLog
@@ -197,7 +199,7 @@ class ItemTests(Base):
         first = self.add("note", own["note"].pk, comment="first")
         chat = self.add("conversation", own["conversation"].pk)
         revision = self.revision()
-        self.assertEqual(self.add("note", f"00{own['note'].pk}", comment="second").pk, first.pk)
+        self.assertEqual(self.add("note", f"00{own['note'].pk}").pk, first.pk)
         self.assertEqual(self.add("conversation", own["conversation"].pk.hex.upper()).pk, chat.pk)
         self.assertEqual((ProjectItem.objects.count(), self.revision()), (2, revision))
         with self.assertRaises(IntegrityError), transaction.atomic():
@@ -327,6 +329,139 @@ class DeletionTests(Base):
         self.assertEqual((ResearchProject.objects.count(), ProjectItem.objects.count()), (1, 3))
 
 
+class CleanupTests(Base):
+    """Review of PR 969: AR-01, AR-03, AR-04 and AR-10."""
+
+    def setUp(self):
+        super().setUp()
+        self.note = NoteService.create_note(user=self.anna, title="n", content="text")
+        self.add("note", self.note.pk)
+
+    def purge(self, *options):
+        out = StringIO()
+        call_command("privacy_purge", *options, stdout=out)
+        return out.getvalue()
+
+    def close(self, user, days=15):
+        """The holder asked for deletion ``days`` ago."""
+        account_deletion.request_deletion(user)
+        event = AuditEvent.objects.get(event_name=account_deletion.REQUESTED, target__identifier=user.pk)
+        return event.timestamp + timedelta(days=days)
+
+    def rename(self, back=False):
+        names = [("research_projectitem", "gone_item"), ("research_researchproject", "gone_project")]
+        with connection.cursor() as cursor:
+            for old, new in names:
+                cursor.execute("ALTER TABLE %s RENAME TO %s" % ((new, old) if back else (old, new)))
+
+    # AR-01
+    def test_without_the_tables_an_account_is_still_erased_completely(self):
+        ResearchProject.objects.all().delete()
+        later = self.close(self.anna)
+        self.rename()
+        self.assertFalse(services.tables_exist())
+        with mock.patch("apps.core.management.commands.privacy_purge.timezone.now", return_value=later):
+            output = self.purge()
+        self.assertIn("PRIVACY_PURGE research_tables=missing\n", output)
+        for step in ("research_projects=0", "research_leftovers=0", "research_without_owner=0", "accounts=1"):
+            self.assertIn(f"PRIVACY_PURGE {step}\n", output)
+        self.assertFalse(Note.objects.filter(pk=self.note.pk).exists())
+        self.anna.refresh_from_db()
+        self.assertTrue(self.anna.username.startswith("deleted-"))
+
+    def test_any_other_database_error_still_stops_the_erasure(self):
+        later = self.close(self.anna)
+        for target in ("tables_exist", "_erase"):
+            with self.subTest(target=target), mock.patch.object(services, target, side_effect=DatabaseError), \
+                    self.assertLogs(account_deletion.logger):
+                with transaction.atomic():
+                    self.assertEqual(account_deletion.purge_due_accounts(later), (0, 0, 1))
+            self.anna.refresh_from_db()
+            self.assertEqual(self.anna.username, "anna")
+            self.assertEqual(ResearchProject.objects.count(), 1)
+            self.assertEqual(Note.objects.get(pk=self.note.pk).content, "text")
+
+    def test_with_the_tables_nothing_is_reported_missing(self):
+        self.assertTrue(services.tables_exist())
+        self.assertNotIn("missing", self.purge("--dry-run"))
+
+    # AR-03
+    def test_projects_left_by_an_older_release_disappear_the_next_night(self):
+        later = self.close(self.anna)
+        with mock.patch.object(services, "erase_owned_by"):  # a release that does not know projects
+            self.assertEqual(account_deletion.purge_due_accounts(later), (1, 0, 0))
+        self.assertEqual(ResearchProject.objects.count(), 1)
+        self.assertEqual(account_deletion.due_account_ids(later), [])  # the account itself is never visited again
+        bens = Research.create(user=self.ben, title="stays")
+        self.assertIn("DRY_RUN research_leftovers=1\n", self.purge("--dry-run"))
+        self.assertEqual(ResearchProject.objects.count(), 2)
+        self.assertIn("PURGE research_leftovers=1\n", self.purge())
+        self.assertEqual(list(ResearchProject.objects.all()), [bens])
+        self.assertEqual(ProjectItem.objects.count(), 0)
+
+    def test_projects_of_all_other_accounts_stay(self):
+        waiting, closed, back = person("waiting"), person("closed"), person("back")
+        for user in (waiting, closed, back):
+            Research.create(user=user, title="stays")
+        self.close(waiting)
+        User.objects.filter(pk=closed.pk).update(is_active=False)  # closed by an administrator, no request
+        self.close(back)
+        back.refresh_from_db()
+        back.is_active = True
+        back.save()
+        before = list(ResearchProject.objects.order_by("pk").values())
+        output = self.purge()
+        for step in ("research_projects", "research_leftovers", "research_without_owner"):
+            self.assertIn(f"PURGE {step}=0\n", output)
+        self.assertEqual(list(ResearchProject.objects.order_by("pk").values()), before)
+
+    def test_an_erased_account_that_is_active_again_keeps_new_projects(self):
+        account_deletion.purge_due_accounts(self.close(self.anna))
+        self.anna.refresh_from_db()
+        self.anna.is_active = True
+        self.anna.save()
+        Identity.objects.filter(user_binding__user=self.anna).update(is_active=True)
+        Research.create(user=self.anna, title="new start")
+        self.assertIn("research_leftovers=0", self.purge())
+        self.assertEqual(ResearchProject.objects.count(), 1)
+
+    # AR-04
+    def test_projects_without_an_account_go_to_the_trash_and_then_away(self):
+        self.anna.delete()
+        bens = Research.create(user=self.ben, title="stays")
+        self.assertIn("DRY_RUN research_without_owner=1\n", self.purge("--dry-run"))
+        self.assertIsNone(ResearchProject.objects.get(pk=self.project.pk).deleted_at)
+        self.assertIn("PURGE research_without_owner=1\n", self.purge())
+        self.assertIsNotNone(ResearchProject.objects.get(pk=self.project.pk).deleted_at)
+        self.assertIn("PURGE research_without_owner=0\n", self.purge())  # the time does not start again
+        ResearchProject.objects.filter(pk=self.project.pk).update(deleted_at=timezone.now() - timedelta(days=31))
+        self.assertIn("PURGE research_projects=1\n", self.purge())
+        self.assertEqual(list(ResearchProject.objects.all()), [bens])
+
+    def test_a_link_cut_by_mistake_loses_nothing(self):
+        binding = UserIdentity.objects.get(user=self.anna)
+        UserIdentity.objects.filter(pk=binding.pk).update(user=None)
+        self.purge()
+        UserIdentity.objects.filter(pk=binding.pk).update(user=self.anna)
+        row = Research.projects(user=self.anna, trash=True).get()
+        self.assertEqual(row.revision, 3)
+        Research.restore(user=self.anna, project_id=row.pk, revision=row.revision)
+        self.assertEqual(self.titles(), ["n"])
+
+    # AR-10
+    def test_a_comment_is_never_dropped_silently(self):
+        item = ProjectItem.objects.get()
+        before = ResearchProject.objects.values().get(), ProjectItem.objects.values().get()
+        with self.assertRaises(Invalid) as caught:
+            self.add("note", self.note.pk, comment="important")
+        self.assertEqual(str(caught.exception), "present")
+        self.assertEqual((ResearchProject.objects.values().get(), ProjectItem.objects.values().get()), before)
+        Research.comment_item(user=self.anna, project_id=self.project.pk, revision=2, item_id=item.pk, comment="same")
+        for comment in ("", "same", " same "):
+            self.assertEqual(self.add("note", self.note.pk, comment=comment).pk, item.pk)
+        self.assertEqual(ProjectItem.objects.get().comment, "same")
+
+
 @skipUnless(connection.vendor == "postgresql", "row locks need PostgreSQL")
 class RaceTests(TransactionTestCase):
     def setUp(self):
@@ -368,3 +503,92 @@ class RaceTests(TransactionTestCase):
         self.assertEqual(results.count(None), 3)
         self.assertEqual(results.count(LimitReached), 5)
         self.assertEqual(ResearchProject.objects.count(), 3)
+
+    def second_waits_for_first(self, first, second):
+        """``first`` runs and keeps its locks until ``second`` really waits for them."""
+        done, errors = threading.Event(), {}
+
+        def run(name, call, before=None, after=None):
+            close_old_connections()
+            try:
+                if before:
+                    self.assertTrue(before.wait(10))
+                with transaction.atomic():
+                    call()
+                    done.set()
+                    if after:
+                        after()
+            except Exception as error:
+                errors[name] = type(error)
+            finally:
+                done.set()
+                connection.close()
+
+        def until_somebody_waits():
+            for _ in range(200):
+                with connection.cursor() as cursor:
+                    cursor.execute("SELECT count(*) FROM pg_locks WHERE NOT granted")
+                    if cursor.fetchone()[0]:
+                        waited.append(True)
+                        return
+                time.sleep(0.05)
+        waited = []
+        threads = [threading.Thread(target=run, args=("first", first), kwargs={"after": until_somebody_waits}),
+                   threading.Thread(target=run, args=("second", second), kwargs={"before": done})]
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join(30)
+        self.assertFalse(any(thread.is_alive() for thread in threads))
+        return bool(waited), errors
+
+    def expired_project(self):
+        project = Research.create(user=self.anna, title="p")
+        note = NoteService.create_note(user=self.anna, title="n", content="").pk
+        Research.add_item(user=self.anna, project_id=project.pk, revision=1, kind="note", object_id=note)
+        Research.delete(user=self.anna, project_id=project.pk, revision=2)
+        ResearchProject.objects.update(deleted_at=timezone.now() - timedelta(days=31))
+        return project.pk
+
+    def test_ar06_a_project_restored_first_survives_the_final_deletion(self):
+        pk, deleted = self.expired_project(), []
+        waited, errors = self.second_waits_for_first(
+            lambda: Research.restore(user=self.anna, project_id=pk, revision=3),
+            lambda: deleted.append(services.purge_expired()))
+        self.assertEqual((waited, errors, deleted), (True, {}, [0]))
+        self.assertIsNone(ResearchProject.objects.get().deleted_at)
+        self.assertEqual(ProjectItem.objects.count(), 1)
+
+    def test_ar06_a_project_deleted_first_cannot_be_restored(self):
+        pk, deleted = self.expired_project(), []
+        waited, errors = self.second_waits_for_first(
+            lambda: deleted.append(services.purge_expired()),
+            lambda: Research.restore(user=self.anna, project_id=pk, revision=3))
+        self.assertEqual((waited, errors, deleted), (True, {"second": NotFound}, [1]))
+        self.assertEqual((ResearchProject.objects.count(), ProjectItem.objects.count()), (0, 0))
+
+    def test_ar11_creating_a_project_does_not_hold_up_a_new_document(self):
+        def document():
+            with connection.cursor() as cursor:
+                cursor.execute("SET LOCAL lock_timeout = '2s'")
+            DocumentService.create_document(user=self.anna, title="d", content="")
+        ready, errors = threading.Event(), []
+
+        def other():
+            close_old_connections()
+            try:
+                with transaction.atomic():
+                    document()
+            except Exception as error:
+                errors.append(type(error))
+            finally:
+                ready.set()
+                connection.close()
+        with transaction.atomic():
+            Research.create(user=self.anna, title="p")
+            thread = threading.Thread(target=other)
+            thread.start()
+            self.assertTrue(ready.wait(15))
+        thread.join(15)
+        self.assertEqual(errors, [])
+        self.assertEqual(Document.objects.count(), 1)
