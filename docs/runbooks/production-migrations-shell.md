@@ -18,7 +18,8 @@ Render One-Off Jobs are API-only and are not used here.
 ## Rules
 
 1. Every step needs a separate, explicit owner approval in writing:
-   deploy, preflight, apply. Approval of one step never covers the next.
+   deploy, preflight, apply. Approval of one step never covers the next. Where and how to
+   write it: `docs/governance/FREIGABEORDNUNG_V1.md`, sections 2 and 5.
 2. Never print or paste `DATABASE_URL`, passwords or tokens.
 3. The Shell runs inside the **currently deployed** build. A new migration is available
    only after the commit that contains it has been deployed.
