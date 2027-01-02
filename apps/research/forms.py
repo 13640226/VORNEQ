@@ -31,6 +31,14 @@ class ProjectForm(forms.Form):
                          help_text=_("Optional. You can change it at any time."))
 
 
+class ExportForm(forms.Form):
+    format = forms.ChoiceField(
+        label=_("Format"), widget=forms.RadioSelect, initial="markdown",
+        choices=[("markdown", _("Markdown, for reading")), ("json", _("JSON, exact, for other programs"))])
+    texts = forms.BooleanField(
+        label=_("Include the texts of documents, notes and chats"), required=False, initial=True)
+
+
 class EraseForm(forms.Form):
     confirm = forms.BooleanField(
         label=_("Yes, delete this project for good"),

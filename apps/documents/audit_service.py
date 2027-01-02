@@ -5,6 +5,8 @@ from .models import DocumentAuditLog
 
 # Fixed source marker: capability reads remain auditable but are not direct user views.
 CAPABILITY_READ_AUDIT_SOURCE = "read_artifact_v1"
+# The owner took a copy of the text with a research project; the document was not opened.
+RESEARCH_EXPORT_AUDIT_SOURCE = "research_export_v1"
 
 
 class DocumentAuditService:

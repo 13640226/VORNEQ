@@ -33,7 +33,7 @@ _TITLES = {
 }
 
 # The same rule as a list, for choosing something new.
-_OWNED = {
+OWNED = {
     Kind.DOCUMENT: lambda user: DocumentService.owned_documents(user=user),
     Kind.NOTE: NoteService.list_notes,
     Kind.CONVERSATION: conversations.owned_conversations,
@@ -142,6 +142,11 @@ class ResearchService:
         return project, [Entry(item, titles[item.kind].get(item.object_id)) for item in items]
 
     @classmethod
+    def locked(cls, *, user, project_id):
+        """The project, unchanged until the surrounding transaction ends."""
+        return cls._find(user, project_id, lock=True)
+
+    @classmethod
     def entry(cls, *, user, project_id, item_id):
         """The project and one entry of its collection."""
         project, entries = cls.overview(user=user, project_id=project_id)
@@ -156,7 +161,7 @@ class ResearchService:
         project = cls._find(user, project_id)
         if kind not in Kind.values:
             raise Invalid("kind")
-        found = _OWNED[kind](user).select_related(None).filter(title__icontains=query).order_by("-updated_at", "pk")
+        found = OWNED[kind](user).select_related(None).filter(title__icontains=query).order_by("-updated_at", "pk")
         start = (page - 1) * CHOICES_PER_PAGE
         rows = list(found.only("pk", "title", "updated_at")[start:start + CHOICES_PER_PAGE + 1])
         chosen = set(project.items.filter(kind=kind).values_list("object_id", flat=True))

@@ -8,7 +8,7 @@
         <h1 id="rs-title"><bdi>{{ project.title }}</bdi></h1>
         {% if project.question %}<p class="rs-question" dir="auto">{{ project.question }}</p>{% endif %}
     </div>
-    <div class="rs-actions"><a class="rs-btn rs-btn--ghost" href="{% url 'research:edit' project_id=project.pk %}">{% trans "Edit" %}</a></div>
+    <div class="rs-actions"><a class="rs-btn rs-btn--ghost" href="{% url 'research:export' project_id=project.pk %}">{% trans "Export" %}</a><a class="rs-btn rs-btn--ghost" href="{% url 'research:edit' project_id=project.pk %}">{% trans "Edit" %}</a></div>
 </header>
 {% endblock %}
 {% block body %}

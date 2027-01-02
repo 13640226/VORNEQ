@@ -30,8 +30,8 @@ from apps.research.vorneq_app import MANIFEST, register
 from .test_research_service import person, things
 
 User = get_user_model()
-GET_PAGES = ("list", "create", "trash", "project", "edit", "add", "comment")
-POST_PAGES = ("create", "edit", "add", "comment", "delete", "restore", "remove", "erase")
+GET_PAGES = ("list", "create", "trash", "project", "edit", "add", "comment", "export")
+POST_PAGES = ("create", "edit", "add", "comment", "delete", "restore", "remove", "export", "erase")
 
 
 @override_settings(VORNEQ_RESEARCH_ENABLED=True, ROOT_URLCONF="apps.research.tests.urls")
@@ -206,7 +206,7 @@ class ProjectPageTests(Pages):
         self.assertEqual(AIConversation.objects.filter(deleted_at=None).count(), 1)
 
     def test_r14_texts_stay_texts(self):
-        nasty = '<script>alert(1)</script>"\'‮ {{ 7|add:7 }}'
+        nasty = '<script>alert(1)</script>"\'\u202e {{ 7|add:7 }}'
         Research.edit(user=self.anna, project_id=self.project.pk, revision=2, title=nasty, question=nasty)
         Note.objects.update(title=nasty)
         Research.comment_item(user=self.anna, project_id=self.project.pk, revision=3, item_id=self.item.pk, comment=nasty)
