@@ -4220,8 +4220,8 @@ msgstr "نام، ایمیل، پروفایل و سابقهٔ ورود"
 msgid "AI conversations, AI images and the memory of the assistant"
 msgstr "گفت‌وگوها و تصویرهای هوش مصنوعی و حافظهٔ دستیار"
 
-msgid "Documents, notes, music projects and unpublished products"
-msgstr "سندها، یادداشت‌ها، پروژه‌های موسیقی و محصولات منتشرنشده"
+msgid "Documents, notes, research projects, music projects and unpublished products"
+msgstr "سندها، یادداشت‌ها، پروژه‌های پژوهشی، پروژه‌های موسیقی و محصولات منتشرنشده"
 
 msgid "Documents that you shared are deleted for the other people too."
 msgstr "سندهایی که به اشتراک گذاشته‌اید برای دیگران هم پاک می‌شوند."
@@ -4426,3 +4426,27 @@ msgstr[1] "%(counter)s مورد"
 
 msgid "Remove from project"
 msgstr "برداشتن از پروژه"
+
+msgid "Delete for good"
+msgstr "حذف دائمی"
+
+msgid "Yes, delete this project for good"
+msgstr "بله، این پروژه برای همیشه حذف شود"
+
+msgid "Please tick the box if you want to delete the project for good."
+msgstr "اگر می‌خواهید پروژه برای همیشه حذف شود، لطفاً این گزینه را علامت بزنید."
+
+msgid "Project deleted for good. Your documents, notes and chats are unchanged."
+msgstr "پروژه برای همیشه حذف شد. سندها، یادداشت‌ها و گفت‌وگوهای شما تغییری نکرده‌اند."
+
+msgid "This happens at once and you cannot undo it. The following is deleted:"
+msgstr "این کار فوری است و نمی‌توانید آن را برگردانید. این موارد حذف می‌شوند:"
+
+msgid "Title and question of the project"
+msgstr "عنوان و پرسش پروژه"
+
+msgid "Your documents, notes and chats stay where they are."
+msgstr "سندها، یادداشت‌ها و گفت‌وگوهای شما سر جای خود می‌مانند."
+
+msgid "including your comments"
+msgstr "همراه با توضیح‌های شما"

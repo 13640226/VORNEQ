@@ -31,5 +31,11 @@ class ProjectForm(forms.Form):
                          help_text=_("Optional. You can change it at any time."))
 
 
+class EraseForm(forms.Form):
+    confirm = forms.BooleanField(
+        label=_("Yes, delete this project for good"),
+        error_messages={"required": _("Please tick the box if you want to delete the project for good.")})
+
+
 class CommentForm(forms.Form):
     comment = TextField(label=_("Why does this belong here?"), limit=500, required=False)

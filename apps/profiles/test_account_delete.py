@@ -67,6 +67,10 @@ class PageTests(TestCase):
             self.assertContains(response, "14")
             self.assertIn("no-store", response["Cache-Control"])
 
+    def test_research_projects_are_named_among_what_is_deleted(self):
+        for lang, words in (("de", "Forschungsprojekte"), ("fa", "پروژه‌های پژوهشی"), ("en", "research projects")):
+            self.assertContains(self.client.get(f"/{lang}/profile/delete/"), words)
+
     def test_wrong_confirmation_changes_nothing(self):
         response = self.client.post(URL, {"confirmation": "wrong"})
         self.assertContains(response, "Dieses Passwort ist nicht richtig.")

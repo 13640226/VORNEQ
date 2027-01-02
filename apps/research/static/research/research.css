@@ -54,6 +54,8 @@
 .rs-btn:hover { background: var(--color-accent-hover); color: var(--color-text-on-accent); }
 .rs-btn--ghost { border-color: var(--vq-border); background: transparent; color: var(--vq-text); }
 .rs-btn--ghost:hover { background: var(--vq-hover); color: var(--vq-text); }
+.rs-btn--danger { background: var(--color-error); color: var(--color-text-on-error); }
+.rs-btn--danger:hover { background: var(--color-error); color: var(--color-text-on-error); filter: brightness(1.1); }
 .rs-link { display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0 .4rem; border: 0; background: none; color: var(--vq-text-2); font: inherit; font-size: .9375rem; text-decoration: none; cursor: pointer; }
 .rs-link:hover { color: var(--vq-text); text-decoration: underline; }
 
@@ -62,6 +64,10 @@
 .rs-field label { font-weight: 600; }
 .rs :is(.rs-field, .rs-search) :is(input, textarea) { box-sizing: border-box; width: 100%; min-height: 2.75rem; padding: .55rem .75rem; border: 1px solid var(--color-border-strong); border-radius: 8px; background: var(--vq-bg); color: inherit; font: inherit; line-height: 1.5; }
 .rs-field textarea { resize: vertical; }
+.rs-facts { display: grid; gap: .6rem; line-height: 1.55; }
+.rs .rs-facts ul { padding-inline-start: 1.25rem; list-style: disc; }
+.rs .rs-check { display: flex; align-items: center; gap: .6rem; min-height: 2.75rem; cursor: pointer; }
+.rs .rs-check input { flex: none; inline-size: 1.25rem; block-size: 1.25rem; min-height: 0; margin: 0; accent-color: var(--vq-accent); }
 .rs-error { color: var(--color-error); font-weight: 600; }
 
 .rs-messages { display: grid; gap: .5rem; margin-block-end: 1.25rem !important; }

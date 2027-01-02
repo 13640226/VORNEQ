@@ -123,6 +123,13 @@ class ResearchService:
                 .annotate(item_count=Count("items")).order_by("-updated_at", "id"))
 
     @classmethod
+    def trashed(cls, *, user, project_id):
+        """One project in the trash, with ``item_count``."""
+        project = cls._find(user, project_id, trash=True)
+        project.item_count = project.items.count()
+        return project
+
+    @classmethod
     def overview(cls, *, user, project_id):
         """The project and its collection with the titles of today."""
         project = cls._find(user, project_id)
@@ -255,6 +262,12 @@ class ResearchService:
         project = cls._change(user, project_id, revision, trash=True)
         project.deleted_at = None
         return cls._save(project, "deleted_at")
+
+    @classmethod
+    @transaction.atomic
+    def erase(cls, *, user, project_id, revision):
+        """Deletes a project for good, but only out of the trash. The linked originals stay."""
+        cls._change(user, project_id, revision, trash=True).delete()
 
 
 # -- cleaning up, called by the nightly job and by the account deletion ---------

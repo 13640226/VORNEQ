@@ -19,7 +19,7 @@ from django.utils.translation import gettext as _
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods
 
-from .forms import CommentForm, ProjectForm
+from .forms import CommentForm, EraseForm, ProjectForm
 from .models import ProjectItem
 from .services import Conflict, LimitReached, NotFound, ResearchService
 from .vorneq_app import enabled
@@ -140,6 +140,27 @@ def trash(request):
         project.final_deletion = project.deleted_at + keep
     return render(request, "research/trash.html", {
         "projects": projects, "trash_days": settings.VORNEQ_RESEARCH_TRASH_DAYS})
+
+
+@page(*FORM)
+def project_erase(request, project_id):
+    """A page of its own asks first, because nothing brings the project back afterwards."""
+    def current():
+        return ResearchService.trashed(user=request.user, project_id=project_id)
+
+    context, status, form = {"project": current()}, 200, EraseForm()
+    if request.method == "POST":
+        form, status = EraseForm(request.POST), 400
+        if form.is_valid():
+            try:
+                ResearchService.erase(user=request.user, project_id=project_id, revision=_revision(request))
+            except Conflict:
+                # Asks again, with the box empty and the present state of the project.
+                context, status, form = {"project": current(), "conflict": _changed_meanwhile()}, 409, EraseForm()
+            else:
+                messages.success(request, _("Project deleted for good. Your documents, notes and chats are unchanged."))
+                return redirect("research:trash")
+    return render(request, "research/erase.html", {**context, "form": form}, status=status)
 
 
 @page(*CHANGE)

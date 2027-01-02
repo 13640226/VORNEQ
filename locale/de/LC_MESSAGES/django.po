@@ -4223,8 +4223,8 @@ msgstr "Name, E-Mail-Adresse, Profil und Anmeldeprotokolle"
 msgid "AI conversations, AI images and the memory of the assistant"
 msgstr "KI-Gespräche, KI-Bilder und das Gedächtnis des Assistenten"
 
-msgid "Documents, notes, music projects and unpublished products"
-msgstr "Dokumente, Notizen, Musikprojekte und unveröffentlichte Produkte"
+msgid "Documents, notes, research projects, music projects and unpublished products"
+msgstr "Dokumente, Notizen, Forschungsprojekte, Musikprojekte und unveröffentlichte Produkte"
 
 msgid "Documents that you shared are deleted for the other people too."
 msgstr "Dokumente, die Sie geteilt haben, werden auch für die anderen Personen gelöscht."
@@ -4429,3 +4429,27 @@ msgstr[1] "%(counter)s Einträge"
 
 msgid "Remove from project"
 msgstr "Aus Projekt entfernen"
+
+msgid "Delete for good"
+msgstr "Endgültig löschen"
+
+msgid "Yes, delete this project for good"
+msgstr "Ja, dieses Projekt endgültig löschen"
+
+msgid "Please tick the box if you want to delete the project for good."
+msgstr "Bitte setzen Sie den Haken, wenn Sie das Projekt endgültig löschen möchten."
+
+msgid "Project deleted for good. Your documents, notes and chats are unchanged."
+msgstr "Projekt endgültig gelöscht. Ihre Dokumente, Notizen und Chats sind unverändert."
+
+msgid "This happens at once and you cannot undo it. The following is deleted:"
+msgstr "Das geschieht sofort und lässt sich nicht rückgängig machen. Gelöscht werden:"
+
+msgid "Title and question of the project"
+msgstr "Titel und Frage des Projekts"
+
+msgid "Your documents, notes and chats stay where they are."
+msgstr "Ihre Dokumente, Notizen und Chats bleiben erhalten."
+
+msgid "including your comments"
+msgstr "samt Ihren Kommentaren"

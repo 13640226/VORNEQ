@@ -1,7 +1,7 @@
 # Forschungsprojekt V1 (K-01a): Entwurf
 
 Stand: 2027-01-01, geprüft gegen main `7bdc47e4`. Der Eigentümer hat am 2027-01-01 die Vorschläge 1 bis 4 aus Abschnitt 13 angenommen und die Umsetzung von Teil 1 **nur lokal** erlaubt.
-Teil 1 (Tabellen, Dienst, Löschung) liegt in PR #969. Teil 2 (Seiten) hat er am 2027-01-02 ebenfalls nur lokal erlaubt (`OWNER-AUTH-K01A-PART2-LOCAL-20270102`) und ist umgesetzt. Der Export fehlt noch.
+Teil 1 (Tabellen, Dienst, Löschung) liegt in PR #969. Teil 2 (Seiten) hat er am 2027-01-02 ebenfalls nur lokal erlaubt (`OWNER-AUTH-K01A-PART2-LOCAL-20270102`) und liegt in PR #970. Der Export fehlt noch.
 Push, PR, Merge, das Einschalten und jede Migration auf Staging oder Production brauchen eigene Freigaben.
 
 ## 1. Ziel
@@ -120,6 +120,7 @@ Eine Chat-Quelle wird nur über Nachricht und Quellen-ID übernommen. Der Server
 | Objekt wird im Ursprung gelöscht oder deaktiviert | Eintrag bleibt als „nicht mehr verfügbar“, ohne Titel; lässt sich entfernen |
 | Eintrag wird entfernt | nur der Verweis verschwindet |
 | Projekt wird gelöscht | 30 Tage Papierkorb wie beim Chat, danach endgültig; **Dokumente, Notizen und Chats bleiben** |
+| Person löscht ein Projekt im Papierkorb endgültig | sofort weg, nur nach ausdrücklicher Bestätigung und mit passender `revision`; der Platz wird frei, die Originale bleiben |
 | Konto wird gelöscht | Projekte werden mit `erase_account` vollständig entfernt |
 | Konto wurde mit einem älteren Release gelöscht, das Projekte nicht kannte | `privacy_purge` entfernt die Reste in der nächsten Nacht (`research_leftovers`) |
 | Zur Identität gehört kein Konto mehr | Projekte kommen in den Papierkorb und nach 30 Tagen endgültig weg (`research_without_owner`); war es ein Versehen, lassen sie sich wiederherstellen |
@@ -138,7 +139,7 @@ Festgehaltene Zitate (K-01b) sind Kopien. Wird das Original gelöscht, bleibt da
 |---|---|
 | `create`, `rename` | Grenzen prüfen |
 | `add_item`, `remove_item`, `comment_item` | Projektzeile sperren, dann Anzahl prüfen |
-| `delete`, `restore`, `purge` | Papierkorb |
+| `delete`, `restore`, `erase`, `purge` | Papierkorb; `erase` nur aus dem Papierkorb |
 | `overview` | Einträge mit ihrem heutigen Zustand |
 | `export` | vollständig oder gar nicht |
 
@@ -155,6 +156,7 @@ Zugriff auf fremde Domänen nur über deren Dienste: `DocumentService`, `NoteSer
 | `research/` | Liste |
 | `research/new/`, `research/<id>/edit/` | Projekt erstellen, bearbeiten |
 | `research/trash/` | Papierkorb |
+| `research/<id>/erase/` | endgültig löschen, mit eigener Rückfrage |
 | `research/<id>/` | Projekt |
 | `research/<id>/add/` | eigene Dokumente, Notizen, Chats auswählen |
 | `research/<id>/items/<id>/` | Kommentar |
@@ -236,6 +238,8 @@ K-01c baut darauf auf: Ein Bericht ist ein gespeicherter Export mit Revision und
 | R-24 | Reste eines mit altem Code gelöschten Kontos | verschwinden; Projekte aller anderen Konten bleiben |
 | R-25 | Identität ohne Konto | Papierkorb, nach 30 Tagen weg; nach einem Versehen wiederherstellbar |
 | R-26 | Wiederherstellen gegen endgültiges Löschen, beide Reihenfolgen (PostgreSQL) | ganz da oder ganz weg |
+| R-27 | endgültig löschen: ohne Bestätigung, veraltet, nicht im Papierkorb, fremd, ohne CSRF | nichts geschieht |
+| R-28 | endgültig löschen gleichzeitig mit Wiederherstellen oder dem nächtlichen Lauf (PostgreSQL) | ganz da oder ganz weg, Originale unverändert |
 
 **Zusätzlich für K-01b:** Zitat nicht im Original; Original danach geändert; Aussage nach dem Verknüpfen geändert; Chat-Quelle aus fremder oder unfertiger Nachricht; Aussage mit stützender und widersprechender Stelle; Hypothese mit Beleg bleibt Hypothese; Versuch, ein Kennzeichen direkt zu setzen.
 
@@ -251,7 +255,21 @@ K-01b und K-01c folgen nach Abnahme, jeweils mit eigener Freigabe.
 
 Die Migration legt nur neue Tabellen an. Alter Code arbeitet weiter; zurück heißt Schalter aus.
 
-**Reihenfolge beim Ausliefern:** Migration, dann Cron Job, dann Web. Der Cron Job wird nicht von `deploy.yml` aktualisiert (`docs/OPERATIONS_STATE.md`). Läuft der Code versehentlich ohne die Tabellen, arbeitet die Kontolöschung weiter: Ohne Tabelle gibt es kein Projekt. `privacy_purge` meldet dann `research_tables=missing`, und `/health/` zeigt es im Feld `schema_all_apps`, antwortet aber weiter mit 200. Jeder andere Datenbankfehler bricht die Löschung eines Kontos weiterhin ab. Das Schema-Gate aus #968 erfasst sie ohne Änderung, falls es bis dahin aktiv ist.
+**Reihenfolge beim Ausliefern:** Migration, dann Cron Job, dann Web. Der Cron Job wird nicht von `deploy.yml` aktualisiert (`docs/OPERATIONS_STATE.md`). Läuft der Code versehentlich ohne die Tabellen, arbeitet die Kontolöschung weiter: Ohne Tabelle gibt es kein Projekt. `privacy_purge` meldet dann `research_tables=missing`, und `/health/` zeigt es im Feld `schema_all_apps`, antwortet aber weiter mit 200. Jeder andere Datenbankfehler bricht die Löschung eines Kontos weiterhin ab.
+
+Gemessen am 2027-01-02 auf einer Wegwerf-Datenbank (PostgreSQL 16), neuer Code:
+
+| | mit Tabellen | ohne Tabellen |
+|---|---|---|
+| Startseite, Dokumente, Notizen | 200 | 200 |
+| `research/`, Schalter aus | 404 | 404 |
+| `research/`, Schalter an | 200 | **500** |
+| `/health/`: Status und `status` | 200, `ok` | **200, `ok`** |
+| `/health/`: Feld `schema_all_apps` | `ok` | **`missing_table`** |
+
+**Ein `/health/` mit 200 beweist also nicht, dass das Schema vollständig ist.** Vor und nach jedem Deploy muss `schema_all_apps` gelesen werden und `ok` sein. Auch das ist eine Selbstauskunft der Anwendung und kein unabhängiger Nachweis.
+
+Das Schema-Gate aus #968 erfasst sie ohne Änderung, falls es bis dahin aktiv ist.
 
 **Text der beantragten Ausnahme:** Die Ausnahme vom Architecture Freeze gilt nur für die App `apps/research` mit den Tabellen `ResearchProject` und `ProjectItem`, ihre Routen hinter `VORNEQ_RESEARCH_ENABLED`, die nötigen Sammelabfragen in Dokumenten, Notizen und Chats sowie die Löschung bei Kontoschließung. Sie endet mit der Abnahme von K-01a. Sie erlaubt keine Migration auf Staging oder Production, kein Einschalten, keine KI-Aufrufe und keine Veröffentlichung.
 

@@ -12,7 +12,10 @@
             <p class="rs-title"><bdi>{{ project.title }}</bdi></p>
             <p class="rs-meta">{% blocktrans count counter=project.item_count %}{{ counter }} entry{% plural %}{{ counter }} entries{% endblocktrans %} · {% trans "Will be deleted on" %} <bdi dir="ltr">{{ project.final_deletion|date:"Y-m-d" }}</bdi></p>
         </div>
+        <div class="rs-actions">
         <form method="post" action="{% url 'research:restore' project_id=project.pk %}">{% csrf_token %}<input type="hidden" name="revision" value="{{ project.revision }}"><button class="rs-btn rs-btn--ghost" type="submit">{% trans "Restore" %}<span class="vq-visually-hidden">: {{ project.title }}</span></button></form>
+        <a class="rs-link" href="{% url 'research:erase' project_id=project.pk %}">{% trans "Delete for good" %}<span class="vq-visually-hidden">: {{ project.title }}</span></a>
+        </div>
     </li>
     {% endfor %}
 </ul>
