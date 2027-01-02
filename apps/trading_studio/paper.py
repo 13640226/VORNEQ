@@ -3,11 +3,16 @@
 Long only, no leverage, one account currency. All money is Decimal cents.
 Fills use the first bar that opens at or after the order was placed, so a
 decision can never trade at a price it has already seen. All orders of the
-account together share a bar's volume limit; what does not fit stays open.
+account together share one volume limit per bar. It comes from the last completed
+bar, because nobody knows a bar's own volume at its open. What does not fit stays open.
+
+A bar shows that a price was reached, not when. A fill inside a bar therefore has an
+interval and no time, and the order of such fills (stops before targets) is a cautious
+assumption, not an observation.
 """
 from dataclasses import dataclass, replace
 from datetime import date, datetime, timedelta
-from decimal import ROUND_CEILING, ROUND_FLOOR, ROUND_HALF_EVEN, Decimal, localcontext
+from decimal import ROUND_CEILING, ROUND_FLOOR, ROUND_HALF_EVEN, Context, Decimal, localcontext
 from functools import wraps
 from threading import RLock
 
@@ -23,16 +28,27 @@ OPEN, PARTIALLY_FILLED, FILLED = "OPEN", "PARTIALLY_FILLED", "FILLED"
 REJECTED, CANCELLED, EXPIRED = "REJECTED", "CANCELLED", "EXPIRED"
 ACTIVE = (OPEN, PARTIALLY_FILLED)
 VENUE = "PAPER"
+AT_OPEN, INSIDE_BAR = "AT_OPEN", "INSIDE_BAR"
+ARITHMETIC = Context(prec=50, rounding=ROUND_HALF_EVEN)
+
+
+def exact(function):
+    """Fixed decimal settings, whatever the calling program uses."""
+    @wraps(function)
+    def run(*args, **kwargs):
+        with localcontext(ARITHMETIC):
+            return function(*args, **kwargs)
+    return run
 
 
 def _money(value: Decimal, rounding=ROUND_HALF_EVEN) -> Decimal:
-    with localcontext() as context:
-        context.prec = 50
-        return value.quantize(CENT, rounding=rounding)
+    return value.quantize(CENT, rounding=rounding)
 
 
 def _serial(method):
     """One change at a time per account, also when several threads call it."""
+    method = exact(method)
+
     @wraps(method)
     def run(self, *args, **kwargs):
         with self._lock:
@@ -58,9 +74,11 @@ class Costs:
         number(self.minimum_fee, 2)
         _share(self.max_volume_share, "VOLUME_SHARE")
 
+    @exact
     def fee(self, value: Decimal) -> Decimal:
         return max(_money(value * self.fee_bps / 10000, ROUND_CEILING), self.minimum_fee)
 
+    @exact
     def slip(self, price: Decimal, side: str, scale: int) -> Decimal:
         """Always against the account, rounded against the account."""
         step = Decimal(1).scaleb(-scale)
@@ -119,8 +137,13 @@ class Fill:
     price: Decimal
     value: Decimal
     fee: Decimal
-    at: datetime
+    at: datetime | None  # only an opening has a known time
     realized: Decimal | None
+    timing: str  # AT_OPEN or INSIDE_BAR
+    opened_at: datetime  # the bar that served the order
+    closed_at: datetime
+    reference: Decimal  # price before slippage
+    slippage: Decimal  # money lost to slippage, never negative
 
 
 @dataclass(frozen=True)
@@ -135,35 +158,45 @@ class Ticket:
     triggered: bool = False  # a stop that was touched stays a market order
 
     @property
+    @exact
     def filled(self) -> Decimal:
         return sum((f.quantity for f in self.fills), Decimal(0))
 
     @property
+    @exact
     def remaining(self) -> Decimal:
         return self.order.quantity - self.filled - self.reduced
 
     @property
+    @exact
     def value(self) -> Decimal:
         return sum((f.value for f in self.fills), ZERO)
 
     @property
+    @exact
     def fee(self) -> Decimal:
         return sum((f.fee for f in self.fills), ZERO)
 
     @property
+    @exact
+    def slippage(self) -> Decimal:
+        return sum((f.slippage for f in self.fills), ZERO)
+
+    @property
+    @exact
     def fill_price(self) -> Decimal | None:
         """Exact for one price, otherwise the average rounded to 8 digits."""
         if len({f.price for f in self.fills}) < 2:
             return self.fills[0].price if self.fills else None
-        with localcontext() as context:
-            context.prec = 50
-            return (sum(f.quantity * f.price for f in self.fills) / self.filled).quantize(Decimal("1E-8"))
+        return (sum(f.quantity * f.price for f in self.fills) / self.filled).quantize(Decimal("1E-8"))
 
     @property
     def filled_at(self) -> datetime | None:
+        """Time of the last fill; None also when it happened inside a bar."""
         return self.fills[-1].at if self.fills else None
 
     @property
+    @exact
     def realized(self) -> Decimal | None:
         results = [f.realized for f in self.fills if f.realized is not None]
         return sum(results, ZERO) if results else None
@@ -182,6 +215,7 @@ class PaperAccount:
         self._lock = RLock()
         self.initial = self.cash = number(cash, 2, minimum=CENT)
         require(type(costs) is Costs and type(limits) is Limits, "CONFIGURATION")
+        require(type(currency) is str and len(currency) == 3 and currency.isascii() and currency.isupper(), "CURRENCY")
         self.currency, self.costs, self.limits = currency, costs, limits
         self.positions: dict[Instrument, Position] = {}
         self.tickets: dict[str, Ticket] = {}
@@ -195,28 +229,34 @@ class PaperAccount:
 
     # -- valuation ---------------------------------------------------------
 
+    @exact
     def value(self, instrument: Instrument) -> Decimal:
         held = self.positions.get(instrument)
         return _money(held.quantity * self.prices[instrument].close) if held else ZERO
 
     @property
+    @exact
     def exposure(self) -> Decimal:
         return sum((self.value(i) for i in self.positions), ZERO)
 
     @property
+    @exact
     def equity(self) -> Decimal:
         return self.cash + self.exposure
 
     @property
+    @exact
     def unrealized(self) -> Decimal:
         return self.exposure - sum((p.cost for p in self.positions.values()), ZERO)
 
     @property
+    @exact
     def reserved(self) -> Decimal:
         """Cash that open purchases may still need, including their fees."""
         return sum((value + fee for _, value, fee in self._purchases()), ZERO)
 
     @property
+    @exact
     def buying_power(self) -> Decimal:
         return max(self.cash - self.reserved, ZERO)
 
@@ -381,10 +421,10 @@ class PaperAccount:
                 if hit is not None:
                     # Pessimistic inside the bar: stops before targets.
                     due.append(((hit[0], order.kind != STOP, order.side == BUY, ticket.sequence),
-                                order.client_id, hit[1]))
-        left = {i: b.volume * self.costs.max_volume_share for i, b in bars.items()}
+                                order.client_id, hit[1], hit[2]))
+        left = {i: self.prices[i].volume * self.costs.max_volume_share for i in bars if i in self.prices}
         touched = []
-        for _, client_id, price in sorted(due):
+        for (inside, *_), client_id, price, reference in sorted(due):
             ticket = self.tickets[client_id]
             if ticket.status not in ACTIVE:
                 continue  # its group was filled in this very bar
@@ -394,7 +434,7 @@ class PaperAccount:
             step = Decimal(1).scaleb(-instrument.quantity_scale)
             quantity = min(ticket.remaining, left[instrument].quantize(step, rounding=ROUND_FLOOR))
             if quantity > 0:
-                done = self._fill(ticket, quantity, price, opened)
+                done = self._fill(ticket, quantity, price, reference, INSIDE_BAR if inside else AT_OPEN, opened, closed)
                 left[instrument] -= done.filled - ticket.filled
                 touched.append(client_id)
         self.prices.update(bars)
@@ -402,25 +442,27 @@ class PaperAccount:
         self._check_losses()
         return tuple(self.tickets[client_id] for client_id in touched)
 
-    def _trigger(self, ticket: Ticket, bar: Bar) -> tuple[int, Decimal] | None:
-        """(0 at the open or 1 inside the bar, price), or None."""
+    def _trigger(self, ticket: Ticket, bar: Bar) -> tuple[int, Decimal, Decimal] | None:
+        """(0 at the open or 1 inside the bar, price, price before slippage), or None."""
         order, buy = ticket.order, ticket.order.side == BUY
 
         def slip(price):
             return self.costs.slip(price, order.side, order.instrument.price_scale)
         if order.kind == MARKET or ticket.triggered:
-            return 0, slip(bar.open)
+            return 0, slip(bar.open), bar.open
         if order.kind == LIMIT:
             # Trading exactly at the limit does not prove that this order was
             # served, so the price must go through it (or open beyond it).
             if bar.open < order.price if buy else bar.open > order.price:
-                return 0, bar.open
-            return (1, order.price) if (bar.low < order.price if buy else bar.high > order.price) else None
+                return 0, bar.open, bar.open
+            return (1, order.price, order.price) if (bar.low < order.price if buy else bar.high > order.price) else None
         if bar.open >= order.price if buy else bar.open <= order.price:
-            return 0, slip(bar.open)
-        return (1, slip(order.price)) if (bar.high >= order.price if buy else bar.low <= order.price) else None
+            return 0, slip(bar.open), bar.open
+        return ((1, slip(order.price), order.price)
+                if (bar.high >= order.price if buy else bar.low <= order.price) else None)
 
-    def _fill(self, ticket: Ticket, quantity: Decimal, price: Decimal, at: datetime) -> Ticket:
+    def _fill(self, ticket: Ticket, quantity: Decimal, price: Decimal, reference: Decimal, timing: str,
+              opened: datetime, closed: datetime) -> Ticket:
         order, instrument = ticket.order, ticket.order.instrument
         failed = CANCELLED if ticket.fills else REJECTED
         value = _money(quantity * price)
@@ -439,9 +481,7 @@ class PaperAccount:
                 return self._close(ticket, failed, "INSUFFICIENT_POSITION")
             if self.cash + value - fee < 0:
                 return self._close(ticket, failed, "INSUFFICIENT_FUNDS")  # minimum fee above proceeds
-            with localcontext() as context:
-                context.prec = 50
-                cost = held.cost if quantity == held.quantity else _money(held.cost * quantity / held.quantity)
+            cost = held.cost if quantity == held.quantity else _money(held.cost * quantity / held.quantity)
             realized = value - fee - cost
             self.cash += value - fee
             self.realized += realized
@@ -449,7 +489,9 @@ class PaperAccount:
                 del self.positions[instrument]
             else:
                 self.positions[instrument] = Position(held.quantity - quantity, held.cost - cost)
-        ticket = replace(ticket, fills=(*ticket.fills, Fill(quantity, price, value, fee, at, realized)))
+        fill = Fill(quantity, price, value, fee, opened if timing == AT_OPEN else None, realized, timing,
+                    opened, closed, reference, abs(value - _money(quantity * reference)))
+        ticket = replace(ticket, fills=(*ticket.fills, fill))
         complete = ticket.remaining == 0
         ticket = self._close(ticket, FILLED if complete else PARTIALLY_FILLED, "")
         for other in self._active():
@@ -470,6 +512,7 @@ class PaperAccount:
         self.log.append((at or self.now, kind, text))
 
 
+@exact
 def volatility_size(instrument: Instrument, equity: Decimal, risk_share: Decimal, atr: Decimal,
                     multiple: Decimal) -> Decimal:
     """Quantity that loses risk_share of equity if price falls multiple * ATR."""
@@ -479,6 +522,7 @@ def volatility_size(instrument: Instrument, equity: Decimal, risk_share: Decimal
     return (equity * risk_share / (atr * multiple)).quantize(step, rounding=ROUND_FLOOR)
 
 
+@exact
 def risk_reward(entry: Decimal, stop: Decimal, target: Decimal) -> Decimal:
     """Planned gain per unit of planned loss of a purchase, before costs."""
     require(all(type(v) is Decimal and v.is_finite() for v in (entry, stop, target))

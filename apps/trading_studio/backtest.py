@@ -11,7 +11,7 @@ from qualification.financial_research_core.core import require
 
 from . import indicators
 from .market import Series
-from .paper import ACTIVE, BUY, LIMIT, MARKET, SELL, STOP, Costs, Limits, Order, PaperAccount, _share
+from .paper import ACTIVE, BUY, LIMIT, MARKET, SELL, STOP, Costs, Limits, Order, PaperAccount, _share, exact
 
 ENTER, EXIT, HOLD = "ENTER", "EXIT", "HOLD"
 MAX_BACKTEST_BARS = 3000  # indicators are recomputed per bar on purpose
@@ -101,6 +101,7 @@ def run(series: Series, plan: Plan, cash: Decimal, *, costs: Costs = Costs(), li
     return run_portfolio(((series, plan),), cash, costs=costs, limits=limits, start=start)
 
 
+@exact
 def run_portfolio(parts: tuple[tuple[Series, Plan], ...], cash: Decimal, *, costs: Costs = Costs(),
                   limits: Limits = Limits(), start: int = 0) -> Report:
     """One account trades several instruments, each by its own plan.
@@ -134,7 +135,8 @@ def run_portfolio(parts: tuple[tuple[Series, Plan], ...], cash: Decimal, *, cost
 def _act(account, series, plan, i, touched) -> None:
     """Decide after bar i closed; nothing here can trade before bar i + 1."""
     instrument, bar = series.instrument, series.bars[i]
-    fills = [t for t in touched if t.order.instrument == instrument and t.filled_at == bar.opened_at]
+    fills = [t for t in touched if t.order.instrument == instrument and t.fills
+             and t.fills[-1].opened_at == bar.opened_at]
     bought = [t for t in fills if t.order.side == BUY]
     position = account.positions.get(instrument)
 
@@ -154,7 +156,7 @@ def _act(account, series, plan, i, touched) -> None:
     if stopped or len(bought) < len(fills):
         withdraw(BUY)  # an exit has begun, so the rest of the entry is void
     if stopped and position:
-        # Touched, but the bar was too thin: leave completely at the next open.
+        # Touched, but the volume limit was too small: leave completely at the next open.
         withdraw(SELL)
         place(SELL, MARKET, position.quantity)
     elif bought and position:
@@ -214,6 +216,7 @@ class Fold:
     out_of_sample: Report
 
 
+@exact
 def walk_forward(series: Series, plans: tuple[Plan, ...], cash: Decimal, *, train: int, test: int,
                  costs: Costs = Costs(), limits: Limits = Limits()) -> tuple[Fold, ...]:
     """Choose on past bars only, then measure on the following unseen bars."""
