@@ -20,6 +20,7 @@ from apps.documents.identity_resolver import IdentityResolver
 from apps.documents.services import DocumentService
 from apps.notes.services import NoteService
 
+from . import audit
 from .models import ProjectItem, ResearchProject
 
 Kind = ProjectItem.Kind
@@ -214,7 +215,9 @@ class ResearchService:
     def delete(cls, *, user, project_id, revision):
         project = cls._change(user, project_id, revision)
         project.deleted_at = timezone.now()
-        return cls._save(project, "deleted_at")
+        cls._save(project, "deleted_at")
+        audit.record_deletion([project.pk], audit.OWNER_TRASHED)
+        return project
 
     @classmethod
     @transaction.atomic
@@ -237,10 +240,11 @@ def tables_exist():
 
 
 @transaction.atomic
-def _erase(projects):
+def _erase(projects, reason):
     """Locked first: a project restored at this very moment does not match any more."""
     ids = list(projects.select_for_update().order_by("pk").values_list("pk", flat=True))
     ResearchProject.objects.filter(pk__in=ids).delete()
+    audit.record_deletion(ids, reason)
     return len(ids)
 
 
@@ -248,7 +252,7 @@ def erase_owned_by(identities):
     """Permanently delete all projects of these identities; returns their number."""
     if not tables_exist():
         return 0
-    return _erase(ResearchProject.objects.filter(owner_identity__in=list(identities)))
+    return _erase(ResearchProject.objects.filter(owner_identity__in=list(identities)), audit.ACCOUNT_ERASED)
 
 
 def erase_older_than(moments, *, dry_run=False):
@@ -257,7 +261,7 @@ def erase_older_than(moments, *, dry_run=False):
         return 0
     rows = ResearchProject.objects.filter(owner_identity__in=moments).values_list("pk", "owner_identity_id", "created_at")
     old = [pk for pk, owner, created_at in rows if created_at < moments[owner]]
-    return len(old) if dry_run else _erase(ResearchProject.objects.filter(pk__in=old))
+    return len(old) if dry_run else _erase(ResearchProject.objects.filter(pk__in=old), audit.ACCOUNT_LEFTOVER)
 
 
 def purge_expired(*, now=None, dry_run=False):
@@ -266,9 +270,10 @@ def purge_expired(*, now=None, dry_run=False):
         return 0
     before = (now or timezone.now()) - timedelta(days=settings.VORNEQ_RESEARCH_TRASH_DAYS)
     expired = ResearchProject.objects.filter(deleted_at__isnull=False, deleted_at__lt=before)
-    return expired.count() if dry_run else _erase(expired)
+    return expired.count() if dry_run else _erase(expired, audit.TRASH_EXPIRED)
 
 
+@transaction.atomic
 def trash_ownerless(*, now=None, dry_run=False):
     """Projects nobody can open, because their identity belongs to no account any more.
 
@@ -282,4 +287,7 @@ def trash_ownerless(*, now=None, dry_run=False):
     projects = ResearchProject.objects.filter(owner_identity__in=nobody, deleted_at__isnull=True)
     if dry_run:
         return projects.count()
-    return projects.update(deleted_at=now, updated_at=now, revision=F("revision") + 1)
+    ids = list(projects.select_for_update().order_by("pk").values_list("pk", flat=True))
+    ResearchProject.objects.filter(pk__in=ids).update(deleted_at=now, updated_at=now, revision=F("revision") + 1)
+    audit.record_deletion(ids, audit.OWNERLESS)
+    return len(ids)
